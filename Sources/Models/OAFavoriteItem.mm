@@ -401,6 +401,13 @@ static NSArray<OASpecialPointType *> *_values = @[_home, _work, _parking];
 
 - (void) setIcon:(NSString *)icon
 {
+    NSString *mxPrefix = @"mx_";
+    if ([icon hasPrefix:mxPrefix])
+    {
+        icon = [icon substringFromIndex:mxPrefix.length];
+        if (icon.length == 0)
+            icon = DEFAULT_ICON_NAME_KEY;
+    }
     self.favorite->setIcon(QString::fromNSString(icon));
     _icon = nil;
 }

@@ -9,6 +9,8 @@
 #import "GeneratedAssetSymbols.h"
 #import "OADiscountHelper.h"
 
+static NSString * const OADiscountContentDetentIdentifier = @"discountContent";
+
 @interface OADiscountBottomSheetViewController () <OAPlanTypeCardRowDelegate>
 @end
 
@@ -49,6 +51,7 @@
     BOOL _isPro;
     BOOL _buttonPressCanceled;
     NSInteger _selectedIndex;
+    CGFloat _contentSheetHeight;
 }
 
 #if __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
@@ -57,6 +60,13 @@
     return UIVerticalBarBehaviorDisabled;
 }
 #endif
+
+- (BOOL)prefersStatusBarHidden
+{
+    if (@available(iOS 27.1, *))
+        return self.traitCollection.userInterfaceIdiom == UIUserInterfaceIdiomPhone;
+    return [super prefersStatusBarHidden];
+}
 
 - (instancetype)initWithSaleTitle:(NSString *)saleTitle
                      description:(NSString *)description
@@ -111,6 +121,7 @@
     _purchaseContent.spacing = 8;
     _purchaseContent.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(0, 0, 12, 0);
     _purchaseContent.layoutMarginsRelativeArrangement = YES;
+    _purchaseContent.insetsLayoutMarginsFromSafeArea = NO;
     [_purchaseContent setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisVertical];
     [_purchaseContent setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisVertical];
     _purchaseScrollView = [UIScrollView new];
@@ -159,6 +170,7 @@
     _header.spacing = 12;
     _header.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(0, 20, 0, 20);
     _header.layoutMarginsRelativeArrangement = YES;
+    _header.insetsLayoutMarginsFromSafeArea = NO;
     _productHeader = [UIStackView new];
     _productHeader.axis = UILayoutConstraintAxisVertical;
     _productHeader.alignment = UIStackViewAlignmentCenter;
@@ -209,6 +221,7 @@
     features.spacing = 8;
     features.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(0, 20, 0, 20);
     features.layoutMarginsRelativeArrangement = YES;
+    features.insetsLayoutMarginsFromSafeArea = NO;
     if (_product)
     {
         NSArray<OAFeature *> *items;
@@ -230,6 +243,7 @@
             row.spacing = 8;
             row.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(6, 9, 6, 9);
             row.layoutMarginsRelativeArrangement = YES;
+            row.insetsLayoutMarginsFromSafeArea = NO;
             row.backgroundColor = [UIColor colorNamed:ACColorNameButtonBgColorSecondary];
             row.layer.cornerRadius = 8;
             UIImageView *featureIcon = [[UIImageView alloc] initWithImage:feature.getIcon];
@@ -289,11 +303,33 @@
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(saleUpdated) name:OADiscountInfoUpdatedNotification object:nil];
 }
 
+- (void)viewWillAppear:(BOOL)animated
+{
+    [super viewWillAppear:animated];
+    if (@available(iOS 16.0, *))
+    {
+        UISheetPresentationController *sheet = self.navigationController.sheetPresentationController;
+        if ([sheet.detents.firstObject.identifier isEqualToString:OADiscountContentDetentIdentifier])
+            return;
+        __weak __typeof(self) weakSelf = self;
+        UISheetPresentationControllerDetent *contentDetent = [UISheetPresentationControllerDetent customDetentWithIdentifier:OADiscountContentDetentIdentifier
+            resolver:^CGFloat(id<UISheetPresentationControllerDetentResolutionContext> context) {
+                __strong __typeof(weakSelf) self = weakSelf;
+                if (!self)
+                    return context.maximumDetentValue;
+                return self->_contentSheetHeight > 0 ? MIN(self->_contentSheetHeight, context.maximumDetentValue) : context.maximumDetentValue;
+            }];
+        sheet.detents = @[contentDetent, UISheetPresentationControllerDetent.largeDetent];
+        sheet.selectedDetentIdentifier = OADiscountContentDetentIdentifier;
+    }
+}
+
 - (void)viewDidLayoutSubviews
 {
     [super viewDidLayoutSubviews];
-    BOOL compact = self.view.bounds.size.height < 750;
-    BOOL columns = _product && self.view.bounds.size.width >= 600 && self.view.bounds.size.height < 500;
+    CGFloat layoutHeight = self.view.window ? self.view.window.bounds.size.height : self.view.bounds.size.height;
+    BOOL compact = layoutHeight < 750;
+    BOOL columns = _product && self.view.bounds.size.width >= 600 && layoutHeight < 500;
     UILayoutConstraintAxis axis = columns ? UILayoutConstraintAxisHorizontal : UILayoutConstraintAxisVertical;
     if (_body.axis != axis)
     {
@@ -304,8 +340,6 @@
         _marketingContentHeight.active = !columns;
         _bodyBottom.active = columns;
         [_scrollView setContentOffset:CGPointZero animated:NO];
-        [self.view setNeedsLayout];
-        return;
     }
     _productHeader.axis = compact ? UILayoutConstraintAxisHorizontal : UILayoutConstraintAxisVertical;
     _productHeader.spacing = compact ? 8 : 12;
@@ -365,8 +399,14 @@
     }
     if (fabs(_pricesHeight.constant - y) > 0.5)
         _pricesHeight.constant = y;
-    CGFloat purchaseHeight = [_purchaseContent systemLayoutSizeFittingSize:CGSizeMake(_purchaseScrollView.bounds.size.width, UILayoutFittingCompressedSize.height)
+    [_content layoutIfNeeded];
+    [_purchaseContent layoutIfNeeded];
+    CGFloat purchaseContentHeight = _product ? [_purchaseContent systemLayoutSizeFittingSize:CGSizeMake(_purchaseScrollView.bounds.size.width, UILayoutFittingCompressedSize.height)
+                                          withHorizontalFittingPriority:UILayoutPriorityRequired verticalFittingPriority:UILayoutPriorityFittingSizeLevel].height : 0;
+    CGFloat purchaseHeight = purchaseContentHeight;
+    CGFloat marketingContentHeight = [_content systemLayoutSizeFittingSize:CGSizeMake(contentWidth, UILayoutFittingCompressedSize.height)
                                           withHorizontalFittingPriority:UILayoutPriorityRequired verticalFittingPriority:UILayoutPriorityFittingSizeLevel].height;
+    marketingContentHeight += 24;
     CGFloat availableHeight = self.view.bounds.size.height - self.view.safeAreaInsets.top - self.view.safeAreaInsets.bottom;
     if (!columns)
         availableHeight -= MIN(140, availableHeight * 0.35);
@@ -375,18 +415,27 @@
         _purchaseHeight.constant = purchaseHeight;
     if (!columns)
     {
-        CGFloat marketingHeight = [_content systemLayoutSizeFittingSize:CGSizeMake(contentWidth, UILayoutFittingCompressedSize.height)
-                                        withHorizontalFittingPriority:UILayoutPriorityRequired verticalFittingPriority:UILayoutPriorityFittingSizeLevel].height + 24;
         CGFloat bodyHeight = self.view.bounds.size.height - self.view.safeAreaInsets.top - self.view.safeAreaInsets.bottom;
-        marketingHeight = MIN(marketingHeight, MAX(0, bodyHeight - purchaseHeight - _body.spacing));
+        CGFloat marketingHeight = MIN(marketingContentHeight, MAX(0, bodyHeight - purchaseHeight - _body.spacing));
         if (fabs(_marketingContentHeight.constant - marketingHeight) > 0.5)
             _marketingContentHeight.constant = marketingHeight;
+    }
+    CGFloat bodyHeight = columns ? MAX(marketingContentHeight, purchaseContentHeight) : marketingContentHeight + purchaseContentHeight;
+    if (!columns && _product)
+        bodyHeight += _body.spacing;
+    CGFloat sheetHeight = ceil(bodyHeight + self.view.safeAreaInsets.top);
+    if (fabs(_contentSheetHeight - sheetHeight) > 0.5)
+    {
+        _contentSheetHeight = sheetHeight;
+        if (@available(iOS 16.0, *))
+            [self.navigationController.sheetPresentationController invalidateDetents];
     }
 }
 
 - (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection
 {
     [super traitCollectionDidChange:previousTraitCollection];
+    [self setNeedsStatusBarAppearanceUpdate];
     [self.view viewWithTag:1].alpha = self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark ? 0.6 : 0.2;
     for (OAPlanTypeCardRow *row in _priceRows)
         [row updateSelected:row.tag == _selectedIndex];

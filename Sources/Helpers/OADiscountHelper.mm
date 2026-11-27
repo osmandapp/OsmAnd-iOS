@@ -47,6 +47,18 @@ static NSString * const FEATURE_LIVE = @"live_maps";
 static NSString * const FEATURE_CONTOURS = @"contours";
 static NSString * const FEATURE_NAUTICAL = @"nautical";
 
+@interface OADiscountNavigationController : UINavigationController
+@end
+
+@implementation OADiscountNavigationController
+
+- (UIViewController *)childViewControllerForStatusBarHidden
+{
+    return self.topViewController;
+}
+
+@end
+
 @implementation OAPurchaseCondition
 
 @synthesize helper;
@@ -544,8 +556,9 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
     controller.onOpen = ^{
         [weakSelf openCurrentSale];
     };
-    UINavigationController *navigation = [[UINavigationController alloc] initWithRootViewController:controller];
+    UINavigationController *navigation = [[OADiscountNavigationController alloc] initWithRootViewController:controller];
     navigation.modalPresentationStyle = UIModalPresentationPageSheet;
+    navigation.modalPresentationCapturesStatusBarAppearance = YES;
     UISheetPresentationController *sheet = navigation.sheetPresentationController;
     sheet.detents = @[UISheetPresentationControllerDetent.mediumDetent, UISheetPresentationControllerDetent.largeDetent];
     sheet.selectedDetentIdentifier = UISheetPresentationControllerDetentIdentifierLarge;

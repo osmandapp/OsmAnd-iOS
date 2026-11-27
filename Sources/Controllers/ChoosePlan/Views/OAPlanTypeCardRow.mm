@@ -290,7 +290,7 @@
         [self rtlApplication];
     
     CGFloat newWidth = width - kPrimarySpaceMargin * 2 - [OAUtilities getLeftMargin] * 2;
-    CGFloat textVerticalOffset = kSecondarySpaceMargin;
+    CGFloat textVerticalOffset = self.compact ? 4 : kSecondarySpaceMargin;
     CGFloat leftSideOffset = _type == EOAPlanTypeChoosePlan ? kSecondarySpaceMargin : kPrimarySpaceMargin;
     CGFloat rightSideOffset = _type == EOAPlanTypePurchase ? kPrimarySpaceMargin : kSecondarySpaceMargin;
     CGFloat iconMargin = kIconSize + kPrimarySpaceMargin;

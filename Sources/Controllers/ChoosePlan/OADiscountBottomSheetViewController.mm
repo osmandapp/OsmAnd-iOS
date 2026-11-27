@@ -21,10 +21,26 @@
     UIImage *_icon;
     OAProduct *_product;
     UIScrollView *_scrollView;
+    UIScrollView *_purchaseScrollView;
+    UIStackView *_body;
     UIStackView *_content;
+    UIStackView *_header;
+    UIStackView *_productHeader;
+    UIStackView *_campaignHeader;
+    UIStackView *_purchaseContent;
+    UILabel *_productTitle;
+    UIStackView *_learnMoreChip;
+    UIButton *_learnMore;
+    NSLayoutConstraint *_iconWidth;
+    NSLayoutConstraint *_iconHeight;
+    NSLayoutConstraint *_marketingHeight;
+    NSLayoutConstraint *_marketingContentHeight;
+    NSLayoutConstraint *_bodyBottom;
+    NSLayoutConstraint *_purchaseHeight;
     UIView *_pricesContainer;
     UIView *_featuresContainer;
     NSArray<UIStackView *> *_featureChips;
+    NSArray<UILabel *> *_featureLabels;
     NSLayoutConstraint *_featuresHeight;
     NSLayoutConstraint *_pricesHeight;
     NSArray<OAPlanTypeCardRow *> *_priceRows;
@@ -34,6 +50,13 @@
     BOOL _buttonPressCanceled;
     NSInteger _selectedIndex;
 }
+
+#if __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
+- (UIVerticalBarBehavior)preferredVerticalBarBehavior API_AVAILABLE(ios(27.1))
+{
+    return UIVerticalBarBehaviorDisabled;
+}
+#endif
 
 - (instancetype)initWithSaleTitle:(NSString *)saleTitle
                      description:(NSString *)description
@@ -83,7 +106,27 @@
 
     _scrollView = [UIScrollView new];
     _scrollView.translatesAutoresizingMaskIntoConstraints = NO;
-    [self.view addSubview:_scrollView];
+    _purchaseContent = [UIStackView new];
+    _purchaseContent.axis = UILayoutConstraintAxisVertical;
+    _purchaseContent.spacing = 8;
+    _purchaseContent.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(0, 0, 12, 0);
+    _purchaseContent.layoutMarginsRelativeArrangement = YES;
+    [_purchaseContent setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisVertical];
+    [_purchaseContent setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisVertical];
+    _purchaseScrollView = [UIScrollView new];
+    _purchaseContent.translatesAutoresizingMaskIntoConstraints = NO;
+    [_purchaseScrollView addSubview:_purchaseContent];
+    _purchaseHeight = [_purchaseScrollView.heightAnchor constraintEqualToConstant:0];
+    _purchaseHeight.active = YES;
+    _body = [[UIStackView alloc] initWithArrangedSubviews:@[_scrollView, _purchaseScrollView]];
+    _body.axis = UILayoutConstraintAxisVertical;
+    _body.spacing = 8;
+    _body.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.view addSubview:_body];
+    _marketingHeight = [_scrollView.heightAnchor constraintEqualToAnchor:_body.heightAnchor];
+    _marketingContentHeight = [_scrollView.heightAnchor constraintEqualToConstant:0];
+    _marketingContentHeight.active = YES;
+    _bodyBottom = [_body.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor];
     _content = [UIStackView new];
     _content.axis = UILayoutConstraintAxisVertical;
     _content.spacing = 16;
@@ -94,40 +137,57 @@
         [background.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [background.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
         [background.heightAnchor constraintEqualToConstant:300],
-        [_scrollView.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor],
-        [_scrollView.leadingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.leadingAnchor],
-        [_scrollView.trailingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor],
-        [_scrollView.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
+        [_body.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor],
+        [_body.leadingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.leadingAnchor],
+        [_body.trailingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor],
+        [_body.bottomAnchor constraintLessThanOrEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor],
+        [_purchaseContent.topAnchor constraintEqualToAnchor:_purchaseScrollView.contentLayoutGuide.topAnchor],
+        [_purchaseContent.leadingAnchor constraintEqualToAnchor:_purchaseScrollView.contentLayoutGuide.leadingAnchor],
+        [_purchaseContent.trailingAnchor constraintEqualToAnchor:_purchaseScrollView.contentLayoutGuide.trailingAnchor],
+        [_purchaseContent.bottomAnchor constraintEqualToAnchor:_purchaseScrollView.contentLayoutGuide.bottomAnchor],
+        [_purchaseContent.widthAnchor constraintEqualToAnchor:_purchaseScrollView.frameLayoutGuide.widthAnchor],
         [_content.topAnchor constraintEqualToAnchor:_scrollView.contentLayoutGuide.topAnchor constant:12],
         [_content.leadingAnchor constraintEqualToAnchor:_scrollView.contentLayoutGuide.leadingAnchor],
         [_content.trailingAnchor constraintEqualToAnchor:_scrollView.contentLayoutGuide.trailingAnchor],
-        [_content.bottomAnchor constraintEqualToAnchor:_scrollView.contentLayoutGuide.bottomAnchor constant:-24],
+        [_content.bottomAnchor constraintEqualToAnchor:_scrollView.contentLayoutGuide.bottomAnchor constant:-12],
         [_content.widthAnchor constraintEqualToAnchor:_scrollView.frameLayoutGuide.widthAnchor]
     ]];
 
-    UIStackView *header = [UIStackView new];
-    header.axis = UILayoutConstraintAxisVertical;
-    header.alignment = UIStackViewAlignmentCenter;
-    header.spacing = 12;
-    header.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(0, 20, 0, 20);
-    header.layoutMarginsRelativeArrangement = YES;
+    _header = [UIStackView new];
+    _header.axis = UILayoutConstraintAxisVertical;
+    _header.alignment = UIStackViewAlignmentCenter;
+    _header.spacing = 12;
+    _header.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(0, 20, 0, 20);
+    _header.layoutMarginsRelativeArrangement = YES;
+    _productHeader = [UIStackView new];
+    _productHeader.axis = UILayoutConstraintAxisVertical;
+    _productHeader.alignment = UIStackViewAlignmentCenter;
+    _productHeader.spacing = 12;
     UIImage *image = _icon;
     if (_product)
         image = [UIImage imageNamed:_isPro ? ACImageNameIcCustomOsmandProLogoColored : ACImageNameIcCustomOsmandMapsPlus];
     UIImageView *icon = [[UIImageView alloc] initWithImage:image];
     icon.contentMode = UIViewContentModeScaleAspectFit;
-    [icon.widthAnchor constraintEqualToConstant:66].active = YES;
-    [icon.heightAnchor constraintEqualToConstant:66].active = YES;
-    [header addArrangedSubview:icon];
-    UILabel *title = [self label:_product.localizedTitle ?: _saleTitle style:UIFontTextStyleLargeTitle];
-    title.textAlignment = NSTextAlignmentCenter;
-    title.accessibilityTraits = UIAccessibilityTraitHeader;
-    [header addArrangedSubview:title];
+    _iconWidth = [icon.widthAnchor constraintEqualToConstant:66];
+    _iconHeight = [icon.heightAnchor constraintEqualToConstant:66];
+    _iconWidth.active = YES;
+    _iconHeight.active = YES;
+    [_productHeader addArrangedSubview:icon];
+    _productTitle = [self label:_product.localizedTitle ?: _saleTitle style:UIFontTextStyleLargeTitle];
+    _productTitle.textAlignment = NSTextAlignmentCenter;
+    _productTitle.accessibilityTraits = UIAccessibilityTraitHeader;
+    [_productHeader addArrangedSubview:_productTitle];
+    [_header addArrangedSubview:_productHeader];
+    [_productHeader.widthAnchor constraintLessThanOrEqualToAnchor:_header.layoutMarginsGuide.widthAnchor].active = YES;
+    _campaignHeader = [UIStackView new];
+    _campaignHeader.axis = UILayoutConstraintAxisVertical;
+    _campaignHeader.alignment = UIStackViewAlignmentCenter;
+    _campaignHeader.spacing = 12;
     if (_product)
     {
         UILabel *subtitle = [self label:_saleTitle style:UIFontTextStyleHeadline];
         subtitle.textAlignment = NSTextAlignmentCenter;
-        [header addArrangedSubview:subtitle];
+        [_campaignHeader addArrangedSubview:subtitle];
     }
     _discountBadge = [self label:[NSString stringWithFormat:@"  %@  ", _discount] style:UIFontTextStyleHeadline];
     _discountBadge.textColor = [UIColor colorNamed:ACColorNameButtonTextColorPrimary];
@@ -136,8 +196,13 @@
     _discountBadge.clipsToBounds = YES;
     _discountBadge.accessibilityLabel = _discount;
     _discountBadge.hidden = _discount.length == 0;
-    [header addArrangedSubview:_discountBadge];
-    [_content addArrangedSubview:header];
+    _discountBadge.textAlignment = NSTextAlignmentCenter;
+    [_discountBadge setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+    [_discountBadge setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+    [_campaignHeader addArrangedSubview:_discountBadge];
+    [_header addArrangedSubview:_campaignHeader];
+    [_campaignHeader.widthAnchor constraintLessThanOrEqualToAnchor:_header.layoutMarginsGuide.widthAnchor].active = YES;
+    [_content addArrangedSubview:_header];
 
     UIStackView *features = [UIStackView new];
     features.axis = UILayoutConstraintAxisVertical;
@@ -157,6 +222,7 @@
         _featuresHeight = [_featuresContainer.heightAnchor constraintEqualToConstant:0];
         _featuresHeight.active = YES;
         NSMutableArray<UIStackView *> *chips = [NSMutableArray new];
+        NSMutableArray<UILabel *> *labels = [NSMutableArray new];
         for (OAFeature *feature in items)
         {
             UIStackView *row = [UIStackView new];
@@ -171,38 +237,51 @@
             [featureIcon.widthAnchor constraintEqualToConstant:24].active = YES;
             [featureIcon.heightAnchor constraintEqualToConstant:24].active = YES;
             [row addArrangedSubview:featureIcon];
-            [row addArrangedSubview:[self label:feature.getListTitle style:UIFontTextStyleBody]];
+            UILabel *label = [self label:feature.getListTitle style:UIFontTextStyleBody];
+            [row addArrangedSubview:label];
+            [labels addObject:label];
             [_featuresContainer addSubview:row];
             [chips addObject:row];
         }
         _featureChips = chips;
+        _featureLabels = labels;
         [features addArrangedSubview:_featuresContainer];
     }
     else if (_message.length > 0)
     {
         [features addArrangedSubview:[self label:_message style:UIFontTextStyleBody]];
     }
-    UIButton *learnMore = [UIButton buttonWithType:UIButtonTypeSystem];
-    [learnMore setTitle:_buttonTitle.length > 0 ? _buttonTitle : OALocalizedString(@"shared_string_learn_more") forState:UIControlStateNormal];
-    learnMore.titleLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody];
-    learnMore.titleLabel.adjustsFontForContentSizeCategory = YES;
-    learnMore.titleLabel.numberOfLines = 0;
-    [learnMore.heightAnchor constraintGreaterThanOrEqualToConstant:44].active = YES;
-    [learnMore addTarget:self action:@selector(open) forControlEvents:UIControlEventTouchUpInside];
-    [features addArrangedSubview:learnMore];
+    _learnMore = [UIButton buttonWithType:UIButtonTypeSystem];
+    [_learnMore setTitle:_buttonTitle.length > 0 ? _buttonTitle : OALocalizedString(@"shared_string_learn_more") forState:UIControlStateNormal];
+    _learnMore.titleLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody];
+    _learnMore.titleLabel.adjustsFontForContentSizeCategory = YES;
+    _learnMore.titleLabel.numberOfLines = 0;
+    [_learnMore.heightAnchor constraintGreaterThanOrEqualToConstant:44].active = YES;
+    [_learnMore addTarget:self action:@selector(open) forControlEvents:UIControlEventTouchUpInside];
+    if (_product)
+    {
+        _learnMoreChip = [[UIStackView alloc] initWithArrangedSubviews:@[_learnMore]];
+        [_featuresContainer addSubview:_learnMoreChip];
+        _featureChips = [_featureChips arrayByAddingObject:_learnMoreChip];
+    }
+    else
+    {
+        [features addArrangedSubview:_learnMore];
+    }
     [_content addArrangedSubview:features];
 
     _pricesContainer = [UIView new];
     _pricesHeight = [_pricesContainer.heightAnchor constraintEqualToConstant:0];
     _pricesHeight.active = YES;
-    [_content addArrangedSubview:_pricesContainer];
+    [_purchaseContent addArrangedSubview:_pricesContainer];
+    _purchaseScrollView.hidden = !_product;
     [self updateProducts];
     if (_product)
     {
         UILabel *cancel = [self label:OALocalizedString(@"subscription_cancel_description") style:UIFontTextStyleFootnote];
         cancel.textAlignment = NSTextAlignmentCenter;
         cancel.textColor = [UIColor colorNamed:ACColorNameTextColorSecondary];
-        [_content addArrangedSubview:cancel];
+        [_purchaseContent addArrangedSubview:cancel];
     }
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(productsRequested) name:OAIAPProductsRequestSucceedNotification object:nil];
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(purchasesChanged) name:OAIAPProductPurchasedNotification object:nil];
@@ -213,7 +292,46 @@
 - (void)viewDidLayoutSubviews
 {
     [super viewDidLayoutSubviews];
-    CGFloat contentWidth = self.view.bounds.size.width - self.view.safeAreaInsets.left - self.view.safeAreaInsets.right;
+    BOOL compact = self.view.bounds.size.height < 750;
+    BOOL columns = _product && self.view.bounds.size.width >= 600 && self.view.bounds.size.height < 500;
+    UILayoutConstraintAxis axis = columns ? UILayoutConstraintAxisHorizontal : UILayoutConstraintAxisVertical;
+    if (_body.axis != axis)
+    {
+        _body.axis = axis;
+        _body.distribution = columns ? UIStackViewDistributionFillEqually : UIStackViewDistributionFill;
+        _body.alignment = columns ? UIStackViewAlignmentCenter : UIStackViewAlignmentFill;
+        _marketingHeight.active = columns;
+        _marketingContentHeight.active = !columns;
+        _bodyBottom.active = columns;
+        [_scrollView setContentOffset:CGPointZero animated:NO];
+        [self.view setNeedsLayout];
+        return;
+    }
+    _productHeader.axis = compact ? UILayoutConstraintAxisHorizontal : UILayoutConstraintAxisVertical;
+    _productHeader.spacing = compact ? 8 : 12;
+    _campaignHeader.spacing = compact ? 4 : 12;
+    _header.spacing = compact ? 4 : 12;
+    _content.spacing = compact ? 8 : 16;
+    if (_product)
+    {
+        UIStackView *learnMoreParent = compact ? _productHeader : _learnMoreChip;
+        if (_learnMore.superview != learnMoreParent)
+        {
+            [(UIStackView *)_learnMore.superview removeArrangedSubview:_learnMore];
+            [_learnMore removeFromSuperview];
+            [learnMoreParent addArrangedSubview:_learnMore];
+        }
+        _learnMoreChip.hidden = compact;
+    }
+    _iconWidth.constant = compact ? 40 : 66;
+    _iconHeight.constant = _iconWidth.constant;
+    _productTitle.font = [UIFont preferredFontForTextStyle:compact ? UIFontTextStyleTitle2 : UIFontTextStyleLargeTitle];
+    UIFont *featureFont = [UIFont preferredFontForTextStyle:compact ? UIFontTextStyleSubheadline : UIFontTextStyleBody];
+    for (UILabel *label in _featureLabels)
+        label.font = featureFont;
+    _learnMore.titleLabel.font = featureFont;
+    [_body layoutIfNeeded];
+    CGFloat contentWidth = _scrollView.bounds.size.width;
     CGFloat width = MAX(0, contentWidth - 40);
     CGFloat x = 0;
     CGFloat y = 0;
@@ -221,6 +339,8 @@
     BOOL rtl = self.view.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
     for (UIStackView *chip in _featureChips)
     {
+        if (chip.hidden)
+            continue;
         CGSize size = [chip systemLayoutSizeFittingSize:UILayoutFittingCompressedSize];
         CGFloat chipWidth = MIN(size.width, width);
         size = [chip systemLayoutSizeFittingSize:CGSizeMake(chipWidth, UILayoutFittingCompressedSize.height)
@@ -240,10 +360,28 @@
     y = 0;
     for (OAPlanTypeCardRow *row in _pricesContainer.subviews)
     {
-        y += [row updateFrame:y width:contentWidth] + 8;
+        row.compact = compact;
+        y += [row updateFrame:y width:_purchaseScrollView.bounds.size.width] + 8;
     }
     if (fabs(_pricesHeight.constant - y) > 0.5)
         _pricesHeight.constant = y;
+    CGFloat purchaseHeight = [_purchaseContent systemLayoutSizeFittingSize:CGSizeMake(_purchaseScrollView.bounds.size.width, UILayoutFittingCompressedSize.height)
+                                          withHorizontalFittingPriority:UILayoutPriorityRequired verticalFittingPriority:UILayoutPriorityFittingSizeLevel].height;
+    CGFloat availableHeight = self.view.bounds.size.height - self.view.safeAreaInsets.top - self.view.safeAreaInsets.bottom;
+    if (!columns)
+        availableHeight -= MIN(140, availableHeight * 0.35);
+    purchaseHeight = MIN(purchaseHeight, MAX(0, availableHeight));
+    if (fabs(_purchaseHeight.constant - purchaseHeight) > 0.5)
+        _purchaseHeight.constant = purchaseHeight;
+    if (!columns)
+    {
+        CGFloat marketingHeight = [_content systemLayoutSizeFittingSize:CGSizeMake(contentWidth, UILayoutFittingCompressedSize.height)
+                                        withHorizontalFittingPriority:UILayoutPriorityRequired verticalFittingPriority:UILayoutPriorityFittingSizeLevel].height + 24;
+        CGFloat bodyHeight = self.view.bounds.size.height - self.view.safeAreaInsets.top - self.view.safeAreaInsets.bottom;
+        marketingHeight = MIN(marketingHeight, MAX(0, bodyHeight - purchaseHeight - _body.spacing));
+        if (fabs(_marketingContentHeight.constant - marketingHeight) > 0.5)
+            _marketingContentHeight.constant = marketingHeight;
+    }
 }
 
 - (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection

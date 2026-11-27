@@ -39,6 +39,7 @@
 #import "OsmAnd_Maps-Swift.h"
 
 static NSString * const URL = @"https://osmand.net/api/motd";
+NSNotificationName const OADiscountInfoUpdatedNotification = @"OADiscountInfoUpdatedNotification";
 
 static NSString * const FEATURE_PRO = @"pro";
 static NSString * const FEATURE_MAPS = @"maps";
@@ -188,10 +189,6 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
 
 @end
 
-@interface OADiscountHelper ()
-
-@end
-
 @implementation OADiscountHelper
 {
     NSTimeInterval _lastCheckTime;
@@ -226,7 +223,7 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
 - (void)checkAndDisplay
 {
     NSTimeInterval currentTime = NSDate.date.timeIntervalSince1970;
-    if (_shownThisSession || currentTime - _lastCheckTime < 60 * 60 * 24 || !AFNetworkReachabilityManager.sharedManager.isReachable)
+    if (currentTime - _lastCheckTime < 60 * 60 * 24 || !AFNetworkReachabilityManager.sharedManager.isReachable)
         return;
     _startupRequest = _lastCheckTime == 0;
     _lastCheckTime = currentTime;
@@ -254,6 +251,7 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
         {
             dispatch_async(dispatch_get_main_queue(), ^{
                 [self processDiscountResponse:data];
+                [self notifySaleChanged];
             });
         }
     }];
@@ -333,8 +331,6 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
     else if ([_url isEqualToString:@"show-choose-plan:osmand-maps-plus"] || [_url isEqualToString:@"show-choose-plan:free-version"])
         _product = helper.mapsAnnually;
 
-    [OARootViewController.instance updateLeftPanelMenu];
-
     OAAppSettings *settings = OAAppSettings.sharedManager;
     int execCount = (int)[NSUserDefaults.standardUserDefaults integerForKey:kAppExecCounter];
     BOOL changed = settings.discountId.get != _saleId;
@@ -345,7 +341,7 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
     if (totalShow >= [map[@"max_total_show"] intValue] || !frequencyReached || ![self canPresentDiscount])
         return;
 
-    if (helper.productsLoaded || !_product)
+    if (!_product)
     {
         [self showDiscountBanner];
     }
@@ -355,6 +351,7 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
         [helper requestProductsWithCompletionHandler:^(BOOL success) {
             dispatch_async(dispatch_get_main_queue(), ^{
                 _requestingProducts = NO;
+                [self notifySaleChanged];
                 if (success)
                     [self showDiscountBanner];
             });
@@ -377,7 +374,62 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
 
 - (NSString *)currentSaleDiscount
 {
-    return [self hasActiveSale] ? _currentSaleDiscount : @"";
+    return [self saleDiscountIncludingMaps:YES];
+}
+
+- (NSString *)currentProSaleDiscount
+{
+    return [self saleDiscountIncludingMaps:NO];
+}
+
+- (NSString *)saleDiscountIncludingMaps:(BOOL)includeMaps
+{
+    if (![self hasActiveSale])
+        return @"";
+    if (_currentSaleDiscount.length > 0)
+        return _currentSaleDiscount;
+    OAIAPHelper *helper = OAIAPHelper.sharedInstance;
+    NSArray<OAProduct *> *products;
+    if ([self.currentSalePlan isEqualToString:@"pro"])
+        products = @[helper.proMonthly, helper.proAnnually];
+    else if (includeMaps && [self.currentSalePlan isEqualToString:@"maps"])
+        products = @[helper.mapsAnnually];
+    else
+        return @"";
+    OAAppSettings *settings = OAAppSettings.sharedManager;
+    for (OAProduct *product in products)
+    {
+        OAProductDiscount *offer;
+        if (settings.eligibleForIntroductoryPrice)
+            offer = product.introductoryPrice;
+        else if (settings.eligibleForSubscriptionOffer)
+            offer = product.discounts.firstObject;
+        if (offer.originalPrice.doubleValue > 0 && offer.paymentMode != OAProductDiscountPaymentModeFreeTrial
+            && offer.discountPercent > 0)
+            return offer.getDescriptionTitle;
+    }
+    return @"";
+}
+
+- (void)notifySaleChanged
+{
+    [OARootViewController.instance updateLeftPanelMenu];
+    [NSNotificationCenter.defaultCenter postNotificationName:OADiscountInfoUpdatedNotification object:self];
+}
+
+- (instancetype)init
+{
+    self = [super init];
+    if (self)
+        [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(productsRequested) name:OAIAPProductsRequestSucceedNotification object:nil];
+    return self;
+}
+
+- (void)productsRequested
+{
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [self notifySaleChanged];
+    });
 }
 
 - (NSString *)currentSalePlan
@@ -400,7 +452,7 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
     BOOL hasPurchases = OAIAPHelper.isPaidVersion;
     BOOL purchased = OAIAPHelper.isOsmAndProAvailable || ([self.currentSalePlan isEqualToString:@"maps"] && OAIAPHelper.isMapsPlusAvailable);
     OARootViewController *root = OARootViewController.instance;
-    return _startupRequest && [self hasActiveSale] && !_shownThisSession && !_presentationPending && !purchased
+    return (_startupRequest || hasPurchases) && [self hasActiveSale] && (!_shownThisSession || hasPurchases) && !_presentationPending && !purchased
         && (!hasPurchases || !settings.settingDoNotShowPromotions.get)
         && !settings.followTheRoute.get && !OARoutingHelper.sharedInstance.isFollowingMode
         && root.view.window && root.navigationController.topViewController == root

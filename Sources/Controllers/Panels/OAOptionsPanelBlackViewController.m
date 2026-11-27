@@ -204,8 +204,8 @@
     if (!_menuButtonSale.hidden)
     {
         [_menuButtonSale setTitle:discount.currentSaleTitle forState:UIControlStateNormal];
-        [_menuButtonSale setImage:[UIImage imageNamed:[discount.currentSalePlan isEqualToString:@"maps"]
-                                  ? ACImageNameIcCustomOsmandMapsPlus : ACImageNameIcCustomOsmandProLogoColored]
+        [_menuButtonSale setImage:[UIImage imageNamed:[discount.currentSalePlan isEqualToString:@"pro"]
+                                  ? ACImageNameIcCustomOsmandProLogoColored : ACImageNameIcCustomOsmandMapsPlus]
                         forState:UIControlStateNormal];
         _saleBadge.text = [NSString stringWithFormat:@"  %@  ", discount.currentSaleDiscount];
         _saleBadge.hidden = discount.currentSaleDiscount.length == 0;

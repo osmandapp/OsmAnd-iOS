@@ -509,6 +509,7 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
         NotificationCenter.default.addObserver(self, selector: #selector(didFinishImport), name: NSNotification.Name.OAGPXImportUIHelperDidFinishImport, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onBackupPurchasesChanged), name: .OAIAPProductPurchased, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onBackupPurchasesChanged), name: .OAIAPProductsRestored, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(onBackupPurchasesChanged), name: .OADiscountInfoUpdated, object: nil)
         let updateDistanceAndDirectionSelector = #selector(updateDistanceAndDirection as () -> Void)
         addObserver(OAAutoObserverProxy(self, withHandler: updateDistanceAndDirectionSelector, andObserve: app.locationServices.updateLocationObserver))
         addObserver(OAAutoObserverProxy(self, withHandler: updateDistanceAndDirectionSelector, andObserve: app.locationServices.updateHeadingObserver))
@@ -522,6 +523,7 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
         observers.forEach { $0.detach() }
         NotificationCenter.default.removeObserver(self, name: .OAIAPProductPurchased, object: nil)
         NotificationCenter.default.removeObserver(self, name: .OAIAPProductsRestored, object: nil)
+        NotificationCenter.default.removeObserver(self, name: .OADiscountInfoUpdated, object: nil)
     }
     
     private func reloadTableViewOnAppearIfNeeded() {
@@ -3365,7 +3367,12 @@ extension TracksViewController {
 
     @objc private func onBackupPurchasesChanged() {
         DispatchQueue.main.async { [weak self] in
-            self?.updateData()
+            guard let self else { return }
+            guard !isContextMenuVisible && !tableView.isEditing && view.window != nil else {
+                shouldReloadTableView = true
+                return
+            }
+            updateData()
         }
     }
 }

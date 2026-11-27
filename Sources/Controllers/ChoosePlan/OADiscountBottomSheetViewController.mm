@@ -7,6 +7,7 @@
 #import "OAUtilities.h"
 #import "Localization.h"
 #import "GeneratedAssetSymbols.h"
+#import "OADiscountHelper.h"
 
 @interface OADiscountBottomSheetViewController () <OAPlanTypeCardRowDelegate>
 @end
@@ -28,6 +29,7 @@
     NSLayoutConstraint *_pricesHeight;
     NSArray<OAPlanTypeCardRow *> *_priceRows;
     OAPlanTypeCardRow *_purchaseRow;
+    UILabel *_discountBadge;
     BOOL _isPro;
     BOOL _buttonPressCanceled;
     NSInteger _selectedIndex;
@@ -127,16 +129,14 @@
         subtitle.textAlignment = NSTextAlignmentCenter;
         [header addArrangedSubview:subtitle];
     }
-    if (_discount.length > 0)
-    {
-        UILabel *badge = [self label:[NSString stringWithFormat:@"  %@  ", _discount] style:UIFontTextStyleHeadline];
-        badge.textColor = [UIColor colorNamed:ACColorNameButtonTextColorPrimary];
-        badge.backgroundColor = [UIColor colorNamed:ACColorNameSaleBadgeColor];
-        badge.layer.cornerRadius = 12;
-        badge.clipsToBounds = YES;
-        badge.accessibilityLabel = _discount;
-        [header addArrangedSubview:badge];
-    }
+    _discountBadge = [self label:[NSString stringWithFormat:@"  %@  ", _discount] style:UIFontTextStyleHeadline];
+    _discountBadge.textColor = [UIColor colorNamed:ACColorNameButtonTextColorPrimary];
+    _discountBadge.backgroundColor = [UIColor colorNamed:ACColorNameSaleBadgeColor];
+    _discountBadge.layer.cornerRadius = 12;
+    _discountBadge.clipsToBounds = YES;
+    _discountBadge.accessibilityLabel = _discount;
+    _discountBadge.hidden = _discount.length == 0;
+    [header addArrangedSubview:_discountBadge];
     [_content addArrangedSubview:header];
 
     UIStackView *features = [UIStackView new];
@@ -207,6 +207,7 @@
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(productsRequested) name:OAIAPProductsRequestSucceedNotification object:nil];
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(purchasesChanged) name:OAIAPProductPurchasedNotification object:nil];
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(purchasesChanged) name:OAIAPProductsRestoredNotification object:nil];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(saleUpdated) name:OADiscountInfoUpdatedNotification object:nil];
 }
 
 - (void)viewDidLayoutSubviews
@@ -330,6 +331,14 @@
     dispatch_async(dispatch_get_main_queue(), ^{
         [self updateProducts];
     });
+}
+
+- (void)saleUpdated
+{
+    _discount = OADiscountHelper.instance.currentSaleDiscount;
+    _discountBadge.text = [NSString stringWithFormat:@"  %@  ", _discount];
+    _discountBadge.accessibilityLabel = _discount;
+    _discountBadge.hidden = _discount.length == 0;
 }
 
 - (void)close

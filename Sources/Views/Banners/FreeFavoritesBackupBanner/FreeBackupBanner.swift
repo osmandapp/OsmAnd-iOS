@@ -65,7 +65,7 @@ final class FreeBackupBanner: UIView {
                 osmAndCloudButton.topAnchor.constraint(greaterThanOrEqualTo: descriptionLabel.bottomAnchor, constant: 12),
                 osmAndCloudButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 48)
             ])
-            let discount = OADiscountHelper.instance().currentSaleDiscount ?? ""
+            let discount = OADiscountHelper.instance().currentProSaleDiscount ?? ""
             if !discount.isEmpty {
                 let badge = UILabel()
                 badge.text = "  \(discount)  "

@@ -10,7 +10,7 @@
 enum ScreenLayoutMode: Int32, CaseIterable {
     case portrait
     case landscape
-    
+
     var title: String {
         switch self {
         case .portrait:
@@ -32,9 +32,17 @@ enum ScreenLayoutMode: Int32, CaseIterable {
     }
     
     static func `default`(forAppMode appMode: OAApplicationMode) -> ScreenLayoutMode {
-        OAAppSettings.sharedManager().useSeparateLayouts.get(appMode) && OAUtilities.isLandscape()
-            ? .landscape
-            : .portrait
+        // Shared widgets use the base preferences regardless of the current map layout.
+        OAAppSettings.sharedManager().useSeparateLayouts.get(appMode) ? current(forAppMode: appMode) : .portrait
+    }
+
+    static func current(forAppMode appMode: OAApplicationMode) -> ScreenLayoutMode {
+        let orientationHelper = ScreenOrientationHelper.sharedInstance
+        if orientationHelper.isUnfoldedScreen() {
+            let mode = UnfoldedScreenMode(rawValue: OAAppSettings.sharedManager().unfoldedScreenMode.get(appMode)) ?? .defaultMode
+            return mode.layoutMode(isHeldSideways: orientationHelper.isUnfoldedScreenHeldSideways())
+        }
+        return OAUtilities.isLandscape() ? .landscape : .portrait
     }
 }
 
@@ -42,6 +50,10 @@ enum ScreenLayoutMode: Int32, CaseIterable {
 final class ScreenLayoutModeWrapper: NSObject {
     static func `default`(forAppMode appMode: OAApplicationMode) -> ScreenLayoutMode {
         ScreenLayoutMode.default(forAppMode: appMode)
+    }
+
+    static func current(forAppMode appMode: OAApplicationMode) -> ScreenLayoutMode {
+        ScreenLayoutMode.current(forAppMode: appMode)
     }
 
     static func key(for mode: ScreenLayoutMode) -> String {

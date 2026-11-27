@@ -498,6 +498,7 @@ static NSString * const useSharedSearchKey = @"useSharedSearchKey";
 static NSString * const simulateOBDDataKey = @"simulateOBDDataKey";
 
 static NSString * const useSeparateLayoutsKey = @"use_separate_layouts";
+static NSString * const unfoldedScreenModeKey = @"unfolded_screen_mode";
 
 @interface OAMetricsConstant()
 
@@ -5423,6 +5424,107 @@ static NSString *kPanelsLayoutCompactKey = @"COMPACT";
 
 @end
 
+@implementation OACommonUnfoldedScreenMode
+
+static NSString * const kUnfoldedScreenNeverKey = @"NEVER";
+static NSString * const kUnfoldedScreenHeldUprightKey = @"HELD_UPRIGHT";
+static NSString * const kUnfoldedScreenHeldSidewaysKey = @"HELD_SIDEWAYS";
+static NSString * const kUnfoldedScreenAlwaysKey = @"ALWAYS";
+
+@dynamic defValue;
+
++ (instancetype)withKey:(NSString *)key defValue:(int)defValue
+{
+    OACommonUnfoldedScreenMode *obj = [[OACommonUnfoldedScreenMode alloc] init];
+    if (obj)
+    {
+        obj.key = key;
+        obj.defValue = defValue;
+    }
+    return obj;
+}
+
+- (int)get
+{
+    return [super get];
+}
+
+- (int)get:(OAApplicationMode *)mode
+{
+    return [super get:mode];
+}
+
+- (void)set:(int)unfoldedScreenMode
+{
+    [super set:unfoldedScreenMode];
+}
+
+- (void)set:(int)unfoldedScreenMode mode:(OAApplicationMode *)mode
+{
+    [super set:unfoldedScreenMode mode:mode];
+}
+
+- (void)resetToDefault
+{
+    UnfoldedScreenMode defaultValue = self.defValue;
+    NSNumber *profileDefault = (NSNumber *)[self profileDefaultValue:self.appMode];
+    if ([profileDefault isKindOfClass:[NSNumber class]])
+        defaultValue = (UnfoldedScreenMode)profileDefault.intValue;
+
+    [self set:defaultValue];
+}
+
+- (void)setValueFromString:(NSString *)string appMode:(OAApplicationMode *)mode
+{
+    NSNumber *value = [self valueFromString:string appMode:mode];
+    if (value)
+        [super set:value.intValue mode:mode];
+}
+
+- (NSNumber *)valueFromString:(NSString *)string appMode:(OAApplicationMode *)mode
+{
+    static NSDictionary<NSString *, NSNumber *> *unfoldedScreenModeMap;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        unfoldedScreenModeMap = @{
+            kUnfoldedScreenNeverKey: @(UnfoldedScreenModeNever),
+            kUnfoldedScreenHeldUprightKey: @(UnfoldedScreenModeHeldUpright),
+            kUnfoldedScreenHeldSidewaysKey: @(UnfoldedScreenModeHeldSideways),
+            kUnfoldedScreenAlwaysKey: @(UnfoldedScreenModeAlways)
+        };
+    });
+    return unfoldedScreenModeMap[string];
+}
+
+- (NSString *)toStringValue:(OAApplicationMode *)mode
+{
+    UnfoldedScreenMode unfoldedScreenMode = [self get:mode];
+    return [self toStringFromValue:@(unfoldedScreenMode)];
+}
+
+- (NSString *)toStringFromValue:(id)value
+{
+    if (![value isKindOfClass:[NSNumber class]])
+        return @"";
+
+    UnfoldedScreenMode unfoldedScreenMode = (UnfoldedScreenMode)[value intValue];
+    switch (unfoldedScreenMode)
+    {
+        case UnfoldedScreenModeNever:
+            return kUnfoldedScreenNeverKey;
+        case UnfoldedScreenModeHeldUpright:
+            return kUnfoldedScreenHeldUprightKey;
+        case UnfoldedScreenModeHeldSideways:
+            return kUnfoldedScreenHeldSidewaysKey;
+        case UnfoldedScreenModeAlways:
+            return kUnfoldedScreenAlwaysKey;
+        default:
+            return @"";
+    }
+}
+
+@end
+
 @implementation OACommonWidgetDefaultView
 
 static NSString *kArrivalTimeKey = @"ARRIVAL_TIME";
@@ -6483,6 +6585,9 @@ static NSString *kOfflineKey = @"OFFLINE";
         _useSeparateLayouts = [OACommonBoolean withKey:useSeparateLayoutsKey defValue:NO];
         [_profilePreferences setObject:_useSeparateLayouts forKey:useSeparateLayoutsKey];
 
+        _unfoldedScreenMode = [OACommonUnfoldedScreenMode withKey:unfoldedScreenModeKey defValue:UnfoldedScreenModeHeldSideways];
+        [_profilePreferences setObject:_unfoldedScreenMode forKey:unfoldedScreenModeKey];
+
         _showDistanceRuler = [OACommonBoolean withKey:showDistanceRulerKey defValue:NO];
         [_profilePreferences setObject:_showDistanceRuler forKey:@"show_distance_ruler"];
         
@@ -7297,9 +7402,7 @@ static NSString *kOfflineKey = @"OFFLINE";
     ScreenElementsMode screenElementsMode = [_useSeparateLayouts get:appMode]
         ? ScreenElementsModeIndependent
         : ScreenElementsModeShared;
-    ScreenLayoutMode screenLayoutMode = [OAUtilities isLandscape]
-        ? ScreenLayoutModeLandscape
-        : ScreenLayoutModePortrait;
+    ScreenLayoutMode screenLayoutMode = [ScreenLayoutModeWrapper currentForAppMode:appMode];
     return [self panelsLayoutMode:screenLayoutMode screenElementsMode:screenElementsMode];
 }
 

@@ -302,6 +302,8 @@
 		32C0DE03300A100100000003 /* PanelsLayoutMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32C0DE04300A100100000004 /* PanelsLayoutMode.swift */; };
 		32C0DE05300A100100000005 /* PanelsLayoutViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32C0DE06300A100100000006 /* PanelsLayoutViewController.swift */; };
 		32C0DE07300A100100000007 /* ScreenElementsMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32C0DE08300A100100000008 /* ScreenElementsMode.swift */; };
+		32C0DE09300A100100000009 /* UnfoldedScreenViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32C0DE0A300A10010000000A /* UnfoldedScreenViewController.swift */; };
+		32C0DE0B300A10010000000B /* UnfoldedScreenMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32C0DE0C300A10010000000C /* UnfoldedScreenMode.swift */; };
 		32C1C4ED2DD4C4F200A053D4 /* OAClickableWayHelper.mm in Sources */ = {isa = PBXBuildFile; fileRef = 32C1C4E42DD4C4F200A053D4 /* OAClickableWayHelper.mm */; };
 		32C1C4EF2DD4C4F200A053D4 /* OAMapSelectionHelper.mm in Sources */ = {isa = PBXBuildFile; fileRef = 32C1C4E72DD4C4F200A053D4 /* OAMapSelectionHelper.mm */; };
 		32C1EF132FB608B6008BBA40 /* OACollapsablePoiView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32F01E3C2FB6049D00736C97 /* OACollapsablePoiView.swift */; };
@@ -2708,6 +2710,8 @@
 		32C0DE04300A100100000004 /* PanelsLayoutMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelsLayoutMode.swift; sourceTree = "<group>"; };
 		32C0DE06300A100100000006 /* PanelsLayoutViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelsLayoutViewController.swift; sourceTree = "<group>"; };
 		32C0DE08300A100100000008 /* ScreenElementsMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenElementsMode.swift; sourceTree = "<group>"; };
+		32C0DE0A300A10010000000A /* UnfoldedScreenViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnfoldedScreenViewController.swift; sourceTree = "<group>"; };
+		32C0DE0C300A10010000000C /* UnfoldedScreenMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnfoldedScreenMode.swift; sourceTree = "<group>"; };
 		32C1C4E32DD4C4F200A053D4 /* OAClickableWayHelper.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = OAClickableWayHelper.h; sourceTree = "<group>"; };
 		32C1C4E42DD4C4F200A053D4 /* OAClickableWayHelper.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = OAClickableWayHelper.mm; sourceTree = "<group>"; };
 		32C1C4E52DD4C4F200A053D4 /* OAClickableWayHelper+cpp.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "OAClickableWayHelper+cpp.h"; sourceTree = "<group>"; };
@@ -10550,6 +10554,8 @@
 				32C0DE04300A100100000004 /* PanelsLayoutMode.swift */,
 				32C0DE06300A100100000006 /* PanelsLayoutViewController.swift */,
 				27A3E02330051E10004969BE /* ScreenElementsViewController.swift */,
+				32C0DE0A300A10010000000A /* UnfoldedScreenViewController.swift */,
+				32C0DE0C300A10010000000C /* UnfoldedScreenMode.swift */,
 				462E13E72BFA36D40038BCCB /* CustomMapButtonsViewController.swift */,
 				46548DA92BF7794F00B0D3C0 /* DefaultMapButtonsViewController.swift */,
 				27DC2A8D2EE6CA160051B247 /* DefaultMapButtonViewController.swift */,
@@ -13132,6 +13138,8 @@
 				32C0DE07300A100100000007 /* ScreenElementsMode.swift in Sources */,
 				32C0DE03300A100100000003 /* PanelsLayoutMode.swift in Sources */,
 				32C0DE05300A100100000005 /* PanelsLayoutViewController.swift in Sources */,
+				32C0DE09300A100100000009 /* UnfoldedScreenViewController.swift in Sources */,
+				32C0DE0B300A10010000000B /* UnfoldedScreenMode.swift in Sources */,
 				9F4844AE2FD0000100484401 /* AisDataManager.swift in Sources */,
 				9F4844B02FD0000100484401 /* AisMessageDecoder.swift in Sources */,
 				9F5A00032FD0000100484401 /* AisObjectDrawable.mm in Sources */,

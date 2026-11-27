@@ -54,8 +54,14 @@
 
 @interface OADiscountHelper : NSObject
 
+@property (nonatomic, readonly) NSString *currentSaleTitle;
+@property (nonatomic, readonly) NSString *currentSaleDiscount;
+@property (nonatomic, readonly) NSString *currentSalePlan;
+@property (nonatomic, readonly) BOOL shouldShowCurrentSaleInMenu;
+
 + (OADiscountHelper *)instance;
 
 - (void) checkAndDisplay;
+- (void)openCurrentSale;
 
 @end

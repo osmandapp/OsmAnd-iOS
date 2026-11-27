@@ -31,6 +31,7 @@
 #import "OASizes.h"
 #import "AFNetworkReachabilityManagerWrapper.h"
 #import "OAChoosePlanHelper.h"
+#import "OADiscountHelper.h"
 #import "OAWebImagesCacheHelper.h"
 #import "OAGPXImportUIHelper.h"
 #import "OAGPXUIHelper.h"

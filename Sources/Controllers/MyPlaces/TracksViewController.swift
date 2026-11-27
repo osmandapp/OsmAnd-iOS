@@ -71,6 +71,10 @@ private enum ButtonActionNumberTag: Int {
 }
 
 final class TracksViewController: UITableViewController, OATrackSavingHelperUpdatableDelegate, TrackListUpdatableDelegate, OASelectTrackFolderDelegate, MapSettingsGpxViewControllerDelegate, MyPlacesSearchable, MyPlacesScrollResettable, UISearchResultsUpdating, UISearchBarDelegate, FilterChangedListener, OrganizeTracksByDelegate, OrganizeByStepSizeDelegate {
+
+    private enum PromoPreference: String {
+        case dismissed = "tracksBackupPromoDismissed"
+    }
     
     fileprivate var shouldReload = false
     
@@ -429,6 +433,7 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
         tableView.register(UINib(nibName: OATwoButtonsTableViewCell.reuseIdentifier, bundle: nil), forCellReuseIdentifier: OATwoButtonsTableViewCell.reuseIdentifier)
         tableView.register(UINib(nibName: OASimpleTableViewCell.reuseIdentifier, bundle: nil), forCellReuseIdentifier: OASimpleTableViewCell.reuseIdentifier)
         tableView.register(UINib(nibName: OALargeImageTitleDescrTableViewCell.reuseIdentifier, bundle: nil), forCellReuseIdentifier: OALargeImageTitleDescrTableViewCell.reuseIdentifier)
+        tableView.register(FreeBackupBannerCell.self, forCellReuseIdentifier: FreeBackupBannerCell.reuseIdentifier)
         
         registerObservers()
     }
@@ -502,6 +507,8 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
         addObserver(OAAutoObserverProxy(self, withHandler: #selector(onObservedRecordedTrackChanged), andObserve: app.trackRecordingObservable))
         addObserver(OAAutoObserverProxy(self, withHandler: #selector(onObservedRecordedTrackChanged), andObserve: app.trackStartStopRecObservable))
         NotificationCenter.default.addObserver(self, selector: #selector(didFinishImport), name: NSNotification.Name.OAGPXImportUIHelperDidFinishImport, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(onBackupPurchasesChanged), name: .OAIAPProductPurchased, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(onBackupPurchasesChanged), name: .OAIAPProductsRestored, object: nil)
         let updateDistanceAndDirectionSelector = #selector(updateDistanceAndDirection as () -> Void)
         addObserver(OAAutoObserverProxy(self, withHandler: updateDistanceAndDirectionSelector, andObserve: app.locationServices.updateLocationObserver))
         addObserver(OAAutoObserverProxy(self, withHandler: updateDistanceAndDirectionSelector, andObserve: app.locationServices.updateHeadingObserver))
@@ -513,6 +520,8 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
     
     private func unregisterNotificationsAndObservers() {
         observers.forEach { $0.detach() }
+        NotificationCenter.default.removeObserver(self, name: .OAIAPProductPurchased, object: nil)
+        NotificationCenter.default.removeObserver(self, name: .OAIAPProductsRestored, object: nil)
     }
     
     private func reloadTableViewOnAppearIfNeeded() {
@@ -736,6 +745,13 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
         }
 
         addCalculatingStatsSectionIfNeeded(isEditing: isEditing)
+
+        if isRootFolder && !isEditing && !isSearchActive && !isSelectionModeInSearch && !isEditFilterActive
+            && !OAIAPHelper.isBackupAvailable() && !rootFolder.getFlattenedTrackItems().isEmpty
+            && !UserDefaults.standard.bool(forKey: PromoPreference.dismissed.rawValue) {
+            let row = tableData.createNewSection().createNewRow()
+            row.cellType = FreeBackupBannerCell.reuseIdentifier
+        }
 
         let lastNonEmptySection = mainSection.rowCount() > 0 ? mainSection : recordingTracksSection
         if let lastNonEmptySection, lastNonEmptySection.rowCount() > 0 {
@@ -2497,7 +2513,32 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
         let item = tableData.item(for: indexPath)
         var outCell: UITableViewCell?
         
-        if item.cellType == OAButtonTableViewCell.reuseIdentifier {
+        if item.cellType == FreeBackupBannerCell.reuseIdentifier {
+            guard let cell = tableView.dequeueReusableCell(withIdentifier: FreeBackupBannerCell.reuseIdentifier) as? FreeBackupBannerCell,
+                  let banner = Bundle.main.loadNibNamed(FreeBackupBanner.reuseIdentifier, owner: nil)?.first as? FreeBackupBanner else {
+                return UITableViewCell()
+            }
+            cell.contentView.subviews.forEach { $0.removeFromSuperview() }
+            cell.selectionStyle = .none
+            banner.configure(bannerType: .tracks)
+            banner.didCloseButtonAction = { [weak self] in
+                UserDefaults.standard.set(true, forKey: PromoPreference.dismissed.rawValue)
+                self?.updateData()
+            }
+            banner.didOsmAndCloudButtonAction = { [weak self] in
+                guard let navigationController = self?.navigationController else { return }
+                OAChoosePlanHelper.showChoosePlanScreen(with: OAFeature.osmand_CLOUD(), navController: navigationController)
+            }
+            banner.translatesAutoresizingMaskIntoConstraints = false
+            cell.contentView.addSubview(banner)
+            NSLayoutConstraint.activate([
+                banner.leadingAnchor.constraint(equalTo: cell.contentView.leadingAnchor),
+                banner.trailingAnchor.constraint(equalTo: cell.contentView.trailingAnchor),
+                banner.topAnchor.constraint(equalTo: cell.contentView.topAnchor),
+                banner.bottomAnchor.constraint(equalTo: cell.contentView.bottomAnchor)
+            ])
+            return cell
+        } else if item.cellType == OAButtonTableViewCell.reuseIdentifier {
             let cell = tableView.dequeueReusableCell(withIdentifier: OAButtonTableViewCell.reuseIdentifier) as? OAButtonTableViewCell
             if let cell {
                 cell.leftIconView.contentMode = .center
@@ -3320,6 +3361,12 @@ extension TracksViewController {
     private func updateSortButtonAndMenu() {
         sortButton.setImage(sortButtonImage()?.resizedMenuImage(), for: .normal)
         sortButton.menu = createSortMenu(isSortingSubfolders: false)
+    }
+
+    @objc private func onBackupPurchasesChanged() {
+        DispatchQueue.main.async { [weak self] in
+            self?.updateData()
+        }
     }
 }
 

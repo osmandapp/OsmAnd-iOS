@@ -24,6 +24,7 @@
 #import "OAAutoObserverProxy.h"
 #import "GeneratedAssetSymbols.h"
 #import "OAPluginsHelper.h"
+#import "OADiscountHelper.h"
 
 #import "InitialRoutePlanningBottomSheetViewController.h"
 
@@ -77,6 +78,8 @@
     NSArray<UIButton *> *_menuButtonsArray;
 
     OAAutoObserverProxy *_weatherChangeObserver;
+    UIButton *_menuButtonSale;
+    UILabel *_saleBadge;
 }
 
 - (void) viewWillLayoutSubviews
@@ -196,6 +199,21 @@
         self.menuButtonExternalSensors.hidden = YES;
     }
     
+    OADiscountHelper *discount = OADiscountHelper.instance;
+    _menuButtonSale.hidden = !discount.shouldShowCurrentSaleInMenu;
+    if (!_menuButtonSale.hidden)
+    {
+        [_menuButtonSale setTitle:discount.currentSaleTitle forState:UIControlStateNormal];
+        [_menuButtonSale setImage:[UIImage imageNamed:[discount.currentSalePlan isEqualToString:@"maps"]
+                                  ? ACImageNameIcCustomOsmandMapsPlus : ACImageNameIcCustomOsmandProLogoColored]
+                        forState:UIControlStateNormal];
+        _saleBadge.text = [NSString stringWithFormat:@"  %@  ", discount.currentSaleDiscount];
+        _saleBadge.hidden = discount.currentSaleDiscount.length == 0;
+        _saleBadge.accessibilityLabel = discount.currentSaleDiscount;
+        [_saleBadge sizeToFit];
+        [topButtons insertObject:_menuButtonSale atIndex:0];
+    }
+
     NSArray<UIButton *> *bottomButtons = [self bottomButtons];
     
     CALayer *bottomDiv = isExternalSensorsPluginEnabled ? _menuButtonExternalSensorsDiv : (isAstronomyPluginEnabled ? _menuButtonStarMapDiv : (isWeatherPluginEnabled ? _menuButtonWeatherDiv : _menuButtonPlanRouteDiv));
@@ -243,6 +261,10 @@
         bottomDiv.hidden = YES;
     }
     
+    CGFloat badgeWidth = _saleBadge.bounds.size.width;
+    _saleBadge.frame = CGRectMake([self.scrollView isDirectionRTL] ? 16 : width - badgeWidth - 16,
+                                 13, badgeWidth, 24);
+
     CGFloat divX = ([self.scrollView isDirectionRTL]) ? 0 : 60.0;
     CGFloat divY = 49.5;
     CGFloat divW = width - 60;
@@ -296,6 +318,8 @@
         contentInsets.trailing = 0;
     }
     
+    if (btn == _menuButtonSale && !_saleBadge.hidden)
+        contentInsets.trailing = _saleBadge.bounds.size.width + 24;
     config.contentInsets = contentInsets;
     btn.configuration = config;
 }
@@ -327,6 +351,17 @@
 
     self.scrollView.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
     self.navigationController.delegate = self;
+    _menuButtonSale = [self createMenuButtonWithAction:@selector(saleButtonClicked)];
+    [self.scrollView addSubview:_menuButtonSale];
+    _saleBadge = [UILabel new];
+    _saleBadge.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
+    _saleBadge.adjustsFontForContentSizeCategory = YES;
+    _saleBadge.textColor = [UIColor colorNamed:ACColorNameButtonTextColorPrimary];
+    _saleBadge.backgroundColor = [UIColor colorNamed:ACColorNameSaleBadgeColor];
+    _saleBadge.layer.cornerRadius = 12;
+    _saleBadge.clipsToBounds = YES;
+    _saleBadge.textAlignment = NSTextAlignmentCenter;
+    [_menuButtonSale addSubview:_saleBadge];
     self.menuButtonStarMap = [self createMenuButtonWithAction:@selector(starMapButtonClicked:)];
     [self.scrollView addSubview:self.menuButtonStarMap];
     [[NSNotificationCenter defaultCenter] addObserver:self
@@ -362,7 +397,8 @@
                             _menuButtonExternalSensorsDiv,
                             _menuButtonStarMapDiv];
     
-    _menuButtonsArray = @[_menuButtonMaps,
+    _menuButtonsArray = @[_menuButtonSale,
+                            _menuButtonMaps,
                             _menuButtonMyData,
                             _menuButtonMyWaypoints,
                             _menuButtonMapsAndResources,
@@ -468,6 +504,12 @@
 {
     [super didReceiveMemoryWarning];
     // Dispose of any resources that can be recreated.
+}
+
+- (void)saleButtonClicked
+{
+    [self.sidePanelController toggleLeftPanel:self];
+    [OADiscountHelper.instance openCurrentSale];
 }
 
 - (IBAction) mapsButtonClicked:(id)sender

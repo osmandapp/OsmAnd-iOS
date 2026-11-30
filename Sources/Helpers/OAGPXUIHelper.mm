@@ -930,19 +930,17 @@ hostViewControllerDelegate:(id)hostViewControllerDelegate
         NSString *newStoringFullPath = [[OsmAndApp instance].gpxPath stringByAppendingPathComponent:newStoringPath];
         OASKFile *sourceFile = trackItem.getFile ?: [[OASKFile alloc] initWithFilePath:sourcePath];
         OASKFile *newFile = [[OASKFile alloc] initWithFilePath:newStoringFullPath];
-        if ([sourceFile renameToToFile:newFile])
+        OASGpxFile *movedGpx = gpxFile ?: [OASGpxUtilities.shared loadGpxFileFile:sourceFile];
+        NSString *name = newName.stringByDeletingPathExtension;
+        BOOL renameInside = !movedGpx.error && movedGpx.isOsmAndOrigin && ![name isEqualToString:movedGpx.metadata.name];
+        // The source is removed only after the renamed copy is fully written
+        BOOL movedWithNewNames = renameInside
+            && [self writeRenamedGpx:movedGpx name:name toPath:newStoringFullPath]
+            && [[NSFileManager defaultManager] removeItemAtPath:sourcePath error:nil];
+        if (movedWithNewNames || [sourceFile renameToToFile:newFile])
         {
             if (![gpxDatabase renameCurrentFile:sourceFile newFile:newFile])
                 [[OASGpxDbHelper shared] renameCurrentFile:sourceFile newFile:newFile];
-            dispatch_async(OAGPXCopyQueue(), ^{
-                OASGpxFile *movedGpx = [OASGpxUtilities.shared loadGpxFileFile:newFile];
-                NSString *name = newName.stringByDeletingPathExtension;
-                if (!movedGpx.error && movedGpx.isOsmAndOrigin && ![name isEqualToString:movedGpx.metadata.name])
-                {
-                    [movedGpx updateTrackNameNewName:name];
-                    [OASGpxUtilities.shared writeGpxFileFile:newFile gpxFile:movedGpx];
-                }
-            });
             OASTrackItem *movedItem = [[OASTrackItem alloc] initWithFile:newFile];
             movedItem.dataItem = [gpxDatabase getGPXItem:newStoringFullPath];
             [SharedLibSmartFolderHelper.shared addTrackItemToSmartFolderItem:movedItem];

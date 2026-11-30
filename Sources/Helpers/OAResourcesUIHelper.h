@@ -15,7 +15,7 @@
 
 typedef OsmAnd::ResourcesManager::ResourceType OsmAndResourceType;
 
-@class OADownloadDescriptionInfo, OARouteCalculationResult, OAWorldRegion, OAMapSource;
+@class OADownloadDescriptionInfo, OARouteCalculationResult, OAWorldRegion, OAMapSource, OAMapRendererView;
 
 @protocol OADownloadTask;
 
@@ -246,14 +246,13 @@ typedef void (^LocationArrayCallback)(NSArray<CLLocation *> *locations, NSError 
 + (void) deleteResourceOf:(OALocalResourceItem *)item progressHUD:(MBProgressHUD *)progressHUD executeAfterSuccess:(dispatch_block_t)block;
 + (void) deleteResourceOf:(OALocalResourceItem *)item progressHUD:(MBProgressHUD *)progressHUD;
 + (void) deleteResourcesOf:(NSArray<OALocalResourceItem *> *)items progressHUD:(MBProgressHUD *)progressHUD executeAfterSuccess:(dispatch_block_t)block;
++ (void)deleteResourcesSynchronously:(NSArray<OALocalResourceItem *> *)items;
 
 + (void) offerClearCacheOf:(OALocalResourceItem *)item viewController:(UIViewController *)viewController executeAfterSuccess:(dispatch_block_t)block;
 + (void) clearCacheOf:(OALocalResourceItem *)item executeAfterSuccess:(dispatch_block_t)block;
 
 + (OAWorldRegion *) findRegionOrAnySubregionOf:(OAWorldRegion*)region thatContainsResource:(const QString&)resourceId;
 + (NSString *) getCountryName:(OAResourceItem *)item;
-+ (BOOL) checkIfDownloadAvailable;
-+ (BOOL) checkIfDownloadAvailable:(OAWorldRegion *)region;
 + (BOOL) isInOutdatedResourcesList:(NSString *)resourceId;
 
 + (void) requestMapDownloadInfo:(CLLocationCoordinate2D)coordinate
@@ -297,7 +296,8 @@ typedef void (^LocationArrayCallback)(NSArray<CLLocation *> *locations, NSError 
 
 + (CLLocationCoordinate2D) getMapLocation;
 
-+ (void) clearTilesOf:(OAResourceItem *)resource area:(OsmAnd::AreaI)area zoom:(float)zoom onComplete:(void (^)(void))onComplete;
++ (QVector<OsmAnd::AreaI>)tileAreasFor:(OAResourceItem *)resource visibleArea:(OsmAnd::AreaI)visibleArea zoom:(OsmAnd::ZoomLevel)zoom;
++ (void)clearTilesOf:(OAResourceItem *)resource mapView:(OAMapRendererView *)mapView layerIndex:(int)layerIndex onComplete:(void (^)(void))onComplete;
 
 + (UIBezierPath *) tickPath:(FFCircularProgressView *)progressView;
 

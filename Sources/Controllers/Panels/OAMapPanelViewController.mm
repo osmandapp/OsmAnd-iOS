@@ -502,9 +502,35 @@ typedef enum
     return [self.hudViewController isOverlayUnderlayViewVisible];
 }
 
+#if __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
+- (UIVerticalBarBehavior)preferredVerticalBarBehavior API_AVAILABLE(ios(27.1))
+{
+    return UIVerticalBarBehaviorDisabled;
+}
+
+- (UIViewController *)childViewControllerForPreferredVerticalBarBehavior API_AVAILABLE(ios(27.1))
+{
+    for (UIViewController *controller in self.childViewControllers.reverseObjectEnumerator)
+    {
+        if ([controller isKindOfClass:OADashboardViewController.class])
+            return controller;
+    }
+    return nil;
+}
+#endif
+
 - (UIStatusBarStyle) preferredStatusBarStyle
 {
-    if (_dashboard || !_mapillaryController.view.hidden)
+    if (_dashboard)
+    {
+        for (UIViewController *controller in self.childViewControllers.reverseObjectEnumerator)
+        {
+            if ([controller isKindOfClass:OADashboardViewController.class])
+                return controller.preferredStatusBarStyle;
+        }
+        return _dashboard.preferredStatusBarStyle;
+    }
+    else if (!_mapillaryController.view.hidden)
         return UIStatusBarStyleLightContent;
     else if (_targetMenuView != nil && _targetMenuView.customController != nil &&
                                         (_targetMenuView.targetPoint.type == OATargetImpassableRoadSelection ||
@@ -1557,6 +1583,10 @@ typedef enum
 
 - (BOOL)canPresentNewContextMenu
 {
+    if ([_scrollableHudViewController isKindOfClass:PlanRouteScrollableViewController.class]
+        && ((PlanRouteScrollableViewController *)_scrollableHudViewController).isSaving)
+        return NO;
+
     return !self.isNewContextMenuDisabled || _activeTargetType == OATargetGPX;
 }
 
@@ -2207,9 +2237,10 @@ typedef enum
          [_hudViewController.floatingButtonsController hideActionsSheetAnimated:nil];
  }
 
-- (void) updateTargetPointPosition:(CGFloat)height animated:(BOOL)animated
+- (void)updateTargetPointPosition:(CGFloat)height animated:(BOOL)animated
 {
-    if ((![self.targetMenuView isLandscape] && self.targetMenuView.showFullScreen)
+    const BOOL isLandscape = [self.targetMenuView isLandscape];
+    if ((!isLandscape && self.targetMenuView.showFullScreen)
         || (self.targetMenuView.targetPoint.type == OATargetImpassableRoadSelection && !_routingHelper.isRouteCalculated)
         || self.targetMenuView.targetPoint.type == OATargetRouteDetailsGraph
         || self.targetMenuView.targetPoint.type == OATargetTransportRouteDetails
@@ -2218,11 +2249,29 @@ typedef enum
         return;
     
     Point31 targetPoint31 = [OANativeUtilities convertFromPointI:OsmAnd::Utilities::convertLatLonTo31(OsmAnd::LatLon(_targetLatitude, _targetLongitude))];
+
+    if ([self suspendedPlanRouteController])
+    {
+        CGSize mapSize = _mapViewController.view.bounds.size;
+        if (mapSize.width <= 0 || mapSize.height <= 0)
+            return;
+
+        CGFloat leftInset = isLandscape ? self.targetMenuView.frame.size.width : 0;
+        CGFloat bottomInset = isLandscape ? 0 : height;
+        CGPoint center = CGPointMake((MIN(leftInset, mapSize.width) + mapSize.width) / 2,
+                                     MAX(0, mapSize.height - bottomInset) / 2);
+        [_mapViewController.mapView setTopOffsetOfViewSize:0 bottomOffset:0];
+        _mapViewController.viewportXScale = 2 * center.x / mapSize.width;
+        _mapViewController.viewportYScale = 2 * center.y / mapSize.height;
+        _mapViewController.mapView.mapTargetScreenPoint = center;
+        [_mapViewController goToPosition:targetPoint31 animated:animated];
+        return;
+    }
     
     [_mapViewController correctPosition:targetPoint31
                        originalCenter31:[OANativeUtilities convertFromPointI:_mainMapTarget31]
-                              leftInset:([self.targetMenuView isLandscape] ? self.targetMenuView.frame.size.width + 20.0 : 0.0)
-                            bottomInset:([self.targetMenuView isLandscape] ? 0.0 : height)
+                              leftInset:(isLandscape ? self.targetMenuView.frame.size.width + 20.0 : 0.0)
+                            bottomInset:(isLandscape ? 0.0 : height)
                              centerBBox:(_targetMode == EOATargetBBOX)
                                animated:animated];
 }
@@ -2272,10 +2321,24 @@ typedef enum
 
 - (OAPOI *) getTargetPointPoi
 {
+    OATargetPoint *targetPoint = self.targetMenuView.targetPoint;
+    OATargetMenuViewController *controller = self.targetMenuView.customController;
+    if ((targetPoint.type == OATargetPOI || targetPoint.type == OATargetBaseDetailsObject || targetPoint.type == OATargetRenderedObject)
+        && [controller isKindOfClass:OAPOIViewController.class])
+    {
+        OAPOI *poi = ((OAPOIViewController *) controller).poi;
+        if (poi)
+            return poi;
+    }
+
     OAPOI *poi = nil;
     if ([self.targetMenuView.targetPoint.targetObj isKindOfClass:OAPOI.class])
     {
         poi = self.targetMenuView.targetPoint.targetObj;
+    }
+    else if ([self.targetMenuView.targetPoint.targetObj isKindOfClass:BaseDetailsObject.class])
+    {
+        poi = ((BaseDetailsObject *) self.targetMenuView.targetPoint.targetObj).syntheticAmenity;
     }
     else if ([self.targetMenuView.targetPoint.targetObj isKindOfClass:OATransportStop.class])
     {
@@ -2292,10 +2355,10 @@ typedef enum
 
 - (void) targetPointAddFavorite
 {
+    OAPOI *poi = [self getTargetPointPoi];
     [self targetHideContextPinMarker];
     [self targetHideMenu:.3 backButtonClicked:YES onComplete:nil];
     
-    OAPOI *poi = [self getTargetPointPoi];
     OAEditPointViewController *controller =
     [[OAEditPointViewController alloc] initWithLocation:self.targetMenuView.targetPoint.location
                                                   title:self.targetMenuView.targetPoint.title
@@ -2490,10 +2553,10 @@ typedef enum
                        location:(CLLocationCoordinate2D)location
                           title:(NSString *)title
 {
+    OAPOI *poi = [self getTargetPointPoi];
     [self targetHideContextPinMarker];
     [self targetHideMenu:.3 backButtonClicked:YES onComplete:nil];
     
-    OAPOI *poi = [self getTargetPointPoi];
     OAEditPointViewController *controller = [[OAEditPointViewController alloc] initWithLocation:location
                                                                                           title:title
                                                                                         address:self.targetMenuView.targetPoint.titleAddress
@@ -2521,11 +2584,14 @@ typedef enum
                            title:self.targetMenuView.targetPoint.title];
 }
 
-- (void) targetPointEditWaypoint:(OAGpxWptItem *)item
+- (void)targetPointEditWaypoint:(OAGpxWptItem *)item
 {
     [self targetHideContextPinMarker];
     [self targetHideMenu:.3 backButtonClicked:YES onComplete:nil];
     item.groups = _mapViewController.foundWptGroups;
+    // Keep saved GPX changes isolated until the file is written successfully.
+    if (item.docPath.length > 0)
+        [item prepareForEditing];
     OAEditPointViewController *controller = [[OAEditPointViewController alloc] initWithGpxWpt:item];
     controller.gpxWptDelegate = self;
     UINavigationController *navigationController = [[UINavigationController alloc] initWithRootViewController:controller];
@@ -3219,11 +3285,7 @@ typedef enum
     double lon = item.point.lon;
     
     [_mapViewController showContextPinMarker:lat longitude:lon animated:NO];
-    if ([_mapViewController findWpt:item.point.position])
-    {
-        item.point = _mapViewController.foundWpt;
-        item.groups = _mapViewController.foundWptGroups;
-    }
+    [_mapViewController selectWpt:item];
     
     OATargetPoint *targetPoint = [[OATargetPoint alloc] init];
     NSString *caption = item.point.name;
@@ -4013,7 +4075,7 @@ typedef enum
     }];
 }
 
-- (void) openTargetViewWithDownloadMapSource:(BOOL)pushed
+- (void)openTargetViewWithDownloadMapSource:(BOOL)pushed layer:(EOADownloadMapLayer)layer
 {
     [_mapViewController hideContextPinMarker];
 
@@ -4021,6 +4083,7 @@ typedef enum
     OATargetPoint *targetPoint = [[OATargetPoint alloc] init];
 
     targetPoint.type = OATargetDownloadMapSource;
+    targetPoint.targetObj = @(layer);
 
     OsmAnd::LatLon latLon = OsmAnd::Utilities::convert31ToLatLon(renderView.target31);
     targetPoint.location = CLLocationCoordinate2DMake(latLon.latitude, latLon.longitude);
@@ -4854,9 +4917,12 @@ typedef enum
 
 #pragma mark - OAGpxWptEditingHandlerDelegate
 
-- (void)saveGpxWpt:(OAGpxWptItem *)gpxWpt gpxFileName:(NSString *)gpxFileName
+- (BOOL)saveGpxWpt:(OAGpxWptItem *)gpxWpt gpxFileName:(NSString *)gpxFileName
 {
-    [_mapViewController addNewWpt:gpxWpt.point gpxFileName:gpxFileName];
+    if (![_mapViewController addNewWpt:gpxWpt.point gpxFileName:gpxFileName])
+        return NO;
+    gpxWpt.originalPoint = _mapViewController.foundWpt;
+    [_mapViewController selectWpt:gpxWpt];
 
     gpxWpt.groups = _mapViewController.foundWptGroups;
 
@@ -4872,12 +4938,34 @@ typedef enum
             [[OAAppSettings sharedManager].mapSettingShowRecordingTrack set:YES];
         [_mapViewController.mapLayers.gpxRecMapLayer refreshGpxWaypoints];
     }
+    return YES;
 }
 
-- (void)updateGpxWpt:(OAGpxWptItem *)gpxWptItem docPath:(NSString *)docPath updateMap:(BOOL)updateMap
+- (BOOL)updateGpxWpt:(OAGpxWptItem *)gpxWptItem docPath:(NSString *)docPath updateMap:(BOOL)updateMap
 {
-    [_mapViewController updateWpts:@[gpxWptItem] docPath:docPath updateMap:updateMap];
+    if (![_mapViewController updateWpts:@[gpxWptItem] docPath:docPath updateMap:updateMap])
+        return NO;
     [self.targetMenuView applyTargetObjectChanges];
+    return YES;
+}
+
+- (BOOL)replaceGpxWpt:(OAGpxWptItem *)existingItem withItem:(OAGpxWptItem *)item newPoint:(BOOL)newPoint
+{
+    if (![_mapViewController replaceWpt:existingItem withItem:item newPoint:newPoint])
+        return NO;
+    if (newPoint && item.docPath.length == 0)
+    {
+        if (![[OAAppSettings sharedManager].mapSettingShowRecordingTrack get])
+            [[OAAppSettings sharedManager].mapSettingShowRecordingTrack set:YES];
+        if (!_mapViewController.recTrackShowing)
+            [_mapViewController showRecGpxTrack:YES];
+    }
+    [_mapViewController selectWpt:item];
+    self.targetMenuView.targetPoint.type = OATargetWpt;
+    self.targetMenuView.targetPoint.targetObj = item;
+    [self.targetMenuView updateTargetPointType:OATargetWpt];
+    [self.targetMenuView applyTargetObjectChanges];
+    return YES;
 }
 
 - (void)deleteGpxWpt:(OAGpxWptItem *)gpxWptItem docPath:(NSString *)docPath
@@ -4885,13 +4973,9 @@ typedef enum
     [_mapViewController deleteWpts:@[gpxWptItem] docPath:docPath];
 }
 
-- (void)saveItemToStorage:(OAGpxWptItem *)gpxWptItem
+- (BOOL)saveItemToStorage:(OAGpxWptItem *)gpxWptItem
 {
-    
-    if (gpxWptItem.point)
-    {
-        [_mapViewController saveFoundWpt];
-    }
+    return gpxWptItem.point && [_mapViewController updateWpts:@[gpxWptItem] docPath:gpxWptItem.docPath updateMap:YES];
 }
 
 #pragma mark - OAOpenAddTrackDelegate

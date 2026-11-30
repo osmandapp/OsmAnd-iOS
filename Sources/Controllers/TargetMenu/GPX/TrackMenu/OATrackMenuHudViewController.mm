@@ -386,7 +386,9 @@
 {
     [super viewWillDisappear:animated];
     _isViewVisible = YES;
-    [self restoreNavControllerHistoryIfNeeded];
+    // Moving to another scene also calls viewWillDisappear; it must not restore the Tracks list.
+    if (![OARootViewController instance].movingBetweenWindowScenes)
+        [self restoreNavControllerHistoryIfNeeded];
 }
 
 - (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection
@@ -754,6 +756,7 @@
         for (OASWptPt *gpxWpt in self.doc.getPointsList)
         {
             OAGpxWptItem *gpxWptItem = [OAGpxWptItem withGpxWpt:gpxWpt];
+            gpxWptItem.gpxFile = self.doc;
             if (!self.isCurrentTrack)
                 gpxWptItem.docPath = self.doc.path;
             if (gpxWpt.category.length == 0)
@@ -792,6 +795,7 @@
         for (OASWptPt *rtePt in [self.doc getRoutePoints])
         {
             OAGpxWptItem *rtePtItem = [OAGpxWptItem withGpxWpt:rtePt];
+            rtePtItem.gpxFile = self.doc;
             if (!self.isCurrentTrack)
                 rtePtItem.docPath = self.doc.path;
             rtePtItem.routePoint = YES;
@@ -1283,6 +1287,7 @@
     }
 
     OAGPXAppearanceCollection *appearanceCollection = [OAGPXAppearanceCollection sharedInstance];
+    NSMutableArray<OASWptPt *> *changedRecordingPoints = [NSMutableArray array];
     NSMutableArray<OAGpxWptItem *> *waypoints = _waypointGroups[groupName];
     for (OAGpxWptItem *waypoint in waypoints)
     {
@@ -1302,7 +1307,7 @@
         {
             OAGPXAppearanceCollection *appearanceCollection = [OAGPXAppearanceCollection sharedInstance];
             [appearanceCollection selectColor:[appearanceCollection getColorItemWithValue:[waypoint.point getColor]]];
-            [self.savingHelper saveWpt:waypoint.point];
+            [changedRecordingPoints addObject:waypoint.point];
         }
     }
 
@@ -1323,7 +1328,7 @@
                     {
                         OAGPXAppearanceCollection *appearanceCollection = [OAGPXAppearanceCollection sharedInstance];
                         [appearanceCollection selectColor:[appearanceCollection getColorItemWithValue:[existWaypoint.point getColor]]];
-                        [self.savingHelper saveWpt:existWaypoint.point];
+                        [changedRecordingPoints addObject:existWaypoint.point];
                     }
                     else
                     {
@@ -1362,10 +1367,15 @@
     }
     else
     {
-        __weak __typeof(self) weakSelf = self;
-        dispatch_async(dispatch_get_main_queue(), ^{
-            [weakSelf.mapViewController.mapLayers.gpxRecMapLayer refreshGpxWaypoints];
-        });
+        OAMapViewController *mapViewController = self.mapViewController;
+        [self.savingHelper saveWpts:changedRecordingPoints completion:^(BOOL saved) {
+            if (!saved)
+            {
+                NSLog(@"Failed to save recording waypoint group");
+                return;
+            }
+            [mapViewController.mapLayers.gpxRecMapLayer refreshGpxWaypoints];
+        }];
     }
 
     if (newGroupName)
@@ -1793,7 +1803,7 @@
                    shownTrack:self.isShown
                isNetworkRoute:_isNewRoute
                     routeIcon:_reopeningState.trackIcon
-                        title:self.gpx.gpxFileNameWithoutExtension
+                        title:[self getGpxName]
                   nearestCity:self.gpx.nearestCity];
     [self setupUIBuilder];
     [_uiBuilder setupTabBar:self.tabBarView
@@ -2277,8 +2287,7 @@
                   deleteOriginalFile:NO
                            openTrack:YES
                            trackItem:self.gpx
-                             gpxFile:self.doc
-            updatedTrackItemСallback:nil];
+                          completion:nil];
 }
 
 #pragma mark - OASegmentSelectionDelegate
@@ -3188,7 +3197,7 @@
     if ([self shouldScrollInAllModes])
         return;
 
-    if (scrollView.contentOffset.y <= 0 || self.contentContainer.frame.origin.y != [OAUtilities getStatusBarHeight])
+    if (scrollView.contentOffset.y <= 0 || self.contentContainer.frame.origin.y != self.view.safeAreaInsets.top)
         [scrollView setContentOffset:CGPointZero animated:NO];
 
     BOOL shouldShow = self.tableView.contentOffset.y > 0;

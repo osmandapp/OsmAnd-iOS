@@ -79,7 +79,7 @@ static NSString *FEATURE_NAUTICAL = @"nautical";
 - (BOOL) matches:(NSString *)value
 {
     if ([FEATURE_PRO isEqualToString:value])
-        return !OAIAPHelper.isSubscribedToOsmAndPro;
+        return !OAIAPHelper.isOsmAndProAvailable;
     else if ([FEATURE_MAPS isEqualToString:value])
         return !OAIAPHelper.isSubscribedToMaps && !OAIAPHelper.isFullVersionPurchased;
     else if ([FEATURE_LIVE isEqualToString:value])
@@ -197,6 +197,8 @@ static NSString *FEATURE_NAUTICAL = @"nautical";
     NSString *_textButtonTitle;
     NSString *_icon;
     NSString *_url;
+    NSArray *_conditions;
+    NSArray<NSString *> *_purchasedInApps;
 
     NSDictionary<NSString *, UIColor *> *_colors;
     
@@ -219,7 +221,12 @@ static NSString *FEATURE_NAUTICAL = @"nautical";
 - (void) checkAndDisplay
 {
     if (_bannerVisible)
-        [self showDiscountBanner];
+    {
+        if ([self canShowBannerAgain])
+            [self showDiscountBanner];
+        else
+            [self discountToolbarClose];
+    }
     
     NSTimeInterval currentTime = [[NSDate date] timeIntervalSince1970];
     if ([OAAppSettings sharedManager].settingDoNotShowPromotions.get || currentTime - _lastCheckTime < 60 * 60 * 24 || !AFNetworkReachabilityManager.sharedManager.isReachable)
@@ -266,7 +273,7 @@ static NSString *FEATURE_NAUTICAL = @"nautical";
 - (NSArray<NSString *> *)getFeatures
 {
     NSMutableArray<NSString *> *res = [NSMutableArray array];
-    if (OAIAPHelper.isSubscribedToOsmAndPro)
+    if (OAIAPHelper.isOsmAndProAvailable)
         [res addObject:FEATURE_PRO];
     if (OAIAPHelper.isSubscribedToMaps || OAIAPHelper.isFullVersionPurchased)
         [res addObject:FEATURE_MAPS];
@@ -327,35 +334,8 @@ static NSString *FEATURE_NAUTICAL = @"nautical";
         
         OAIAPHelper *helper = [OAIAPHelper sharedInstance];
         NSArray *conditions = [map objectForKey:@"oneOfConditions"];
-        if (conditions)
-        {
-            BOOL oneOfConditionsMatch = NO;
-            
-            NSArray <id<OACondition>> *purchaseConditions = [NSArray arrayWithObjects:[[OAPurchasedPluginCondition alloc] initWithIAPHelper:helper],
-                [[OANotPurchasedFeatureCondition alloc] initWithIAPHelper:helper],
-                [[OANotPurchasedPluginCondition alloc] initWithIAPHelper:helper],
-                [[OANotPurchasedSubscriptionCondition alloc] initWithIAPHelper:helper],
-                [[OAPurchasedSubscriptionCondition alloc] initWithIAPHelper:helper],
-                [[OANotPurchasedInAppPurchaseCondition alloc] initWithIAPHelper:helper],
-                [[OAPurchasedInAppPurchaseCondition alloc] initWithIAPHelper:helper], nil];
-            for (NSDictionary *conditionDictionary in conditions)
-            {
-                NSArray *conditionsArray = [conditionDictionary valueForKey:@"condition"];
-                if (conditionsArray && [conditionsArray count] > 0)
-                {
-                    BOOL conditionMatch = YES;
-                    for (NSDictionary *condition in conditionsArray)
-                    {
-                        conditionMatch = [self matchesCondition:purchaseConditions condition:condition];
-                        if (!conditionMatch)
-                            break;
-                    }
-                    oneOfConditionsMatch |= conditionMatch;
-                }
-            }
-            if (!oneOfConditionsMatch)
-                return;
-        }
+        if (![self matchesOneOfConditions:conditions])
+            return;
 
         NSDate *date = [NSDate date];
         if ([date timeIntervalSinceDate:start] > 0 && [date timeIntervalSinceDate:end] < 0)
@@ -383,7 +363,6 @@ static NSString *FEATURE_NAUTICAL = @"nautical";
                         _description = description ? description : @"";
                         _icon = icon;
                         _url = url ? url : @"";
-                        _product = nil;
                         _textButtonTitle = textButtonTitle ? textButtonTitle : @"";
                         
                         NSArray<OAProduct *> *inApps = helper.inApps;
@@ -397,18 +376,18 @@ static NSString *FEATURE_NAUTICAL = @"nautical";
                                 if ([p isPurchased])
                                     return;
                             }
-                            if (purchasedInApps)
-                                for (NSString *purchased in purchasedInApps)
-                                    if ([identifier hasSuffix:purchased] && [p isPurchased])
-                                        return;
                         }
-                        _product = product;
+                        if ([self isAnyInAppPurchased:purchasedInApps])
+                            return;
                         
                         if (AFNetworkReachabilityManager.sharedManager.isReachable)
                         {
                             [helper requestProductsWithCompletionHandler:^(BOOL success) {
                                 
                                 dispatch_async(dispatch_get_main_queue(), ^{
+                                    _conditions = conditions;
+                                    _purchasedInApps = purchasedInApps;
+                                    _product = product;
                                     [self showDiscountBanner];
                                 });
                             }];
@@ -418,6 +397,55 @@ static NSString *FEATURE_NAUTICAL = @"nautical";
             });
         }
     }
+}
+
+- (BOOL) canShowBannerAgain
+{
+    return ![OAAppSettings sharedManager].settingDoNotShowPromotions.get
+        && [self matchesOneOfConditions:_conditions]
+        && ![_product isPurchased]
+        && ![self isAnyInAppPurchased:_purchasedInApps];
+}
+
+- (BOOL) isAnyInAppPurchased:(NSArray<NSString *> *)inAppIds
+{
+    for (OAProduct *p in [OAIAPHelper sharedInstance].inApps)
+        for (NSString *inAppId in inAppIds)
+            if ([p.productIdentifier hasSuffix:inAppId] && [p isPurchased])
+                return YES;
+    return NO;
+}
+
+- (BOOL) matchesOneOfConditions:(NSArray *)conditions
+{
+    if (!conditions)
+        return YES;
+
+    OAIAPHelper *helper = [OAIAPHelper sharedInstance];
+    NSArray <id<OACondition>> *purchaseConditions = [NSArray arrayWithObjects:[[OAPurchasedPluginCondition alloc] initWithIAPHelper:helper],
+        [[OANotPurchasedFeatureCondition alloc] initWithIAPHelper:helper],
+        [[OANotPurchasedPluginCondition alloc] initWithIAPHelper:helper],
+        [[OANotPurchasedSubscriptionCondition alloc] initWithIAPHelper:helper],
+        [[OAPurchasedSubscriptionCondition alloc] initWithIAPHelper:helper],
+        [[OANotPurchasedInAppPurchaseCondition alloc] initWithIAPHelper:helper],
+        [[OAPurchasedInAppPurchaseCondition alloc] initWithIAPHelper:helper], nil];
+    BOOL oneOfConditionsMatch = NO;
+    for (NSDictionary *conditionDictionary in conditions)
+    {
+        NSArray *conditionsArray = [conditionDictionary valueForKey:@"condition"];
+        if (conditionsArray && [conditionsArray count] > 0)
+        {
+            BOOL conditionMatch = YES;
+            for (NSDictionary *condition in conditionsArray)
+            {
+                conditionMatch = [self matchesCondition:purchaseConditions condition:condition];
+                if (!conditionMatch)
+                    break;
+            }
+            oneOfConditionsMatch |= conditionMatch;
+        }
+    }
+    return oneOfConditionsMatch;
 }
 
 - (BOOL) matchesCondition:(NSArray<id<OACondition>> *)purchaseConditions condition:(NSDictionary *)condition

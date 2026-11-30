@@ -7220,8 +7220,8 @@
 		D1C573500000000000000003 /* PlanRoute */ = {
 			isa = PBXGroup;
 			children = (
-				D1C578200000000000000002 /* OAPlanRouteHistoryTests.mm */,
 				D1C573500000000000000002 /* OAPlanRouteEditingBridgeTest.mm */,
+				D1C578200000000000000002 /* OAPlanRouteHistoryTests.mm */,
 				D1C573510000000000000005 /* PlanRouteTrackSourceTests.swift */,
 				D1C581200000000000000002 /* PlanRouteProfileSelectionTests.swift */,
 				D56690000000000000000002 /* RouteChartLegendSelectionTests.swift */,

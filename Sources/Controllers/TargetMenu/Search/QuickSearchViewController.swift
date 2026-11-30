@@ -1097,7 +1097,16 @@ final class QuickSearchViewController: OASuperViewController {
     private func spatialResultsOnMap() -> [OASearchResult]? {
         guard let resultCollection = currentResultCollection(), resultCollection.isSkipSorting() else { return nil }
         let results = preparingResults ? visibleResults(resultCollection.getVisibleSpatialSearchResults() ?? []) : visibleResults()
-        return results.filter { $0.object is OAPOI || $0.object is OAAddress }
+        return results.filter(Self.isShownOnMap)
+    }
+
+    private func hasShowOnMapContent() -> Bool {
+        guard let phrase = searchUICore?.getPhrase(), phrase.isNoSelectedType() || phrase.isLastWord(.poiType) else { return true }
+        return visibleResults().contains(where: Self.isShownOnMap)
+    }
+
+    private static func isShownOnMap(_ result: OASearchResult) -> Bool {
+        result.object is OAPOI || result.object is OAAddress
     }
 
     private func showSpatialResultsOnMap(_ results: [OASearchResult]) {
@@ -1144,6 +1153,8 @@ final class QuickSearchViewController: OASuperViewController {
                 && word?.result != nil
                 && word?.getType() != .poiType
                 && word?.getType() != .favoriteGroup
+        } else {
+            barActionButtonVisible = barActionButtonVisible && hasShowOnMapContent()
         }
         if barActionButtonVisible {
             setupBarActionView(isTargetSearchType ? .selectTarget : .showOnMap)
@@ -1953,7 +1964,7 @@ final class QuickSearchViewController: OASuperViewController {
         unfilteredResults = results
         refreshResultPoiTypeNames()
         renderResults(append: append)
-        updateChips()
+        updateBarActionView()
     }
 
     private func renderResults(append: Bool) {
@@ -2001,7 +2012,7 @@ final class QuickSearchViewController: OASuperViewController {
                 renderResults(append: false)
             }
         }
-        updateChips()
+        updateBarActionView()
     }
 
     private func resetResultPoiTypes() {
@@ -2009,7 +2020,7 @@ final class QuickSearchViewController: OASuperViewController {
         unfilteredResults = []
         resultPoiTypeNames = []
         selectedPoiTypeNames.removeAll()
-        updateChips()
+        updateBarActionView()
     }
 
     private func toggleResultPoiType(_ name: String) {
@@ -2017,7 +2028,7 @@ final class QuickSearchViewController: OASuperViewController {
             selectedPoiTypeNames.insert(name)
         }
         renderResults(append: false)
-        updateChips()
+        updateBarActionView()
         if isSearchMoreAvailable(currentResultCollection()?.phrase) {
             addMoreButton()
         }

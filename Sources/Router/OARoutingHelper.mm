@@ -239,6 +239,8 @@ static BOOL _isDeviatedFromRoute = false;
 - (void)readNavigationSnapshotWithCompletion:(void (^)(NavigationSnapshot *snapshot))completion
 {
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        // The recalculation helper owns the error lock; do not nest it inside the routing lock.
+        NSString *calculationError = [self getLastRouteCalcErrorShort] ?: @"";
         NavigationSnapshot *snapshot;
         @synchronized (self)
         {
@@ -258,7 +260,7 @@ static BOOL _isDeviatedFromRoute = false;
                                                        isRouteCalculated:[self isRouteCalculated]
                                                      isDeviatedFromRoute:[OARoutingHelper isDeviatedFromRoute]
                                                           routeDeviation:[self getRouteDeviation]
-                                                        calculationError:[self getLastRouteCalcErrorShort] ?: @""];
+                                                        calculationError:calculationError];
         }
         completion(snapshot);
     });
@@ -432,11 +434,15 @@ static BOOL _isDeviatedFromRoute = false;
 {
     @synchronized(self)
     {
-        if (!_route || [_route getImmutableAllDirections].count < 2 || _route.currentRoute == 0 || _route.currentRoute >= [_route getImmutableAllDirections].count)
-            return 0;
-        
         NSArray<CLLocation *> *routeNodes = [_route getImmutableAllLocations];
-        return [OAMapUtils getOrthogonalDistance:_lastFixedLocation fromLocation:routeNodes[_route.currentRoute - 1] toLocation:routeNodes[_route.currentRoute]];
+        NSInteger currentRoute = _route.currentRoute;
+        if (!_lastFixedLocation || currentRoute < 0 || currentRoute >= routeNodes.count)
+            return 0;
+
+        if (currentRoute == 0)
+            return [_lastFixedLocation distanceFromLocation:routeNodes.firstObject];
+
+        return [OAMapUtils getOrthogonalDistance:_lastFixedLocation fromLocation:routeNodes[currentRoute - 1] toLocation:routeNodes[currentRoute]];
     }
 }
 

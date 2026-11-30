@@ -47,10 +47,9 @@ struct ActivityView: View {
     }
 
     private var accessibilityDetails: String {
-        guard !state.isLocationUnavailable else { return "" }
-        let distance = attributes.kind == .navigation && state.phase != .paused ? state.turnDistanceText : ""
+        let distance = !state.isLocationUnavailable && attributes.kind == .navigation && state.phase != .paused ? state.turnDistanceText : ""
         let distanceDescription = distance.isEmpty ? "" : "\(localizedString("shared_string_distance")): \(distance)"
-        return [distanceDescription, state.subtitle].filter { !$0.isEmpty }.joined(separator: ", ")
+        return [distanceDescription, state.displayedSubtitle].filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
     private var appNameView: some View {
@@ -78,7 +77,7 @@ struct ActivityView: View {
                 turnDistanceView
             }
             activityTitleView
-            if !state.isLocationUnavailable, !state.subtitle.isEmpty {
+            if !state.displayedSubtitle.isEmpty {
                 activitySubtitleView
             }
         }
@@ -146,8 +145,9 @@ struct ActivityView: View {
     }
 
     private var activitySubtitleView: some View {
-        Text(state.subtitle)
-            .font(.caption).foregroundStyle(.secondary).lineLimit(Constants.singleLineLimit)
+        Text(state.displayedSubtitle)
+            .font(.caption).foregroundStyle(.secondary)
+            .lineLimit(state.phase == .calculating ? nil : Constants.singleLineLimit)
     }
 
     private var recordingSpeedView: some View {
@@ -213,6 +213,7 @@ struct ActivityView_Previews: PreviewProvider {
             preview(pausedRecording, kind: .recording).previewDisplayName("Recording paused")
             preview(calculating).previewDisplayName("Calculating")
             preview(calculationError).previewDisplayName("Calculation error")
+            preview(calculationErrorWithoutLocation, isDataOutdated: true).previewDisplayName("Calculation error · location unavailable")
             preview(navigation, isDataOutdated: true).previewDisplayName("Last known maneuver")
             preview(recording, kind: .recording, isDataOutdated: true).previewDisplayName("Recording · stale location")
             preview(locationUnavailable, isDataOutdated: true).previewDisplayName("Location unavailable")
@@ -284,6 +285,12 @@ struct ActivityView_Previews: PreviewProvider {
 
     static var locationUnavailable: LiveActivityContent {
         var state = navigation
+        state.isLocationUnavailable = true
+        return state
+    }
+
+    static var calculationErrorWithoutLocation: LiveActivityContent {
+        var state = calculationError
         state.isLocationUnavailable = true
         return state
     }

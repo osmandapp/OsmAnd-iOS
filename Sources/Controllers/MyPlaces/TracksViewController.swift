@@ -2095,6 +2095,7 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
             }
             bottomSheet?.present(in: rootVC)
         } else {
+            savingHelper.startNewSegment()
             settings.mapSettingTrackRecording = true
             updateData()
         }

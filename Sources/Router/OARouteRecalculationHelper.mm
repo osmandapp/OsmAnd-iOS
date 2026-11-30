@@ -63,6 +63,7 @@
     NSOperationQueue *_executor;
     NSMutableArray<OARouteRecalculationTask *> *_tasks;
     OARouteRecalculationTask *_lastTask;
+    NSString *_lastRouteCalcErrorShort;
 
     NSMutableArray<id<OARouteCalculationProgressCallback>> *_calculationProgressCallbacks;
 
@@ -105,6 +106,14 @@
         NSMutableArray<id<OARouteCalculationProgressCallback>> *calculationProgressCallbacks = [NSMutableArray arrayWithArray:_calculationProgressCallbacks];
         [calculationProgressCallbacks removeObject:callback];
         _calculationProgressCallbacks = calculationProgressCallbacks;
+    }
+}
+
+- (NSString *)lastRouteCalcErrorShort
+{
+    @synchronized (self)
+    {
+        return _lastRouteCalcErrorShort;
     }
 }
 
@@ -218,7 +227,7 @@
                     [_tasks removeObject:newTask];
                     _evalWaitInterval = newTask.evalWaitInterval;
                     _lastRouteCalcError = newTask.routeCalcError;
-                    _lastRouteCalcErrorShort = newTask.routeCalcErrorShort;
+                    _lastRouteCalcErrorShort = [newTask.routeCalcErrorShort copy];
                     _lastTimeEvaluatedRoute = [[NSDate date] timeIntervalSince1970];
                 }
                 if (newTask.routeCalcErrorShort.length > 0)

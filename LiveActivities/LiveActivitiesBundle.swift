@@ -121,6 +121,7 @@ private struct LiveActivityWidget_Previews: PreviewProvider {
             navigationPreview(ActivityView_Previews.pausedNavigation).previewDisplayName("Expanded · paused")
             navigationPreview(ActivityView_Previews.calculating).previewDisplayName("Expanded · calculating")
             navigationPreview(ActivityView_Previews.calculationError).previewDisplayName("Expanded · error")
+            navigationPreview(ActivityView_Previews.calculationErrorWithoutLocation, isDataOutdated: true).previewDisplayName("Expanded · error without location")
             navigationPreview(ActivityView_Previews.navigation, isDataOutdated: true).previewDisplayName("Expanded · stale")
             navigationPreview(ActivityView_Previews.locationUnavailable, isDataOutdated: true).previewDisplayName("Expanded · location unavailable")
             navigationPreview(ActivityView_Previews.longStreetName).previewDisplayName("Expanded · long text")

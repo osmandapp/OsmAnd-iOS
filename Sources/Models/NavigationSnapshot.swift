@@ -3,7 +3,7 @@
 import Foundation
 
 /// Distances are in meters; durations are in seconds.
-/// Immutable values copied under the router lock; no mutable route or maneuver objects leave it.
+/// Immutable values copied under their owning helpers' locks; no mutable route or maneuver objects leave them.
 @objcMembers
 final class NavigationSnapshot: NSObject, Codable, Sendable {
     let turnTypeValue: Int32

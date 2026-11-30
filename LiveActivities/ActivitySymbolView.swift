@@ -31,7 +31,7 @@ struct ActivitySymbolView: View {
     private var accessibilityDetails: String {
         let distance = kind == .navigation ? (state.isLocationUnavailable ? "" : state.turnDistanceText) : state.distanceText
         let distanceDescription = distance.isEmpty ? "" : "\(localizedString("shared_string_distance")): \(distance)"
-        return [distanceDescription, state.isLocationUnavailable ? "" : state.subtitle].filter { !$0.isEmpty }.joined(separator: ", ")
+        return [distanceDescription, state.displayedSubtitle].filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
     private var locationUnavailableSymbolView: some View {

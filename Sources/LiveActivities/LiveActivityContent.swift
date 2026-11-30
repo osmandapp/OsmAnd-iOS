@@ -19,6 +19,11 @@ struct LiveActivityContent: Codable, Hashable, Sendable {
     var progress: Double?
     var isLocationUnavailable = false
 
+    var displayedSubtitle: String {
+        // Calculation status and errors remain relevant without a location fix.
+        isLocationUnavailable && phase != .calculating ? "" : subtitle
+    }
+
     // Recreate the maneuver for drawing; only scalar values are stored and serialized.
     var turnType: TurnType {
         let turnType = TurnType.companion.valueOf(value: turnTypeValue, leftSide: false)

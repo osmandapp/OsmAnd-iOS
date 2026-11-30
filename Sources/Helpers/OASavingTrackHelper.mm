@@ -62,6 +62,9 @@
 #define recordedTrackFolder @"/rec/"
 
 static const NSInteger kDBVersion = 1;
+// Preserve the existing iOS/Android recording rule: a gap over 3 minutes starts a new segment.
+// Use the same threshold when restoring the current recording so restarts do not change its segments.
+static const NSTimeInterval kRecordingSegmentGapSeconds = 180;
 static NSString * const kCurrentTrackIdentifier = @"current_recording_track_identifier";
 
 @interface OASavingTrackHelper ()
@@ -759,16 +762,20 @@ static NSString * const kCurrentTrackIdentifier = @"current_recording_track_iden
                     
                     long currentInterval = labs(pt.time - previousTime);
                     BOOL newInterval = (lat == 0.0 && lon == 0.0);
-                    
-                    if (track && !newInterval && (![OAAppSettings sharedManager].autoSplitRecording.get || currentInterval < 6 * 60 || currentInterval < 10 * previousInterval))
+                    BOOL autoSplit = [OAAppSettings sharedManager].autoSplitRecording.get;
+                    // Restore the same recording segments used by insertData, independently of GPX export grouping.
+                    BOOL sameSegment = fillCurrentTrack
+                        ? currentInterval <= kRecordingSegmentGapSeconds * 1000.0
+                        : (!autoSplit || currentInterval < 6 * 60 * 1000 || currentInterval < 10 * previousInterval);
+
+                    if (track && !newInterval && sameSegment)
                     {
-                        // 6 minute - same segment
                         [segment.points addObject:pt];
                         
                     }
-                    else if (track && [OAAppSettings sharedManager].autoSplitRecording.get && currentInterval < 2 * 60 * 60)
+                    else if (track && (fillCurrentTrack || ((autoSplit || newInterval) && currentInterval < 2 * 60 * 60 * 1000)))
                     {
-                        // 2 hour - same track
+                        // Keep the current recording in one track, as when appending live points.
                         segment = [[OASTrkSegment alloc] init];
                         segment.points = [NSMutableArray array];
                         
@@ -951,8 +958,13 @@ static NSString * const kCurrentTrackIdentifier = @"current_recording_track_iden
 {
     [self doUpdateTrackLat:lat lon:lon alt:alt speed:speed hdop:hdop time:time heading:heading pluginsInfo:pluginsInfo];
     
+    OASWptPt *ptNew = [[OASWptPt alloc] initWithLat:lat lon:lon time:time * 1000.0 ele:alt speed:speed hdop:hdop heading:heading];
+    OASWptPt *lastTrackPoint = _currentTrack.tracks.firstObject.segments.lastObject.points.lastObject;
+    // Use GPX timestamps in milliseconds, matching segment restoration in collectDBTracks.
+    long currentInterval = labs(ptNew.time - lastTrackPoint.time);
     BOOL newSegment = NO;
-    if ((lastPoint.latitude == 0.0 && lastPoint.longitude == 0.0) || (time - lastTimeUpdated) > 180)
+    if (!lastTrackPoint || !CLLocationCoordinate2DIsValid(lastPoint) || (lastPoint.latitude == 0.0 && lastPoint.longitude == 0.0)
+        || currentInterval > kRecordingSegmentGapSeconds * 1000.0)
     {
         lastPoint = CLLocationCoordinate2DMake(lat, lon);
         newSegment = YES;
@@ -968,7 +980,6 @@ static NSString * const kCurrentTrackIdentifier = @"current_recording_track_iden
     
     NSDictionary<NSString *, NSString *> *extensions = [self getPluginsExtensions:pluginsInfo];
     
-    OASWptPt *ptNew = [[OASWptPt alloc] initWithLat:lat lon:lon time:time * 1000.0 ele:alt speed:speed hdop:hdop heading:heading];
     if (extensions.count > 0)
     {
         [OASGpxUtilities.shared assignExtensionWriterWptPt:ptNew extensions:extensions regularExtensionsKey:@"plugins" keepDeferred:YES];
@@ -1383,6 +1394,11 @@ static NSString * const kCurrentTrackIdentifier = @"current_recording_track_iden
         [self collectRecordedData:YES];
         [_currentTrack processPoints];
         [self prepareCurrentTrackForRecording];
+
+        // Continue from the restored tail so a restart does not introduce an unpersisted segment break.
+        OASWptPt *lastTrackPoint = _currentTrack.tracks.firstObject.segments.lastObject.points.lastObject;
+        lastTimeUpdated = lastTrackPoint ? lastTrackPoint.time / 1000 : 0;
+        lastPoint = lastTrackPoint ? CLLocationCoordinate2DMake(lastTrackPoint.lat, lastTrackPoint.lon) : kCLLocationCoordinate2DInvalid;
         
         OASGpxTrackAnalysis *analysisNew = [_currentTrack getAnalysisFileTimestamp:[[NSDate date] timeIntervalSince1970]];
         distance = analysisNew.totalDistance;
@@ -1411,28 +1427,63 @@ static NSString * const kCurrentTrackIdentifier = @"current_recording_track_iden
     }
 }
 
+- (NSTimeInterval)recordingDuration
+{
+    dispatch_assert_queue(syncQueue);
+
+    BOOL joinSegments = [[OAAppSettings sharedManager].currentTrackIsJoinSegments get];
+    BOOL withoutGaps = !joinSegments && (_currentTrack.tracks.count == 0 || _currentTrack.tracks.firstObject.generalTrack);
+    OASTrkSegment *generalSegment = [_currentTrack getGeneralSegment];
+    NSMutableArray<OASTrkSegment *> *segments = [NSMutableArray array];
+    if (generalSegment)
+        [segments addObject:generalSegment];
+    else
+        for (OASTrack *track in _currentTrack.tracks)
+            for (OASTrkSegment *segment in track.segments)
+                if (!segment.generalSegment && segment.points.count > 1)
+                    [segments addObject:segment];
+
+    // Match GPX analysis's timeSpan/timeSpanWithoutGaps without analyzing distance, elevation or sensors.
+    int64_t startTime = INT64_MAX;
+    int64_t endTime = INT64_MIN;
+    int64_t segmentStartTime = 0;
+    int64_t segmentEndTime = 0;
+    int64_t timeSpanWithoutGaps = 0;
+    for (OASTrkSegment *segment in segments)
+    {
+        for (OASWptPt *point in segment.points)
+        {
+            int64_t time = point.time;
+            if (time == 0)
+                continue;
+            if (withoutGaps && segment.generalSegment)
+            {
+                if (point.firstPoint)
+                    segmentStartTime = time;
+                else if (point.lastPoint)
+                    segmentEndTime = time;
+                if (segmentStartTime != 0 && segmentEndTime != 0)
+                {
+                    timeSpanWithoutGaps += segmentEndTime - segmentStartTime;
+                    segmentStartTime = 0;
+                    segmentEndTime = 0;
+                }
+            }
+            startTime = MIN(startTime, time);
+            endTime = MAX(endTime, time);
+        }
+    }
+    if (withoutGaps)
+        return timeSpanWithoutGaps / 1000.0;
+    return startTime == INT64_MAX || endTime == INT64_MIN ? 0 : (endTime - startTime) / 1000.0;
+}
+
 - (void)readTrackRecordingSnapshotWithCompletion:(void (^)(TrackRecordingSnapshot *snapshot))completion
 {
     dispatch_async(syncQueue, ^{
-        NSTimeInterval duration = 0;
-        // Recorded points are chronological. Exclude pauses between segments, as on Android.
-        for (OASTrack *track in self.currentTrack.tracks)
-        {
-            if (track.generalTrack)
-                continue;
-            for (OASTrkSegment *segment in track.segments)
-            {
-                if (segment.generalSegment)
-                    continue;
-                OASWptPt *firstPoint = segment.points.firstObject;
-                OASWptPt *lastPoint = segment.points.lastObject;
-                if (firstPoint.time > 0 && lastPoint.time >= firstPoint.time)
-                    duration += (lastPoint.time - firstPoint.time) / 1000.0;
-            }
-        }
         TrackRecordingSnapshot *snapshot = [[TrackRecordingSnapshot alloc] initWithTrackIndex:self.currentTrackIndex
                                                                                      distance:self->distance
-                                                                                     duration:duration
+                                                                                     duration:[self recordingDuration]
                                                                               hasRecordedData:self.hasRecordedData];
         completion(snapshot);
     });

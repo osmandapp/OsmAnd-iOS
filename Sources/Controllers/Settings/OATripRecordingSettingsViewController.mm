@@ -843,6 +843,7 @@ static NSArray<NSNumber *> *minTrackSpeedValues;
         [_settings.saveTrackMinDistance resetModeToDefault:self.appMode];
         [_settings.saveTrackPrecision resetModeToDefault:self.appMode];
         [_settings.saveTrackToGPX resetModeToDefault:self.appMode];
+        [_settings.recordingLiveActivityEnabled resetModeToDefault:self.appMode];
         [_settings.autoSplitRecording resetModeToDefault:self.appMode];
         [_settings.currentTrackRouteActivity resetModeToDefault:self.appMode];
         [self resetTripRecordingVehicleMetricsModeToDefault:self.appMode];

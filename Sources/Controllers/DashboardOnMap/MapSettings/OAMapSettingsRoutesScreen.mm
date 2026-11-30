@@ -18,6 +18,8 @@
 #import "OsmAnd_Maps-Swift.h"
 #import "OASizes.h"
 #import "OAMapStyleSettings.h"
+#import "OAPluginsHelper.h"
+#import "OAOsmandDevelopmentPlugin.h"
 #import "GeneratedAssetSymbols.h"
 
 typedef NS_ENUM(NSInteger, EOAMapSettingsRoutesSection)
@@ -194,9 +196,12 @@ typedef NS_ENUM(NSInteger, ERoutesSettingType)
     _data = dataArr;
 }
 
-// the style splits routes by network level only where they are colored by route (cycling) or by OSMC (hiking)
+// the style splits routes by network level only where they are colored by route (cycling) or by OSMC (hiking);
+// the switches are a development option, as on Android
 - (NSString *)getNetworksRenderingClassName
 {
+    if (![OAPluginsHelper getPlugin:OAOsmandDevelopmentPlugin.class].isEnabled)
+        return nil;
     if (_routesSettingType == ERoutesSettingCycle)
     {
         OAMapStyleParameter *cycleNode = [_styleSettings getParameter:CYCLE_NODE_NETWORK_ROUTES_ATTR];

@@ -49,6 +49,8 @@
 
 // the radius the shared route search looks around the tap (TravelObfHelper.ROUTES_ON_LINE_RADIUS)
 static const double kRoutesOnLineRadiusMeters = 25.0;
+// the zoom the shared route search reads the route objects at (TravelObfHelper.ROUTES_ON_LINE_ZOOM)
+static const OsmAnd::ZoomLevel kRoutesOnLineZoom = OsmAnd::ZoomLevel17;
 
 static int AMENITY_SEARCH_RADIUS = 50;
 static int AMENITY_SEARCH_RADIUS_FOR_RELATION = 500;
@@ -394,26 +396,28 @@ static int TILE_SIZE = 256;
     NSSet<NSString *> *drawnRouteIds = [self getDrawnRouteIds:location];
     for (OATravelGpx *travelGpx in found)
     {
-        if ([drawnRouteIds containsObject:travelGpx.routeId])
+        if (!drawnRouteIds || [drawnRouteIds containsObject:travelGpx.routeId])
             [self collectTravelGpx:result travelGpx:travelGpx location:location];
     }
 }
 
-// Only the routes the map draws are listed: the style decides it by route type, network level and color mode
-- (NSSet<NSString *> *)getDrawnRouteIds:(CLLocation *)location
+// Only the routes the map draws are listed: the style decides it by route type, network level and color mode.
+// The objects are read as the route search reads them and checked against the style at the current map zoom.
+// nil - no style to judge by: keep the filter by route type only
+- (nullable NSSet<NSString *> *)getDrawnRouteIds:(CLLocation *)location
 {
     OAMapViewController *mapVc = OARootViewController.instance.mapPanel.mapViewController;
     const auto env = mapVc.mapRendererEnv.mapPresentationEnvironment;
     if (!env)
-        return [NSSet set];
+        return nil;
     const auto zoom = mapVc.mapView.zoomLevel;
     const auto point31 = OsmAnd::Utilities::convertLatLonTo31(OsmAnd::LatLon(location.coordinate.latitude, location.coordinate.longitude));
     const auto bbox31 = (OsmAnd::AreaI)OsmAnd::Utilities::boundingBox31FromAreaInMeters(kRoutesOnLineRadiusMeters, point31);
     const auto dataInterface = [OsmAndApp instance].resourcesManager->obfsCollection->obtainDataInterface(
-        &bbox31, zoom, zoom, OsmAnd::ObfDataTypesMask().set(OsmAnd::ObfDataType::Map));
+        &bbox31, kRoutesOnLineZoom, kRoutesOnLineZoom, OsmAnd::ObfDataTypesMask().set(OsmAnd::ObfDataType::Map));
 
     QList<std::shared_ptr<const OsmAnd::BinaryMapObject>> mapObjects;
-    dataInterface->loadBinaryMapObjects(&mapObjects, nullptr, env, zoom, &bbox31);
+    dataInterface->loadBinaryMapObjects(&mapObjects, nullptr, env, kRoutesOnLineZoom, &bbox31);
 
     OsmAnd::MapStyleEvaluator evaluator(env->mapStyle, env->displayDensityFactor * env->mapScaleFactor);
     env->applyTo(evaluator);

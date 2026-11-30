@@ -275,14 +275,14 @@
             for (OALocalFile *localFile in localFiles)
             {
                 NSString *key = [localFile getNormalizedTypeFileName];
-                filesByName[key] = [[OAStatusBackupItem alloc] initWithKey:key];
+                filesByName[key] = [[OAStatusBackupItem alloc] initWithKey:[localFile getTypeFileName]];
                 filesByName[key].localFile = localFile;
             }
             NSArray<OARemoteFile *> *deletedFiles = info.filteredFilesToDelete;
             for (OARemoteFile *deletedFile in deletedFiles)
             {
                 NSString *key = [deletedFile getNormalizedTypeNamePath];
-                filesByName[key] = [[OAStatusBackupItem alloc] initWithKey:key];
+                filesByName[key] = [[OAStatusBackupItem alloc] initWithKey:[deletedFile getTypeNamePath]];
                 filesByName[key].deleted = @(YES);
                 filesByName[key].remoteFile = deletedFile;
             }
@@ -314,14 +314,14 @@
             for (OARemoteFile *remoteFile in downloadItems.allKeys)
             {
                 NSString *key = [remoteFile getNormalizedTypeNamePath];
-                filesByName[key] = [[OAStatusBackupItem alloc] initWithKey:key];
+                filesByName[key] = [[OAStatusBackupItem alloc] initWithKey:[remoteFile getTypeNamePath]];
                 filesByName[key].remoteFile = remoteFile;
             }
             NSArray<OALocalFile *> *deletedFiles = info.localFilesToDelete;
             for (OALocalFile *deletedFile in deletedFiles)
             {
                 NSString *key = [deletedFile getNormalizedTypeFileName];
-                filesByName[key] = [[OAStatusBackupItem alloc] initWithKey:key];
+                filesByName[key] = [[OAStatusBackupItem alloc] initWithKey:[deletedFile getTypeFileName]];
                 filesByName[key].deleted = @(YES);
                 filesByName[key].localFile = deletedFile;
             }
@@ -622,7 +622,7 @@
 
 - (NSString *)getDescriptionForItemType:(EOASettingsItemType)type fileName:(NSString *)fileName summary:(NSString *)summary
 {
-    OAUploadedFileInfo *info = [[OABackupDbHelper sharedDatabase] getUploadedFileInfoMap][[OABackupDbHelper getUploadedFileInfoKey:[OASettingsItemType typeName:type] name:fileName]];
+    OAUploadedFileInfo *info = [[OABackupDbHelper sharedDatabase] getUploadedFileInfoOfAnyForm:[OASettingsItemType typeName:type] name:fileName];
     return [self generateTimeString:info.uploadTime summary:summary];
 }
 

@@ -23,7 +23,6 @@ static const NSInteger kMaxDeflateRatio = 1032;
 
 @implementation OAGenerateBackupInfoTask
 {
-    NSDictionary<NSString *, OALocalFile *> *_localFiles;
     NSDictionary<NSString *, OALocalFile *> *_localFilesWithNormalizedNames;
     NSDictionary<NSString *, OARemoteFile *> *_remoteFilesWithNormalizedNames;
     void (^_onComplete)(OABackupInfo *backupInfo, NSString *error);
@@ -37,7 +36,6 @@ static const NSInteger kMaxDeflateRatio = 1032;
     self = [super init];
     if (self)
     {
-        _localFiles = backup.localFiles;
         _localFilesWithNormalizedNames = backup.normalizedLocalFiles;
         _remoteFilesWithNormalizedNames = backup.normalizedRemoteFiles;
         _onComplete = onComplete;
@@ -78,12 +76,12 @@ static const NSInteger kMaxDeflateRatio = 1032;
      }
      operationLog.log("=== deletedRemoteFiles ===");
      */
-    for (OARemoteFile *remoteFile in _remoteFilesWithNormalizedNames.allValues)
+    for (NSString *normalizedRemoteName in _remoteFilesWithNormalizedNames)
     {
+        OARemoteFile *remoteFile = _remoteFilesWithNormalizedNames[normalizedRemoteName];
         OAExportSettingsType *exportType = [OAExportSettingsType findByRemoteFile:remoteFile];
         if (exportType == nil || ![OAExportSettingsType isTypeEnabled:exportType] || remoteFile.isRecordedVoiceFile)
             continue;
-        NSString* normalizedRemoteName = [remoteFile getNormalizedTypeNamePath];
         OALocalFile *localFile = _localFilesWithNormalizedNames[normalizedRemoteName];
         if (localFile != nil)
         {
@@ -132,14 +130,14 @@ static const NSInteger kMaxDeflateRatio = 1032;
         }
     }
 
-    for (OALocalFile *localFile in _localFiles.allValues)
+    for (NSString *normalizedLocalKey in _localFilesWithNormalizedNames)
     {
+        OALocalFile *localFile = _localFilesWithNormalizedNames[normalizedLocalKey];
         OAExportSettingsType *exportType = localFile.item != nil
             ? [OAExportSettingsType findBySettingsItem:localFile.item]
             : nil;
         if (exportType == nil || ![OAExportSettingsType isTypeEnabled:exportType])
             continue;
-        NSString *normalizedLocalKey = [localFile getNormalizedTypeFileName];
         BOOL hasRemoteFile = _remoteFilesWithNormalizedNames[normalizedLocalKey] != nil;
         BOOL fileToDelete = [info.localFilesToDelete containsObject:localFile];
         if (!hasRemoteFile && !fileToDelete)

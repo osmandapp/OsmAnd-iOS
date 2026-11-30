@@ -16,6 +16,7 @@
     NSDictionary<NSString *, OARemoteFile *> *_uniqueInfoRemoteFiles;
     NSDictionary<NSString *, OARemoteFile *> *_deletedRemoteFiles;
     NSDictionary<NSString *, OARemoteFile *> *_oldRemoteFiles;
+    NSDictionary<NSString *, OARemoteFile *> *_normalizedInfoRemoteFiles;
 }
 
 - (NSDictionary<NSString *, OARemoteFile *> *) getRemoteFiles:(EOARemoteFilesType)type
@@ -42,7 +43,20 @@
 
 - (OARemoteFile *) getNormalizedRemoteFile:(NSString *)type fileName:(NSString *)fileName
 {
-    return _normalizedRemoteFiles[[self getTypeWithName:type fileName:fileName].precomposedStringWithCanonicalMapping];
+    NSString *key = [self getTypeWithName:type fileName:fileName].precomposedStringWithCanonicalMapping;
+    return _normalizedRemoteFiles[key] ?: _normalizedInfoRemoteFiles[key];
+}
+
+// one live file per NFC name, the form chosen in normalizedRemoteFiles
+- (NSArray<OARemoteFile *> *) getNormalizedUniqueRemoteFiles
+{
+    NSMutableArray<OARemoteFile *> *files = [NSMutableArray arrayWithCapacity:_normalizedRemoteFiles.count];
+    for (OARemoteFile *remoteFile in _normalizedRemoteFiles.allValues)
+    {
+        if (!remoteFile.isDeleted)
+            [files addObject:remoteFile];
+    }
+    return files;
 }
 
 - (NSString *) getTypeWithName:(NSString *)type fileName:(NSString *)fileName
@@ -90,18 +104,24 @@
     _deletedRemoteFiles = deletedRemoteFiles;
     _oldRemoteFiles = oldRemoteFiles;
     _remoteFiles = remoteFilesMap;
-    NSMutableDictionary<NSString *, OARemoteFile *> *normalizedRemoteFiles = [NSMutableDictionary dictionaryWithCapacity:uniqueRemoteFiles.count + deletedRemoteFiles.count];
-    for (NSDictionary<NSString *, OARemoteFile *> *files in @[uniqueRemoteFiles, deletedRemoteFiles])
+    _normalizedRemoteFiles = [self.class normalizeRemoteFiles:@[uniqueRemoteFiles, deletedRemoteFiles]];
+    _normalizedInfoRemoteFiles = [self.class normalizeRemoteFiles:@[uniqueInfoRemoteFiles]];
+}
+
++ (NSDictionary<NSString *, OARemoteFile *> *) normalizeRemoteFiles:(NSArray<NSDictionary<NSString *, OARemoteFile *> *> *)fileMaps
+{
+    NSMutableDictionary<NSString *, OARemoteFile *> *normalizedRemoteFiles = [NSMutableDictionary dictionary];
+    for (NSDictionary<NSString *, OARemoteFile *> *files in fileMaps)
     {
         for (OARemoteFile *remoteFile in files.allValues)
         {
             NSString *normalizedKey = [remoteFile getNormalizedTypeNamePath];
             OARemoteFile *existing = normalizedRemoteFiles[normalizedKey];
-            if (!existing || [self.class isRemoteFile:remoteFile preferredTo:existing])
+            if (!existing || [self isRemoteFile:remoteFile preferredTo:existing])
                 normalizedRemoteFiles[normalizedKey] = remoteFile;
         }
     }
-    _normalizedRemoteFiles = normalizedRemoteFiles;
+    return normalizedRemoteFiles;
 }
 
 - (void)setLocalFilesFromArray:(NSArray<OALocalFile *> *)localFiles

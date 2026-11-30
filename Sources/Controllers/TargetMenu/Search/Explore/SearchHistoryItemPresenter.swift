@@ -53,14 +53,34 @@ struct SearchHistoryItemPresenter {
         return URL(string: photoUrl)
     }
 
+    static func contentConfiguration(for record: SearchHistoryRecord, secondaryContent: PointSecondaryContent, traitCollection: UITraitCollection) -> PointContentConfiguration {
+        var configuration = PointContentConfiguration(icon: icon(for: record, traitCollection: traitCollection),
+                                                      title: record.title,
+                                                      iconStyle: .plate,
+                                                      imageURL: imageURL(for: record),
+                                                      secondaryContent: secondaryContent)
+        if let dataItem = record.object as? GpxDataItem {
+            configuration.routeStatistics = QuickSearchResultsTableController.trackStatistics(for: dataItem)
+            configuration.routeAddress = dataItem.nearestCity
+        }
+        return configuration
+    }
+
     static func secondaryContent(for record: SearchHistoryRecord, locationReference: SearchLocationReference, showsDate: Bool = false) -> PointSecondaryContent {
+        var address = record.typeText
+        var trailingText: String?
+        if let dataItem = record.object as? GpxDataItem {
+            address = record.categoryName
+            trailingText = routeActivity(for: dataItem)?.label
+        }
         let content: PointSecondaryContent
         if let coordinate = record.coordinate {
             content = locationReference.secondaryContent(latitude: coordinate.latitude,
                                                          longitude: coordinate.longitude,
-                                                         address: record.typeText)
+                                                         address: address,
+                                                         trailingText: trailingText)
         } else {
-            content = PointSecondaryContent(formattedDistance: nil, direction: 0, address: record.typeText, date: nil)
+            content = PointSecondaryContent(formattedDistance: nil, direction: 0, address: address, date: nil, trailingText: trailingText)
         }
         guard showsDate, record.item.fromNavigation, let date = record.item.date else { return content }
         return PointSecondaryContent(formattedDistance: content.formattedDistance,

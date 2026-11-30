@@ -9,9 +9,43 @@ import UIKit
 import Kingfisher
 
 struct PoiRouteStatistics {
+    private static let statisticsSeparator = "  "
+    private static let detailsSeparator = " • "
+
     let length: String
     let uphill: String?
     let downhill: String?
+
+    static func detailsText(statistics: PoiRouteStatistics?, address: String?, attributes: [NSAttributedString.Key: Any]) -> NSAttributedString? {
+        let text = NSMutableAttributedString()
+        if let statistics {
+            appendStatistic(statistics.length, symbolName: "arrow.left.and.right", to: text, attributes: attributes)
+            appendStatistic(statistics.uphill, symbolName: "arrow.up.right", to: text, attributes: attributes)
+            appendStatistic(statistics.downhill, symbolName: "arrow.down.right", to: text, attributes: attributes)
+        }
+        if let address, !address.isEmpty {
+            if text.length > 0 {
+                text.append(NSAttributedString(string: detailsSeparator, attributes: attributes))
+            }
+            text.append(NSAttributedString(string: address, attributes: attributes))
+        }
+        return text.length > 0 ? text : nil
+    }
+
+    private static func appendStatistic(_ value: String?, symbolName: String, to text: NSMutableAttributedString, attributes: [NSAttributedString.Key: Any]) {
+        guard let value, !value.isEmpty else { return }
+        if text.length > 0 {
+            text.append(NSAttributedString(string: statisticsSeparator, attributes: attributes))
+        }
+        let configuration = UIImage.SymbolConfiguration(textStyle: .subheadline, scale: .small)
+        if let symbol = UIImage(systemName: symbolName, withConfiguration: configuration)?.withRenderingMode(.alwaysTemplate) {
+            let symbolText = NSMutableAttributedString(attachment: NSTextAttachment(image: symbol))
+            symbolText.addAttributes(attributes, range: NSRange(location: 0, length: symbolText.length))
+            text.append(symbolText)
+            text.append(NSAttributedString(string: " ", attributes: attributes))
+        }
+        text.append(NSAttributedString(string: value, attributes: attributes))
+    }
 }
 
 struct PoiContentConfiguration: UIContentConfiguration {
@@ -103,9 +137,6 @@ private final class PoiRowContentView: UIView, UIContentView, PrimaryTextLayoutG
     private static let imageCornerRadius: CGFloat = 10
     private static let detailsSpacing: CGFloat = 2
     private static let descriptionSpacing: CGFloat = 8
-    private static let statisticsSeparator = "  "
-    private static let detailsSeparator = " • "
-
     var configuration: UIContentConfiguration {
         get { appliedConfiguration }
         set {
@@ -372,34 +403,7 @@ private final class PoiRowContentView: UIView, UIContentView, PrimaryTextLayoutG
 
     private static func detailsText(for configuration: PoiContentConfiguration) -> NSAttributedString? {
         let attributes: [NSAttributedString.Key: Any] = [.font: UIFont.preferredFont(forTextStyle: .subheadline), .foregroundColor: UIColor.textColorSecondary]
-        let text = NSMutableAttributedString()
-        if let statistics = configuration.routeStatistics {
-            appendStatistic(statistics.length, symbolName: "arrow.left.and.right", to: text, attributes: attributes)
-            appendStatistic(statistics.uphill, symbolName: "arrow.up.right", to: text, attributes: attributes)
-            appendStatistic(statistics.downhill, symbolName: "arrow.down.right", to: text, attributes: attributes)
-        }
-        if let address = configuration.address, !address.isEmpty {
-            if text.length > 0 {
-                text.append(NSAttributedString(string: detailsSeparator, attributes: attributes))
-            }
-            text.append(NSAttributedString(string: address, attributes: attributes))
-        }
-        return text.length > 0 ? text : nil
-    }
-
-    private static func appendStatistic(_ value: String?, symbolName: String, to text: NSMutableAttributedString, attributes: [NSAttributedString.Key: Any]) {
-        guard let value, !value.isEmpty else { return }
-        if text.length > 0 {
-            text.append(NSAttributedString(string: statisticsSeparator, attributes: attributes))
-        }
-        let configuration = UIImage.SymbolConfiguration(textStyle: .subheadline, scale: .small)
-        if let symbol = UIImage(systemName: symbolName, withConfiguration: configuration)?.withRenderingMode(.alwaysTemplate) {
-            let symbolText = NSMutableAttributedString(attachment: NSTextAttachment(image: symbol))
-            symbolText.addAttributes(attributes, range: NSRange(location: 0, length: symbolText.length))
-            text.append(symbolText)
-            text.append(NSAttributedString(string: " ", attributes: attributes))
-        }
-        text.append(NSAttributedString(string: value, attributes: attributes))
+        return PoiRouteStatistics.detailsText(statistics: configuration.routeStatistics, address: configuration.address, attributes: attributes)
     }
 
     private func applyImage(_ url: URL?, style: PoiContentConfiguration.Style) {

@@ -18,6 +18,7 @@
 #import "OASearchCoreAPI.h"
 #import "OAPOIHelper.h"
 #import "OAUtilities.h"
+#import "OAMapUtils.h"
 #import "OASearchResultMatcher.h"
 #import "OASearchCoreFactory.h"
 #import "OACustomSearchPoiFilter.h"
@@ -80,6 +81,7 @@ const static NSArray<NSNumber *> *compareStepValues = @[@(EOATopVisible),
 @property (nonatomic) OASearchPhrase *phrase;
 @property (nonatomic) CLLocation *loc;
 @property (nonatomic) BOOL sortByName;
+@property (nonatomic) OASearchSortType sortType;
 
 @end
 
@@ -93,10 +95,17 @@ const static NSArray<NSNumber *> *compareStepValues = @[@(EOATopVisible),
         _phrase = phrase;
         _loc = [phrase getLastTokenLocation];
         _sortByName = [phrase isSortByName];
-    
+        _sortType = [[phrase getSettings] getSortType];
+
         __weak OASearchResultComparator *weakSelf = self;
         _comparator = ^NSComparisonResult(OASearchResult * _Nonnull o1, OASearchResult * _Nonnull o2)
         {
+            if (weakSelf.sortType == OASearchSortTypeOnlyByDistance)
+            {
+                NSComparisonResult r = [weakSelf compareDistance:o1 o2:o2];
+                if (r != NSOrderedSame)
+                    return r;
+            }
             for (NSNumber *stepN in compareStepValues)
             {
                 EOAResultCompareStep step = (EOAResultCompareStep) stepN.integerValue;
@@ -108,6 +117,21 @@ const static NSArray<NSNumber *> *compareStepValues = @[@(EOATopVisible),
         };
     }
     return self;
+}
+
+- (NSComparisonResult)compareDistance:(OASearchResult *)o1 o2:(OASearchResult *)o2
+{
+    if (!o1.location || !o2.location)
+    {
+        if (o1.location == o2.location)
+            return NSOrderedSame;
+        return o1.location ? NSOrderedDescending : NSOrderedAscending;
+    }
+    if (!_loc)
+        return NSOrderedSame;
+    double distance1 = [OAMapUtils getDistance:_loc.coordinate second:o1.location.coordinate];
+    double distance2 = [OAMapUtils getDistance:_loc.coordinate second:o2.location.coordinate];
+    return [OAUtilities compareDouble:distance1 y:distance2];
 }
 
 // -1 - means 1st is less (higher) than 2nd

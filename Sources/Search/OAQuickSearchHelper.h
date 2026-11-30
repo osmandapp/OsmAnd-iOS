@@ -10,7 +10,7 @@
 #import "OASearchCoreFactory.h"
 
 @class OASearchUICore, OASearchResultCollection, OASearchResult, QuadRect, OAHistoryItem;
-@class OASGpxFile;
+@class OASGpxFile, OAObservable;
 
 @interface SearchIndexItemAPI : OASearchBaseAPI
 
@@ -44,6 +44,8 @@
 @interface OAQuickSearchHelper : NSObject
 
 + (OAQuickSearchHelper *)instance;
+
+@property (nonatomic, readonly) OAObservable *mapsWithoutSpatialSearchChangedObservable;
 
 - (OASearchUICore *) getCore;
 - (OASearchResultCollection *) getResultCollection;

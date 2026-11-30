@@ -105,6 +105,8 @@ struct PointContentConfiguration: UIContentConfiguration {
     let imageURL: URL?
 
     var secondaryContent: PointSecondaryContent?
+    var routeStatistics: PoiRouteStatistics?
+    var routeAddress: String?
     var primaryTextLayoutGuideHandler: ((UILayoutGuide?) -> Void)?
 
     init(icon: UIImage?, title: String, isVisible: Bool = true, iconStyle: IconStyle = .plain, imageURL: URL? = nil, secondaryContent: PointSecondaryContent?) {
@@ -154,7 +156,7 @@ private final class PointRowContentView: UIView, UIContentView, PrimaryTextLayou
             let shouldUpdateOnlySecondaryContent = hasSamePrimaryContent(as: configuration)
             appliedConfiguration = configuration
             if shouldUpdateOnlySecondaryContent {
-                applySecondaryContent(configuration.secondaryContent)
+                applySecondaryContent(configuration)
             } else {
                 apply(configuration)
             }
@@ -278,10 +280,33 @@ private final class PointRowContentView: UIView, UIContentView, PrimaryTextLayou
         content.textProperties.color = configuration.isVisible ? .textColorPrimary : .textColorSecondary
         content.textProperties.font = titleFont(isVisible: configuration.isVisible)
         content.textProperties.numberOfLines = 2
-        content.secondaryAttributedText = configuration.secondaryContent?.attributedText()
+        content.secondaryAttributedText = Self.secondaryText(for: configuration)
         content.secondaryTextProperties.color = .textColorSecondary
-        content.secondaryTextProperties.numberOfLines = 1
+        content.secondaryTextProperties.numberOfLines = Self.hasRouteDetails(configuration) ? 2 : 1
         rowContentView.configuration = content
+    }
+
+    private static func hasRouteDetails(_ configuration: PointContentConfiguration) -> Bool {
+        configuration.routeStatistics != nil || configuration.routeAddress?.isEmpty == false
+    }
+
+    private static func secondaryText(for configuration: PointContentConfiguration) -> NSAttributedString? {
+        let secondaryText = configuration.secondaryContent?.attributedText()
+        let attributes: [NSAttributedString.Key: Any] = [.font: UIFont.scaledSystemFont(ofSize: PointContentConfiguration.secondaryTextSize),
+                                                         .foregroundColor: UIColor.textColorSecondary]
+        guard let detailsText = PoiRouteStatistics.detailsText(statistics: configuration.routeStatistics,
+                                                               address: configuration.routeAddress,
+                                                               attributes: attributes) else { return secondaryText }
+        let text = NSMutableAttributedString()
+        if let secondaryText {
+            text.append(secondaryText)
+            text.append(NSAttributedString(string: "\n", attributes: attributes))
+        }
+        text.append(detailsText)
+        let paragraphStyle = NSMutableParagraphStyle()
+        paragraphStyle.lineBreakMode = .byTruncatingTail
+        text.addAttribute(.paragraphStyle, value: paragraphStyle, range: NSRange(location: 0, length: text.length))
+        return text
     }
 
     private func applyImage(_ url: URL?) {
@@ -300,9 +325,10 @@ private final class PointRowContentView: UIView, UIContentView, PrimaryTextLayou
         }
     }
 
-    private func applySecondaryContent(_ secondaryContent: PointSecondaryContent?) {
+    private func applySecondaryContent(_ configuration: PointContentConfiguration) {
         guard var content = rowContentView.configuration as? UIListContentConfiguration else { return }
-        content.secondaryAttributedText = secondaryContent?.attributedText()
+        content.secondaryAttributedText = Self.secondaryText(for: configuration)
+        content.secondaryTextProperties.numberOfLines = Self.hasRouteDetails(configuration) ? 2 : 1
         rowContentView.configuration = content
     }
 

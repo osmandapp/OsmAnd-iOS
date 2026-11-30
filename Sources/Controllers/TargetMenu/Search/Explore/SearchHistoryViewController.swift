@@ -211,11 +211,9 @@ final class SearchHistoryViewController: OABaseNavbarViewController {
         }
 
         let cell = tableView.dequeueReusableCell(withIdentifier: PointContentTableViewCell.reuseIdentifier, for: indexPath)
-        cell.contentConfiguration = PointContentConfiguration(icon: SearchHistoryItemPresenter.icon(for: record, traitCollection: traitCollection),
-                                                              title: record.title,
-                                                              iconStyle: .plate,
-                                                              imageURL: SearchHistoryItemPresenter.imageURL(for: record),
-                                                              secondaryContent: secondaryContent(for: record))
+        cell.contentConfiguration = SearchHistoryItemPresenter.contentConfiguration(for: record,
+                                                                                    secondaryContent: secondaryContent(for: record),
+                                                                                    traitCollection: traitCollection)
         PointContentConfiguration.applyHighlightableBackground(to: cell)
         return cell
     }

@@ -173,12 +173,6 @@ final class QuickSearchResultsTableController: OAQuickSearchTableController {
 
     private func trackConfiguration(for item: OAQuickSearchListItem, result: OASearchResult, dataItem: GpxDataItem) -> PoiContentConfiguration {
         let activity = SearchHistoryItemPresenter.routeActivity(for: dataItem)
-        var statistics: PoiRouteStatistics?
-        if let analysis = dataItem.getAnalysis() {
-            statistics = Self.routeStatistics(length: analysis.totalDistance,
-                                              uphill: Float(analysis.diffElevationUp),
-                                              downhill: Float(analysis.diffElevationDown))
-        }
         let isVisible = OAAppSettings.sharedManager().isGpxVisible(dataItem.gpxFilePath)
         return PoiContentConfiguration(style: .route,
                                        title: item.getName() ?? "",
@@ -188,7 +182,14 @@ final class QuickSearchResultsTableController: OAQuickSearchTableController {
                                                                           trailingText: activity?.label),
                                        address: dataItem.nearestCity,
                                        iconTintColor: isVisible ? .iconColorActive : .iconColorDefault,
-                                       routeStatistics: statistics)
+                                       routeStatistics: Self.trackStatistics(for: dataItem))
+    }
+
+    static func trackStatistics(for dataItem: GpxDataItem) -> PoiRouteStatistics? {
+        guard let analysis = dataItem.getAnalysis() else { return nil }
+        return routeStatistics(length: analysis.totalDistance,
+                               uphill: Float(analysis.diffElevationUp),
+                               downhill: Float(analysis.diffElevationDown))
     }
 
     private func categoryConfiguration(for item: OAQuickSearchListItem, result: OASearchResult) -> PointContentConfiguration {

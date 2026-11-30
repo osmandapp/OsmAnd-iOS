@@ -118,6 +118,11 @@
             OARepositoryResourceItem *resourceItem = (OARepositoryResourceItem *)searchResult.relatedObject;
             return resourceItem.title;
         }
+        case EOAObjectTypeGpxTrack:
+        {
+            NSString *title = searchResult.localeName.stringByDeletingPathExtension;
+            return [[title stringByReplacingOccurrencesOfString:@"/" withString:@" • "] trim];
+        }
         default:
         {
             return searchResult.localeName;

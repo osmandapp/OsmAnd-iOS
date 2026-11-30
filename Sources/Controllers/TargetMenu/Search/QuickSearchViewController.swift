@@ -1084,7 +1084,14 @@ final class QuickSearchViewController: OASuperViewController {
     private func showFilterScreen(_ filter: OAPOIUIFilter, filterByName: String?) {
         guard let filterViewController = OAPOIFilterViewController(filter: filter, filterByName: filterByName) else { return }
         filterViewController.delegate = self
-        navigationController?.pushViewController(filterViewController, animated: true)
+        if (navigationController?.presentationController as? QuickSearchPresentationController)?.isSidePanel == true {
+            navigationController?.pushViewController(filterViewController, animated: true)
+            return
+        }
+        let navigationController = UINavigationController(rootViewController: filterViewController)
+        navigationController.modalPresentationStyle = .pageSheet
+        navigationController.presentationController?.delegate = filterViewController
+        presentOverSearch(navigationController)
     }
 
     private func spatialResultsOnMap() -> [OASearchResult]? {

@@ -47,7 +47,6 @@ final class MapSettingsGpxViewController: OABaseNavbarSubviewViewController {
     private var gpxDB: OAGPXDatabase?
     private var app: OsmAndAppProtocol?
     private var settings: OAAppSettings?
-    private let lock = NSLock()
     weak var delegate: MapSettingsGpxViewControllerDelegate?
 
     private lazy var sortButton: UIButton = {
@@ -148,15 +147,14 @@ final class MapSettingsGpxViewController: OABaseNavbarSubviewViewController {
     }
     
     override func createSubview() -> UIView? {
-        segmentedControl = UISegmentedControl(items: [localizedString("shared_string_visible"), localizedString("shared_string_all")])
-        if !isSearchActive {
-            segmentedControl?.selectedSegmentIndex = 0
-            isShowingVisibleTracks = true
+        guard !isSearchActive else { return nil }
+
+        if segmentedControl == nil {
+            segmentedControl = UISegmentedControl(items: [localizedString("shared_string_visible"), localizedString("shared_string_all")])
+            segmentedControl?.selectedSegmentIndex = isShowingVisibleTracks ? 0 : 1
             segmentedControl?.addTarget(self, action: #selector(segmentChanged(_:)), for: .valueChanged)
-            return segmentedControl
-        } else {
-            return nil
         }
+        return segmentedControl
     }
     
     override func hideFirstHeader() -> Bool {
@@ -748,31 +746,31 @@ final class MapSettingsGpxViewController: OABaseNavbarSubviewViewController {
     }
     
     func updateDistanceAndDirection(_ forceUpdate: Bool) {
-        lock.lock()
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async { [weak self] in
+                self?.updateDistanceAndDirection(forceUpdate)
+            }
+            return
+        }
+
         if isContextMenuVisible {
             shouldUpdateTable = true
-            lock.unlock()
             return
         }
         
         guard isTracksAvailable, currentSortMode.isCurrentLocationDistanceOriented, forceUpdate
                 || Date.now.timeIntervalSince1970 - (lastUpdate ?? 0) >= 0.5
         else {
-            lock.unlock()
             return
         }
 
         lastUpdate = Date.now.timeIntervalSince1970
         sortTracks()
         generateData()
-        DispatchQueue.main.async {
-            if let visibleIndexPaths = self.tableView.indexPathsForVisibleRows {
-                self.tableView.reloadRows(at: visibleIndexPaths, with: .none)
-                self.updateSelectedRows()
-            }
+        if let visibleIndexPaths = tableView.indexPathsForVisibleRows {
+            tableView.reloadRows(at: visibleIndexPaths, with: .none)
+            updateSelectedRows()
         }
-
-        lock.unlock()
     }
     
     @objc private func segmentChanged(_ control: UISegmentedControl) {

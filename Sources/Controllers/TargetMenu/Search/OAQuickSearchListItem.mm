@@ -101,6 +101,18 @@
             CLLocation *location = searchResult.location;
             return [OAPointDescription getLocationNamePlain:location.coordinate.latitude lon:location.coordinate.longitude];
         }
+        case EOAObjectTypePoi:
+        {
+            if (![searchResult.object isKindOfClass:OAPOI.class])
+                break;
+
+            OAPOI *poi = (OAPOI *) searchResult.object;
+            OASearchSettings *settings = [searchResult.requiredSearchPhrase getSettings];
+            NSString *name = [poi getName:[settings getLang] transliterate:[settings isTransliterate]];
+            if (name.length > 0)
+                return name;
+            return [poi isRouteTrack] ? [poi getRouteActivityType] : [poi getSubTypeStr];
+        }
         case EOAObjectTypeIndexItem:
         {
             OARepositoryResourceItem *resourceItem = (OARepositoryResourceItem *)searchResult.relatedObject;

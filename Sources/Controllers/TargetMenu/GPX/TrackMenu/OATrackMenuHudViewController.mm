@@ -1055,7 +1055,7 @@
 
 - (void)deleteAndSaveSegment:(OASTrkSegment *)segment
 {
-    if (self.doc && segment && [self.doc removeTrkSegmentSegment:segment])
+    if (self.doc && segment && (self.isCurrentTrack ? [self.savingHelper removeSegment:segment fromCurrentTrack:self.doc] : [self.doc removeTrkSegmentSegment:segment]))
     {
         OASKFile *file = [[OASKFile alloc] initWithFilePath:self.doc.path];
         [OASGpxUtilities.shared writeGpxFileFile:file gpxFile:self.doc];

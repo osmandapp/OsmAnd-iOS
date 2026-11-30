@@ -78,9 +78,9 @@ static const NSInteger kDBVersion = 1;
     CLLocationCoordinate2D lastPoint;
     
     OASGpxTrackAnalysis *_currentTrackAnalysis;
-    int64_t _currentTrackAnalysisModifiedTime;
-    uint64_t _currentTrackRevision;
+    std::atomic<uint64_t> _currentTrackRevision;
     uint64_t _currentTrackAnalysisRevision;
+    BOOL _trackAnalysisPending;
 }
 
 @synthesize lastTimeUpdated, points, isRecording, distance, currentTrackIndex;
@@ -128,6 +128,7 @@ static const NSInteger kDBVersion = 1;
     {
         _app = [OsmAndApp instance];
         currentTrackIndex = 1;
+        _currentTrackRevision = 0;
         syncQueue = dispatch_queue_create("sth_syncQueue", DISPATCH_QUEUE_SERIAL);
         
         _waypointRowIds = [NSMapTable mapTableWithKeyOptions:NSPointerFunctionsStrongMemory | NSPointerFunctionsObjectPointerPersonality
@@ -396,9 +397,7 @@ static const NSInteger kDBVersion = 1;
 
 - (void)clearData
 {
-    dispatch_sync(syncQueue, ^{
-        [self clearDataOnRecordingQueue];
-    });
+    [self runSyncBlock:^{ [self clearDataOnRecordingQueue]; }];
 }
 
 - (void)clearDataOnRecordingQueue
@@ -433,7 +432,7 @@ static const NSInteger kDBVersion = 1;
     distance = 0;
     points = 0;
     currentTrackIndex++;
-    _currentTrackAnalysis = nil;
+    [self invalidateCurrentTrackAnalysis];
     
     [_currentTrack clearData];
     
@@ -883,37 +882,73 @@ static const NSInteger kDBVersion = 1;
 {
     @synchronized (self)
     {
-        __block OASGpxFile *track;
-        __block OASGpxFile *snapshot;
-        __block OASGpxTrackAnalysis *analysis;
-        __block int64_t modifiedTime;
-        __block uint64_t revision;
-        dispatch_sync(syncQueue, ^{
-            track = _currentTrack;
-            modifiedTime = track.modifiedTime;
-            revision = _currentTrackRevision;
-            // Clone on the recording queue so analysis never traverses a segment during append.
-            if (!_currentTrackAnalysis || _currentTrackAnalysisModifiedTime != modifiedTime || _currentTrackAnalysisRevision != revision)
-                snapshot = [track clone];
-            else
-                analysis = _currentTrackAnalysis;
-        });
+        if (!_trackAnalysisPending && (!_currentTrackAnalysis || _currentTrackAnalysisRevision != _currentTrackRevision))
+        {
+            _trackAnalysisPending = YES;
+            dispatch_async(syncQueue, ^{ [self prepareCurrentTrackAnalysis]; });
+        }
 
-        if (!snapshot)
-            return analysis;
-        
-        analysis = [snapshot getAnalysisFileTimestamp:0 fromDistance:nil toDistance:nil pointsAnalyzer:nil collectPointData:NO];
-        dispatch_sync(syncQueue, ^{
-            if (_currentTrack == track && track.modifiedTime == modifiedTime && _currentTrackRevision == revision)
+        return _currentTrackAnalysis;
+    }
+}
+
+- (void)prepareCurrentTrackAnalysis
+{
+    uint64_t revision = _currentTrackRevision;
+    NSMutableArray<NSArray<OASWptPt *> *> *segments = [NSMutableArray array];
+    for (OASTrkSegment *segment in [_currentTrack getNonEmptyTrkSegmentsRoutesOnly:NO])
+    {
+        [segments addObject:[segment.points copy]];
+    }
+
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        OASGpxFile *snapshot = [[OASGpxFile alloc] initWithAuthor:nil];
+        snapshot.showCurrentTrack = YES;
+        for (NSArray<OASWptPt *> *segment in segments)
+        {
+            NSMutableArray<OASWptPt *> *points = [NSMutableArray arrayWithCapacity:segment.count];
+            for (OASWptPt *point in segment)
+            {
+                [points addObject:[[OASWptPt alloc] initWithLat:point.lat lon:point.lon time:point.time ele:point.ele speed:point.speed hdop:point.hdop]];
+            }
+
+            [snapshot addTrkSegmentPoints:points];
+        }
+
+        OASGpxTrackAnalysis *analysis = [snapshot getAnalysisFileTimestamp:0 fromDistance:nil toDistance:nil pointsAnalyzer:nil collectPointData:NO];
+        @synchronized (self)
+        {
+            _trackAnalysisPending = NO;
+            if (revision >= _currentTrackAnalysisRevision)
             {
                 _currentTrackAnalysis = analysis;
-                _currentTrackAnalysisModifiedTime = modifiedTime;
                 _currentTrackAnalysisRevision = revision;
             }
-        });
+        }
 
-        return analysis;
+        dispatch_async(dispatch_get_main_queue(), ^{ [OARootViewController.instance.mapPanel.hudViewController updateInfo]; });
+    });
+}
+
+- (void)invalidateCurrentTrackAnalysis
+{
+    @synchronized (self)
+    {
+        _currentTrackAnalysis = nil;
+        _currentTrackAnalysisRevision = ++_currentTrackRevision;
     }
+}
+
+- (BOOL)removeSegment:(OASTrkSegment *)segment fromCurrentTrack:(OASGpxFile *)track
+{
+    __block BOOL removed;
+    [self runSyncBlock:^{
+        removed = _currentTrack == track && [track removeTrkSegmentSegment:segment];
+        if (removed)
+            [self invalidateCurrentTrackAnalysis];
+    }];
+
+    return removed;
 }
 
 - (NSString *)getPluginsInfo:(CLLocation *)location
@@ -987,7 +1022,7 @@ static const NSInteger kDBVersion = 1;
 
 - (void)addTrackPointNew:(OASWptPt *)pt newSegment:(BOOL)newSegment time:(double)time
 {
-    OASTrack *track = [_currentTrack tracks].firstObject;
+    OASTrack *track = [_currentTrack tracks].lastObject;
     BOOL segmentAdded = NO;
     if (newSegment)
         [_currentTrack addEmptySegmentToDisplay];

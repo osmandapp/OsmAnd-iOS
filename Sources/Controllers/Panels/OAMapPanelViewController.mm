@@ -1401,6 +1401,11 @@ typedef enum
     [self clearSearchViewController];
 }
 
+- (void)dismissSearch
+{
+    [_searchViewController dismissSearchAnimated:NO completion:nil];
+}
+
 - (void)disablePlanRouteSearchContextMenuForMapGesture
 {
     // Search may leave its one-time context-menu permission set after dismissal.

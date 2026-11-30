@@ -254,8 +254,8 @@ final class QuickSearchViewController: OASuperViewController {
 
     @objc init() {
         super.init(nibName: nil, bundle: nil)
-        presentationDelegate.onOutsideTap = { [weak self] in
-            self?.dismissSearch(animated: true)
+        presentationDelegate.onOutsideTouch = { [weak self] in
+            self?.dismissSearch(animated: false)
         }
     }
 

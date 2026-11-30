@@ -78,8 +78,9 @@ static const NSInteger kDBVersion = 1;
     CLLocationCoordinate2D lastPoint;
     
     OASGpxTrackAnalysis *_currentTrackAnalysis;
-    int _currentTrackAnalysisIndex;
     int64_t _currentTrackAnalysisModifiedTime;
+    uint64_t _currentTrackRevision;
+    uint64_t _currentTrackAnalysisRevision;
 }
 
 @synthesize lastTimeUpdated, points, isRecording, distance, currentTrackIndex;
@@ -395,6 +396,13 @@ static const NSInteger kDBVersion = 1;
 
 - (void)clearData
 {
+    dispatch_sync(syncQueue, ^{
+        [self clearDataOnRecordingQueue];
+    });
+}
+
+- (void)clearDataOnRecordingQueue
+{
     dispatch_async(dbQueue, ^{
         [_waypointRowIds removeAllObjects];
         [_unpersistedWaypoints removeAllObjects];
@@ -425,6 +433,7 @@ static const NSInteger kDBVersion = 1;
     distance = 0;
     points = 0;
     currentTrackIndex++;
+    _currentTrackAnalysis = nil;
     
     [_currentTrack clearData];
     
@@ -523,7 +532,7 @@ static const NSInteger kDBVersion = 1;
             }
         }
         
-        [self clearData];
+        [self clearDataOnRecordingQueue];
         
         if (completionHandler)
             completionHandler();
@@ -874,17 +883,36 @@ static const NSInteger kDBVersion = 1;
 {
     @synchronized (self)
     {
-        OASGpxFile *track = _currentTrack;
-        int trackIndex = currentTrackIndex;
-        int64_t modifiedTime = track.modifiedTime;
-        if (!_currentTrackAnalysis || _currentTrackAnalysisIndex != trackIndex || _currentTrackAnalysisModifiedTime != modifiedTime)
-        {
-            _currentTrackAnalysis = [track getAnalysisFileTimestamp:0];
-            _currentTrackAnalysisIndex = trackIndex;
-            _currentTrackAnalysisModifiedTime = modifiedTime;
-        }
+        __block OASGpxFile *track;
+        __block OASGpxFile *snapshot;
+        __block OASGpxTrackAnalysis *analysis;
+        __block int64_t modifiedTime;
+        __block uint64_t revision;
+        dispatch_sync(syncQueue, ^{
+            track = _currentTrack;
+            modifiedTime = track.modifiedTime;
+            revision = _currentTrackRevision;
+            // Clone on the recording queue so analysis never traverses a segment during append.
+            if (!_currentTrackAnalysis || _currentTrackAnalysisModifiedTime != modifiedTime || _currentTrackAnalysisRevision != revision)
+                snapshot = [track clone];
+            else
+                analysis = _currentTrackAnalysis;
+        });
+
+        if (!snapshot)
+            return analysis;
         
-        return _currentTrackAnalysis;
+        analysis = [snapshot getAnalysisFileTimestamp:0 fromDistance:nil toDistance:nil pointsAnalyzer:nil collectPointData:NO];
+        dispatch_sync(syncQueue, ^{
+            if (_currentTrack == track && track.modifiedTime == modifiedTime && _currentTrackRevision == revision)
+            {
+                _currentTrackAnalysis = analysis;
+                _currentTrackAnalysisModifiedTime = modifiedTime;
+                _currentTrackAnalysisRevision = revision;
+            }
+        });
+
+        return analysis;
     }
 }
 
@@ -983,6 +1011,7 @@ static const NSInteger kDBVersion = 1;
         [_currentTrack processPoints];
     
     _currentTrack.modifiedTime = time * 1000.0;
+    _currentTrackRevision++;
 }
 
 - (void)addWpt:(OASWptPt *)wpt

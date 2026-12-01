@@ -35,6 +35,7 @@
 #include <OsmAndCore/Utilities.h>
 
 static const int kPlacesCountRadius = 10000;
+static const NSTimeInterval kRecountDelay = 0.5;
 static const NSInteger kMaxValuesWithPlaces = 5;
 static NSString * const kOtherCategories = @"poi_filter_other_categories";
 static const NSInteger kCountBadgeTag = 0x5C0;
@@ -114,9 +115,11 @@ typedef enum
     NSMutableArray<NSString *> *_collapsedCategories;
     NSMutableArray<NSString *> *_showAllCategories;
     NSMutableArray<NSString *> *_showAllCountedCategories;
+    NSMutableSet<NSString *> *_countCollapsedCategories;
     NSDictionary<NSString *, NSNumber *> *_placesCounts;
     NSDictionary<NSString *, NSNumber *> *_categoryPlacesCounts;
     NSUInteger _placesCountRequest;
+    NSUInteger _recountRequest;
 
     OAPOIFiltersHelper *_helper;
     
@@ -156,6 +159,7 @@ typedef enum
         _collapsedCategories = [NSMutableArray array];
         _showAllCategories = [NSMutableArray array];
         _showAllCountedCategories = [NSMutableArray array];
+        _countCollapsedCategories = [NSMutableSet set];
 
         [self processFilterFields];
         [self initListItems];
@@ -263,6 +267,18 @@ typedef enum
     UITextField *textField = (UITextField *)sender;
     _nameFilterText = textField.text;
     [self updateApplyButton];
+    [self scheduleRecount];
+}
+
+- (void)scheduleRecount
+{
+    NSUInteger request = ++_recountRequest;
+    __weak OAPOIFilterViewController *weakSelf = self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t) (kRecountDelay * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        OAPOIFilterViewController *strongSelf = weakSelf;
+        if (strongSelf && strongSelf->_recountRequest == request)
+            [strongSelf countPlaces];
+    });
 }
 
 -(void)moveGestureDetected:(id)sender
@@ -596,6 +612,9 @@ typedef enum
     double right = OsmAnd::Utilities::get31LongitudeX(rect.right);
     OASearchPoiTypeFilter *filter = [_filter typeFilterSnapshot];
     OATopIndexFilter *additionalFilter = _filter.additionalFilter;
+    OAAmenityNameFilter *savedNameFilter = [_filter getNameFilter:_nameFilterText];
+    OAAmenityNameFilter *queryNameFilter = [_filter nameTextFilter:_nameFilterText];
+    BOOL standardFilter = _filter.isStandardFilter;
 
     __weak OAPOIFilterViewController *weakSelf = self;
     dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
@@ -627,8 +646,13 @@ typedef enum
 
         NSMutableDictionary<NSString *, NSNumber *> *counts = [NSMutableDictionary dictionary];
         NSMutableDictionary<NSString *, NSNumber *> *categoryCounts = [NSMutableDictionary dictionary];
+        NSInteger placesCount = 0;
         for (OAPOI *amenity in amenities)
         {
+            if (![savedNameFilter accept:amenity] || (standardFilter && ![queryNameFilter accept:amenity]))
+                continue;
+
+            placesCount++;
             MutableOrderedDictionary<NSString *, NSString *> *info = [amenity getAdditionalInfo];
             for (NSString *category in additionalsMap)
             {
@@ -647,7 +671,7 @@ typedef enum
         }
 
         dispatch_async(dispatch_get_main_queue(), ^{
-            [weakSelf onPlacesCounted:amenities.count counts:counts categoryCounts:categoryCounts additionalsMap:additionalsMap request:request];
+            [weakSelf onPlacesCounted:placesCount counts:counts categoryCounts:categoryCounts additionalsMap:additionalsMap request:request];
         });
     });
 }
@@ -678,19 +702,49 @@ typedef enum
          additionalsMap:(NSDictionary<NSString *, NSArray<OAPOIType *> *> *)additionalsMap
                 request:(NSUInteger)request
 {
-    if (request != _placesCountRequest || placesCount == 0)
+    if (request != _placesCountRequest)
         return;
+
+    if (placesCount == 0)
+    {
+        if (_placesCounts)
+        {
+            _placesCounts = nil;
+            _categoryPlacesCounts = nil;
+            [self updateTitleWithSubtitle:_filter.name];
+            [self updateGroups];
+            [self.tableView reloadData];
+        }
+        return;
+    }
 
     _placesCounts = counts;
     _categoryPlacesCounts = categoryCounts;
     for (NSString *category in additionalsMap)
     {
-        if (category.length > 0 && [self categoryPlacesCount:category] == 0 && [self poiAdditionalsWithPlaces:additionalsMap[category]].count == 0
-            && ![_collapsedCategories containsObject:category])
-            [_collapsedCategories addObject:category];
+        if (category.length == 0)
+            continue;
+
+        if ([self categoryPlacesCount:category] == 0 && [self poiAdditionalsWithPlaces:additionalsMap[category]].count == 0)
+        {
+            if (![_countCollapsedCategories containsObject:category] && ![_collapsedCategories containsObject:category])
+            {
+                [_collapsedCategories addObject:category];
+                [_countCollapsedCategories addObject:category];
+            }
+        }
+        else if ([_countCollapsedCategories containsObject:category])
+        {
+            [_countCollapsedCategories removeObject:category];
+            [_collapsedCategories removeObject:category];
+        }
     }
-    if (![_collapsedCategories containsObject:kOtherCategories])
-        [_collapsedCategories addObject:kOtherCategories];
+    if (![_countCollapsedCategories containsObject:kOtherCategories])
+    {
+        [_countCollapsedCategories addObject:kOtherCategories];
+        if (![_collapsedCategories containsObject:kOtherCategories])
+            [_collapsedCategories addObject:kOtherCategories];
+    }
 
     NSString *places = [NSString stringWithFormat:OALocalizedString(@"ltr_or_rtl_combine_via_colon"), OALocalizedString(@"shared_string_places"), @(placesCount).stringValue];
     [self updateTitleWithSubtitle:[NSString stringWithFormat:@"%@ • %@", _filter.name, places]];

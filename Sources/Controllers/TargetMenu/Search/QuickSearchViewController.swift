@@ -83,7 +83,6 @@ final class QuickSearchViewController: OASuperViewController {
     private static let collapsibleConstraintPriority = UILayoutPriority(999)
     private static let distanceUpdateInterval: TimeInterval = 0.3
     private static let nearestCitiesLimit = 15
-    private static let topIndexBrandPrefix = "top_index_brand"
     private static let sortGroupId = "sort"
     private static let searchAroundGroupId = "search_around"
     private static let filtersGroupId = "filters"
@@ -123,6 +122,7 @@ final class QuickSearchViewController: OASuperViewController {
     private var cancelPrev = false
     private var runSearchFirstTime = true
     private var poiFilterApplied = false
+    private var currentCategoryFilterParams: String?
     private var addressSearch = false
     private var citiesLoaded = false
     private var modalInput = false
@@ -478,7 +478,7 @@ final class QuickSearchViewController: OASuperViewController {
         }
         toolbar.setFilter(filter)
         if let filter, filter.filterId != BY_NAME_FILTER_ID {
-            toolbar.toolbarTitle = filter.filterId.hasPrefix(Self.topIndexBrandPrefix) ? filter.filterByName : filter.name
+            toolbar.toolbarTitle = filter.name
         } else {
             toolbar.toolbarTitle = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         }
@@ -911,7 +911,9 @@ final class QuickSearchViewController: OASuperViewController {
             showFilterScreen(custom, filterByName: filterByName)
         } else if let topIndexFilter = object as? OATopIndexFilter {
             guard let custom = createPOIUIFilter(with: topIndexFilter) else { return }
-            showFilterScreen(custom, filterByName: topIndexFilter.getValue())
+            custom.filterByKey = ""
+            custom.filterByName = ""
+            showFilterScreen(custom, filterByName: filterByName)
         }
     }
 
@@ -1072,6 +1074,8 @@ final class QuickSearchViewController: OASuperViewController {
         }
         if searchQuery.localizedCaseInsensitiveCompare(newQueryText) != .orderedSame {
             resetSpatialSearchScope()
+            resetAppliedPoiFilter()
+            currentCategoryFilterParams = nil
             cancelResultPreparation()
             searchQuery = newQueryText
             if searchQuery.isEmpty {
@@ -1086,6 +1090,13 @@ final class QuickSearchViewController: OASuperViewController {
             runSearchFirstTime = false
             runSearch()
         }
+    }
+
+    private func resetAppliedPoiFilter() {
+        guard let params = currentCategoryFilterParams,
+              !params.trimmingCharacters(in: .whitespaces).isEmpty,
+              let filter = lastSelectedWord?.result?.object as? OAPOIUIFilter else { return }
+        filter.removeUnsavedFilterByName()
     }
 
     private func showFilterScreen(_ filter: OAPOIUIFilter, filterByName: String?) {
@@ -1853,6 +1864,9 @@ final class QuickSearchViewController: OASuperViewController {
 
     private func completeQuery(with searchResult: OASearchResult) {
         var result = searchResult
+        if result.object is OAPOIBaseType || result.object is OAPOIUIFilter {
+            currentCategoryFilterParams = nil
+        }
         addCategoryHistoryItem(result)
         if let additional = result.object as? OAPOIType,
            additional.isAdditional(),
@@ -1896,6 +1910,7 @@ final class QuickSearchViewController: OASuperViewController {
     private func replaceQuery(with filter: OAPOIUIFilter, nameFilter: String?) {
         guard let searchPhrase = searchUICore?.getPhrase(), searchPhrase.isLastWord(.poiType) else { return }
         poiFilterApplied = true
+        currentCategoryFilterParams = filter.filterByName
         let result = searchPhrase.getLastSelectedWord()?.result
         result?.object = filter
         result?.localeName = filter.getName()
@@ -2162,6 +2177,9 @@ final class QuickSearchViewController: OASuperViewController {
     private func createAndRefreshCustomFilter(_ newFilter: OAPOIUIFilter, newName: String?) {
         guard let newName, !newName.isEmpty else { return }
         let filterToSave = OAPOIUIFilter(name: newName, filterId: nil, acceptedTypes: newFilter.getAcceptedTypes())
+        if let topIndexFilter = newFilter.additionalFilter {
+            filterToSave.setTopIndexFilterWithTag(topIndexFilter.getTag(), value: topIndexFilter.getValue())
+        }
         if !newFilter.filterByName.isEmpty {
             filterToSave.savedFilterByName = newFilter.filterByName
         }
@@ -2528,6 +2546,7 @@ extension QuickSearchViewController: OAPOIFilterViewDelegate {
     }
 
     func search(by filter: OAPOIUIFilter, newName: String?, willSaved: Bool) {
+        currentCategoryFilterParams = nil
         let result: OASearchResult = OASearchResult(phrase: searchUICore?.getPhrase())
         result.localeName = filter.getName()
         result.object = filter

@@ -73,6 +73,52 @@ static char kTopPlacesCacheQueueKey;
 
 const QString TAG_POI_LAT_LON = QStringLiteral("osmand_poi_lat_lon");
 
+static BOOL OAAcceptTopIndexFiltersForType(NSArray<OAPOIUIFilter *> *topIndexFilters,
+                                           NSArray<OAPOIUIFilter *> *otherFilters,
+                                           OAPOIType *type,
+                                           const QHash<QString, QString> &values)
+{
+    OAPOICategory *category = type.category;
+    NSString *subcategory = type.name;
+    for (OAPOIUIFilter *filter in otherFilters)
+    {
+        if ([filter accept:category subcategory:subcategory])
+            return YES;
+    }
+    for (OAPOIUIFilter *filter in topIndexFilters)
+    {
+        OATopIndexFilter *topIndexFilter = filter.additionalFilter;
+        const QString value = values.value(QString::fromNSString(topIndexFilter.poiSubType));
+        if ([filter accept:category subcategory:subcategory]
+            && value.compare(QString::fromNSString([topIndexFilter getValue]), Qt::CaseInsensitive) == 0)
+            return YES;
+    }
+    return NO;
+}
+
+static BOOL OAAcceptTopIndexFilters(NSArray<OAPOIUIFilter *> *topIndexFilters,
+                                    NSArray<OAPOIUIFilter *> *otherFilters,
+                                    OAPOIType *type,
+                                    const std::shared_ptr<const OsmAnd::Amenity> &amenity,
+                                    const QHash<QString, QString> &values)
+{
+    if (OAAcceptTopIndexFiltersForType(topIndexFilters, otherFilters, type, values))
+        return YES;
+
+    OAPOIHelper *helper = [OAPOIHelper sharedInstance];
+    const auto categories = amenity->getDecodedCategories();
+    for (int i = 1; i < categories.size(); i++)
+    {
+        NSString *category = categories[i].category.toNSString();
+        NSString *subcategory = categories[i].subcategory.toNSString();
+        OAPOIType *otherType = [helper getPoiTypeByCategory:category name:subcategory]
+                ?: [[OAPOIType alloc] initWithName:subcategory category:[[OAPOICategory alloc] initWithName:category]];
+        if (OAAcceptTopIndexFiltersForType(topIndexFilters, otherFilters, otherType, values))
+            return YES;
+    }
+    return NO;
+}
+
 static BOOL OABoundsContainCoordinate(QuadRect *bounds, CLLocationCoordinate2D coordinate)
 {
     if (!bounds || !CLLocationCoordinate2DIsValid(coordinate))
@@ -814,6 +860,7 @@ static QuadRect *OAExpandedVisibleQuadRect(const OsmAnd::AreaI& visibleBBox31, c
     BOOL _showWikiOnMap;
 
     OAPOIUIFilter *_poiUiFilter;
+    NSArray<OAPOIUIFilter *> *_poiUiFilters;
     OAPOIUIFilter *_wikiUiFilter;
     NSString *_poiNameFilterQuery;
     OAAmenityExtendedNameFilter *_poiUiNameFilter;
@@ -1091,6 +1138,7 @@ static QuadRect *OAExpandedVisibleQuadRect(const OsmAnd::AreaI& visibleBBox31, c
     }
 
     _poiUiFilter = noValidByName ? nil : [_filtersHelper combineSelectedFilters:filters];
+    _poiUiFilters = noValidByName ? nil : filters.allObjects;
     if (noValidByName)
         [_filtersHelper removeSelectedPoiFilter:filters.allObjects.firstObject];
 
@@ -1183,6 +1231,7 @@ static QuadRect *OAExpandedVisibleQuadRect(const OsmAnd::AreaI& visibleBBox31, c
         return;
 
     OAPOIUIFilter *poiUiFilter = _poiUiFilter;
+    NSArray<OAPOIUIFilter *> *poiUiFilters = _poiUiFilters;
     OAPOIUIFilter *wikiUiFilter = _wikiUiFilter;
     NSString *poiNameFilterQuery = _poiNameFilterQuery;
     __block CGFloat displayDensityFactorSnapshot = UIScreen.mainScreen.scale;
@@ -1222,6 +1271,15 @@ static QuadRect *OAExpandedVisibleQuadRect(const OsmAnd::AreaI& visibleBBox31, c
             preparedWikiUiNameFilter = nameFilter;
         else
             preparedPoiUiNameFilter = nameFilter;
+        NSMutableArray<OAPOIUIFilter *> *topIndexFilters = [NSMutableArray array];
+        NSMutableArray<OAPOIUIFilter *> *otherFilters = [NSMutableArray array];
+        if (!isWiki)
+        {
+            for (OAPOIUIFilter *selectedFilter in poiUiFilters)
+                [(selectedFilter.additionalFilter ? topIndexFilters : otherFilters) addObject:selectedFilter];
+        }
+        NSArray<OAPOIUIFilter *> *brandFilters = topIndexFilters.count > 0 ? [topIndexFilters copy] : nil;
+        NSArray<OAPOIUIFilter *> *typeFilters = [otherFilters copy];
 
         __weak OAAmenityExtendedNameFilter *weakWikiUiNameFilter = preparedWikiUiNameFilter;
         __weak OAPOIUIFilter *weakWikiUiFilter = wikiUiFilter;
@@ -1248,6 +1306,9 @@ static QuadRect *OAExpandedVisibleQuadRect(const OsmAnd::AreaI& visibleBBox31, c
                                 }
                                 return decodedValues;
                             };
+
+                    if (brandFilters && !OAAcceptTopIndexFilters(brandFilters, typeFilters, type, amenity, obtainDecodedValues()))
+                        return false;
 
                     BOOL check = !wikiUiNameFilter && !wikiUiFilter && poiUiNameFilter
                             && poiUiFilter && poiUiFilter.filterByName && poiUiFilter.filterByName.length > 0;

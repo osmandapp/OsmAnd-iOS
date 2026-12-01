@@ -1262,7 +1262,7 @@
         {
             OAPOICategory *category = categories[0];
             NSMutableSet<NSString *> *filters = [acceptedTypes objectForKey:category];
-            if (!filters || filters.count > 1)
+            if (filters.count != 1)
                 return [category iconName];
             else
                 return [self getPoiTypeIconName:[category getPoiTypeByKeyName:filters.allObjects.firstObject]];

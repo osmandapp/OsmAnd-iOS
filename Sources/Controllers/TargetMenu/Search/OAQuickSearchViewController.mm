@@ -2313,7 +2313,7 @@ typedef BOOL(^OASearchFinishedCallback)(OASearchPhrase *phrase);
 - (void)searchToolbarClose
 {
     [self resetSearch];
-    [[OAPOIFiltersHelper sharedInstance] clearSelectedPoiFilters];
+    [[OAPOIFiltersHelper sharedInstance] hidePoiFilters];
     [[OARootViewController instance].mapPanel.mapViewController updatePoiLayer];
     [[OARootViewController instance].mapPanel hideToolbar:_searchToolbarViewController];
 }

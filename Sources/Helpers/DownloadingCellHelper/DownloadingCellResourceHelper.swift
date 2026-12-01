@@ -7,8 +7,8 @@
 //
 
 @objc protocol DownloadingCellResourceHelperDelegate: AnyObject {
-    func onDownloadingCellResourceNeedUpdate(_ task: OADownloadTask?)
-    func onStopDownload(_ resourceItem: OAResourceSwiftItem)
+    @objc optional func onDownloadingCellResourceNeedUpdate(_ task: OADownloadTask?)
+    @objc optional func onStopDownload(_ resourceItem: OAResourceSwiftItem)
     @objc optional func onDownloadTaskFinished(resourceId: String)
 }
 
@@ -55,11 +55,11 @@ class DownloadingCellResourceHelper: DownloadingCellBaseHelper {
         if let resourceItem = getResource(resourceId) {
             if resourceItem.isOutdatedItem() {
                 OAResourcesUISwiftHelper.offerDownloadAndUpdate(of: resourceItem, onTaskCreated: { [weak self] task in
-                    self?.delegate?.onDownloadingCellResourceNeedUpdate(task)
+                    self?.delegate?.onDownloadingCellResourceNeedUpdate?(task)
                 }, onTaskResumed: nil)
             } else {
                 OAResourcesUISwiftHelper.offerDownloadAndInstall(of: resourceItem, onTaskCreated: { [weak self] task in
-                    self?.delegate?.onDownloadingCellResourceNeedUpdate(task)
+                    self?.delegate?.onDownloadingCellResourceNeedUpdate?(task)
                 }, onTaskResumed: nil)
             }
         }
@@ -69,7 +69,7 @@ class DownloadingCellResourceHelper: DownloadingCellBaseHelper {
         if stopWithAlertMessage {
             if let resourceItem = getResource(resourceId) {
                 OAResourcesUISwiftHelper.offerCancelDownload(of: resourceItem, onTaskStop: { [weak self] _ in
-                    self?.delegate?.onStopDownload(resourceItem)
+                    self?.delegate?.onStopDownload?(resourceItem)
                 }, completionHandler: { [weak self] alert in
                     DispatchQueue.main.async { [weak self] in
                         if let alert {
@@ -356,7 +356,7 @@ class DownloadingCellResourceHelper: DownloadingCellBaseHelper {
                 return
             }
             OAResourcesUISwiftHelper.onDownldedResourceInstalled()
-            self?.delegate?.onDownloadingCellResourceNeedUpdate(nil)
+            self?.delegate?.onDownloadingCellResourceNeedUpdate?(nil)
         }
     }
     

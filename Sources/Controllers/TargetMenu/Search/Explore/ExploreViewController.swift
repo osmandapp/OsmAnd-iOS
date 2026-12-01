@@ -48,13 +48,7 @@ final class ExploreViewController: UIViewController {
     @objc var searchLocation = kCLLocationCoordinate2DInvalid {
         didSet {
             guard oldValue.latitude != searchLocation.latitude || oldValue.longitude != searchLocation.longitude else { return }
-            popularPlacesSearcher.cancel()
-            popularPlaces = []
-            wikiMapItems = []
-            if viewIfLoaded?.window != nil {
-                startLoadingPopularPlaces()
-            }
-            reload(.popularPlaces)
+            updateDistanceAndDirection()
         }
     }
 
@@ -226,10 +220,7 @@ final class ExploreViewController: UIViewController {
     }
 
     private func popularPlacesCenter() -> CLLocationCoordinate2D? {
-        if CLLocationCoordinate2DIsValid(searchLocation) {
-            return searchLocation
-        }
-        return OARootViewController.instance()?.mapPanel?.mapViewController.getMapLocation().coordinate
+        OARootViewController.instance()?.mapPanel?.mapViewController.getMapLocation().coordinate
     }
 
     private func reloadHistory(animated: Bool = false) {
@@ -463,12 +454,6 @@ extension ExploreViewController: UITableViewDelegate {
 }
 
 extension ExploreViewController: DownloadingCellResourceHelperDelegate {
-    func onDownloadingCellResourceNeedUpdate(_ task: OADownloadTask?) {
-    }
-
-    func onStopDownload(_ resourceItem: OAResourceSwiftItem) {
-    }
-
     func onDownloadTaskFinished(resourceId: String) {
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }

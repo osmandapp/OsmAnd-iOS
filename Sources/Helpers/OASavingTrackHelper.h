@@ -11,7 +11,7 @@
 
 #define kTrackNoHeading -1.0
 
-@class OASGpxFile, OASWptPt, TrackRecordingSnapshot;
+@class OASGpxFile, OASGpxTrackAnalysis, OASTrkSegment, OASWptPt, TrackRecordingSnapshot;
 
 @interface OASavingTrackHelper : NSObject
 
@@ -34,10 +34,12 @@
 - (void) saveDataToGpxWithCompletionHandler:(void (^)(void))completionHandler;
 - (void) saveDataToGpx;
 - (void) startNewSegment;
+- (BOOL)removeSegment:(OASTrkSegment *)segment fromCurrentTrack:(OASGpxFile *)track;
 - (BOOL) saveCurrentTrack:(NSString *)fileName;
 - (BOOL) saveIfNeeded;
 - (void) updateLocation:(CLLocation *)location heading:(CLLocationDirection)heading;
 - (BOOL) getIsRecording;
+- (OASGpxTrackAnalysis *)getCurrentTrackAnalysis;
 
 // Copies recording values and calls completion on the recording queue.
 - (void)readTrackRecordingSnapshotWithCompletion:(void (^ _Nonnull)(TrackRecordingSnapshot * _Nonnull snapshot))completion;

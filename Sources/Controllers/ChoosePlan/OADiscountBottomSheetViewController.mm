@@ -22,6 +22,9 @@ static NSString * const OADiscountContentDetentIdentifier = @"discountContent";
     NSString *_message;
     NSString *_discount;
     NSString *_buttonTitle;
+    UIColor *_titleColor;
+    UIColor *_descriptionColor;
+    UIColor *_buttonTitleColor;
     UIImage *_icon;
     OAProduct *_product;
     UIScrollView *_scrollView;
@@ -77,6 +80,9 @@ static NSString * const OADiscountContentDetentIdentifier = @"discountContent";
                          product:(OAProduct *)product
                             icon:(UIImage *)icon
                      buttonTitle:(NSString *)buttonTitle
+                      titleColor:(UIColor *)titleColor
+                descriptionColor:(UIColor *)descriptionColor
+                buttonTitleColor:(UIColor *)buttonTitleColor
 {
     self = [super initWithNibName:nil bundle:nil];
     if (self)
@@ -85,6 +91,9 @@ static NSString * const OADiscountContentDetentIdentifier = @"discountContent";
         _message = [description copy];
         _discount = [discount copy];
         _buttonTitle = [buttonTitle copy];
+        _titleColor = titleColor;
+        _descriptionColor = descriptionColor;
+        _buttonTitleColor = buttonTitleColor;
         _isPro = [product isKindOfClass:OASubscription.class] && [OAIAPHelper isOsmAndProSubscription:(OASubscription *)product];
         _selectedIndex = _isPro ? 1 : 0;
         BOOL isMaps = [OAIAPHelper isFullVersion:product]
@@ -189,6 +198,8 @@ static NSString * const OADiscountContentDetentIdentifier = @"discountContent";
     _iconHeight.active = YES;
     [_productHeader addArrangedSubview:icon];
     _productTitle = [self label:_product.localizedTitle ?: _saleTitle style:UIFontTextStyleLargeTitle];
+    if (!_product && _titleColor)
+        _productTitle.textColor = _titleColor;
     _productTitle.textAlignment = NSTextAlignmentCenter;
     _productTitle.accessibilityTraits = UIAccessibilityTraitHeader;
     [_productHeader addArrangedSubview:_productTitle];
@@ -265,9 +276,14 @@ static NSString * const OADiscountContentDetentIdentifier = @"discountContent";
     }
     else if (_message.length > 0)
     {
-        [features addArrangedSubview:[self label:_message style:UIFontTextStyleBody]];
+        UILabel *description = [self label:_message style:UIFontTextStyleBody];
+        if (_descriptionColor)
+            description.textColor = _descriptionColor;
+        [features addArrangedSubview:description];
     }
     _learnMore = [UIButton buttonWithType:UIButtonTypeSystem];
+    if (!_product && _buttonTitleColor)
+        [_learnMore setTitleColor:_buttonTitleColor forState:UIControlStateNormal];
     [_learnMore setTitle:_buttonTitle.length > 0 ? _buttonTitle : OALocalizedString(@"shared_string_learn_more") forState:UIControlStateNormal];
     _learnMore.titleLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody];
     _learnMore.titleLabel.adjustsFontForContentSizeCategory = YES;

@@ -13,7 +13,10 @@ NS_ASSUME_NONNULL_BEGIN
                         discount:(NSString *)discount
                          product:(nullable OAProduct *)product
                             icon:(nullable UIImage *)icon
-                     buttonTitle:(NSString *)buttonTitle;
+                     buttonTitle:(NSString *)buttonTitle
+                      titleColor:(nullable UIColor *)titleColor
+                descriptionColor:(nullable UIColor *)descriptionColor
+                buttonTitleColor:(nullable UIColor *)buttonTitleColor;
 
 @end
 

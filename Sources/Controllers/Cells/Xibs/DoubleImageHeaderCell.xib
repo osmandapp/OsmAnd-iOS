@@ -48,7 +48,7 @@
                                         <color key="textColor" name="textColorSecondary"/>
                                         <nil key="highlightedColor"/>
                                     </label>
-                                    <view hidden="YES" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="fBd-vW-Cap" userLabel="leftBadgeView">
+                                    <view hidden="YES" clipsSubviews="YES" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="fBd-vW-Cap" userLabel="leftBadgeView">
                                         <rect key="frame" x="140" y="157" width="100" height="24"/>
                                         <subviews>
                                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" textAlignment="center" lineBreakMode="wordWrap" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontForContentSizeCategory="YES" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="fBd-lB-Cap" userLabel="leftBadgeLabel">
@@ -63,6 +63,11 @@
                                             <constraint firstItem="fBd-lB-Cap" firstAttribute="top" secondItem="fBd-vW-Cap" secondAttribute="top" constant="4" id="fBd-vT-Cap"/>
                                             <constraint firstAttribute="bottom" secondItem="fBd-lB-Cap" secondAttribute="bottom" constant="4" id="fBd-vB-Cap"/>
                                         </constraints>
+                                        <userDefinedRuntimeAttributes>
+                                            <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
+                                                <integer key="value" value="11"/>
+                                            </userDefinedRuntimeAttribute>
+                                        </userDefinedRuntimeAttributes>
                                     </view>
                                 </subviews>
                                 <color key="backgroundColor" name="groupBg"/>
@@ -95,7 +100,7 @@
                                         <color key="textColor" name="textColorSecondary"/>
                                         <nil key="highlightedColor"/>
                                     </label>
-                                    <view hidden="YES" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="sBd-vW-Cap" userLabel="rightBadgeView">
+                                    <view hidden="YES" clipsSubviews="YES" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="sBd-vW-Cap" userLabel="rightBadgeView">
                                         <rect key="frame" x="0.0" y="157" width="100" height="24"/>
                                         <subviews>
                                             <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" textAlignment="center" lineBreakMode="wordWrap" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontForContentSizeCategory="YES" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="sBd-lB-Cap" userLabel="rightBadgeLabel">
@@ -110,6 +115,11 @@
                                             <constraint firstItem="sBd-lB-Cap" firstAttribute="top" secondItem="sBd-vW-Cap" secondAttribute="top" constant="4" id="sBd-vT-Cap"/>
                                             <constraint firstAttribute="bottom" secondItem="sBd-lB-Cap" secondAttribute="bottom" constant="4" id="sBd-vB-Cap"/>
                                         </constraints>
+                                        <userDefinedRuntimeAttributes>
+                                            <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
+                                                <integer key="value" value="11"/>
+                                            </userDefinedRuntimeAttribute>
+                                        </userDefinedRuntimeAttributes>
                                     </view>
                                 </subviews>
                                 <color key="backgroundColor" name="groupBg"/>

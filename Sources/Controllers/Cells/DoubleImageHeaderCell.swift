@@ -22,17 +22,12 @@ final class DoubleImageHeaderCell: UITableViewCell {
     @IBOutlet private weak var rightBadgeLabel: UILabel!
     @IBOutlet private var captionLayoutConstraints: [NSLayoutConstraint]!
 
-    private let badgeCornerRadius: CGFloat = 11
     private let badgeFontSize: CGFloat = 12
 
     override func awakeFromNib() {
         super.awakeFromNib()
         let badgeFont = UIFontMetrics(forTextStyle: .caption1).scaledFont(for: .systemFont(ofSize: badgeFontSize, weight: .semibold))
         [leftBadgeLabel, rightBadgeLabel].forEach { $0?.font = badgeFont }
-        [leftBadgeView, rightBadgeView].forEach {
-            $0?.layer.cornerRadius = badgeCornerRadius
-            $0?.clipsToBounds = true
-        }
     }
 
     func configure(leftImage: UIImage,

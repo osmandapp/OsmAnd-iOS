@@ -175,6 +175,8 @@ final class QuickSearchViewController: OASuperViewController {
     private var exploreViewController: ExploreViewController?
     private var searchToolbarViewController: OASearchToolbarViewController?
     private var showsSpatialResultsOnMap = false
+    private var placesListContent: (filter: OAPOIUIFilter, searchResults: [OASearchResult]?)?
+    private var placesListViewController: SearchPlacesOnMapViewController?
 
     private var barActionType: QuickSearchBarAction = .none
     private var bottomViewVisible = false
@@ -461,6 +463,7 @@ final class QuickSearchViewController: OASuperViewController {
     }
 
     private func showToolbar(_ filter: OAPOIUIFilter?, restoresSearch: Bool) {
+        hidePlacesList()
         restoresSearchFromMap = restoresSearch
         if !restoresSearch {
             viewControllersToRestore.removeAll()
@@ -851,7 +854,8 @@ final class QuickSearchViewController: OASuperViewController {
             } else {
                 filter = lastSelectedObject as? OAPOIUIFilter
             }
-            if let spatialResults = spatialResultsOnMap() {
+            let spatialResults = spatialResultsOnMap()
+            if let spatialResults {
                 showSpatialResultsOnMap(spatialResults)
             } else {
                 clearSpatialResultsOnMap()
@@ -861,6 +865,9 @@ final class QuickSearchViewController: OASuperViewController {
                 OARootViewController.instance().mapPanel.mapViewController.updatePoiLayer()
             }
             showToolbar(filter, restoresSearch: true)
+            if let filter {
+                enablePlacesList(filter: filter, searchResults: spatialResults)
+            }
             dismissSearch(animated: true)
             moveMapToSearchLocation()
         } else if searchPhrase.isLastWord(.favoriteGroup) {
@@ -1134,8 +1141,25 @@ final class QuickSearchViewController: OASuperViewController {
         OARootViewController.instance().mapPanel.mapViewController.go(toPosition: position, animated: true)
     }
 
+    private func enablePlacesList(filter: OAPOIUIFilter, searchResults: [OASearchResult]?) {
+        placesListContent = (filter, searchResults)
+        searchToolbarViewController?.listButtonVisible = true
+    }
+
+    private func hidePlacesList() {
+        placesListContent = nil
+        searchToolbarViewController?.listButtonVisible = false
+        guard let placesListViewController else { return }
+        self.placesListViewController = nil
+        let mapPanel = OARootViewController.instance().mapPanel
+        if mapPanel?.scrollableHudViewController === placesListViewController {
+            mapPanel?.hideScrollableHudViewController()
+        }
+    }
+
     @objc func hideToolbar() {
         restoresSearchFromMap = false
+        hidePlacesList()
         clearSpatialResultsOnMap()
         guard let searchToolbarViewController else { return }
         OARootViewController.instance().mapPanel.hideToolbar(searchToolbarViewController)
@@ -2460,6 +2484,7 @@ extension QuickSearchViewController: ExploreViewControllerDelegate {
         }
         showToolbar(filter, restoresSearch: true)
         searchToolbarViewController?.toolbarTitle = localizedString("popular_places")
+        enablePlacesList(filter: filter, searchResults: nil)
         dismissSearch(animated: true)
     }
 }
@@ -2542,6 +2567,20 @@ extension QuickSearchViewController: OASearchToolbarViewControllerProtocol {
         } else {
             mapPanel?.openSearch()
         }
+    }
+
+    func searchToolbarToggleList() {
+        if let placesListViewController, placesListViewController.isListVisible {
+            self.placesListViewController = nil
+            placesListViewController.hide()
+            return
+        }
+        guard let placesListContent else { return }
+        let placesList = SearchPlacesOnMapViewController(filter: placesListContent.filter,
+                                                         searchResults: placesListContent.searchResults,
+                                                         toolbar: searchToolbarViewController)
+        placesListViewController = placesList
+        OARootViewController.instance().mapPanel.showScrollableHudViewController(placesList)
     }
 
     func searchToolbarClose() {

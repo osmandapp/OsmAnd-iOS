@@ -765,6 +765,33 @@ const static NSArray<NSNumber *> *compareStepValues = @[@(EOATopVisible),
     }
 }
 
++ (OASearchResult *)searchResultWithPoi:(OAPOI *)poi phrase:(OASearchPhrase *)phrase
+{
+    OASearchSettings *settings = [phrase getSettings];
+    OASearchResult *result = [[OASearchResult alloc] initWithPhrase:phrase];
+    result.object = poi;
+    result.objectType = EOAObjectTypePoi;
+    result.location = [[CLLocation alloc] initWithLatitude:poi.latitude longitude:poi.longitude];
+    result.preferredZoom = PREFERRED_POI_ZOOM;
+    NSString *name = [poi getName:[settings getLang] transliterate:[settings isTransliterate]];
+    result.localeName = name.length > 0 ? name : [poi getSubTypeStr];
+    result.cityName = poi.cityName;
+
+    NSString *city = result.cityName ?: @"";
+    NSString *street = [poi getAdditionalInfo:@"addr_street"];
+    if (street.length == 0)
+    {
+        result.addressName = city;
+    }
+    else
+    {
+        NSString *houseNumber = [poi getAdditionalInfo:@"addr_housenumber"];
+        NSString *addr = houseNumber.length > 0 ? [NSString stringWithFormat:@"%@ %@", street, houseNumber] : street;
+        result.addressName = [self createAddressString:result.cityName mainCity:[self getMainCityName:city] dominatedCity:nil addr:addr];
+    }
+    return result;
+}
+
 + (void) updateSearchResultAddress:(OASearchResult *)s amenity:(std::shared_ptr<const OsmAnd::Amenity>)amenity dominatedCity:(NSString *)dominatedCity
 {
     NSString *city = s.cityName ?: @"";

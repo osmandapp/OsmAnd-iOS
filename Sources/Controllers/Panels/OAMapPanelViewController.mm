@@ -2729,7 +2729,8 @@ typedef enum
 
     if (_scrollableHudViewController)
     {
-        _prevScrollableHudViewController = _scrollableHudViewController;
+        if (![_scrollableHudViewController isKindOfClass:SearchPlacesOnMapViewController.class])
+            _prevScrollableHudViewController = _scrollableHudViewController;
         [self hideScrollableHudViewController];
     }
 

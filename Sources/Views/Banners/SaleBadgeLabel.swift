@@ -9,12 +9,12 @@ import UIKit
 
 final class SaleBadgeLabel: UILabel {
 
+    private let insets = UIEdgeInsets(top: 3, left: 8, bottom: 3, right: 8)
+
     override var intrinsicContentSize: CGSize {
         let size = super.intrinsicContentSize
         return CGSize(width: ceil(size.width + insets.left + insets.right), height: ceil(size.height + insets.top + insets.bottom))
     }
-
-    private let insets = UIEdgeInsets(top: 3, left: 8, bottom: 3, right: 8)
 
     override init(frame: CGRect) {
         super.init(frame: frame)

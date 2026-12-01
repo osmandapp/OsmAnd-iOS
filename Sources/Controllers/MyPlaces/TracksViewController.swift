@@ -286,16 +286,6 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
         tableData.addSection(section, at: 0)
     }
 
-    private func addBackupPromoSectionIfNeeded(isEditing: Bool) {
-        guard isRootFolder, !isEditing, !isSearchActive, !isSelectionModeInSearch, !isEditFilterActive,
-              !OAIAPHelper.isBackupAvailable(),
-              !UserDefaults.standard.bool(for: .tracksBackupPromoDismissed),
-              !rootFolder.getFlattenedTrackItems().isEmpty else { return }
-        let section = OATableSectionData()
-        section.createNewRow().cellType = FreeBackupBannerCell.reuseIdentifier
-        tableData.addSection(section, at: 0)
-    }
-
     private func startIndexingProgressTimerIfNeeded() {
         guard indexingProgressTimer == nil,
               view.window != nil,
@@ -509,6 +499,16 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
         openSubfolderIfNeeded()
     }
     
+    private func addBackupPromoSectionIfNeeded(isEditing: Bool) {
+        guard isRootFolder, !isEditing, !isSearchActive, !isSelectionModeInSearch, !isEditFilterActive,
+              !OAIAPHelper.isBackupAvailable(),
+              !UserDefaults.standard.bool(for: .tracksBackupPromoDismissed),
+              !rootFolder.getFlattenedTrackItems().isEmpty else { return }
+        let section = OATableSectionData()
+        section.createNewRow().cellType = FreeBackupBannerCell.reuseIdentifier
+        tableData.addSection(section, at: 0)
+    }
+
     private func registerObservers() {
         addObserver(OAAutoObserverProxy(self, withHandler: #selector(onObservedRecordedTrackChanged), andObserve: app.trackRecordingObservable))
         addObserver(OAAutoObserverProxy(self, withHandler: #selector(onObservedRecordedTrackChanged), andObserve: app.trackStartStopRecObservable))

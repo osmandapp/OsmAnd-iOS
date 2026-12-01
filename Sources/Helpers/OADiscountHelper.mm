@@ -236,17 +236,18 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
 
 - (void)checkAndDisplay
 {
+    BOOL testSaleEnabled = OAAppSettings.sharedManager.shouldShowDiscountBottomSheet.get;
+    if (_testSaleLoaded && !testSaleEnabled)
+        [self clearTestSale];
     if ([self arePromotionsDisabled])
         return;
     if (_presentationDeferred)
         [self showDiscountBanner];
-    if (OAAppSettings.sharedManager.shouldShowDiscountBottomSheet.get)
+    if (testSaleEnabled)
     {
         [self loadTestSale];
         return;
     }
-    if (_testSaleLoaded)
-        [self clearTestSale];
     NSTimeInterval currentTime = NSDate.date.timeIntervalSince1970;
     if (currentTime - _lastCheckTime < 60 * 60 * 24 || !AFNetworkReachabilityManager.sharedManager.isReachable)
         return;
@@ -426,7 +427,8 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
 - (BOOL)hasActiveSale
 {
     NSDate *date = NSDate.date;
-    return ![self arePromotionsDisabled] && _title.length > 0 && _url.length > 0 && _saleStart && _saleEnd
+    return (!_testSaleLoaded || OAAppSettings.sharedManager.shouldShowDiscountBottomSheet.get)
+        && ![self arePromotionsDisabled] && _title.length > 0 && _url.length > 0 && _saleStart && _saleEnd
         && [date compare:_saleStart] != NSOrderedAscending && [date compare:_saleEnd] == NSOrderedAscending
         && [self matchesOneOfConditions:_conditions];
 }

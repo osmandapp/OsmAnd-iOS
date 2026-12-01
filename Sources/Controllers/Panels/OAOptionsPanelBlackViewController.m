@@ -217,8 +217,24 @@
     
     CALayer *bottomDiv = isExternalSensorsPluginEnabled ? _menuButtonExternalSensorsDiv : (isAstronomyPluginEnabled ? _menuButtonStarMapDiv : (isWeatherPluginEnabled ? _menuButtonWeatherDiv : _menuButtonPlanRouteDiv));
     
-    NSInteger buttonsCount = topButtons.count + bottomButtons.count;
-    CGFloat buttonsHeight = buttonHeight * buttonsCount;
+    CGFloat topButtonsHeight = 0;
+    for (UIButton *button in topButtons)
+    {
+        [self adjustButtonInsets:button];
+        CGFloat height = buttonHeight;
+        if (button == _menuButtonSale)
+        {
+            UIButtonConfiguration *configuration = button.configuration;
+            CGFloat titleWidth = MAX(1, width - configuration.contentInsets.leading - configuration.contentInsets.trailing
+                                     - button.currentImage.size.width - configuration.imagePadding);
+            CGSize titleSize = [OAUtilities calculateTextBounds:button.currentTitle width:titleWidth font:button.titleLabel.font];
+            height = MAX(height, ceil(titleSize.height) + 24);
+            height = MAX(height, _saleBadge.bounds.size.height + 24);
+        }
+        button.frame = CGRectMake(0, topButtonsHeight, width, height);
+        topButtonsHeight += height;
+    }
+    CGFloat buttonsHeight = topButtonsHeight + buttonHeight * bottomButtons.count;
 
     CGFloat scrollHeight = self.view.bounds.size.height - topY;
 
@@ -226,12 +242,6 @@
     self.scrollView.contentSize = CGSizeMake(width, buttonsHeight < scrollHeight ? scrollHeight : buttonsHeight);
     if (buttonsHeight < scrollHeight)
     {
-        for (NSInteger i = 0; i < topButtons.count; i++)
-        {
-            UIButton *btn = topButtons[i];
-            btn.frame = CGRectMake(0, buttonHeight * i, width, buttonHeight);
-            [self adjustButtonInsets:btn];
-        }
         CGFloat lastIndex = (CGFloat) bottomButtons.count - 1;
         CGFloat bottomMargin = [OAUtilities getBottomMargin];
         for (NSInteger i = 0; i <= lastIndex; i++)
@@ -247,12 +257,11 @@
     }
     else
     {
-        NSArray *buttons = [topButtons arrayByAddingObjectsFromArray:bottomButtons];
-        CGFloat lastIndex = buttons.count - 1;
+        CGFloat lastIndex = bottomButtons.count - 1;
         for (NSInteger i = 0; i <= lastIndex; i++)
         {
-            UIButton *btn = buttons[i];
-            btn.frame = CGRectMake(0, buttonHeight * i, width, buttonHeight);
+            UIButton *btn = bottomButtons[i];
+            btn.frame = CGRectMake(0, topButtonsHeight + buttonHeight * i, width, buttonHeight);
             [self adjustButtonInsets:btn];
             if (i == lastIndex)
                 [self adjustContentBy:0.0 btn:btn];
@@ -470,9 +479,10 @@
         BOOL isBottom = [buttons containsObject:button];
         UIButtonConfiguration *config = [UIButtonConfiguration plainButtonConfiguration];
         config.imagePadding = 19;
-        config.titleLineBreakMode = NSLineBreakByTruncatingMiddle;
+        config.titleLineBreakMode = button == _menuButtonSale ? NSLineBreakByWordWrapping : NSLineBreakByTruncatingMiddle;
         
         button.configuration = config;
+        button.titleLabel.numberOfLines = button == _menuButtonSale ? 0 : 1;
         button.configurationUpdateHandler = ^(UIButton *button) {
             UIButtonConfiguration *updatedConfig = button.configuration;
             UIBackgroundConfiguration *backgroundConfig = [UIBackgroundConfiguration listPlainCellConfiguration];

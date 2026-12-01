@@ -1,5 +1,6 @@
 #import "OADiscountBottomSheetViewController.h"
 #import "OAChoosePlanHelper.h"
+#import "OAChoosePlanViewController.h"
 #import "OAPlanTypeCardRow.h"
 #import "OAIAPHelper.h"
 #import "OAProducts.h"
@@ -34,6 +35,7 @@ static NSString * const OADiscountContentDetentIdentifier = @"discountContent";
     UILabel *_productTitle;
     UIStackView *_learnMoreChip;
     UIButton *_learnMore;
+    NSArray<OAFeature *> *_features;
     NSLayoutConstraint *_iconWidth;
     NSLayoutConstraint *_iconHeight;
     NSLayoutConstraint *_marketingHeight;
@@ -225,6 +227,7 @@ static NSString * const OADiscountContentDetentIdentifier = @"discountContent";
             items = @[OAFeature.OSMAND_CLOUD, OAFeature.HOURLY_MAP_UPDATES,
                       OAIAPHelper.isMapsPlusAvailable ? OAFeature.RELIEF_3D : OAFeature.UNLIMITED_MAP_DOWNLOADS,
                       OAFeature.VEHICLEMETRICS];
+        _features = items;
         _featuresContainer = [UIView new];
         _featuresHeight = [_featuresContainer.heightAnchor constraintEqualToConstant:0];
         _featuresHeight.active = YES;
@@ -240,6 +243,11 @@ static NSString * const OADiscountContentDetentIdentifier = @"discountContent";
             row.insetsLayoutMarginsFromSafeArea = NO;
             row.backgroundColor = [UIColor colorNamed:ACColorNameButtonBgColorSecondary];
             row.layer.cornerRadius = 8;
+            row.tag = chips.count;
+            row.isAccessibilityElement = YES;
+            row.accessibilityLabel = feature.getListTitle;
+            row.accessibilityTraits = UIAccessibilityTraitButton;
+            [row addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(openFeature:)]];
             UIImageView *featureIcon = [[UIImageView alloc] initWithImage:feature.getIcon];
             featureIcon.contentMode = UIViewContentModeScaleAspectFit;
             [featureIcon.widthAnchor constraintEqualToConstant:24].active = YES;
@@ -379,7 +387,7 @@ static NSString * const OADiscountContentDetentIdentifier = @"discountContent";
             x = 0;
             rowHeight = 0;
         }
-        chip.frame = CGRectMake(rtl ? width - x - chipWidth : x, y, chipWidth, MAX(36, size.height));
+        chip.frame = CGRectMake(rtl ? width - x - chipWidth : x, y, chipWidth, MAX(44, size.height));
         rowHeight = MAX(rowHeight, chip.bounds.size.height);
         x += chipWidth + 8;
     }
@@ -533,8 +541,31 @@ static NSString * const OADiscountContentDetentIdentifier = @"discountContent";
 
 - (void)open
 {
+    if (_product)
+    {
+        OAChoosePlanViewController *controller = [[OAChoosePlanViewController alloc] initWithProduct:_product type:EOAChooseSubscription];
+        [self presentPlanController:controller];
+        return;
+    }
     void (^action)(void) = self.onOpen;
     [self dismissViewControllerAnimated:YES completion:action];
+}
+
+- (void)openFeature:(UITapGestureRecognizer *)recognizer
+{
+    NSUInteger index = recognizer.view.tag;
+    if (index >= _features.count)
+        return;
+    OAChoosePlanViewController *controller = [[OAChoosePlanViewController alloc] initWithFeature:_features[index]];
+    [self presentPlanController:controller];
+}
+
+- (void)presentPlanController:(OAChoosePlanViewController *)controller
+{
+    controller.showsCloseButton = YES;
+    UINavigationController *navigation = [[UINavigationController alloc] initWithRootViewController:controller];
+    navigation.navigationBarHidden = YES;
+    [self presentViewController:navigation animated:YES completion:nil];
 }
 
 - (void)dealloc

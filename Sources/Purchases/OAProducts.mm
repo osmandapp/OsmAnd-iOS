@@ -8,6 +8,7 @@
 
 #import "OAProducts.h"
 #import <StoreKit/StoreKit.h>
+#import <math.h>
 #import "OsmAndApp.h"
 #import "Localization.h"
 #import "OAIAPHelper.h"
@@ -943,7 +944,7 @@
     BOOL showDiscount = NO;
     if (regularMonthlyPrice > 0 && monthlyPrice > 0 && monthlyPrice < regularMonthlyPrice)
     {
-        int discount = (int) ((1 - monthlyPrice / regularMonthlyPrice) * 100.0);
+        int discount = (int) lround((1 - monthlyPrice / regularMonthlyPrice) * 100.0);
         discountStr = [NSString stringWithFormat:@"-%d%%", discount];
         if (discount > 0)
         {

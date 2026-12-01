@@ -28,6 +28,19 @@
     NSArray<NSArray<NSDictionary *> *> *_data;
 }
 
++ (nullable NSString *)releaseNotes
+{
+    NSString *key = [NSString stringWithFormat:@"ios_release_%@", [OAAppVersion getVersionWithSeparator:@"_"]];
+    NSString *releaseNotes = OALocalizedString(key);
+    return releaseNotes.length > 0 && ![releaseNotes isEqualToString:key] ? releaseNotes : nil;
+}
+
++ (BOOL)hasUnseenReleaseNotes
+{
+    NSString *releaseNotes = [self releaseNotes];
+    return releaseNotes && ![[HashHelper md5Hex:releaseNotes] isEqualToString:[OAAppSettings sharedManager].lastShownReleaseNotes];
+}
+
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.tableView.delegate = self;
@@ -35,6 +48,9 @@
     self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
     self.tableView.sectionHeaderHeight = kVerticalMargin;
     [self.leftIconView setImage:[UIImage imageNamed:ACImageNameIcCustomPoi]];
+    NSString *releaseNotes = [self.class releaseNotes];
+    if (releaseNotes)
+        [OAAppSettings sharedManager].lastShownReleaseNotes = [HashHelper md5Hex:releaseNotes];
 }
 
 - (void)viewDidDisappear:(BOOL)animated
@@ -72,7 +88,7 @@
 - (NSMutableAttributedString *)getAttributedContentText
 {
     NSString *title = [NSString stringWithFormat:OALocalizedString(@"latest_version"), OAAppVersion.getVersion];
-    NSString *description = OALocalizedString([NSString stringWithFormat:@"ios_release_%@", [OAAppVersion getVersionWithSeparator:@"_"]]);
+    NSString *description = [self.class releaseNotes] ?: @"";
     
     NSString *labelText = [NSString stringWithFormat:@"%@\n\n%@", title, description];
     NSRange boldRange = NSMakeRange(0, title.length);

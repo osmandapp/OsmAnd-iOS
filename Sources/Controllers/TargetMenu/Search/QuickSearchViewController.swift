@@ -2327,12 +2327,6 @@ extension QuickSearchViewController: UIPageViewControllerDataSource, UIPageViewC
     }
 }
 
-extension OAAddressTableViewController: QuickSearchPageContent {
-    var pageScrollView: UIScrollView {
-        tableView
-    }
-}
-
 extension QuickSearchViewController: OAQuickSearchTableDelegate {
     func didSelect(_ result: OASearchResult) {
         if result.objectType == .suggestion {

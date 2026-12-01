@@ -31,16 +31,19 @@ final class PopularPlacesViewController: OABaseNavbarViewController {
         }
     }
 
+    private enum Layout {
+        static let chipIconSize: CGFloat = 20
+        static let chipsTopInset: CGFloat = 8
+        static let chipsSpacing: CGFloat = 8
+        static let chipsBottomInset: CGFloat = 16
+        static let showOnMapButtonHeight: CGFloat = 44
+        static let showOnMapButtonSideInset: CGFloat = 12
+        static let showOnMapButtonSafeAreaInset: CGFloat = 2
+        static let showOnMapButtonMinBottomInset: CGFloat = 16
+        static let showOnMapButtonListSpacing: CGFloat = 16
+    }
+
     private static let sortGroupId = "sort"
-    private static let chipIconSize: CGFloat = 20
-    private static let chipsTopInset: CGFloat = 8
-    private static let chipsSpacing: CGFloat = 8
-    private static let chipsBottomInset: CGFloat = 16
-    private static let showOnMapButtonHeight: CGFloat = 44
-    private static let showOnMapButtonSideInset: CGFloat = 12
-    private static let showOnMapButtonSafeAreaInset: CGFloat = 2
-    private static let showOnMapButtonMinBottomInset: CGFloat = 16
-    private static let showOnMapButtonListSpacing: CGFloat = 16
     private static let distanceUpdateInterval: TimeInterval = 0.3
 
     var onSelectPlace: ((OAPOI) -> Void)?
@@ -62,6 +65,7 @@ final class PopularPlacesViewController: OABaseNavbarViewController {
     private var displayedPlaces: [PopularPlace] = []
     private var typeNames: [String] = []
     private var selectedTypeNames: Set<String> = []
+    private var placesWithOutdatedCells: Set<ObjectIdentifier> = []
     private var lastDistanceUpdate: TimeInterval = 0
 
     init(places: [PopularPlace], locationReference: SearchLocationReference) {
@@ -168,6 +172,7 @@ final class PopularPlacesViewController: OABaseNavbarViewController {
             return cell
         }
 
+        placesWithOutdatedCells.remove(ObjectIdentifier(place))
         let cell = tableView.dequeueReusableCell(withIdentifier: PoiContentTableViewCell.reuseIdentifier, for: indexPath)
         cell.contentConfiguration = place.contentConfiguration(style: .detailed, secondaryContent: secondaryContent(for: place))
         PointContentConfiguration.applyHighlightableBackground(to: cell)
@@ -178,6 +183,13 @@ final class PopularPlacesViewController: OABaseNavbarViewController {
     override func onRowSelected(_ indexPath: IndexPath!) {
         guard let place = place(at: indexPath) else { return }
         onSelectPlace?(place.poi)
+    }
+
+    override func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath) {
+        guard let place = place(at: indexPath), placesWithOutdatedCells.remove(ObjectIdentifier(place)) != nil else { return }
+        DispatchQueue.main.async { [weak self] in
+            self?.reconfigureRow(for: place)
+        }
     }
 
     private func setupSearchController() {
@@ -200,17 +212,17 @@ final class PopularPlacesViewController: OABaseNavbarViewController {
         typeChipsView.delegate = self
         typeChipsView.isHidden = true
         chipsStackView.axis = .vertical
-        chipsStackView.spacing = Self.chipsSpacing
+        chipsStackView.spacing = Layout.chipsSpacing
         chipsStackView.translatesAutoresizingMaskIntoConstraints = false
         chipsStackView.addArrangedSubview(sortChipsView)
         chipsStackView.addArrangedSubview(typeChipsView)
         sortChipsHeaderView.preservesSuperviewLayoutMargins = true
         sortChipsHeaderView.addSubview(chipsStackView)
         NSLayoutConstraint.activate([
-            chipsStackView.topAnchor.constraint(equalTo: sortChipsHeaderView.topAnchor, constant: Self.chipsTopInset),
+            chipsStackView.topAnchor.constraint(equalTo: sortChipsHeaderView.topAnchor, constant: Layout.chipsTopInset),
             chipsStackView.leadingAnchor.constraint(equalTo: sortChipsHeaderView.layoutMarginsGuide.leadingAnchor),
             chipsStackView.trailingAnchor.constraint(equalTo: sortChipsHeaderView.layoutMarginsGuide.trailingAnchor),
-            chipsStackView.bottomAnchor.constraint(equalTo: sortChipsHeaderView.bottomAnchor, constant: -Self.chipsBottomInset)
+            chipsStackView.bottomAnchor.constraint(equalTo: sortChipsHeaderView.bottomAnchor, constant: -Layout.chipsBottomInset)
         ])
         sortChipsView.reloadData()
         tableView.tableHeaderView = sortChipsHeaderView
@@ -222,7 +234,7 @@ final class PopularPlacesViewController: OABaseNavbarViewController {
         configuration.baseBackgroundColor = .buttonAccentsBlue
         configuration.baseForegroundColor = .white
         configuration.title = localizedString("shared_string_show_on_map")
-        configuration.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: Self.showOnMapButtonSideInset, bottom: 0, trailing: Self.showOnMapButtonSideInset)
+        configuration.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: Layout.showOnMapButtonSideInset, bottom: 0, trailing: Layout.showOnMapButtonSideInset)
         configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
             var outgoing = incoming
             outgoing.font = .scaledSystemFont(ofSize: 17, weight: .regular, maximumSize: 22)
@@ -234,14 +246,14 @@ final class PopularPlacesViewController: OABaseNavbarViewController {
         }, for: .touchUpInside)
         showOnMapButton.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(showOnMapButton)
-        let safeAreaBottomConstraint = showOnMapButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -Self.showOnMapButtonSafeAreaInset)
+        let safeAreaBottomConstraint = showOnMapButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -Layout.showOnMapButtonSafeAreaInset)
         safeAreaBottomConstraint.priority = .defaultHigh
         NSLayoutConstraint.activate([
             showOnMapButton.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             showOnMapButton.leadingAnchor.constraint(greaterThanOrEqualTo: view.layoutMarginsGuide.leadingAnchor),
             showOnMapButton.trailingAnchor.constraint(lessThanOrEqualTo: view.layoutMarginsGuide.trailingAnchor),
-            showOnMapButton.heightAnchor.constraint(greaterThanOrEqualToConstant: Self.showOnMapButtonHeight),
-            showOnMapButton.bottomAnchor.constraint(lessThanOrEqualTo: view.bottomAnchor, constant: -Self.showOnMapButtonMinBottomInset),
+            showOnMapButton.heightAnchor.constraint(greaterThanOrEqualToConstant: Layout.showOnMapButtonHeight),
+            showOnMapButton.bottomAnchor.constraint(lessThanOrEqualTo: view.bottomAnchor, constant: -Layout.showOnMapButtonMinBottomInset),
             safeAreaBottomConstraint
         ])
     }
@@ -259,7 +271,7 @@ final class PopularPlacesViewController: OABaseNavbarViewController {
 
     private func updateContentInsetForShowOnMapButton() {
         guard showOnMapButton.superview != nil else { return }
-        let inset = max(0, view.safeAreaLayoutGuide.layoutFrame.maxY - showOnMapButton.frame.minY) + Self.showOnMapButtonListSpacing
+        let inset = max(0, view.safeAreaLayoutGuide.layoutFrame.maxY - showOnMapButton.frame.minY) + Layout.showOnMapButtonListSpacing
         guard abs(tableView.contentInset.bottom - inset) > 0.5 else { return }
         tableView.contentInset.bottom = inset
         tableView.verticalScrollIndicatorInsets.bottom = inset
@@ -321,7 +333,10 @@ final class PopularPlacesViewController: OABaseNavbarViewController {
     private func reconfigureRow(for place: PopularPlace) {
         guard let row = displayedPlaces.firstIndex(where: { $0 === place }) else { return }
         let indexPath = IndexPath(row: row, section: 0)
-        guard tableView.indexPathsForVisibleRows?.contains(indexPath) == true else { return }
+        guard tableView.indexPathsForVisibleRows?.contains(indexPath) == true else {
+            placesWithOutdatedCells.insert(ObjectIdentifier(place))
+            return
+        }
         tableView.reconfigureRows(at: [indexPath])
     }
 
@@ -390,13 +405,13 @@ extension PopularPlacesViewController: StarMapSearchSortFilterChipsDataSource, S
         let options = SortMode.allCases.map { mode in
             StarMapSearchSortFilterChipOption(id: mode.rawValue,
                                               title: mode.title,
-                                              image: mode.icon.resizedTemplateImage(with: Self.chipIconSize),
+                                              image: mode.icon.resizedTemplateImage(with: Layout.chipIconSize),
                                               originalSizeImage: mode.icon.withRenderingMode(.alwaysTemplate),
                                               isSelected: mode == sortMode)
         }
         return [SearchSortFilterChipGroup(id: Self.sortGroupId,
                                           chipTitle: sortMode.title,
-                                          chipImage: sortMode.icon.resizedTemplateImage(with: Self.chipIconSize),
+                                          chipImage: sortMode.icon.resizedTemplateImage(with: Layout.chipIconSize),
                                           selectionMode: .single,
                                           sections: [StarMapSearchSortFilterChipSection(options: options)])]
     }

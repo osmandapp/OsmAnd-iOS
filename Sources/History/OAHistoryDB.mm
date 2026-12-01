@@ -104,6 +104,8 @@
             }
             if (errMsg != NULL) sqlite3_free(errMsg);
 
+            [self removeExcessHistoryPoints];
+
             sqlite3_close(historyDB);
         }
     });
@@ -232,7 +234,7 @@
             for (OAHistoryItem * item: items)
             {
                 OAHistoryItem *existingItem = nil;
-                NSString *querySQL = [NSString stringWithFormat:@"SELECT %@ FROM %@ WHERE %@ = ? AND %@ = ? ORDER BY %@ DESC LIMIT 1", [self selectColumns], TABLE_NAME, POINT_COL_HASH, POINT_COL_FROM_NAVIGATION, POINT_COL_TIME];
+                NSString *querySQL = [NSString stringWithFormat:@"SELECT %@ FROM %@ WHERE %@ = ? AND %@ = ? AND IFNULL(%@, '') = ? AND CAST(%@ * 100000 AS INTEGER) = ? AND CAST(%@ * 100000 AS INTEGER) = ? ORDER BY %@ DESC LIMIT 1", [self selectColumns], TABLE_NAME, POINT_COL_HASH, POINT_COL_FROM_NAVIGATION, POINT_COL_NAME, POINT_COL_LAT, POINT_COL_LON, POINT_COL_TIME];
                 const char *query_stmt = [querySQL UTF8String];
                 int64_t hHash = item.hHash > 0 ? item.hHash : [self getRowHash:item.latitude longitude:item.longitude name:item.name];
                 if (item.hType == OAHistoryTypeDirection)
@@ -244,7 +246,10 @@
                 {
                     sqlite3_bind_int64(statement, 1, hHash);
                     sqlite3_bind_int(statement, 2, item.fromNavigation ? 1 : 0);
-                    
+                    sqlite3_bind_text(statement, 3, [item.name ?: @"" UTF8String], -1, SQLITE_TRANSIENT);
+                    sqlite3_bind_int64(statement, 4, (int64_t)(item.latitude * 100000));
+                    sqlite3_bind_int64(statement, 5, (int64_t)(item.longitude * 100000));
+
                     if (sqlite3_step(statement) == SQLITE_ROW)
                         existingItem = [self readItem:statement];
                     sqlite3_finalize(statement);

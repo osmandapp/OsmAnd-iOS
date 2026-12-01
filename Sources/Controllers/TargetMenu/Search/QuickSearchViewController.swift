@@ -348,6 +348,7 @@ final class QuickSearchViewController: OASuperViewController {
         exploreViewController.delegate = self
         exploreViewController.searchLocation = searchLocation
         exploreViewController.searchNearMapCenter = searchNearMapCenter
+        exploreViewController.hidesTracksInHistory = searchType != .REGULAR
         self.exploreViewController = exploreViewController
 
         pageController.setViewControllers([exploreViewController], direction: .forward, animated: false)
@@ -711,6 +712,7 @@ final class QuickSearchViewController: OASuperViewController {
     private func applySearchType() {
         addressViewController?.searchType = searchType
         tableController?.searchType = searchType
+        exploreViewController?.hidesTracksInHistory = searchType != .REGULAR
         updateBarActionView()
     }
 
@@ -2605,7 +2607,7 @@ extension QuickSearchViewController: OASearchToolbarViewControllerProtocol {
     func searchToolbarClose() {
         viewControllersToRestore.removeAll()
         resetSearch()
-        OAPOIFiltersHelper.sharedInstance().clearSelectedPoiFilters()
+        OAPOIFiltersHelper.sharedInstance().hidePoiFilters()
         let mapPanel = OARootViewController.instance().mapPanel
         mapPanel?.mapViewController.updatePoiLayer()
         hideToolbar()

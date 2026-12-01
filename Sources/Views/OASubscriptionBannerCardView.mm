@@ -12,6 +12,7 @@
 #import "Localization.h"
 #import "GeneratedAssetSymbols.h"
 #import "OsmAnd_Maps-Swift.h"
+#import "OADiscountHelper.h"
 
 #define kButtonIconSideSize 30.
 #define kIconSideSize 48.
@@ -20,6 +21,10 @@
 #define kButtonSecondaryHeight 36.
 
 @implementation OASubscriptionBannerCardView
+{
+    SaleBadgeLabel *_saleBadge;
+    NSString *_saleDiscount;
+}
 
 - (instancetype)initWithType:(EOASubscriptionBannerType)type
 {
@@ -62,10 +67,18 @@
 
     self.separatorView.backgroundColor = [UIColor colorWithWhite:1. alpha:0.1];
     self.iconView.tintColor = UIColorFromRGB(color_primary_table_background);
+
+    _saleBadge = [SaleBadgeLabel new];
+    _saleBadge.hidden = YES;
+    [self.buttonView addSubview:_saleBadge];
 }
 
 - (void)updateView
 {
+    _saleDiscount = _type == EOASubscriptionBannerFree ? OADiscountHelper.instance.currentSaleDiscount : @"";
+    BOOL hasSale = _saleDiscount.length > 0;
+    _saleBadge.text = _saleDiscount;
+    _saleBadge.hidden = !hasSale;
     self.titleLabel.attributedText = [self getAttributedTitleText:_type];
     [self.buttonView setAttributedTitle:[self getAttributedButtonText:_type] forState:UIControlStateNormal];
 
@@ -73,16 +86,18 @@
     {
         case EOASubscriptionBannerFree:
         {
-            self.separatorView.hidden = NO;
+            self.separatorView.hidden = hasSale;
             self.descriptionLabel.hidden = NO;
             self.descriptionLabel.attributedText = [self getAttributedDescriptionText];
 
             self.iconView.image = [UIImage templateImageNamed:ACImageNameIcCustomFiveDownloadsBig];
             self.iconView.tintColor = UIColor.whiteColor;
 
-            self.buttonView.backgroundColor = UIColor.clearColor;
-            self.buttonView.tintColor = UIColorFromRGB(color_banner_button);
-            [self.buttonView setTitleColor:UIColorFromRGB(color_banner_button) forState:UIControlStateNormal];
+            UIColor *buttonTitleColor = hasSale ? UIColorFromRGB(color_primary_purple) : UIColorFromRGB(color_banner_button);
+            self.buttonView.backgroundColor = hasSale ? UIColorFromRGB(color_banner_button) : UIColor.clearColor;
+            self.buttonView.layer.cornerRadius = hasSale ? 9. : 0.;
+            self.buttonView.tintColor = buttonTitleColor;
+            [self.buttonView setTitleColor:buttonTitleColor forState:UIControlStateNormal];
             [self.buttonView setImage:nil forState:UIControlStateNormal];
             break;
         }
@@ -119,13 +134,17 @@
     CGFloat leftInset = self.safeAreaInsets.left;
     CGFloat availableWidth = viewWidth - leftInset - self.safeAreaInsets.right;
     BOOL isFree = _type == EOASubscriptionBannerFree;
+    BOOL hasSale = isFree && _saleDiscount.length > 0;
+    CGSize saleBadgeSize = hasSale ? _saleBadge.intrinsicContentSize : CGSizeZero;
+    CGFloat saleBadgeWidth = saleBadgeSize.width;
+    CGFloat saleInsets = hasSale ? 12. * 2 + saleBadgeWidth + 8. : 0.;
 
     CGSize titleSize = [OAUtilities calculateTextBounds:self.titleLabel.attributedText
                                                   width:availableWidth - kPaddingOnSideOfContent - 16. - kIconSideSize];
     self.titleLabel.frame = CGRectMake(leftInset + 20., 16., titleSize.width, titleSize.height);
 
     CGSize buttonSize = [OAUtilities calculateTextBounds:[self.buttonView attributedTitleForState:UIControlStateNormal]
-                                                   width:availableWidth - (kPaddingOnSideOfContent + 12.) * 2 - kButtonIconSideSize - 16.];
+                                                   width:availableWidth - (kPaddingOnSideOfContent + 12.) * 2 - kButtonIconSideSize - 16. - saleInsets];
 
     if (isFree && buttonSize.height < kButtonPrimaryHeight)
         buttonSize.height = kButtonPrimaryHeight;
@@ -155,7 +174,8 @@
                                               height,
                                               availableWidth - kPaddingOnSideOfContent,
                                               kSeparatorHeight);
-        height += kSeparatorHeight;
+        if (!hasSale)
+            height += kSeparatorHeight;
 
         self.buttonView.frame = CGRectMake(leftInset + kPaddingOnSideOfContent,
                                            height,
@@ -163,7 +183,14 @@
                                            buttonSize.height);
         height += buttonSize.height;
 
-        height += 3.;
+        height += hasSale ? 16. : 3.;
+        if (hasSale)
+        {
+            CGFloat badgeX = self.buttonView.bounds.size.width - 12. - saleBadgeWidth;
+            if (self.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft)
+                badgeX = 12.;
+            _saleBadge.frame = CGRectMake(badgeX, (buttonSize.height - saleBadgeSize.height) / 2, saleBadgeWidth, saleBadgeSize.height);
+        }
     }
     else if (_type == EOASubscriptionBannerUpdates)
     {
@@ -185,17 +212,18 @@
     bannerFrame.size.height = height;
     self.frame = bannerFrame;
 
-    CGFloat contentHorizontalInset = isFree ? 0. : 12.;
+    CGFloat contentHorizontalInset = isFree && !hasSale ? 0. : 12.;
     CGFloat iconWidth = isFree ? 0. : kButtonIconSideSize;
+    CGFloat trailingInset = hasSale ? 12. + saleBadgeWidth + 8. : contentHorizontalInset;
     
     CGFloat buttonTitleWidth = [OAUtilities calculateTextBounds:self.buttonView.titleLabel.attributedText
-                                                          width:availableWidth - (kPaddingOnSideOfContent + contentHorizontalInset) * 2 - iconWidth].width;
+                                                          width:availableWidth - (kPaddingOnSideOfContent + contentHorizontalInset) * 2 - iconWidth - saleInsets].width;
     CGFloat imagePadding = availableWidth - ((kPaddingOnSideOfContent + contentHorizontalInset) * 2 + buttonTitleWidth + iconWidth);
     
     UIButtonConfiguration *configuration = UIButtonConfiguration.plainButtonConfiguration;
     configuration.titleAlignment = UIButtonConfigurationTitleAlignmentLeading;
     configuration.imagePlacement = NSDirectionalRectEdgeTrailing;
-    configuration.contentInsets = NSDirectionalEdgeInsetsMake(0., contentHorizontalInset, 0., contentHorizontalInset);
+    configuration.contentInsets = NSDirectionalEdgeInsetsMake(0., contentHorizontalInset, 0., trailingInset);
     configuration.imagePadding = imagePadding;
     
     self.buttonView.configuration = configuration;
@@ -241,7 +269,7 @@
                                            attributes:@{
         NSParagraphStyleAttributeName: paragraphStyle,
         NSFontAttributeName: [UIFont scaledSystemFontOfSize:isFree ? 17. : 15. weight:UIFontWeightSemibold],
-        NSForegroundColorAttributeName: isFree ? UIColorFromRGB(color_banner_button) : UIColorFromRGB(color_primary_purple) }];
+        NSForegroundColorAttributeName: isFree && _saleDiscount.length == 0 ? UIColorFromRGB(color_banner_button) : UIColorFromRGB(color_primary_purple) }];
 }
 
 - (IBAction)onButtonPressed

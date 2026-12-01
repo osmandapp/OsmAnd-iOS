@@ -1617,6 +1617,7 @@ typedef NS_ENUM(NSInteger, EOAWikiDataSourceType)
 
 // Developer plugin
 @property (nonatomic) OACommonBoolean *simulateOBDData;
+@property (nonatomic) OACommonBoolean *shouldShowDiscountBottomSheet;
 
 - (long) getLastGloblalSettingsModifiedTime;
 - (void) setLastGlobalModifiedTime:(long)timestamp;

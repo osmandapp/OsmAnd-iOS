@@ -67,21 +67,13 @@ final class FreeBackupBanner: UIView {
             ])
             let discount = OADiscountHelper.instance().currentProSaleDiscount ?? ""
             if !discount.isEmpty {
-                let badge = UILabel()
-                badge.text = "  \(discount)  "
-                badge.accessibilityLabel = discount
-                badge.font = .preferredFont(forTextStyle: .subheadline)
-                badge.adjustsFontForContentSizeCategory = true
-                badge.textColor = .buttonTextColorPrimary
-                badge.backgroundColor = .saleBadge
-                badge.layer.cornerRadius = 12
-                badge.clipsToBounds = true
+                let badge = SaleBadgeLabel()
+                badge.text = discount
                 badge.translatesAutoresizingMaskIntoConstraints = false
                 osmAndCloudButton.addSubview(badge)
                 NSLayoutConstraint.activate([
                     badge.trailingAnchor.constraint(equalTo: osmAndCloudButton.trailingAnchor),
-                    badge.centerYAnchor.constraint(equalTo: osmAndCloudButton.centerYAnchor),
-                    badge.heightAnchor.constraint(greaterThanOrEqualToConstant: 24)
+                    badge.centerYAnchor.constraint(equalTo: osmAndCloudButton.centerYAnchor)
                 ])
                 var configuration = UIButton.Configuration.plain()
                 configuration.title = localizedString("tracks_backup_promo_button")

@@ -218,6 +218,8 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
     BOOL _shownThisSession;
     BOOL _startupRequest;
     BOOL _presentationPending;
+    BOOL _presentationDeferred;
+    BOOL _testSaleLoaded;
     BOOL _requestingProducts;
     NSString *_currentSaleDiscount;
 }
@@ -234,6 +236,17 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
 
 - (void)checkAndDisplay
 {
+    if ([self arePromotionsDisabled])
+        return;
+    if (_presentationDeferred)
+        [self showDiscountBanner];
+    if (OAAppSettings.sharedManager.shouldShowDiscountBottomSheet.get)
+    {
+        [self loadTestSale];
+        return;
+    }
+    if (_testSaleLoaded)
+        [self clearTestSale];
     NSTimeInterval currentTime = NSDate.date.timeIntervalSince1970;
     if (currentTime - _lastCheckTime < 60 * 60 * 24 || !AFNetworkReachabilityManager.sharedManager.isReachable)
         return;
@@ -269,6 +282,45 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
     }];
     
     [downloadTask resume];
+}
+
+- (void)loadTestSale
+{
+    if (_testSaleLoaded)
+        return;
+    _testSaleLoaded = YES;
+    _startupRequest = YES;
+    NSDateFormatter *formatter = [NSDateFormatter new];
+    formatter.locale = [[NSLocale alloc] initWithLocaleIdentifier:@"en_US_POSIX"];
+    formatter.dateFormat = @"dd-MM-yyyy HH:mm";
+    NSDate *date = NSDate.date;
+    NSDictionary *campaign = @{
+        @"message" : @"First-year offer!",
+        @"description" : @"Subscribe to the annual Maps+, Pro subscription with a 50% discount for the first year!",
+        @"icon" : @"ic_action_gift",
+        @"url" : @"show-choose-plan:osmand-pro",
+        @"discount" : @"-50%",
+        @"start" : [formatter stringFromDate:[date dateByAddingTimeInterval:-60 * 60 * 24]],
+        @"end" : [formatter stringFromDate:[date dateByAddingTimeInterval:60 * 60 * 24 * 30]],
+        @"show_start_frequency" : @0,
+        @"show_day_frequency" : @0,
+        @"max_total_show" : @1000
+    };
+    [self processDiscountResponse:[NSJSONSerialization dataWithJSONObject:campaign options:0 error:nil]];
+    [self notifySaleChanged];
+}
+
+- (void)clearTestSale
+{
+    _testSaleLoaded = NO;
+    _presentationDeferred = NO;
+    _saleStart = nil;
+    _saleEnd = nil;
+    _title = @"";
+    _url = @"";
+    _product = nil;
+    _lastCheckTime = 0;
+    [self notifySaleChanged];
 }
 
 - (NSArray<NSString *> *)getFeatures
@@ -350,7 +402,7 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
     BOOL frequencyReached = changed
         || execCount - settings.discountShowNumberOfStarts.get >= [map[@"show_start_frequency"] intValue]
         || date.timeIntervalSince1970 - settings.discountShowDatetime.get > 60 * 60 * 24 * [map[@"show_day_frequency"] doubleValue];
-    if (totalShow >= [map[@"max_total_show"] intValue] || !frequencyReached || ![self canPresentDiscount])
+    if (totalShow >= [map[@"max_total_show"] intValue] || !frequencyReached || ![self isDiscountAllowed])
         return;
 
     if (!_product)
@@ -364,7 +416,7 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
             dispatch_async(dispatch_get_main_queue(), ^{
                 _requestingProducts = NO;
                 [self notifySaleChanged];
-                if (success)
+                if (success || _testSaleLoaded)
                     [self showDiscountBanner];
             });
         }];
@@ -374,9 +426,14 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
 - (BOOL)hasActiveSale
 {
     NSDate *date = NSDate.date;
-    return _title.length > 0 && _url.length > 0 && _saleStart && _saleEnd
+    return ![self arePromotionsDisabled] && _title.length > 0 && _url.length > 0 && _saleStart && _saleEnd
         && [date compare:_saleStart] != NSOrderedAscending && [date compare:_saleEnd] == NSOrderedAscending
         && [self matchesOneOfConditions:_conditions];
+}
+
+- (BOOL)arePromotionsDisabled
+{
+    return OAAppSettings.sharedManager.settingDoNotShowPromotions.get && OAIAPHelper.isPaidVersion;
 }
 
 - (NSString *)currentSaleTitle
@@ -458,18 +515,22 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
     return [self hasActiveSale] && !OAIAPHelper.isPaidVersion;
 }
 
-- (BOOL)canPresentDiscount
+- (BOOL)isDiscountAllowed
 {
     OAAppSettings *settings = OAAppSettings.sharedManager;
     BOOL hasPurchases = OAIAPHelper.isPaidVersion;
     BOOL purchased = OAIAPHelper.isOsmAndProAvailable || ([self.currentSalePlan isEqualToString:@"maps"] && OAIAPHelper.isMapsPlusAvailable);
-    OARootViewController *root = OARootViewController.instance;
-    return (_startupRequest || hasPurchases) && [self hasActiveSale] && (!_shownThisSession || hasPurchases) && !_presentationPending && !purchased
-        && (!hasPurchases || !settings.settingDoNotShowPromotions.get)
+    return (_startupRequest || hasPurchases) && [self hasActiveSale] && (!_shownThisSession || (hasPurchases && !_testSaleLoaded))
+        && !_presentationPending && (!purchased || _testSaleLoaded)
         && !settings.followTheRoute.get && !OARoutingHelper.sharedInstance.isFollowingMode
-        && root.view.window && root.navigationController.topViewController == root
-        && !root.presentedViewController && !root.navigationController.presentedViewController
         && !UIApplication.sharedApplication.isCarPlayConnected;
+}
+
+- (BOOL)isMapReadyForDiscount
+{
+    OARootViewController *root = OARootViewController.instance;
+    return root.view.window && root.navigationController.topViewController == root
+        && !root.presentedViewController && !root.navigationController.presentedViewController;
 }
 
 - (void)recordDiscountShown
@@ -544,7 +605,9 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
 
 - (void)showDiscountBanner
 {
-    if (![self canPresentDiscount])
+    BOOL allowed = [self isDiscountAllowed];
+    _presentationDeferred = allowed && ![self isMapReadyForDiscount];
+    if (!allowed || _presentationDeferred)
         return;
 
     UIImage *icon = _icon ? [OAUtilities getTintableImageNamed:_icon] : [UIImage imageNamed:ACImageNameIcActionGift];
@@ -568,6 +631,8 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
     [OARootViewController.instance presentViewController:navigation animated:YES completion:^{
         [self recordDiscountShown];
     }];
+    if (!navigation.presentingViewController)
+        _presentationPending = NO;
 }
 
 - (void)openCurrentSale

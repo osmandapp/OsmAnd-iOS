@@ -103,7 +103,6 @@
 #import "OAMapViewController.h"
 #import "OAGPXAppearanceCollection.h"
 #import "OAMapSettingsTerrainParametersViewController.h"
-#import "OADiscountToolbarViewController.h"
 #import "OAPluginsHelper.h"
 #import "OAApplicationMode.h"
 #import <MBProgressHUD.h>
@@ -2321,6 +2320,16 @@ typedef enum
 
 - (OAPOI *) getTargetPointPoi
 {
+    OATargetPoint *targetPoint = self.targetMenuView.targetPoint;
+    OATargetMenuViewController *controller = self.targetMenuView.customController;
+    if ((targetPoint.type == OATargetPOI || targetPoint.type == OATargetBaseDetailsObject || targetPoint.type == OATargetRenderedObject)
+        && [controller isKindOfClass:OAPOIViewController.class])
+    {
+        OAPOI *poi = ((OAPOIViewController *) controller).poi;
+        if (poi)
+            return poi;
+    }
+
     OAPOI *poi = nil;
     if ([self.targetMenuView.targetPoint.targetObj isKindOfClass:OAPOI.class])
     {
@@ -2345,10 +2354,10 @@ typedef enum
 
 - (void) targetPointAddFavorite
 {
+    OAPOI *poi = [self getTargetPointPoi];
     [self targetHideContextPinMarker];
     [self targetHideMenu:.3 backButtonClicked:YES onComplete:nil];
     
-    OAPOI *poi = [self getTargetPointPoi];
     OAEditPointViewController *controller =
     [[OAEditPointViewController alloc] initWithLocation:self.targetMenuView.targetPoint.location
                                                   title:self.targetMenuView.targetPoint.title
@@ -2543,10 +2552,10 @@ typedef enum
                        location:(CLLocationCoordinate2D)location
                           title:(NSString *)title
 {
+    OAPOI *poi = [self getTargetPointPoi];
     [self targetHideContextPinMarker];
     [self targetHideMenu:.3 backButtonClicked:YES onComplete:nil];
     
-    OAPOI *poi = [self getTargetPointPoi];
     OAEditPointViewController *controller = [[OAEditPointViewController alloc] initWithLocation:location
                                                                                           title:title
                                                                                         address:self.targetMenuView.targetPoint.titleAddress
@@ -4065,7 +4074,7 @@ typedef enum
     }];
 }
 
-- (void) openTargetViewWithDownloadMapSource:(BOOL)pushed
+- (void)openTargetViewWithDownloadMapSource:(BOOL)pushed layer:(EOADownloadMapLayer)layer
 {
     [_mapViewController hideContextPinMarker];
 
@@ -4073,6 +4082,7 @@ typedef enum
     OATargetPoint *targetPoint = [[OATargetPoint alloc] init];
 
     targetPoint.type = OATargetDownloadMapSource;
+    targetPoint.targetObj = @(layer);
 
     OsmAnd::LatLon latLon = OsmAnd::Utilities::convert31ToLatLon(renderView.target31);
     targetPoint.location = CLLocationCoordinate2DMake(latLon.latitude, latLon.longitude);
@@ -4354,11 +4364,6 @@ typedef enum
 {
     OAToolbarViewController *toolbar = [self getTopToolbar];
     return toolbar && [toolbar isKindOfClass:OASearchToolbarViewController.class];
-}
-
-- (BOOL)isTopToolbarDiscountVisible
-{
-    return [[self getTopToolbar] isKindOfClass:OADiscountToolbarViewController.class];
 }
 
 - (BOOL) isTargetMapRulerNeeds

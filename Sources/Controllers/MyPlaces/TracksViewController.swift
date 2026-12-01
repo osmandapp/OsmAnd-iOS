@@ -71,10 +71,6 @@ private enum ButtonActionNumberTag: Int {
 }
 
 final class TracksViewController: UITableViewController, OATrackSavingHelperUpdatableDelegate, TrackListUpdatableDelegate, OASelectTrackFolderDelegate, MapSettingsGpxViewControllerDelegate, MyPlacesSearchable, MyPlacesScrollResettable, UISearchResultsUpdating, UISearchBarDelegate, FilterChangedListener, OrganizeTracksByDelegate, OrganizeByStepSizeDelegate {
-
-    private enum PromoPreference: String {
-        case dismissed = "tracksBackupPromoDismissed"
-    }
     
     fileprivate var shouldReload = false
     
@@ -287,6 +283,16 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
         row.cellType = OASimpleTableViewCell.reuseIdentifier
         row.key = calculatingStatsKey
         row.title = localizedString("tracks_stats_are_being_calculated")
+        tableData.addSection(section, at: 0)
+    }
+
+    private func addBackupPromoSectionIfNeeded(isEditing: Bool) {
+        guard isRootFolder, !isEditing, !isSearchActive, !isSelectionModeInSearch, !isEditFilterActive,
+              !OAIAPHelper.isBackupAvailable(),
+              !UserDefaults.standard.bool(for: .tracksBackupPromoDismissed),
+              !rootFolder.getFlattenedTrackItems().isEmpty else { return }
+        let section = OATableSectionData()
+        section.createNewRow().cellType = FreeBackupBannerCell.reuseIdentifier
         tableData.addSection(section, at: 0)
     }
 
@@ -747,13 +753,7 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
         }
 
         addCalculatingStatsSectionIfNeeded(isEditing: isEditing)
-
-        if isRootFolder && !isEditing && !isSearchActive && !isSelectionModeInSearch && !isEditFilterActive
-            && !OAIAPHelper.isBackupAvailable() && !rootFolder.getFlattenedTrackItems().isEmpty
-            && !UserDefaults.standard.bool(forKey: PromoPreference.dismissed.rawValue) {
-            let row = tableData.createNewSection().createNewRow()
-            row.cellType = FreeBackupBannerCell.reuseIdentifier
-        }
+        addBackupPromoSectionIfNeeded(isEditing: isEditing)
 
         let lastNonEmptySection = mainSection.rowCount() > 0 ? mainSection : recordingTracksSection
         if let lastNonEmptySection, lastNonEmptySection.rowCount() > 0 {
@@ -2524,7 +2524,7 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
             cell.selectionStyle = .none
             banner.configure(bannerType: .tracks)
             banner.didCloseButtonAction = { [weak self] in
-                UserDefaults.standard.set(true, forKey: PromoPreference.dismissed.rawValue)
+                UserDefaults.standard.set(true, for: .tracksBackupPromoDismissed)
                 self?.updateData()
             }
             banner.didOsmAndCloudButtonAction = { [weak self] in

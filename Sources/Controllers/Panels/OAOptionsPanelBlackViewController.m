@@ -79,7 +79,7 @@
 
     OAAutoObserverProxy *_weatherChangeObserver;
     UIButton *_menuButtonSale;
-    UILabel *_saleBadge;
+    SaleBadgeLabel *_saleBadge;
 }
 
 - (void) viewWillLayoutSubviews
@@ -207,9 +207,8 @@
         [_menuButtonSale setImage:[UIImage imageNamed:[discount.currentSalePlan isEqualToString:@"pro"]
                                   ? ACImageNameIcCustomOsmandProLogoColored : ACImageNameIcCustomOsmandMapsPlus]
                         forState:UIControlStateNormal];
-        _saleBadge.text = [NSString stringWithFormat:@"  %@  ", discount.currentSaleDiscount];
+        _saleBadge.text = discount.currentSaleDiscount;
         _saleBadge.hidden = discount.currentSaleDiscount.length == 0;
-        _saleBadge.accessibilityLabel = discount.currentSaleDiscount;
         [_saleBadge sizeToFit];
         [topButtons insertObject:_menuButtonSale atIndex:0];
     }
@@ -261,9 +260,10 @@
         bottomDiv.hidden = YES;
     }
     
-    CGFloat badgeWidth = _saleBadge.bounds.size.width;
-    _saleBadge.frame = CGRectMake([self.scrollView isDirectionRTL] ? 16 : width - badgeWidth - 16,
-                                 13, badgeWidth, 24);
+    CGSize badgeSize = _saleBadge.bounds.size;
+    _saleBadge.frame = CGRectMake([self.scrollView isDirectionRTL] ? 16 : width - badgeSize.width - 16,
+                                 (_menuButtonSale.bounds.size.height - badgeSize.height) / 2,
+                                 badgeSize.width, badgeSize.height);
 
     CGFloat divX = ([self.scrollView isDirectionRTL]) ? 0 : 60.0;
     CGFloat divY = 49.5;
@@ -353,14 +353,7 @@
     self.navigationController.delegate = self;
     _menuButtonSale = [self createMenuButtonWithAction:@selector(saleButtonClicked)];
     [self.scrollView addSubview:_menuButtonSale];
-    _saleBadge = [UILabel new];
-    _saleBadge.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
-    _saleBadge.adjustsFontForContentSizeCategory = YES;
-    _saleBadge.textColor = [UIColor colorNamed:ACColorNameButtonTextColorPrimary];
-    _saleBadge.backgroundColor = [UIColor colorNamed:ACColorNameSaleBadgeColor];
-    _saleBadge.layer.cornerRadius = 12;
-    _saleBadge.clipsToBounds = YES;
-    _saleBadge.textAlignment = NSTextAlignmentCenter;
+    _saleBadge = [SaleBadgeLabel new];
     [_menuButtonSale addSubview:_saleBadge];
     self.menuButtonStarMap = [self createMenuButtonWithAction:@selector(starMapButtonClicked:)];
     [self.scrollView addSubview:self.menuButtonStarMap];

@@ -21,6 +21,7 @@
 		D1C584800000000000000001 /* OALocationIconTests.m in Sources */ = {isa = PBXBuildFile; fileRef = D1C584800000000000000002 /* OALocationIconTests.m */; };
 		D1C5848A0000000000000001 /* Model3dHelperTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1C5848A0000000000000002 /* Model3dHelperTests.swift */; };
 		D1C586500000000000000001 /* UtilitiesUrlQueryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1C586500000000000000002 /* UtilitiesUrlQueryTests.swift */; };
+		D15937000000000000000011 /* OARasterTileUpdateTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = D15937000000000000000012 /* OARasterTileUpdateTests.mm */; };
 		D1C585900000000000000001 /* OAReverseGeocoderStopTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = D1C585900000000000000002 /* OAReverseGeocoderStopTests.mm */; };
 		D1C578200000000000000001 /* OAPlanRouteHistoryTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = D1C578200000000000000002 /* OAPlanRouteHistoryTests.mm */; };
 		051177FF2B25A51A006B4774 /* OARouteRecalculationHelper.mm in Sources */ = {isa = PBXBuildFile; fileRef = 051177FE2B25A51A006B4774 /* OARouteRecalculationHelper.mm */; };
@@ -1167,6 +1168,7 @@
 		DA5A819C26C563A700F274C7 /* OAAddPOIAction.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7A1B26C563A000F274C7 /* OAAddPOIAction.mm */; };
 		DA5A819D26C563A700F274C7 /* OASwitchProfileAction.m in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7A1C26C563A000F274C7 /* OASwitchProfileAction.m */; };
 		DA5A819E26C563A700F274C7 /* NSData+CRC32.m in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7A2326C563A000F274C7 /* NSData+CRC32.m */; };
+		295600000000000000000003 /* OADownloadMapLayerHelper.mm in Sources */ = {isa = PBXBuildFile; fileRef = 295600000000000000000002 /* OADownloadMapLayerHelper.mm */; };
 		DA5A81A126C563A700F274C7 /* OADownloadMapViewController.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7A2726C563A000F274C7 /* OADownloadMapViewController.mm */; };
 		DA5A81A226C563A700F274C7 /* OASelectMapSourceViewController.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7A2926C563A000F274C7 /* OASelectMapSourceViewController.mm */; };
 		DA5A81A326C563A700F274C7 /* OASelectMapSourceViewController.xib in Resources */ = {isa = PBXBuildFile; fileRef = DA5A7A2A26C563A000F274C7 /* OASelectMapSourceViewController.xib */; };
@@ -1635,7 +1637,6 @@
 		DA5A844626C563A900F274C7 /* OABaseScrollableHudViewController.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7EC326C563A400F274C7 /* OABaseScrollableHudViewController.mm */; };
 		DA5A844726C563A900F274C7 /* OAMapHudViewController.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7EC526C563A400F274C7 /* OAMapHudViewController.mm */; };
 		DA5A844826C563A900F274C7 /* OAMultiDestinationCell.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7EC626C563A400F274C7 /* OAMultiDestinationCell.mm */; };
-		DA5A844926C563A900F274C7 /* OADiscountToolbarViewController.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7EC826C563A400F274C7 /* OADiscountToolbarViewController.mm */; };
 		DA5A844A26C563A900F274C7 /* OAHudButton.m in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7ECA26C563A400F274C7 /* OAHudButton.m */; };
 		DA5A844B26C563A900F274C7 /* OADestinationsHelper.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7ECB26C563A400F274C7 /* OADestinationsHelper.mm */; };
 		DA5A844C26C563A900F274C7 /* OADestinationCell.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7ECC26C563A400F274C7 /* OADestinationCell.mm */; };
@@ -1668,7 +1669,6 @@
 		DA5A846626C563A900F274C7 /* OAToolbarViewController.xib in Resources */ = {isa = PBXBuildFile; fileRef = DA5A7F0026C563A400F274C7 /* OAToolbarViewController.xib */; };
 		DA5A846726C563A900F274C7 /* OAMapViewTrackingUtilities.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7F0826C563A400F274C7 /* OAMapViewTrackingUtilities.mm */; };
 		DA5A846826C563A900F274C7 /* OAMapActions.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7F0926C563A400F274C7 /* OAMapActions.mm */; };
-		DA5A846926C563A900F274C7 /* OADiscountToolbarViewController.xib in Resources */ = {isa = PBXBuildFile; fileRef = DA5A7F0E26C563A400F274C7 /* OADiscountToolbarViewController.xib */; };
 		DA5A846A26C563A900F274C7 /* OADestination.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7F1026C563A400F274C7 /* OADestination.mm */; };
 		DA5A846B26C563A900F274C7 /* OAToolbarViewController.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7F1126C563A400F274C7 /* OAToolbarViewController.mm */; };
 		DA5A846D26C563A900F274C7 /* OASelectedGPXHelper.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7F1426C563A400F274C7 /* OASelectedGPXHelper.mm */; };
@@ -2064,6 +2064,7 @@
 		FA45851E2C9474A3003A5AD7 /* GpxDataItemExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA45851D2C9474A3003A5AD7 /* GpxDataItemExtension.swift */; };
 		FA4713D22E0E937500DC518F /* URLSessionConfigProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA4713D12E0E937500DC518F /* URLSessionConfigProvider.swift */; };
 		FA4768B32A66E73000D533E8 /* FreeBackupBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA4768B22A66E73000D533E8 /* FreeBackupBanner.swift */; };
+		A33680042FDE000000000004 /* SaleBadgeLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A33680052FDE000000000005 /* SaleBadgeLabel.swift */; };
 		FA4768B52A67B86400D533E8 /* FreeBackupBanner.xib in Resources */ = {isa = PBXBuildFile; fileRef = FA4768B42A67B86400D533E8 /* FreeBackupBanner.xib */; };
 		FA4C56FF2D48E84500438A5C /* NoInternetCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA4C56FE2D48E84200438A5C /* NoInternetCard.swift */; };
 		FA4C57012D48E8C800438A5C /* NoInternetCardCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA4C57002D48E8C600438A5C /* NoInternetCardCell.swift */; };
@@ -2306,6 +2307,7 @@
 		D1C584800000000000000002 /* OALocationIconTests.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = Profiles/OALocationIconTests.m; sourceTree = "<group>"; };
 		D1C5848A0000000000000002 /* Model3dHelperTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Profiles/Model3dHelperTests.swift; sourceTree = "<group>"; };
 		D1C586500000000000000002 /* UtilitiesUrlQueryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Helpers/UtilitiesUrlQueryTests.swift; sourceTree = "<group>"; };
+		D15937000000000000000012 /* OARasterTileUpdateTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = Helpers/OARasterTileUpdateTests.mm; sourceTree = "<group>"; };
 		D1C585900000000000000002 /* OAReverseGeocoderStopTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = Helpers/OAReverseGeocoderStopTests.mm; sourceTree = "<group>"; };
 		D1C578200000000000000002 /* OAPlanRouteHistoryTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = OAPlanRouteHistoryTests.mm; sourceTree = "<group>"; };
 		0215F9145791D44EF7A9E6BA /* es-US */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = "es-US"; path = "es-US.lproj/Localizable.stringsdict"; sourceTree = "<group>"; };
@@ -4122,6 +4124,8 @@
 		DA5A7A2126C563A000F274C7 /* NSData+CRC32.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "NSData+CRC32.h"; sourceTree = "<group>"; };
 		DA5A7A2226C563A000F274C7 /* OAWorldRegion+Protected.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "OAWorldRegion+Protected.h"; sourceTree = "<group>"; };
 		DA5A7A2326C563A000F274C7 /* NSData+CRC32.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = "NSData+CRC32.m"; sourceTree = "<group>"; };
+		295600000000000000000001 /* OADownloadMapLayerHelper.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = OADownloadMapLayerHelper.h; sourceTree = "<group>"; };
+		295600000000000000000002 /* OADownloadMapLayerHelper.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = OADownloadMapLayerHelper.mm; sourceTree = "<group>"; };
 		DA5A7A2726C563A000F274C7 /* OADownloadMapViewController.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OADownloadMapViewController.mm; sourceTree = "<group>"; };
 		DA5A7A2926C563A000F274C7 /* OASelectMapSourceViewController.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OASelectMapSourceViewController.mm; sourceTree = "<group>"; };
 		DA5A7A2A26C563A000F274C7 /* OASelectMapSourceViewController.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = OASelectMapSourceViewController.xib; sourceTree = "<group>"; };
@@ -4919,7 +4923,6 @@
 		DA5A7EC526C563A400F274C7 /* OAMapHudViewController.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OAMapHudViewController.mm; sourceTree = "<group>"; };
 		DA5A7EC626C563A400F274C7 /* OAMultiDestinationCell.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OAMultiDestinationCell.mm; sourceTree = "<group>"; };
 		DA5A7EC726C563A400F274C7 /* OAMapModeHeaders.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAMapModeHeaders.h; sourceTree = "<group>"; };
-		DA5A7EC826C563A400F274C7 /* OADiscountToolbarViewController.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OADiscountToolbarViewController.mm; sourceTree = "<group>"; };
 		DA5A7EC926C563A400F274C7 /* OADestinationCell.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OADestinationCell.h; sourceTree = "<group>"; };
 		DA5A7ECA26C563A400F274C7 /* OAHudButton.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = OAHudButton.m; sourceTree = "<group>"; };
 		DA5A7ECB26C563A400F274C7 /* OADestinationsHelper.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OADestinationsHelper.mm; sourceTree = "<group>"; };
@@ -4981,7 +4984,6 @@
 		DA5A7F0226C563A400F274C7 /* OADestination.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OADestination.h; sourceTree = "<group>"; };
 		DA5A7F0426C563A400F274C7 /* OAMapViewTrackingUtilities.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAMapViewTrackingUtilities.h; sourceTree = "<group>"; };
 		DA5A7F0526C563A400F274C7 /* OAMapActions.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAMapActions.h; sourceTree = "<group>"; };
-		DA5A7F0626C563A400F274C7 /* OADiscountToolbarViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OADiscountToolbarViewController.h; sourceTree = "<group>"; };
 		DA5A7F0726C563A400F274C7 /* OADestinationsHelper.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OADestinationsHelper.h; sourceTree = "<group>"; };
 		DA5A7F0826C563A400F274C7 /* OAMapViewTrackingUtilities.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OAMapViewTrackingUtilities.mm; sourceTree = "<group>"; };
 		DA5A7F0926C563A400F274C7 /* OAMapActions.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OAMapActions.mm; sourceTree = "<group>"; };
@@ -4989,7 +4991,6 @@
 		DA5A7F0B26C563A400F274C7 /* OAMapHudViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAMapHudViewController.h; sourceTree = "<group>"; };
 		DA5A7F0C26C563A400F274C7 /* OASelectedGPXHelper.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OASelectedGPXHelper.h; sourceTree = "<group>"; };
 		DA5A7F0D26C563A400F274C7 /* OAHudButton.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAHudButton.h; sourceTree = "<group>"; };
-		DA5A7F0E26C563A400F274C7 /* OADiscountToolbarViewController.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = OADiscountToolbarViewController.xib; sourceTree = "<group>"; };
 		DA5A7F0F26C563A400F274C7 /* OAToolbarViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAToolbarViewController.h; sourceTree = "<group>"; };
 		DA5A7F1026C563A400F274C7 /* OADestination.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OADestination.mm; sourceTree = "<group>"; };
 		DA5A7F1126C563A400F274C7 /* OAToolbarViewController.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OAToolbarViewController.mm; sourceTree = "<group>"; };
@@ -5299,6 +5300,7 @@
 		DA5A80A826C563A600F274C7 /* OADiscountHelper.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OADiscountHelper.mm; sourceTree = "<group>"; };
 		DA5A80A926C563A600F274C7 /* OASettingsExporter.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OASettingsExporter.mm; sourceTree = "<group>"; };
 		DA5A80AA26C563A600F274C7 /* OAMapTileDownloader.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAMapTileDownloader.h; sourceTree = "<group>"; };
+		D15937000000000000000001 /* OARasterTileCoordinates.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = OARasterTileCoordinates.h; sourceTree = "<group>"; };
 		DA5A80AB26C563A600F274C7 /* OAMapUtils.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAMapUtils.h; sourceTree = "<group>"; };
 		DA5A80AD26C563A600F274C7 /* OAOsmAndLiveHelper.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAOsmAndLiveHelper.h; sourceTree = "<group>"; };
 		DA5A80AE26C563A600F274C7 /* OACustomRegion.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OACustomRegion.mm; sourceTree = "<group>"; };
@@ -5634,6 +5636,7 @@
 		FA45851D2C9474A3003A5AD7 /* GpxDataItemExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GpxDataItemExtension.swift; sourceTree = "<group>"; };
 		FA4713D12E0E937500DC518F /* URLSessionConfigProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = URLSessionConfigProvider.swift; sourceTree = "<group>"; };
 		FA4768B22A66E73000D533E8 /* FreeBackupBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FreeBackupBanner.swift; sourceTree = "<group>"; };
+		A33680052FDE000000000005 /* SaleBadgeLabel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaleBadgeLabel.swift; sourceTree = "<group>"; };
 		FA4768B42A67B86400D533E8 /* FreeBackupBanner.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = FreeBackupBanner.xib; sourceTree = "<group>"; };
 		FA4C56FE2D48E84200438A5C /* NoInternetCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoInternetCard.swift; sourceTree = "<group>"; };
 		FA4C57002D48E8C600438A5C /* NoInternetCardCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoInternetCardCell.swift; sourceTree = "<group>"; };
@@ -7910,6 +7913,8 @@
 		DA5A7A2426C563A000F274C7 /* DownloadMapSource */ = {
 			isa = PBXGroup;
 			children = (
+				295600000000000000000001 /* OADownloadMapLayerHelper.h */,
+				295600000000000000000002 /* OADownloadMapLayerHelper.mm */,
 				C57E1E46308635D200112730 /* DownloadMapProgressViewController.swift */,
 				DA5A7A2D26C563A000F274C7 /* OADownloadMapViewController.h */,
 				DA5A7A2726C563A000F274C7 /* OADownloadMapViewController.mm */,
@@ -9409,9 +9414,6 @@
 				DA5A7ECC26C563A400F274C7 /* OADestinationCell.mm */,
 				DA5A7F0726C563A400F274C7 /* OADestinationsHelper.h */,
 				DA5A7ECB26C563A400F274C7 /* OADestinationsHelper.mm */,
-				DA5A7F0626C563A400F274C7 /* OADiscountToolbarViewController.h */,
-				DA5A7EC826C563A400F274C7 /* OADiscountToolbarViewController.mm */,
-				DA5A7F0E26C563A400F274C7 /* OADiscountToolbarViewController.xib */,
 				DA5A7F0D26C563A400F274C7 /* OAHudButton.h */,
 				DA5A7ECA26C563A400F274C7 /* OAHudButton.m */,
 				DA5A7F0526C563A400F274C7 /* OAMapActions.h */,
@@ -10237,6 +10239,7 @@
 				3274BDAB2AB486EF00AC5E34 /* OAMapAlgorithms.h */,
 				3274BDAC2AB486FD00AC5E34 /* OAMapAlgorithms.mm */,
 				DA5A80AA26C563A600F274C7 /* OAMapTileDownloader.h */,
+				D15937000000000000000001 /* OARasterTileCoordinates.h */,
 				DA5A80D826C563A600F274C7 /* OAMapTileDownloader.mm */,
 				DA5A80AB26C563A600F274C7 /* OAMapUtils.h */,
 				DA5A80E126C563A600F274C7 /* OAMapUtils.mm */,
@@ -10432,6 +10435,7 @@
 				D1C584800000000000000002 /* OALocationIconTests.m */,
 				D1C5848A0000000000000002 /* Model3dHelperTests.swift */,
 				D1C586500000000000000002 /* UtilitiesUrlQueryTests.swift */,
+				D15937000000000000000012 /* OARasterTileUpdateTests.mm */,
 				D1C585900000000000000002 /* OAReverseGeocoderStopTests.mm */,
 				E1E5A1100000000000000002 /* OASharedReverseGeocoderTest.mm */,
 				FA7EA4082FD2ACF700509B01 /* Extensions */,
@@ -10903,6 +10907,7 @@
 			isa = PBXGroup;
 			children = (
 				FA4768B12A66E70E00D533E8 /* FreeFavoritesBackupBanner */,
+				A33680052FDE000000000005 /* SaleBadgeLabel.swift */,
 			);
 			path = Banners;
 			sourceTree = "<group>";
@@ -11910,7 +11915,6 @@
 				4663AB402951C95A00D9781E /* OAInputTableViewCell.xib in Resources */,
 				843394811FF4FA38006205A5 /* camera_click.aiff in Resources */,
 				DA5A828126C563A700F274C7 /* OATitleIconRoundCell.xib in Resources */,
-				DA5A846926C563A900F274C7 /* OADiscountToolbarViewController.xib in Resources */,
 				277987AC2E79A7A700607516 /* KeyAssignmentTableViewCell.xib in Resources */,
 				DA879FD8227C23C5007E7817 /* hu-formal_tts.js in Resources */,
 				DA5A837326C563A800F274C7 /* OARouteSettingsBaseViewController.xib in Resources */,
@@ -12718,7 +12722,6 @@
 				DA5A835526C563A800F274C7 /* OAGPXTrackCell.m in Sources */,
 				CE6DAAF5302E036800F71540 /* CoordinateFormatSelectorViewController.swift in Sources */,
 				27E3C2032DF1ADD40053958E /* OAStreetNameWidgetParams.mm in Sources */,
-				DA5A844926C563A900F274C7 /* OADiscountToolbarViewController.mm in Sources */,
 				DA5A84A926C563A900F274C7 /* OAAddTrackFolderViewController.m in Sources */,
 				FA92170E2D52544F0074E958 /* GalleryGridDetailViewController.swift in Sources */,
 				DA5A846426C563A900F274C7 /* OATerrainMapLayer.mm in Sources */,
@@ -12867,6 +12870,7 @@
 				FAE6E8642C2A9BC600907FBE /* WeatherLayerSettingsViewController.swift in Sources */,
 				FA52B0732D4D237D0001B693 /* CardsFilter.swift in Sources */,
 				FA4768B32A66E73000D533E8 /* FreeBackupBanner.swift in Sources */,
+				A33680042FDE000000000004 /* SaleBadgeLabel.swift in Sources */,
 				DA5A81AF26C563A700F274C7 /* OASearchCoreFactory.mm in Sources */,
 				FA45851E2C9474A3003A5AD7 /* GpxDataItemExtension.swift in Sources */,
 				C58A6A4D2F69632800DCE4F6 /* Buildings3DColorType.swift in Sources */,
@@ -13078,6 +13082,7 @@
 				32C21CB127DFC18E00DE4266 /* OAAlertBottomSheetViewController.mm in Sources */,
 				27E3429C2FADD420008416B6 /* MyPlacesContainerViewController.swift in Sources */,
 				DA5A834A26C563A800F274C7 /* OAWaypointHeaderCell.m in Sources */,
+				295600000000000000000003 /* OADownloadMapLayerHelper.mm in Sources */,
 				DA5A81A126C563A700F274C7 /* OADownloadMapViewController.mm in Sources */,
 				DA5A846F26C563A900F274C7 /* OABearingWidgetState.m in Sources */,
 				DA5A818326C563A700F274C7 /* OASwitchableAction.m in Sources */,
@@ -13950,6 +13955,7 @@
 				D1C584800000000000000001 /* OALocationIconTests.m in Sources */,
 				D1C5848A0000000000000001 /* Model3dHelperTests.swift in Sources */,
 				D1C586500000000000000001 /* UtilitiesUrlQueryTests.swift in Sources */,
+				D15937000000000000000011 /* OARasterTileUpdateTests.mm in Sources */,
 				D1C585900000000000000001 /* OAReverseGeocoderStopTests.mm in Sources */,
 				E1E5A1100000000000000001 /* OASharedReverseGeocoderTest.mm in Sources */,
 				DA80DAAA251E0C37008E6267 /* OARouteResultPreparationTest.mm in Sources */,

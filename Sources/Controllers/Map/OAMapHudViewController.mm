@@ -1485,7 +1485,7 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
     BOOL isToolbarVisible = _toolbarViewController && _toolbarViewController.view.superview;
     if (isToolbarVisible)
     {
-        BOOL isAllowToolbarsVisible = (isToolbarVisible && ([_mapPanelViewController isTopToolbarSearchVisible] || [_mapPanelViewController isTopToolbarDiscountVisible]));
+        BOOL isAllowToolbarsVisible = (isToolbarVisible && [_mapPanelViewController isTopToolbarSearchVisible]);
         if (isAllowToolbarsVisible)
             self.topWidgetsViewYConstraint.constant = _toolbarViewController.view.frame.size.height;
         else
@@ -1559,7 +1559,7 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
         ctxToolbarH = [_mapPanelViewController getTargetToolbarHeight];
     
     BOOL isToolbarVisible = !_mapInfoController.weatherToolbarVisible && _toolbarViewController && _toolbarViewController.view.superview;
-    BOOL isAllowToolbarsVisible = isToolbarVisible && ([_mapPanelViewController isTopToolbarSearchVisible] || [_mapPanelViewController isTopToolbarDiscountVisible]);
+    BOOL isAllowToolbarsVisible = isToolbarVisible && [_mapPanelViewController isTopToolbarSearchVisible];
     CGFloat classicToolbarH = 0.0;
     if (isAllowToolbarsVisible)
         classicToolbarH = _toolbarViewController.view.frame.size.height;
@@ -1952,7 +1952,7 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
     BOOL isTargetBackButtonVisible = [_mapPanelViewController isTargetBackButtonVisible];
     BOOL isToolbarAllowed = !self.contextMenuMode && !isDashboardVisible && !isWeatherToolbarVisible;
     BOOL isToolbarVisible = isToolbarAllowed && _toolbarViewController && _toolbarViewController.view.superview;
-    BOOL isAllowToolbarsVisible = (isToolbarVisible && ([_mapPanelViewController isTopToolbarSearchVisible] || [_mapPanelViewController isTopToolbarDiscountVisible]));
+    BOOL isAllowToolbarsVisible = (isToolbarVisible && [_mapPanelViewController isTopToolbarSearchVisible]);
     BOOL isButtonsVisible = isToolbarVisible ? isAllowToolbarsVisible
         : (isInContextMenuVisible || (!isWeatherToolbarVisible && !isDashboardVisible && !isRouteInfoVisible && !isTargetToHideVisible));
     BOOL isPanelAllowed = isButtonsVisible && !self.contextMenuMode && !isScrollableHudVisible && _mapPanelViewController.activeTargetType != OATargetChangePosition;

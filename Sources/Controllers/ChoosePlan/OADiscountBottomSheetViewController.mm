@@ -8,6 +8,7 @@
 #import "Localization.h"
 #import "GeneratedAssetSymbols.h"
 #import "OADiscountHelper.h"
+#import "OsmAnd_Maps-Swift.h"
 
 static NSString * const OADiscountContentDetentIdentifier = @"discountContent";
 
@@ -47,7 +48,7 @@ static NSString * const OADiscountContentDetentIdentifier = @"discountContent";
     NSLayoutConstraint *_pricesHeight;
     NSArray<OAPlanTypeCardRow *> *_priceRows;
     OAPlanTypeCardRow *_purchaseRow;
-    UILabel *_discountBadge;
+    SaleBadgeLabel *_discountBadge;
     BOOL _isPro;
     BOOL _buttonPressCanceled;
     NSInteger _selectedIndex;
@@ -201,16 +202,9 @@ static NSString * const OADiscountContentDetentIdentifier = @"discountContent";
         subtitle.textAlignment = NSTextAlignmentCenter;
         [_campaignHeader addArrangedSubview:subtitle];
     }
-    _discountBadge = [self label:[NSString stringWithFormat:@"  %@  ", _discount] style:UIFontTextStyleHeadline];
-    _discountBadge.textColor = [UIColor colorNamed:ACColorNameButtonTextColorPrimary];
-    _discountBadge.backgroundColor = [UIColor colorNamed:ACColorNameSaleBadgeColor];
-    _discountBadge.layer.cornerRadius = 12;
-    _discountBadge.clipsToBounds = YES;
-    _discountBadge.accessibilityLabel = _discount;
+    _discountBadge = [SaleBadgeLabel new];
+    _discountBadge.text = _discount;
     _discountBadge.hidden = _discount.length == 0;
-    _discountBadge.textAlignment = NSTextAlignmentCenter;
-    [_discountBadge setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
-    [_discountBadge setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
     [_campaignHeader addArrangedSubview:_discountBadge];
     [_header addArrangedSubview:_campaignHeader];
     [_campaignHeader.widthAnchor constraintLessThanOrEqualToAnchor:_header.layoutMarginsGuide.widthAnchor].active = YES;
@@ -523,8 +517,7 @@ static NSString * const OADiscountContentDetentIdentifier = @"discountContent";
 - (void)saleUpdated
 {
     _discount = OADiscountHelper.instance.currentSaleDiscount;
-    _discountBadge.text = [NSString stringWithFormat:@"  %@  ", _discount];
-    _discountBadge.accessibilityLabel = _discount;
+    _discountBadge.text = _discount;
     _discountBadge.hidden = _discount.length == 0;
 }
 

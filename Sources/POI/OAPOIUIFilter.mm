@@ -24,6 +24,8 @@
 #import "OAOsmAndFormatter.h"
 #import "OASvgHelper.h"
 #import "OAAmenitySearcher.h"
+#import "OAAppSettings.h"
+#import "OsmAndSharedWrapper.h"
 #import "OsmAnd_Maps-Swift.h"
 
 #include <OsmAndCore.h>
@@ -214,6 +216,7 @@ static NSMapTable<OAPOICategory *, NSMutableSet<NSString *> *> *OACopyAcceptedTy
         poiAdditionals = filter.poiAdditionals;
         _filterByName = filter.filterByName;
         _savedFilterByName = filter.savedFilterByName;
+        _additionalFilter = filter.additionalFilter;
         [self updateAcceptedTypeOrigins];
     }
     return self;
@@ -227,7 +230,7 @@ static NSMapTable<OAPOICategory *, NSMutableSet<NSString *> *> *OACopyAcceptedTy
         isStandardFilter = YES;
         standardIconId = [filter getIconResource];
         filterId = [filter getFilterId];
-        name = [filter getName];
+        name = [filter getValue];
         _additionalFilter = filter;
         if (!accTypes)
         {
@@ -534,9 +537,10 @@ static NSMapTable<OAPOICategory *, NSMutableSet<NSString *> *> *OACopyAcceptedTy
     }
     if (_filterByKey.length > 0)
     {
+        NSString *key = _filterByKey;
         return [[OAAmenityNameFilter alloc] initWithAcceptFunc:^BOOL(OAPOI *poi) {
-            NSString * val = [poi getAdditionalInfo:_filterByKey];
-            return val != nil && [val isEqualToString:_filterByName];
+            NSString *val = [poi getAdditionalInfo:key];
+            return val != nil && [val caseInsensitiveCompare:filter] == NSOrderedSame;
         }];
     }
     NSMutableArray<NSString *> *unknownFilters = [NSMutableArray array];
@@ -573,6 +577,50 @@ static NSMapTable<OAPOICategory *, NSMutableSet<NSString *> *> *OACopyAcceptedTy
         }
     }
     return [self getNameFilterInternal:unknownFilters allTime:allTime open:open poiAdditionals:poiAdditionalsFilter];
+}
+
+- (OAAmenityNameFilter *)nameTextFilter:(nullable NSString *)text
+{
+    NSString *namePart = [text trim];
+    if (namePart.length == 0)
+    {
+        return [[OAAmenityNameFilter alloc] initWithAcceptFunc:^BOOL(OAPOI *poi) {
+            return YES;
+        }];
+    }
+    OANameStringMatcher *matcher = [[OANameStringMatcher alloc] initWithNamePart:namePart mode:CHECK_STARTS_FROM_SPACE];
+    OAAppSettings *settings = [OAAppSettings sharedManager];
+    NSString *lang = [settings.settingPrefMapLanguage get];
+    BOOL transliterate = [settings.settingMapLanguageTranslit get];
+    OAPOIHelper *helper = poiHelper;
+    return [[OAAmenityNameFilter alloc] initWithAcceptFunc:^BOOL(OAPOI *amenity) {
+        NSString *name = [amenity getName:lang transliterate:transliterate];
+        if (name.length == 0)
+        {
+            OAPOIType *type = amenity.subType ? [helper getAnyPoiTypeByKey:amenity.subType] : nil;
+            name = type ? type.nameLocalized : amenity.subType;
+        }
+        if ([matcher matches:name] || [matcher matchesMap:[OAPOIUIFilter otherNames:amenity]])
+            return YES;
+        NSString *ref = [amenity getRef];
+        return ref.length > 0 && [matcher matches:ref];
+    }];
+}
+
++ (NSArray<NSString *> *)otherNames:(OAPOI *)amenity
+{
+    NSMutableArray<NSString *> *names = [NSMutableArray array];
+    NSString *enName = [amenity getEnName:YES];
+    if (enName.length > 0)
+        [names addObject:enName];
+    [amenity.localizedNames enumerateKeysAndObjectsUsingBlock:^(NSString *key, NSString *value, BOOL *stop) {
+        if (value.length > 0 && ![key isEqualToString:@"admin_level"] && ![key isEqualToString:@"place"]
+            && ![key containsString:@"etymology"] && ![key isEqualToString:@"wikidata"])
+            [names addObject:value];
+    }];
+    if (amenity.name.length > 0)
+        [names addObject:amenity.name];
+    return names;
 }
 
 - (OAAmenityExtendedNameFilter *) getNameAmenityFilter:(NSString *)filter
@@ -955,7 +1003,14 @@ static NSMapTable<OAPOICategory *, NSMutableSet<NSString *> *> *OACopyAcceptedTy
 - (OAResultMatcher<OAPOI *> *) wrapResultMatcher:(nullable OAResultMatcher<OAPOI *> *)matcher
 {
     OAAmenityNameFilter *nm = [self getNameFilter:self.filterByName];
+    OATopIndexFilter *topIndexFilter = _additionalFilter;
     return [[OAResultMatcher<OAPOI *> alloc] initWithPublishFunc:^BOOL(OAPOI *__autoreleasing *poi) {
+        if (topIndexFilter)
+        {
+            NSString *value = [*poi getAdditionalInfo:topIndexFilter.poiSubType];
+            if (!value || [topIndexFilter.value caseInsensitiveCompare:value] != NSOrderedSame)
+                return NO;
+        }
         if ([nm accept:*poi] && (!matcher || [matcher publish:*poi]))
             return YES;
         else
@@ -1379,6 +1434,17 @@ static NSMapTable<OAPOICategory *, NSMutableSet<NSString *> *> *OACopyAcceptedTy
 - (void) setFilterByKey:(NSString *)key
 {
     _filterByKey = key;
+}
+
+- (void)setTopIndexFilterWithTag:(nullable NSString *)tag value:(nullable NSString *)value
+{
+    if (tag.length == 0 || value.length == 0)
+    {
+        _additionalFilter = nil;
+        return;
+    }
+    NSString *poiSubType = [OASMapPoiTypes.companion.TOP_INDEX_ADDITIONAL_PREFIX stringByAppendingString:tag];
+    _additionalFilter = [[OATopIndexFilter alloc] initWithPoiSubType:poiSubType value:value];
 }
 
 @end

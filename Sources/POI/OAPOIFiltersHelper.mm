@@ -48,7 +48,9 @@ static const NSArray<NSString *> *DEL = @[UDF_CAR_AID, UDF_FOR_TOURISTS, UDF_FOO
 #define FILTER_COL_NAME @"name"
 #define FILTER_COL_ID @"id"
 #define FILTER_COL_FILTERBYNAME @"filterbyname"
-#define FILTER_TABLE_CREATE @"CREATE TABLE poi_filters (name, id, filterbyname);"
+#define FILTER_COL_TOP_INDEX_TAG @"top_index_tag"
+#define FILTER_COL_TOP_INDEX_VALUE @"top_index_value"
+#define FILTER_TABLE_CREATE @"CREATE TABLE poi_filters (name, id, filterbyname, top_index_tag, top_index_value);"
 
 #define CATEGORIES_NAME @"categories"
 #define CATEGORIES_FILTER_ID @"filter_id"
@@ -122,13 +124,43 @@ static const NSArray<NSString *> *DEL = @[UDF_CAR_AID, UDF_FOR_TOURISTS, UDF_FOO
                 // Failed to open/create database
             }
         }
-        else
+        else if (sqlite3_open(dbpath, &filtersDB) == SQLITE_OK)
         {
-            // Upgrade if needed
+            [self addMissingFilterColumns];
+            sqlite3_close(filtersDB);
         }
-        
+
     });
-    
+
+}
+
+- (void)addMissingFilterColumns
+{
+    NSMutableSet<NSString *> *existingColumns = [NSMutableSet set];
+    sqlite3_stmt *statement;
+    const char *query_stmt = [[NSString stringWithFormat:@"PRAGMA table_info(%@)", FILTER_NAME] UTF8String];
+    if (sqlite3_prepare_v2(filtersDB, query_stmt, -1, &statement, NULL) == SQLITE_OK)
+    {
+        while (sqlite3_step(statement) == SQLITE_ROW)
+        {
+            const char *column = (const char *) sqlite3_column_text(statement, 1);
+            if (column)
+                [existingColumns addObject:[NSString stringWithUTF8String:column]];
+        }
+        sqlite3_finalize(statement);
+    }
+
+    for (NSString *column in @[FILTER_COL_TOP_INDEX_TAG, FILTER_COL_TOP_INDEX_VALUE])
+    {
+        if ([existingColumns containsObject:column])
+            continue;
+
+        char *errMsg = NULL;
+        const char *sql_stmt = [[NSString stringWithFormat:@"ALTER TABLE %@ ADD COLUMN %@ text", FILTER_NAME, column] UTF8String];
+        if (sqlite3_exec(filtersDB, sql_stmt, NULL, NULL, &errMsg) != SQLITE_OK)
+            OALog(@"Failed to add column %@: %@", column, errMsg ? [NSString stringWithUTF8String:errMsg] : @"");
+        if (errMsg != NULL) sqlite3_free(errMsg);
+    }
 }
 
 - (BOOL) addFilter:(OAPOIUIFilter *)p addOnlyCategories:(BOOL)addOnlyCategories
@@ -142,13 +174,16 @@ static const NSArray<NSString *> *DEL = @[UDF_CAR_AID, UDF_FOR_TOURISTS, UDF_FOO
         {
             if (!addOnlyCategories)
             {
-                NSString *query = [NSString stringWithFormat:@"INSERT INTO %@ (%@, %@, %@) VALUES (?, ?, ?)", FILTER_NAME, FILTER_COL_NAME, FILTER_COL_ID, FILTER_COL_FILTERBYNAME];
+                NSString *query = [NSString stringWithFormat:@"INSERT INTO %@ (%@, %@, %@, %@, %@) VALUES (?, ?, ?, ?, ?)", FILTER_NAME, FILTER_COL_NAME, FILTER_COL_ID, FILTER_COL_FILTERBYNAME, FILTER_COL_TOP_INDEX_TAG, FILTER_COL_TOP_INDEX_VALUE];
                 const char *update_stmt = [query UTF8String];
-                
+                OATopIndexFilter *topIndexFilter = p.additionalFilter;
+
                 sqlite3_prepare_v2(filtersDB, update_stmt, -1, &statement, NULL);
                 sqlite3_bind_text(statement, 1, [p.name UTF8String], -1, SQLITE_TRANSIENT);
                 sqlite3_bind_text(statement, 2, [p.filterId UTF8String], -1, SQLITE_TRANSIENT);
                 sqlite3_bind_text(statement, 3, [p.filterByName UTF8String], -1, SQLITE_TRANSIENT);
+                sqlite3_bind_text(statement, 4, [[topIndexFilter getTag] UTF8String], -1, SQLITE_TRANSIENT);
+                sqlite3_bind_text(statement, 5, [[topIndexFilter getValue] UTF8String], -1, SQLITE_TRANSIENT);
                 sqlite3_step(statement);
                 sqlite3_finalize(statement);
             }
@@ -242,7 +277,7 @@ static const NSArray<NSString *> *DEL = @[UDF_CAR_AID, UDF_FOR_TOURISTS, UDF_FOO
                 sqlite3_finalize(statement);
             }
             
-            querySQL = [NSString stringWithFormat:@"SELECT %@, %@, %@ FROM %@", FILTER_COL_ID, FILTER_COL_NAME, FILTER_COL_FILTERBYNAME, FILTER_NAME];
+            querySQL = [NSString stringWithFormat:@"SELECT %@, %@, %@, %@, %@ FROM %@", FILTER_COL_ID, FILTER_COL_NAME, FILTER_COL_FILTERBYNAME, FILTER_COL_TOP_INDEX_TAG, FILTER_COL_TOP_INDEX_VALUE, FILTER_NAME];
             
             query_stmt = [querySQL UTF8String];
             if (sqlite3_prepare_v2(filtersDB, query_stmt, -1, &statement, NULL) == SQLITE_OK)
@@ -260,14 +295,23 @@ static const NSArray<NSString *> *DEL = @[UDF_CAR_AID, UDF_FOR_TOURISTS, UDF_FOO
                     NSString *filterByName;
                     if (sqlite3_column_text(statement, 2) != nil)
                         filterByName = [[NSString alloc] initWithUTF8String:(const char *) sqlite3_column_text(statement, 2)];
-                    
+
+                    NSString *topIndexTag;
+                    if (sqlite3_column_text(statement, 3) != nil)
+                        topIndexTag = [[NSString alloc] initWithUTF8String:(const char *) sqlite3_column_text(statement, 3)];
+
+                    NSString *topIndexValue;
+                    if (sqlite3_column_text(statement, 4) != nil)
+                        topIndexValue = [[NSString alloc] initWithUTF8String:(const char *) sqlite3_column_text(statement, 4)];
+
                     if (![map objectForKey:filterId])
                         [map setObject:[NSMapTable strongToStrongObjectsMapTable] forKey:filterId];
-                    
+
                     if ([map objectForKey:filterId])
                     {
                         OAPOIUIFilter *filter = [[OAPOIUIFilter alloc] initWithName:name filterId:filterId acceptedTypes:[map objectForKey:filterId]];
                         filter.savedFilterByName = filterByName;
+                        [filter setTopIndexFilterWithTag:topIndexTag value:topIndexValue];
                         [list addObject:filter];
                     }
                 }
@@ -869,6 +913,16 @@ static const NSArray<NSString *> *DEL = @[UDF_CAR_AID, UDF_FOR_TOURISTS, UDF_FOO
 - (void)restoreSelectedPoiFilters
 {
     _overwrittenPoiFilters = nil;
+}
+
+- (OAPOIUIFilter *)replacedPoiFilterById:(NSString *)filterId
+{
+    for (OAPOIUIFilter *filter in _overwrittenPoiFilters)
+    {
+        if ([filter.filterId isEqualToString:filterId])
+            return filter;
+    }
+    return nil;
 }
 
 - (NSSet<OAPOIUIFilter *> *) getSelectedPoiFilters:(NSArray<OAPOIUIFilter *> *)filtersToExclude

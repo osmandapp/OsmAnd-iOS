@@ -11,11 +11,13 @@
 #import <Foundation/Foundation.h>
 #import "OAResultMatcher.h"
 
-@class OASearchPhrase, OASearchCoreAPI, OACustomSearchPoiFilter, OASearchSettings, OAPOIBaseType, OASearchResultMatcher, OASearchResult;
+@class OASearchPhrase, OASearchCoreAPI, OACustomSearchPoiFilter, OASearchSettings, OAPOIBaseType, OASearchResultMatcher, OASearchResult, OAPOI;
 
 @interface OASearchResultCollection : NSObject
 
 @property (nonatomic) OASearchPhrase *phrase;
+
++ (OASearchResult *)searchResultWithPoi:(OAPOI *)poi phrase:(OASearchPhrase *)phrase;
 
 - (instancetype)initWithPhrase:(OASearchPhrase *)phrase;
 

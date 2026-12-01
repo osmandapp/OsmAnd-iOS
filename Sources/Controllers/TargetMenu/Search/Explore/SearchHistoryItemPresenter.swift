@@ -22,12 +22,6 @@ struct SearchHistoryItemPresenter {
     private static let typeNameSeparator = " • "
     private static let addressObjectTypes = Set(([.city, .village, .boundary, .postcode, .street, .house, .streetIntersection] as [EOAObjectType]).compactMap { OAObjectType.toString($0) })
 
-    private let poiTypesByName: [String: OAPOIType]
-
-    init() {
-        poiTypesByName = OAPOIHelper.sharedInstance().getAllTranslatedNames(false)
-    }
-
     static func icon(for record: SearchHistoryRecord, traitCollection: UITraitCollection) -> UIImage? {
         if let poiType = record.object as? OAPOIBaseType {
             return poiType.icon()
@@ -51,14 +45,42 @@ struct SearchHistoryItemPresenter {
         return item.icon()
     }
 
+    static func imageURL(for record: SearchHistoryRecord) -> URL? {
+        let item = record.item
+        guard !item.fromNavigation,
+              let photoUrl = item.photoUrl, !photoUrl.isEmpty,
+              OAAppSettings.sharedManager().wikiShowImagePreviews.get() else { return nil }
+        return URL(string: photoUrl)
+    }
+
+    static func contentConfiguration(for record: SearchHistoryRecord, secondaryContent: PointSecondaryContent, traitCollection: UITraitCollection) -> PointContentConfiguration {
+        var configuration = PointContentConfiguration(icon: icon(for: record, traitCollection: traitCollection),
+                                                      title: record.title,
+                                                      iconStyle: .plate,
+                                                      imageURL: imageURL(for: record),
+                                                      secondaryContent: secondaryContent)
+        if let dataItem = record.object as? GpxDataItem {
+            configuration.routeStatistics = QuickSearchResultsTableController.trackStatistics(for: dataItem)
+            configuration.routeAddress = dataItem.nearestCity
+        }
+        return configuration
+    }
+
     static func secondaryContent(for record: SearchHistoryRecord, locationReference: SearchLocationReference, showsDate: Bool = false) -> PointSecondaryContent {
+        var address = record.typeText
+        var trailingText: String?
+        if let dataItem = record.object as? GpxDataItem {
+            address = record.categoryName
+            trailingText = routeActivity(for: dataItem)?.label
+        }
         let content: PointSecondaryContent
         if let coordinate = record.coordinate {
             content = locationReference.secondaryContent(latitude: coordinate.latitude,
                                                          longitude: coordinate.longitude,
-                                                         address: record.typeText)
+                                                         address: address,
+                                                         trailingText: trailingText)
         } else {
-            content = PointSecondaryContent(formattedDistance: nil, direction: 0, address: record.typeText, date: nil)
+            content = PointSecondaryContent(formattedDistance: nil, direction: 0, address: address, date: nil, trailingText: trailingText)
         }
         guard showsDate, record.item.fromNavigation, let date = record.item.date else { return content }
         return PointSecondaryContent(formattedDistance: content.formattedDistance,
@@ -149,10 +171,15 @@ struct SearchHistoryItemPresenter {
     }
 
     private func categoryName(for item: OAHistoryItem) -> String {
+        if let category = poiCategory(for: item) {
+            return category.name == Self.administrativeCategory ? localizedString("shared_string_address") : category.nameLocalized ?? localizedString("poi")
+        }
+        if let objectType = item.objectType, Self.addressObjectTypes.contains(objectType) {
+            return localizedString("shared_string_address")
+        }
         switch item.hType {
         case .poi:
-            guard let category = poiCategory(for: item) else { return localizedString("poi") }
-            return category.name == Self.administrativeCategory ? localizedString("shared_string_address") : category.nameLocalized ?? localizedString("poi")
+            return localizedString("poi")
         case .address:
             return localizedString("shared_string_address")
         case .favorite:
@@ -175,14 +202,17 @@ struct SearchHistoryItemPresenter {
 
     private func poiCategory(for item: OAHistoryItem) -> OAPOICategory? {
         let poiHelper = OAPOIHelper.sharedInstance()
-        if let key = item.poiCategoryKey, !key.isEmpty, let category = poiHelper.getCategories(true).first(where: { $0.name == key }) {
-            return category
+        if let key = item.poiCategoryKey, !key.isEmpty {
+            return poiHelper.getPoiCategory(byName: key)
         }
-        if let key = item.poiSubtypeKey, !key.isEmpty, let category = poiHelper.getPoiType(byKey: key)?.category {
-            return category
+        if let key = item.poiSubtypeKey, !key.isEmpty {
+            if let category = poiHelper.getAnyPoiType(byKey: key)?.category {
+                return category
+            }
+            if item.objectType == OAObjectType.toString(.poi) {
+                return poiHelper.otherPoiCategory
+            }
         }
-        guard let typeName = item.typeName?.components(separatedBy: Self.typeNameSeparator).first?.trimmingCharacters(in: .whitespaces),
-              !typeName.isEmpty else { return nil }
-        return poiTypesByName[typeName.lowercased()]?.category
+        return nil
     }
 }

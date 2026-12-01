@@ -1636,8 +1636,9 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
     CGFloat toolbarHeight = 0.0;
     if (hasScrollableHudVisible)
     {
-        viewHeight = [_mapPanelViewController.scrollableHudViewController getViewHeight];
-        toolbarHeight = [_mapPanelViewController.scrollableHudViewController getToolbarHeight];
+        OABaseScrollableHudViewController *scrollableHud = _mapPanelViewController.scrollableHudViewController;
+        viewHeight = [self isSearchPlacesListVisible] ? [scrollableHud getViewHeight:EOADraggableMenuStateInitial] : [scrollableHud getViewHeight];
+        toolbarHeight = [scrollableHud getToolbarHeight];
     }
     
     BOOL weatherVisible = _mapInfoController.weatherToolbarVisible;
@@ -1736,7 +1737,7 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
     UIColor *statusBarColor;
     if ([_mapPanelViewController isDashboardVisible])
         statusBarColor = UIColor.clearColor;
-    else if (self.contextMenuMode)
+    else if (self.contextMenuMode && ![self isSearchPlacesListVisible])
         statusBarColor = isNight ? UIColor.clearColor : [UIColor colorWithWhite:1.0 alpha:0.5];
     else if (_downloadMapWidget.isVisible)
         statusBarColor = isNight ? UIColorFromRGB(nav_bar_night) : UIColorFromRGB(color_primary_table_background);
@@ -1921,6 +1922,11 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
     });
 }
 
+- (BOOL)isSearchPlacesListVisible
+{
+    return [_mapPanelViewController.scrollableHudViewController isKindOfClass:SearchPlacesOnMapViewController.class];
+}
+
 - (BOOL)isTopControlsVisible
 {
     return _hudButtonsVisible && ![_mapPanelViewController isTargetBackButtonVisible];
@@ -1935,6 +1941,7 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
     BOOL isTopPanelVisible = _mapInfoController.topPanelController && [_mapInfoController.topPanelController hasWidgets];
     BOOL isLeftPanelVisible = [self hasLeftWidget];
     BOOL isRightPanelVisible = [self hasRightWidget];
+    BOOL contextMenuMode = self.contextMenuMode && ![self isSearchPlacesListVisible];
     BOOL isPlanRouteFullscreen = _mapPanelViewController.activeTargetType == OATargetRoutePlanning
         && _mapPanelViewController.scrollableHudViewController
         && _mapPanelViewController.scrollableHudViewController.currentState == EOADraggableMenuStateFullScreen;
@@ -1948,20 +1955,20 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
         || _mapPanelViewController.activeTargetType == OATargetProfileAppearanceIconSizeSettings
         || _mapPanelViewController.activeTargetType == OATargetWidgetPanelAppearanceSettings
         || isPlanRouteFullscreen;
-    BOOL isInContextMenuVisible = self.contextMenuMode && !isTargetToHideVisible;
+    BOOL isInContextMenuVisible = contextMenuMode && !isTargetToHideVisible;
     BOOL isTargetBackButtonVisible = [_mapPanelViewController isTargetBackButtonVisible];
-    BOOL isToolbarAllowed = !self.contextMenuMode && !isDashboardVisible && !isWeatherToolbarVisible;
+    BOOL isToolbarAllowed = !contextMenuMode && !isDashboardVisible && !isWeatherToolbarVisible;
     BOOL isToolbarVisible = isToolbarAllowed && _toolbarViewController && _toolbarViewController.view.superview;
     BOOL isAllowToolbarsVisible = (isToolbarVisible && ([_mapPanelViewController isTopToolbarSearchVisible] || [_mapPanelViewController isTopToolbarDiscountVisible]));
     BOOL isButtonsVisible = isToolbarVisible ? isAllowToolbarsVisible
         : (isInContextMenuVisible || (!isWeatherToolbarVisible && !isDashboardVisible && !isRouteInfoVisible && !isTargetToHideVisible));
-    BOOL isPanelAllowed = isButtonsVisible && !self.contextMenuMode && !isScrollableHudVisible && _mapPanelViewController.activeTargetType != OATargetChangePosition;
+    BOOL isPanelAllowed = isButtonsVisible && !contextMenuMode && !isScrollableHudVisible && _mapPanelViewController.activeTargetType != OATargetChangePosition;
     _hudButtonsVisible = isButtonsVisible;
-    if (isRouteInfoVisible || self.contextMenuMode)
+    if (isRouteInfoVisible || contextMenuMode)
         _statusBarView.alpha = 0.;
 
     void (^mainBlock)(void) = ^{
-        _statusBarView.alpha = !isRouteInfoVisible && !self.contextMenuMode && (isTopPanelVisible || isToolbarVisible) ? 1. : 0.;
+        _statusBarView.alpha = !isRouteInfoVisible && !contextMenuMode && (isTopPanelVisible || isToolbarVisible) ? 1. : 0.;
         _mapSettingsButton.alpha = [self shouldShowConfigureMap] && isButtonsVisible && !isTargetBackButtonVisible ? 1. : 0.;
         BOOL showCompassButton = [self shouldShowCompass] && isButtonsVisible;
         _compassButton.alpha = showCompassButton ? 1. : 0.;
@@ -1969,7 +1976,7 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
             _compassButton.hidden = NO;
 
         _searchButton.alpha = [self shouldShowSearch] && isButtonsVisible && !isTargetBackButtonVisible ? 1. : 0.;
-        _downloadView.alpha = isButtonsVisible && !self.contextMenuMode ? 1. : 0.;
+        _downloadView.alpha = isButtonsVisible && !contextMenuMode ? 1. : 0.;
         
         if (_toolbarViewController && _toolbarViewController.view.superview)
             _toolbarViewController.view.alpha = isToolbarAllowed ? 1. : 0.;

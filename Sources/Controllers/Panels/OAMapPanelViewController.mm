@@ -128,7 +128,6 @@ static float kDefaultZoomOnShow = 16.0;
 static int kMaxRoadDistanceInMeters = 1000;
 static float kMaxZoom = 22.0f;
 
-static NSString *topIndexBrandPrefix = @"top_index_brand";
 static int MAX_ZOOM_OUT_STEPS = 2;
 
 static NSArray<NSNumber *> * const kNavigationPointSelectionTypes = @[
@@ -1331,7 +1330,7 @@ typedef enum
         else if ([object isKindOfClass:[OAPOIUIFilter class]])
         {
             OAPOIUIFilter *filter = (OAPOIUIFilter *) object;
-            filterByName = [filter.filterId isEqualToString:BY_NAME_FILTER_ID] || [filter.filterId hasPrefix:topIndexBrandPrefix];
+            filterByName = [filter.filterId isEqualToString:BY_NAME_FILTER_ID];
             objectLocalizedName = filterByName ? filter.filterByName : filter.name;
             phrase = [searchUICore resetPhrase];
         }
@@ -1399,6 +1398,11 @@ typedef enum
         return;
     [_searchViewController closeQuickSearch];
     [self clearSearchViewController];
+}
+
+- (void)dismissSearch
+{
+    [_searchViewController dismissSearchAnimated:NO completion:nil];
 }
 
 - (void)disablePlanRouteSearchContextMenuForMapGesture
@@ -2724,7 +2728,8 @@ typedef enum
 
     if (_scrollableHudViewController)
     {
-        _prevScrollableHudViewController = _scrollableHudViewController;
+        if (![_scrollableHudViewController isKindOfClass:SearchPlacesOnMapViewController.class])
+            _prevScrollableHudViewController = _scrollableHudViewController;
         [self hideScrollableHudViewController];
     }
 

@@ -49,13 +49,13 @@ final class PoiUIFilterDataProvider: NSObject {
         } else {
             return OAPoiUIFilterDataProviderWrapper.searchAmenities(
                 filter,
-                additionalFilter: nil,
+                additionalFilter: filter.additionalFilter,
                 topLatitude: topLatitude,
                 bottomLatitude: bottomLatitude,
                 leftLongitude: leftLongitude,
                 rightLongitude: rightLongitude,
                 includeTravel: true,
-                matcher: matcher,
+                matcher: filter.wrap(matcher),
                 publish: nil)
         }
     }

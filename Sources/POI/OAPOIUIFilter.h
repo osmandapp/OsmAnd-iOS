@@ -89,6 +89,7 @@ typedef BOOL(^OAAmenityNameFilterAccept)(OAPOI * poi);
 - (void) clearCurrentResults;
 - (NSArray<OAPOI *> *) initializeNewSearch:(double)lat lon:(double)lon firstTimeLimit:(int)firstTimeLimit  matcher:(OAResultMatcher<OAPOI *> *)matcher;
 - (OAAmenityNameFilter *) getNameFilter:(NSString *)filter;
+- (OAAmenityNameFilter *)nameTextFilter:(nullable NSString *)text;
 - (OAAmenityExtendedNameFilter *) getNameAmenityFilter:(NSString *)filter;
 - (NSString *) getNameToken24H;
 - (NSString *) getNameTokenOpen;
@@ -122,6 +123,7 @@ typedef BOOL(^OAAmenityNameFilterAccept)(OAPOI * poi);
 - (BOOL)isTopImagesFilter;
 - (void) updateAcceptedTypeOrigins;
 - (void) setFilterByKey:(NSString *)key;
+- (void)setTopIndexFilterWithTag:(nullable NSString *)tag value:(nullable NSString *)value;
 - (NSArray<OAPOI *> *)getCurrentSearchResult:(BOOL)filterUnique;
 @end
 

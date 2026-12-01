@@ -66,6 +66,7 @@
 #import "OATargetPointsHelper.h"
 #import "OAAvoidSpecificRoads.h"
 #import "OAPluginsHelper.h"
+#import "QuadRect.h"
 #import "OASubscriptionCancelViewController.h"
 #import "OAWhatsNewBottomSheetViewController.h"
 #import "OAApplicationMode.h"
@@ -1799,7 +1800,8 @@ static char kMapSourceUpdateQueueKey;
         OAFloatingButtonsHudViewController *quickAction = mapPanel.hudViewController.floatingButtonsController;
         [quickAction hideActionsSheetAnimated:nil];
         [mapPanel disablePlanRouteSearchContextMenuForMapGesture];
-        [_mapLayers.contextMenuLayer showContextMenu:touchPoint showUnknownLocation:longPress forceHide:[recognizer isKindOfClass:UITapGestureRecognizer.class] && recognizer.numberOfTouches == 1];
+        if ([_mapLayers.contextMenuLayer showContextMenu:touchPoint showUnknownLocation:longPress forceHide:[recognizer isKindOfClass:UITapGestureRecognizer.class] && recognizer.numberOfTouches == 1])
+            [mapPanel dismissSearch];
         
         // Handle route planning touch events
         [_mapLayers.routePlanningLayer onMapPointSelected:CLLocationCoordinate2DMake(lat, lon) longPress:longPress];
@@ -4421,6 +4423,16 @@ static char kMapSourceUpdateQueueKey;
     OsmAnd::PointI location31(OsmAnd::Utilities::get31TileNumberX(longitude), OsmAnd::Utilities::get31TileNumberY(latitude));
     OsmAnd::AreaI visibleArea = [renderView getVisibleBBox31];
     return (visibleArea.topLeft.x < location31.x && visibleArea.topLeft.y < location31.y && visibleArea.bottomRight.x > location31.x && visibleArea.bottomRight.y > location31.y);
+}
+
+- (QuadRect *)visibleLatLonBBox
+{
+    OAMapRendererView *renderView = (OAMapRendererView *)self.view;
+    OsmAnd::AreaI visibleArea = [renderView getVisibleBBox31];
+    return [[QuadRect alloc] initWithLeft:OsmAnd::Utilities::get31LongitudeX(visibleArea.left())
+                                      top:OsmAnd::Utilities::get31LatitudeY(visibleArea.top())
+                                    right:OsmAnd::Utilities::get31LongitudeX(visibleArea.right())
+                                   bottom:OsmAnd::Utilities::get31LatitudeY(visibleArea.bottom())];
 }
 
 - (void) updateLocation:(CLLocation *)newLocation heading:(CLLocationDirection)newHeading

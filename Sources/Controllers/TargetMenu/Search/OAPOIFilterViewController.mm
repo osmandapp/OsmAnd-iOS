@@ -35,6 +35,7 @@
 #include <OsmAndCore/Utilities.h>
 
 static const int kPlacesCountRadius = 10000;
+static const NSTimeInterval kRecountDelay = 0.5;
 static const NSInteger kMaxValuesWithPlaces = 5;
 static NSString * const kOtherCategories = @"poi_filter_other_categories";
 static const NSInteger kCountBadgeTag = 0x5C0;
@@ -114,15 +115,18 @@ typedef enum
     NSMutableArray<NSString *> *_collapsedCategories;
     NSMutableArray<NSString *> *_showAllCategories;
     NSMutableArray<NSString *> *_showAllCountedCategories;
+    NSMutableSet<NSString *> *_countCollapsedCategories;
     NSDictionary<NSString *, NSNumber *> *_placesCounts;
     NSDictionary<NSString *, NSNumber *> *_categoryPlacesCounts;
     NSUInteger _placesCountRequest;
+    NSUInteger _recountRequest;
 
     OAPOIFiltersHelper *_helper;
     
     NSDictionary<NSNumber *, NSMutableArray<OAPOIFilterListItem *> *> *_groups;
     
-    BOOL _applyViewVisible;
+    UIBarButtonItem *_applyBarButton;
+    UIBarButtonItem *_moreBarButton;
 
     UIPanGestureRecognizer *_tblMove;
 }
@@ -155,6 +159,7 @@ typedef enum
         _collapsedCategories = [NSMutableArray array];
         _showAllCategories = [NSMutableArray array];
         _showAllCountedCategories = [NSMutableArray array];
+        _countCollapsedCategories = [NSMutableSet set];
 
         [self processFilterFields];
         [self initListItems];
@@ -166,12 +171,6 @@ typedef enum
     return self;
 }
 
--(void)applyLocalization
-{
-    _textView.text = OALocalizedString(@"shared_string_filters");
-    [_applyButton setTitle:[OALocalizedString(@"apply_filters") upperCase] forState:UIControlStateNormal];
-}
-
 - (void)viewDidLoad
 {
     [super viewDidLoad];
@@ -180,14 +179,9 @@ typedef enum
                                                        action:@selector(moveGestureDetected:)];
     _tblMove.delegate = self;
 
-    _descView.text = _filter.name;
-    
-    // drop shadow
-    [_applyView.layer setShadowColor:[UIColor blackColor].CGColor];
-    [_applyView.layer setShadowOpacity:0.3];
-    [_applyView.layer setShadowRadius:3.0];
-    [_applyView.layer setShadowOffset:CGSizeMake(0.0, 0.0)];
+    _topView.hidden = YES;
     _applyView.hidden = YES;
+    [self setupNavigationItem];
 
     _tableView.separatorColor = [SeparatorAppearance color];
     _tableView.sectionHeaderHeight = 0.001;
@@ -196,72 +190,76 @@ typedef enum
     [self countPlaces];
 }
 
+- (void)setupNavigationItem
+{
+    UINavigationBarAppearance *appearance = [[UINavigationBarAppearance alloc] init];
+    [appearance configureWithDefaultBackground];
+    UINavigationBarAppearance *scrollEdgeAppearance = [[UINavigationBarAppearance alloc] init];
+    [scrollEdgeAppearance configureWithTransparentBackground];
+    self.navigationItem.standardAppearance = appearance;
+    self.navigationItem.compactAppearance = appearance;
+    self.navigationItem.scrollEdgeAppearance = scrollEdgeAppearance;
+    self.navigationItem.compactScrollEdgeAppearance = scrollEdgeAppearance;
+
+    [self updateTitleWithSubtitle:_filter.name];
+
+    if (self.navigationController.viewControllers.firstObject == self)
+    {
+        self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemClose
+                                                                                              target:self
+                                                                                              action:@selector(closePress:)];
+        self.navigationItem.leftBarButtonItem.accessibilityLabel = OALocalizedString(@"shared_string_close");
+    }
+    _applyBarButton = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemDone
+                                                                    target:self
+                                                                    action:@selector(applyButtonPress:)];
+    _applyBarButton.accessibilityLabel = OALocalizedString(@"shared_string_apply");
+    _applyBarButton.tintColor = [UIColor colorNamed:ACColorNameIconColorActive];
+    _applyBarButton.enabled = NO;
+    _moreBarButton = [[UIBarButtonItem alloc] initWithImage:[UIImage templateImageNamed:@"ic_navbar_overflow_menu_outlined"]
+                                                      style:UIBarButtonItemStylePlain
+                                                     target:self
+                                                     action:@selector(morePress:)];
+    _moreBarButton.accessibilityLabel = OALocalizedString(@"shared_string_options");
+    self.navigationItem.rightBarButtonItems = @[_applyBarButton, _moreBarButton];
+}
+
+- (void)updateTitleWithSubtitle:(NSString *)subtitle
+{
+    [self.navigationItem setStackViewWithTitle:OALocalizedString(@"shared_string_filters")
+                                    titleColor:[UIColor colorNamed:ACColorNameTextColorPrimary]
+                                     titleFont:[UIFont scaledSystemFontOfSize:17. weight:UIFontWeightSemibold maximumSize:22.]
+                                      subtitle:subtitle
+                                 subtitleColor:[UIColor colorNamed:ACColorNameTextColorSecondary]
+                                  subtitleFont:[UIFont scaledSystemFontOfSize:13. maximumSize:18.]];
+}
+
+- (BOOL)isNavbarVisible
+{
+    return YES;
+}
+
+- (UIColor *)navbarButtonsTintColor
+{
+    if (@available(iOS 26.0, *))
+        return UIColor.labelColor;
+    return [UIColor colorNamed:ACColorNameIconColorActive];
+}
+
 -(void)viewWillAppear:(BOOL)animated
 {
     [super viewWillAppear:animated];
+    [self.navigationController setNavigationBarHidden:NO animated:animated];
+    self.navigationController.navigationBar.tintColor = [self navbarButtonsTintColor];
     [self registerForKeyboardNotifications];
-    [self applySafeAreaMargins];
-}
-
-- (void)viewDidLayoutSubviews
-{
-    [super viewDidLayoutSubviews];
-
-    CGRect safeFrame = [self.view convertRect:self.view.safeAreaLayoutGuide.layoutFrame toView:_topView];
-    CGFloat leftEdge = MAX(0., CGRectGetMinX(safeFrame));
-    CGFloat rightEdge = MIN(CGRectGetWidth(_topView.bounds), CGRectGetMaxX(safeFrame));
-
-    CGRect closeFrame = _btnClose.frame;
-    closeFrame.origin.x = leftEdge;
-    _btnClose.frame = closeFrame;
-
-    CGRect moreFrame = _btnMore.frame;
-    moreFrame.origin.x = rightEdge - CGRectGetWidth(moreFrame);
-    _btnMore.frame = moreFrame;
-
-    CGFloat textX = CGRectGetMaxX(closeFrame) + 6.;
-    CGFloat textWidth = MAX(0., CGRectGetMinX(moreFrame) - textX - 6.);
-    CGRect titleFrame = _textView.frame;
-    titleFrame.origin.x = textX;
-    titleFrame.size.width = textWidth;
-    _textView.frame = titleFrame;
-
-    CGRect descriptionFrame = _descView.frame;
-    descriptionFrame.origin.x = textX;
-    descriptionFrame.size.width = textWidth;
-    _descView.frame = descriptionFrame;
 }
 
 -(void)viewWillDisappear:(BOOL)animated
 {
     [super viewWillDisappear:animated];
+    if (self.isMovingFromParentViewController)
+        self.navigationController.navigationBar.tintColor = nil;
     [self unregisterKeyboardNotifications];
-}
-
--(UIView *) getTopView
-{
-    return _topView;
-}
-
--(UIView *) getMiddleView
-{
-    return _tableView;
-}
-
--(UIView *) getBottomView
-{
-    return _applyViewVisible ? _applyView : nil;
-}
-
--(CGFloat) getToolBarHeight
-{
-    return customSearchToolBarHeight;
-}
-
-- (CGFloat)statusBarHeight
-{
-    UIWindow *window = self.view.window ?: [OARootViewController instance].view.window;
-    return MAX(window.safeAreaInsets.top, window.windowScene.statusBarManager.statusBarFrame.size.height);
 }
 
 - (void)filterTextChanged:(id)sender
@@ -269,6 +267,18 @@ typedef enum
     UITextField *textField = (UITextField *)sender;
     _nameFilterText = textField.text;
     [self updateApplyButton];
+    [self scheduleRecount];
+}
+
+- (void)scheduleRecount
+{
+    NSUInteger request = ++_recountRequest;
+    __weak OAPOIFilterViewController *weakSelf = self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t) (kRecountDelay * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        OAPOIFilterViewController *strongSelf = weakSelf;
+        if (strongSelf && strongSelf->_recountRequest == request)
+            [strongSelf countPlaces];
+    });
 }
 
 -(void)moveGestureDetected:(id)sender
@@ -319,14 +329,14 @@ typedef enum
 
 - (IBAction)closePress:(id)sender
 {
-    if (_delegate)
-    {
-        if (![_filter isStandardFilter])
-            [_delegate updateFilter:_filter nameFilter:@""];
-        else
-            [_delegate updateFilter:_filter nameFilter:_nameFilterTextOrig];
-    }
-    [self.navigationController popViewControllerAnimated:YES];
+    [self dismissViewController];
+}
+
+#pragma mark - UIAdaptivePresentationControllerDelegate
+
+- (BOOL)presentationControllerShouldDismiss:(UIPresentationController *)presentationController
+{
+    return self.navigationController.topViewController == self;
 }
 
 - (IBAction)morePress:(id)sender
@@ -383,7 +393,7 @@ typedef enum
     UIAlertAction *actionDelete = [UIAlertAction actionWithTitle:OALocalizedString(@"shared_string_yes")
         style:UIAlertActionStyleDestructive handler:^(UIAlertAction * _Nonnull action) {
         if (self.delegate && [self.delegate removeFilter: _filter]) {
-            [self.navigationController popViewControllerAnimated:YES];
+            [self dismissViewController];
         }
       }];
     UIAlertAction* actionCancel = [UIAlertAction actionWithTitle:OALocalizedString(@"shared_string_no")
@@ -398,8 +408,7 @@ typedef enum
 
 - (void)setupPopover:(UIAlertController *)alert {
     UIPopoverPresentationController *popPresenter = [alert popoverPresentationController];
-    popPresenter.sourceView = self.view;
-    popPresenter.sourceRect = _btnMore.frame;
+    popPresenter.barButtonItem = _moreBarButton;
     popPresenter.permittedArrowDirections = UIPopoverArrowDirectionUp;
 }
 
@@ -603,6 +612,9 @@ typedef enum
     double right = OsmAnd::Utilities::get31LongitudeX(rect.right);
     OASearchPoiTypeFilter *filter = [_filter typeFilterSnapshot];
     OATopIndexFilter *additionalFilter = _filter.additionalFilter;
+    OAAmenityNameFilter *savedNameFilter = [_filter getNameFilter:_nameFilterText];
+    OAAmenityNameFilter *queryNameFilter = [_filter nameTextFilter:_nameFilterText];
+    BOOL standardFilter = _filter.isStandardFilter;
 
     __weak OAPOIFilterViewController *weakSelf = self;
     dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
@@ -634,8 +646,13 @@ typedef enum
 
         NSMutableDictionary<NSString *, NSNumber *> *counts = [NSMutableDictionary dictionary];
         NSMutableDictionary<NSString *, NSNumber *> *categoryCounts = [NSMutableDictionary dictionary];
+        NSInteger placesCount = 0;
         for (OAPOI *amenity in amenities)
         {
+            if (![savedNameFilter accept:amenity] || (standardFilter && ![queryNameFilter accept:amenity]))
+                continue;
+
+            placesCount++;
             MutableOrderedDictionary<NSString *, NSString *> *info = [amenity getAdditionalInfo];
             for (NSString *category in additionalsMap)
             {
@@ -654,7 +671,7 @@ typedef enum
         }
 
         dispatch_async(dispatch_get_main_queue(), ^{
-            [weakSelf onPlacesCounted:amenities.count counts:counts categoryCounts:categoryCounts additionalsMap:additionalsMap request:request];
+            [weakSelf onPlacesCounted:placesCount counts:counts categoryCounts:categoryCounts additionalsMap:additionalsMap request:request];
         });
     });
 }
@@ -685,22 +702,52 @@ typedef enum
          additionalsMap:(NSDictionary<NSString *, NSArray<OAPOIType *> *> *)additionalsMap
                 request:(NSUInteger)request
 {
-    if (request != _placesCountRequest || placesCount == 0)
+    if (request != _placesCountRequest)
         return;
+
+    if (placesCount == 0)
+    {
+        if (_placesCounts)
+        {
+            _placesCounts = nil;
+            _categoryPlacesCounts = nil;
+            [self updateTitleWithSubtitle:_filter.name];
+            [self updateGroups];
+            [self.tableView reloadData];
+        }
+        return;
+    }
 
     _placesCounts = counts;
     _categoryPlacesCounts = categoryCounts;
     for (NSString *category in additionalsMap)
     {
-        if (category.length > 0 && [self categoryPlacesCount:category] == 0 && [self poiAdditionalsWithPlaces:additionalsMap[category]].count == 0
-            && ![_collapsedCategories containsObject:category])
-            [_collapsedCategories addObject:category];
+        if (category.length == 0)
+            continue;
+
+        if ([self categoryPlacesCount:category] == 0 && [self poiAdditionalsWithPlaces:additionalsMap[category]].count == 0)
+        {
+            if (![_countCollapsedCategories containsObject:category] && ![_collapsedCategories containsObject:category])
+            {
+                [_collapsedCategories addObject:category];
+                [_countCollapsedCategories addObject:category];
+            }
+        }
+        else if ([_countCollapsedCategories containsObject:category])
+        {
+            [_countCollapsedCategories removeObject:category];
+            [_collapsedCategories removeObject:category];
+        }
     }
-    if (![_collapsedCategories containsObject:kOtherCategories])
-        [_collapsedCategories addObject:kOtherCategories];
+    if (![_countCollapsedCategories containsObject:kOtherCategories])
+    {
+        [_countCollapsedCategories addObject:kOtherCategories];
+        if (![_collapsedCategories containsObject:kOtherCategories])
+            [_collapsedCategories addObject:kOtherCategories];
+    }
 
     NSString *places = [NSString stringWithFormat:OALocalizedString(@"ltr_or_rtl_combine_via_colon"), OALocalizedString(@"shared_string_places"), @(placesCount).stringValue];
-    _descView.text = [NSString stringWithFormat:@"%@ • %@", _filter.name, places];
+    [self updateTitleWithSubtitle:[NSString stringWithFormat:@"%@ • %@", _filter.name, places]];
     [self updateGroups];
     [self.tableView reloadData];
 }
@@ -771,7 +818,7 @@ typedef enum
 {
     _placesCounts = nil;
     _categoryPlacesCounts = nil;
-    _descView.text = _filter.name;
+    [self updateTitleWithSubtitle:_filter.name];
     [self initListItems];
     [self updateGroups];
     [self.tableView reloadData];
@@ -1063,7 +1110,7 @@ typedef enum
 
 - (void) updateApplyButton
 {
-    [self setApplyViewVisible:[self hasChanges]];
+    _applyBarButton.enabled = [self hasChanges];
 }
 
 - (IBAction)applyButtonPress:(id)sender
@@ -1076,48 +1123,13 @@ typedef enum
         if ([_helper editPoiFilter:_filter])
         {
             if (!_delegate || [_delegate updateFilter:_filter nameFilter:@""])
-                [self.navigationController popViewControllerAnimated:YES];
+                [self dismissViewController];
         }
     }
     else
     {
         if (!_delegate || [_delegate updateFilter:_filter nameFilter:[_nameFilterText trim]])
-            [self.navigationController popViewControllerAnimated:YES];
-    }
-}
-
-- (void)setApplyViewVisible:(BOOL)visible
-{
-    if (visible)
-    {
-        if (!_applyViewVisible)
-        {
-            _applyView.frame = CGRectMake(0, self.view.bounds.size.height + 1, self.view.bounds.size.width, _applyView.bounds.size.height);
-            _applyView.hidden = NO;
-            CGRect tableFrame = _tableView.frame;
-            tableFrame.size.height -= _applyView.bounds.size.height;
-            [UIView animateWithDuration:.25 animations:^{
-                _tableView.frame = tableFrame;
-                _applyView.frame = CGRectMake(0, self.view.bounds.size.height - _applyView.bounds.size.height, self.view.bounds.size.width, _applyView.bounds.size.height);
-            }];
-        }
-        _applyViewVisible = YES;
-        [self applySafeAreaMargins];
-    }
-    else
-    {
-        if (_applyViewVisible)
-        {
-            CGRect tableFrame = _tableView.frame;
-            tableFrame.size.height = self.view.bounds.size.height - tableFrame.origin.y;
-            [UIView animateWithDuration:.25 animations:^{
-                _tableView.frame = tableFrame;
-                _applyView.frame = CGRectMake(0, self.view.bounds.size.height + 1, self.view.bounds.size.width, _applyView.bounds.size.height);
-            } completion:^(BOOL finished) {
-                _applyView.hidden = YES;
-            }];
-        }
-        _applyViewVisible = NO;
+            [self dismissViewController];
     }
 }
 
@@ -1142,7 +1154,7 @@ typedef enum
 
 - (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section
 {
-    return section == 0 ? 0.001 : 18.;
+    return 18.;
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section

@@ -101,10 +101,27 @@
             CLLocation *location = searchResult.location;
             return [OAPointDescription getLocationNamePlain:location.coordinate.latitude lon:location.coordinate.longitude];
         }
+        case EOAObjectTypePoi:
+        {
+            if (![searchResult.object isKindOfClass:OAPOI.class])
+                break;
+
+            OAPOI *poi = (OAPOI *) searchResult.object;
+            OASearchSettings *settings = [searchResult.requiredSearchPhrase getSettings];
+            NSString *name = [poi getName:[settings getLang] transliterate:[settings isTransliterate]];
+            if (name.length > 0)
+                return name;
+            return [poi isRouteTrack] ? [poi getRouteActivityType] : [poi getSubTypeStr];
+        }
         case EOAObjectTypeIndexItem:
         {
             OARepositoryResourceItem *resourceItem = (OARepositoryResourceItem *)searchResult.relatedObject;
             return resourceItem.title;
+        }
+        case EOAObjectTypeGpxTrack:
+        {
+            NSString *title = searchResult.localeName.stringByDeletingPathExtension;
+            return [[title stringByReplacingOccurrencesOfString:@"/" withString:@" • "] trim];
         }
         default:
         {
@@ -511,6 +528,9 @@
         NSString *displayName = [OAPOIHelper.sharedInstance getPoiStringWithoutType:poi];
         if (displayName.length > 0)
             item.displayName = displayName;
+        NSString *typeName = poi.type ? [poi getSubTypeStr] : poi.subType;
+        if (typeName.length > 0)
+            item.typeName = typeName;
         item.poiCategoryKey = poi.type.category.name;
         item.poiSubtypeKey = poi.subType;
         item.openingHours = poi.openingHours;

@@ -83,7 +83,6 @@ final class QuickSearchViewController: OASuperViewController {
     private static let collapsibleConstraintPriority = UILayoutPriority(999)
     private static let distanceUpdateInterval: TimeInterval = 0.3
     private static let nearestCitiesLimit = 15
-    private static let topIndexBrandPrefix = "top_index_brand"
     private static let sortGroupId = "sort"
     private static let searchAroundGroupId = "search_around"
     private static let filtersGroupId = "filters"
@@ -118,10 +117,12 @@ final class QuickSearchViewController: OASuperViewController {
 
     private var lastUpdate: TimeInterval = 0
     private var paused = false
+    private var mapsWithoutSpatialSearchChanged = false
     private var interruptedSearch = false
     private var cancelPrev = false
     private var runSearchFirstTime = true
     private var poiFilterApplied = false
+    private var currentCategoryFilterParams: String?
     private var addressSearch = false
     private var citiesLoaded = false
     private var modalInput = false
@@ -131,6 +132,7 @@ final class QuickSearchViewController: OASuperViewController {
     private var useSpatialSearchLocation = false
     private var openedNearMapCenter = false
     private var restoresSearchFromMap = false
+    private var viewControllersToRestore: [UIViewController] = []
     private var selectedSortOption: SortOption = .relevance
     private var sortContextId: String?
     private var searching = false
@@ -166,13 +168,15 @@ final class QuickSearchViewController: OASuperViewController {
     private var tblMove: UIPanGestureRecognizer?
     private var dismissEditingTap: UITapGestureRecognizer?
 
-    private var tableController: QuickSearchResultsTableController?
+    @objc private var tableController: QuickSearchResultsTableController?
     private var pageController: UIPageViewController?
     private var addressViewController: AddressViewController?
     private var categoriesViewController: CategoriesViewController?
     private var exploreViewController: ExploreViewController?
     private var searchToolbarViewController: OASearchToolbarViewController?
     private var showsSpatialResultsOnMap = false
+    private var placesListContent: (filter: OAPOIUIFilter, searchResults: [OASearchResult]?)?
+    private var placesListViewController: SearchPlacesOnMapViewController?
 
     private var barActionType: QuickSearchBarAction = .none
     private var bottomViewVisible = false
@@ -252,8 +256,8 @@ final class QuickSearchViewController: OASuperViewController {
 
     @objc init() {
         super.init(nibName: nil, bundle: nil)
-        presentationDelegate.onOutsideTap = { [weak self] in
-            self?.dismissSearch(animated: true)
+        presentationDelegate.onOutsideTouch = { [weak self] in
+            self?.dismissSearch(animated: false)
         }
     }
 
@@ -269,6 +273,27 @@ final class QuickSearchViewController: OASuperViewController {
         let locationServices = OsmAndApp.swiftInstance().locationServices
         _ = addObserver(OAAutoObserverProxy(self, withHandler: #selector(updateDistanceAndDirection), andObserve: locationServices?.updateLocationObserver))
         _ = addObserver(OAAutoObserverProxy(self, withHandler: #selector(updateDistanceAndDirection), andObserve: locationServices?.updateHeadingObserver))
+        _ = addObserver(OAAutoObserverProxy(self, withHandler: #selector(onMapsWithoutSpatialSearchChanged), andObserve: OAQuickSearchHelper.instance().mapsWithoutSpatialSearchChangedObservable))
+    }
+
+    @objc private func onMapsWithoutSpatialSearchChanged() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.isViewLoaded else { return }
+            if self.paused {
+                self.mapsWithoutSpatialSearchChanged = true
+            } else {
+                self.rerunSearchForUpdatedMaps()
+            }
+        }
+    }
+
+    private func rerunSearchForUpdatedMaps() {
+        mapsWithoutSpatialSearchChanged = false
+        guard !searchQuery.isEmpty else { return }
+        if searchHelper?.updateSearchEngine(searchUICore?.getSearchSettings()?.getOriginalLocation()) == true {
+            resetRadiusLevel(searchUICore?.getSearchSettings())
+        }
+        runCoreSearch(searchQuery, updateResult: true, searchMore: false, preserveSelectedPoiTypeNames: true)
     }
 
     override func isNavbarVisible() -> Bool {
@@ -352,6 +377,9 @@ final class QuickSearchViewController: OASuperViewController {
         if !searchQuery.isEmpty {
             updateTextField(searchQuery)
         }
+        if mapsWithoutSpatialSearchChanged {
+            rerunSearchForUpdatedMaps()
+        }
         chipsState = nil
         toolbarState = nil
         updateHeader()
@@ -393,6 +421,10 @@ final class QuickSearchViewController: OASuperViewController {
     @objc func makeNavigationController() -> UINavigationController {
         openedNearMapCenter = searchNearMapCenter
         let navigationController = UINavigationController(rootViewController: self)
+        if !viewControllersToRestore.isEmpty {
+            navigationController.setViewControllers([self] + viewControllersToRestore, animated: false)
+            viewControllersToRestore.removeAll()
+        }
         navigationController.modalPresentationStyle = .custom
         navigationController.transitioningDelegate = presentationDelegate
         navigationController.modalPresentationCapturesStatusBarAppearance = true
@@ -426,7 +458,11 @@ final class QuickSearchViewController: OASuperViewController {
     }
 
     private func showToolbar(_ filter: OAPOIUIFilter?, restoresSearch: Bool) {
+        hidePlacesList()
         restoresSearchFromMap = restoresSearch
+        if !restoresSearch {
+            viewControllersToRestore.removeAll()
+        }
         let toolbar: OASearchToolbarViewController
         if let searchToolbarViewController {
             toolbar = searchToolbarViewController
@@ -437,7 +473,7 @@ final class QuickSearchViewController: OASuperViewController {
         }
         toolbar.setFilter(filter)
         if let filter, filter.filterId != BY_NAME_FILTER_ID {
-            toolbar.toolbarTitle = filter.filterId.hasPrefix(Self.topIndexBrandPrefix) ? filter.filterByName : filter.name
+            toolbar.toolbarTitle = filter.name
         } else {
             toolbar.toolbarTitle = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         }
@@ -817,7 +853,8 @@ final class QuickSearchViewController: OASuperViewController {
             } else {
                 filter = lastSelectedObject as? OAPOIUIFilter
             }
-            if let spatialResults = spatialResultsOnMap() {
+            let spatialResults = spatialResultsOnMap()
+            if let spatialResults {
                 showSpatialResultsOnMap(spatialResults)
             } else {
                 clearSpatialResultsOnMap()
@@ -827,6 +864,9 @@ final class QuickSearchViewController: OASuperViewController {
                 OARootViewController.instance().mapPanel.mapViewController.updatePoiLayer()
             }
             showToolbar(filter, restoresSearch: true)
+            if let filter {
+                enablePlacesList(filter: filter, searchResults: spatialResults)
+            }
             dismissSearch(animated: true)
             moveMapToSearchLocation()
         } else if searchPhrase.isLastWord(.favoriteGroup) {
@@ -870,7 +910,9 @@ final class QuickSearchViewController: OASuperViewController {
             showFilterScreen(custom, filterByName: filterByName)
         } else if let topIndexFilter = object as? OATopIndexFilter {
             guard let custom = createPOIUIFilter(with: topIndexFilter) else { return }
-            showFilterScreen(custom, filterByName: topIndexFilter.getValue())
+            custom.filterByKey = ""
+            custom.filterByName = ""
+            showFilterScreen(custom, filterByName: filterByName)
         }
     }
 
@@ -1031,6 +1073,8 @@ final class QuickSearchViewController: OASuperViewController {
         }
         if searchQuery.localizedCaseInsensitiveCompare(newQueryText) != .orderedSame {
             resetSpatialSearchScope()
+            resetAppliedPoiFilter()
+            currentCategoryFilterParams = nil
             cancelResultPreparation()
             searchQuery = newQueryText
             if searchQuery.isEmpty {
@@ -1047,16 +1091,39 @@ final class QuickSearchViewController: OASuperViewController {
         }
     }
 
+    private func resetAppliedPoiFilter() {
+        guard let params = currentCategoryFilterParams,
+              !params.trimmingCharacters(in: .whitespaces).isEmpty,
+              let filter = lastSelectedWord?.result?.object as? OAPOIUIFilter else { return }
+        filter.removeUnsavedFilterByName()
+    }
+
     private func showFilterScreen(_ filter: OAPOIUIFilter, filterByName: String?) {
         guard let filterViewController = OAPOIFilterViewController(filter: filter, filterByName: filterByName) else { return }
         filterViewController.delegate = self
-        navigationController?.pushViewController(filterViewController, animated: true)
+        if (navigationController?.presentationController as? QuickSearchPresentationController)?.isSidePanel == true {
+            navigationController?.pushViewController(filterViewController, animated: true)
+            return
+        }
+        let navigationController = UINavigationController(rootViewController: filterViewController)
+        navigationController.modalPresentationStyle = .pageSheet
+        navigationController.presentationController?.delegate = filterViewController
+        presentOverSearch(navigationController)
     }
 
     private func spatialResultsOnMap() -> [OASearchResult]? {
         guard let resultCollection = currentResultCollection(), resultCollection.isSkipSorting() else { return nil }
         let results = preparingResults ? visibleResults(resultCollection.getVisibleSpatialSearchResults() ?? []) : visibleResults()
-        return results.filter { $0.object is OAPOI || $0.object is OAAddress }
+        return results.filter(Self.isShownOnMap)
+    }
+
+    private func hasShowOnMapContent() -> Bool {
+        guard let phrase = searchUICore?.getPhrase(), phrase.isNoSelectedType() || phrase.isLastWord(.poiType) else { return true }
+        return visibleResults().contains(where: Self.isShownOnMap)
+    }
+
+    private static func isShownOnMap(_ result: OASearchResult) -> Bool {
+        result.object is OAPOI || result.object is OAAddress
     }
 
     private func showSpatialResultsOnMap(_ results: [OASearchResult]) {
@@ -1084,8 +1151,25 @@ final class QuickSearchViewController: OASuperViewController {
         OARootViewController.instance().mapPanel.mapViewController.go(toPosition: position, animated: true)
     }
 
+    private func enablePlacesList(filter: OAPOIUIFilter, searchResults: [OASearchResult]?) {
+        placesListContent = (filter, searchResults)
+        searchToolbarViewController?.listButtonVisible = true
+    }
+
+    private func hidePlacesList() {
+        placesListContent = nil
+        searchToolbarViewController?.listButtonVisible = false
+        guard let placesListViewController else { return }
+        self.placesListViewController = nil
+        let mapPanel = OARootViewController.instance().mapPanel
+        if mapPanel?.scrollableHudViewController === placesListViewController {
+            mapPanel?.hideScrollableHudViewController()
+        }
+    }
+
     @objc func hideToolbar() {
         restoresSearchFromMap = false
+        hidePlacesList()
         clearSpatialResultsOnMap()
         guard let searchToolbarViewController else { return }
         OARootViewController.instance().mapPanel.hideToolbar(searchToolbarViewController)
@@ -1103,6 +1187,8 @@ final class QuickSearchViewController: OASuperViewController {
                 && word?.result != nil
                 && word?.getType() != .poiType
                 && word?.getType() != .favoriteGroup
+        } else {
+            barActionButtonVisible = barActionButtonVisible && hasShowOnMapContent()
         }
         if barActionButtonVisible {
             setupBarActionView(isTargetSearchType ? .selectTarget : .showOnMap)
@@ -1496,6 +1582,19 @@ final class QuickSearchViewController: OASuperViewController {
         }
     }
 
+    private func addSelectedHistoryItem(_ item: OAHistoryItem) {
+        guard OAAppSettings.sharedManager().searchHistory.get(), !fromNavigation else { return }
+        let historyItem = OAHistoryItem()
+        historyItem.name = item.name
+        historyItem.latitude = item.latitude
+        historyItem.longitude = item.longitude
+        historyItem.hType = item.hType
+        historyItem.iconName = item.iconName
+        historyItem.date = Date()
+        historyItem.fillMissingMetadata(from: item)
+        OAHistoryHelper.sharedInstance().addPoint(historyItem)
+    }
+
     private func addCategoryHistoryItem(_ searchResult: OASearchResult) {
         guard OAAppSettings.sharedManager().searchHistory.get(),
               let item = OAQuickSearchListItem.categoryHistoryItem(searchResult) else { return }
@@ -1678,7 +1777,7 @@ final class QuickSearchViewController: OASuperViewController {
         }
     }
 
-    private func showApiResults(_ apiResults: [OASearchResult],
+    @objc private func showApiResults(_ apiResults: [OASearchResult],
                                 phrase: OASearchPhrase?,
                                 api: NSObject?,
                                 hasRegionCollection: Bool,
@@ -1712,6 +1811,9 @@ final class QuickSearchViewController: OASuperViewController {
 
     private func completeQuery(with searchResult: OASearchResult) {
         var result = searchResult
+        if result.object is OAPOIBaseType || result.object is OAPOIUIFilter {
+            currentCategoryFilterParams = nil
+        }
         addCategoryHistoryItem(result)
         if let additional = result.object as? OAPOIType,
            additional.isAdditional(),
@@ -1756,6 +1858,7 @@ final class QuickSearchViewController: OASuperViewController {
     private func replaceQuery(with filter: OAPOIUIFilter, nameFilter: String?) {
         guard let searchPhrase = searchUICore?.getPhrase(), searchPhrase.isLastWord(.poiType) else { return }
         poiFilterApplied = true
+        currentCategoryFilterParams = filter.filterByName
         let result = searchPhrase.getLastSelectedWord()?.result
         result?.object = filter
         result?.localeName = filter.getName()
@@ -1774,7 +1877,7 @@ final class QuickSearchViewController: OASuperViewController {
         updateTextField(searchUICore?.getPhrase()?.getTextWithoutLastWord())
     }
 
-    private func isSearchMoreAvailable(_ phrase: OASearchPhrase?) -> Bool {
+    @objc private func isSearchMoreAvailable(_ phrase: OASearchPhrase?) -> Bool {
         currentResultCollection()?.hasMoreSpatialSearchResults() == true || searchUICore?.isSearchMoreAvailable(phrase) == true
     }
 
@@ -1787,7 +1890,7 @@ final class QuickSearchViewController: OASuperViewController {
         return true
     }
 
-    private func increaseSearchRadius() {
+    @objc private func increaseSearchRadius() {
         if showMoreSpatialSearchResults() {
             return
         }
@@ -1798,7 +1901,7 @@ final class QuickSearchViewController: OASuperViewController {
         runCoreSearch(searchQuery, updateResult: false, searchMore: !spatialResults, preserveSelectedPoiTypeNames: spatialResults)
     }
 
-    private func addMoreButton() {
+    @objc private func addMoreButton() {
         if preparingResults {
             pendingMoreButton = true
             return
@@ -1848,7 +1951,7 @@ final class QuickSearchViewController: OASuperViewController {
         unfilteredResults = results
         refreshResultPoiTypeNames()
         renderResults(append: append)
-        updateChips()
+        updateBarActionView()
     }
 
     private func renderResults(append: Bool) {
@@ -1896,7 +1999,7 @@ final class QuickSearchViewController: OASuperViewController {
                 renderResults(append: false)
             }
         }
-        updateChips()
+        updateBarActionView()
     }
 
     private func resetResultPoiTypes() {
@@ -1904,7 +2007,7 @@ final class QuickSearchViewController: OASuperViewController {
         unfilteredResults = []
         resultPoiTypeNames = []
         selectedPoiTypeNames.removeAll()
-        updateChips()
+        updateBarActionView()
     }
 
     private func toggleResultPoiType(_ name: String) {
@@ -1912,7 +2015,7 @@ final class QuickSearchViewController: OASuperViewController {
             selectedPoiTypeNames.insert(name)
         }
         renderResults(append: false)
-        updateChips()
+        updateBarActionView()
         if isSearchMoreAvailable(currentResultCollection()?.phrase) {
             addMoreButton()
         }
@@ -1983,7 +2086,7 @@ final class QuickSearchViewController: OASuperViewController {
         }.map { names[$0] }
     }
 
-    private func updateSearchResult(_ resultCollection: OASearchResultCollection?, append: Bool) {
+    @objc private func updateSearchResult(_ resultCollection: OASearchResultCollection?, append: Bool) {
         cancelResultPreparation()
         guard !paused else { return }
         updateResultsMapCenter(resultCollection)
@@ -2022,6 +2125,9 @@ final class QuickSearchViewController: OASuperViewController {
     private func createAndRefreshCustomFilter(_ newFilter: OAPOIUIFilter, newName: String?) {
         guard let newName, !newName.isEmpty else { return }
         let filterToSave = OAPOIUIFilter(name: newName, filterId: nil, acceptedTypes: newFilter.getAcceptedTypes())
+        if let topIndexFilter = newFilter.additionalFilter {
+            filterToSave.setTopIndexFilterWithTag(topIndexFilter.getTag(), value: topIndexFilter.getValue())
+        }
         if !newFilter.filterByName.isEmpty {
             filterToSave.savedFilterByName = newFilter.filterByName
         }
@@ -2032,7 +2138,7 @@ final class QuickSearchViewController: OASuperViewController {
         navigationController?.popToRootViewController(animated: true)
     }
 
-    private func isResultEmpty() -> Bool {
+    @objc private func isResultEmpty() -> Bool {
         (currentResultCollection()?.getVisibleSpatialSearchResults() ?? []).isEmpty
     }
 }
@@ -2333,6 +2439,7 @@ extension QuickSearchViewController: ExploreViewControllerDelegate {
             return
         }
         if searchType == .REGULAR {
+            addSelectedHistoryItem(item)
             let appSettings = OAAppSettings.sharedManager()
             OAQuickSearchTableController.showHistoryItem(onMap: item,
                                                          lang: appSettings.settingPrefMapLanguage.get(),
@@ -2373,8 +2480,12 @@ extension QuickSearchViewController: ExploreViewControllerDelegate {
         clearSpatialResultsOnMap()
         filtersHelper.replaceSelectedPoiFilters(filter)
         OARootViewController.instance().mapPanel.mapViewController.updatePoiLayer()
-        showToolbar(filter)
+        if let viewControllers = navigationController?.viewControllers, let index = viewControllers.firstIndex(of: self) {
+            viewControllersToRestore = Array(viewControllers[(index + 1)...])
+        }
+        showToolbar(filter, restoresSearch: true)
         searchToolbarViewController?.toolbarTitle = localizedString("popular_places")
+        enablePlacesList(filter: filter, searchResults: nil)
         dismissSearch(animated: true)
     }
 }
@@ -2418,6 +2529,7 @@ extension QuickSearchViewController: OAPOIFilterViewDelegate {
     }
 
     func search(by filter: OAPOIUIFilter, newName: String?, willSaved: Bool) {
+        currentCategoryFilterParams = nil
         let result: OASearchResult = OASearchResult(phrase: searchUICore?.getPhrase())
         result.localeName = filter.getName()
         result.object = filter
@@ -2446,6 +2558,7 @@ extension QuickSearchViewController: OASearchToolbarViewControllerProtocol {
         let mapPanel = OARootViewController.instance().mapPanel
         if restoresSearchFromMap {
             hideToolbar()
+            hidePoi()
             updateSearchAroundLocationAfterMapReturn()
             mapPanel?.reopenSearch()
         } else if let filter {
@@ -2458,7 +2571,22 @@ extension QuickSearchViewController: OASearchToolbarViewControllerProtocol {
         }
     }
 
+    func searchToolbarToggleList() {
+        if let placesListViewController, placesListViewController.isListVisible {
+            self.placesListViewController = nil
+            placesListViewController.hide()
+            return
+        }
+        guard let placesListContent else { return }
+        let placesList = SearchPlacesOnMapViewController(filter: placesListContent.filter,
+                                                         searchResults: placesListContent.searchResults,
+                                                         toolbar: searchToolbarViewController)
+        placesListViewController = placesList
+        OARootViewController.instance().mapPanel.showScrollableHudViewController(placesList)
+    }
+
     func searchToolbarClose() {
+        viewControllersToRestore.removeAll()
         resetSearch()
         OAPOIFiltersHelper.sharedInstance().clearSelectedPoiFilters()
         let mapPanel = OARootViewController.instance().mapPanel

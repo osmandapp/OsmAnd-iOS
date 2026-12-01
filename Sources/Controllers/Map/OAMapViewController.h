@@ -54,7 +54,7 @@ static const int BOTTOM_CONSTANT = 1;
 
 @protocol OAMapRendererViewProtocol;
 
-@class OASWptPt, OASMetadata, OASGpxFile, OASearchWptAPI, OAMapRendererView, OAMapLayers, OAWorldRegion, OAMapRendererEnvironment, OAMapPresentationEnvironment, OAObservable, LineChartView, TrackChartHelper, OASGpxTrackAnalysis, OASTrkSegment, OAPOILayer, OATargetPoint, OASKQuadRect;
+@class OASWptPt, OASMetadata, OASGpxFile, OASearchWptAPI, OAMapRendererView, OAMapLayers, OAWorldRegion, OAMapRendererEnvironment, OAMapPresentationEnvironment, OAObservable, LineChartView, TrackChartHelper, OASGpxTrackAnalysis, OASTrkSegment, OAPOILayer, OATargetPoint, OASKQuadRect, QuadRect;
 
 typedef NS_ENUM(NSInteger, EOAMapPanDirection) {
     EOAMapPanDirectionUp = 0,
@@ -177,6 +177,7 @@ typedef NS_ENUM(NSInteger, EOAMapPanDirection) {
 
 - (BOOL) isMyLocationVisible;
 - (BOOL) isLocationVisible:(double)latitude longitude:(double)longitude;
+- (QuadRect *)visibleLatLonBBox;
 - (void) updateLocation:(nullable CLLocation *)newLocation heading:(CLLocationDirection)newHeading;
 - (CGFloat) screensToFly:(Point31)position31;
 

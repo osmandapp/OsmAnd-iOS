@@ -534,6 +534,7 @@ static NSString *searchRulesDir()
         _searchRequestsCount = [OAAtomicInteger atomicInteger:0];
         _searchCitiesQueue = dispatch_queue_create("net.osmand.downloadCities", DISPATCH_QUEUE_SERIAL);
         _mapsWithoutSpatialSearch = @[];
+        _mapsWithoutSpatialSearchChangedObservable = [[OAObservable alloc] init];
 
         _backgroundStateObserver = [[OAAutoObserverProxy alloc] initWith:self
                                                              withHandler:@selector(onBackgroundStateChanged)
@@ -663,6 +664,18 @@ static NSString *searchRulesDir()
     return [[OAAppSettings sharedManager].useSharedSearch get] ? _mapsWithoutSpatialSearch : @[];
 }
 
+- (BOOL)isMapsWithoutSpatialSearchOutdated
+{
+    if (![_core isKindOfClass:OASharedSearchUICore.class])
+        return NO;
+    CLLocation *location = [[_core getSearchSettings] getOriginalLocation];
+    NSArray<NSString *> *maps = location ? [self mapsWithoutSpatialSearchAround:location radius:SPATIAL_SEARCH_MAPS_RADIUS] : @[];
+    @synchronized (self)
+    {
+        return ![[NSSet setWithArray:maps] isEqualToSet:[NSSet setWithArray:_mapsWithoutSpatialSearch]];
+    }
+}
+
 - (NSArray<NSString *> *)mapsWithoutSpatialSearchAround:(CLLocation *)location radius:(int)radius
 {
     OsmAndAppInstance app = OsmAndApp.instance;
@@ -727,12 +740,19 @@ static NSString *searchRulesDir()
     [[_core getSearchSettings] setRegions:app.worldRegion];
 }
 
+- (void)applyLocalResourcesChange
+{
+    [self setResourcesForSearchUICore];
+    if ([self isMapsWithoutSpatialSearchOutdated])
+        [_mapsWithoutSpatialSearchChangedObservable notifyEvent];
+}
+
 - (void) onBackgroundStateChanged
 {
     if (!OsmAndApp.instance.isInBackground && _resourcesInvalidated)
     {
         dispatch_async(dispatch_get_main_queue(), ^{
-            [self setResourcesForSearchUICore];
+            [self applyLocalResourcesChange];
             _resourcesInvalidated = NO;
         });
     }
@@ -747,7 +767,7 @@ static NSString *searchRulesDir()
     }
 
     dispatch_async(dispatch_get_main_queue(), ^{
-        [self setResourcesForSearchUICore];
+        [self applyLocalResourcesChange];
     });
 }
 

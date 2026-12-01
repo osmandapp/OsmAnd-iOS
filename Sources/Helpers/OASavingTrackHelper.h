@@ -11,7 +11,7 @@
 
 #define kTrackNoHeading -1.0
 
-@class OASGpxFile, OASWptPt;
+@class OASGpxFile, OASGpxTrackAnalysis, OASTrkSegment, OASWptPt;
 
 @interface OASavingTrackHelper : NSObject
 
@@ -27,21 +27,26 @@
 
 - (BOOL) hasData;
 - (BOOL) hasDataToSave;
-- (void) clearData;
+- (void)clearData;
 - (void) saveDataToGpxWithCompletionHandler:(void (^)(void))completionHandler;
 - (void) saveDataToGpx;
 - (void) startNewSegment;
+- (BOOL)removeSegment:(OASTrkSegment *)segment fromCurrentTrack:(OASGpxFile *)track;
 - (BOOL) saveCurrentTrack:(NSString *)fileName;
 - (BOOL) saveIfNeeded;
 - (void) updateLocation:(CLLocation *)location heading:(CLLocationDirection)heading;
 - (BOOL) getIsRecording;
+- (OASGpxTrackAnalysis *)getCurrentTrackAnalysis;
 
 - (void) runSyncBlock:(void (^)(void))block;
 
 - (void)addWpt:(OASWptPt *)wpt;
-- (void)deleteWpt:(OASWptPt *)wpt;
+- (BOOL)deleteWpt:(OASWptPt *)wpt;
+- (BOOL)deleteWpts:(NSArray<OASWptPt *> *)waypoints;
 - (void)deleteAllWpts;
-- (void)saveWpt:(OASWptPt *)wpt;
-- (void)updatePointCoordinates:(OASWptPt *)wpt newLocation:(CLLocationCoordinate2D)newLocation;
+- (BOOL)saveWpt:(OASWptPt *)wpt;
+- (void)saveWpts:(NSArray<OASWptPt *> *)waypoints completion:(void (^)(BOOL saved))completion;
+- (BOOL)updatePointCoordinates:(OASWptPt *)wpt newLocation:(CLLocationCoordinate2D)newLocation;
+- (BOOL)updatePointCoordinates:(OASWptPt *)wpt newLocation:(CLLocationCoordinate2D)newLocation removingPoint:(OASWptPt *)removedPoint;
 
 @end

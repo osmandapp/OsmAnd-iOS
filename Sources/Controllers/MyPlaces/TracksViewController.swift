@@ -2332,8 +2332,9 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
                           renameToNewName: nil,
                           deleteOriginalFile: true,
                           openTrack: false,
-                          trackItem: trackItem,
-                          completion: nil)
+                          trackItem: trackItem) { [weak self] _ in
+            self?.updateAllFoldersVCData(forceLoad: true)
+        }
     }
     
     private func renameVisibleTracks(oldPath: String, newPath: String) {
@@ -2995,8 +2996,9 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
                               renameToNewName: nil,
                               deleteOriginalFile: true,
                               openTrack: false,
-                              trackItem: track,
-                              completion: nil)
+                              trackItem: track) { [weak self] _ in
+                self?.updateAllFoldersVCData(forceLoad: true)
+            }
         } else if let folderPath = selectedFolderPath {
             performMove(toFolder: selectedFolderName, tracks: nil, folders: [folderPath])
         }

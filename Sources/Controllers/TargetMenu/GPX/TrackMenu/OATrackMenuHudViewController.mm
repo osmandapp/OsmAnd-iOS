@@ -2240,8 +2240,12 @@
     __weak __typeof(self) weakSelf = self;
     [_gpxUIHelper copyGPXToNewFolder:selectedFolderName renameToNewName:nil deleteOriginalFile:YES openTrack:NO trackItem:self.gpx gpxFile:self.doc updatedTrackItemСallback:^(OASTrackItem *updatedTrackItem) {
         weakSelf.gpx = updatedTrackItem;
+        [weakSelf onTrackMoved];
     }];
-    
+}
+
+- (void)onTrackMoved
+{
     [_uiBuilder resetDataInTab:EOATrackMenuHudOverviewTab];
     if (_selectedTab == EOATrackMenuHudActionsTab)
     {

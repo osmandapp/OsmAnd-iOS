@@ -849,13 +849,14 @@ hostViewControllerDelegate:(id)hostViewControllerDelegate
     if ([fileManager fileExistsAtPath:path])
         return NO;
 
+    // Written to a temporary file first, so only a complete GPX ever appears at the destination
+    NSString *tmpPath = [NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString];
     [gpxFile updateTrackNameNewName:name];
-    if ([OASGpxUtilities.shared writeGpxFileFile:[[OASKFile alloc] initWithFilePath:path] gpxFile:gpxFile])
-    {
-        [fileManager removeItemAtPath:path error:nil];
-        return NO;
-    }
-    return YES;
+    BOOL written = ![OASGpxUtilities.shared writeGpxFileFile:[[OASKFile alloc] initWithFilePath:tmpPath] gpxFile:gpxFile]
+        && [fileManager moveItemAtPath:tmpPath toPath:path error:nil];
+    if (!written)
+        [fileManager removeItemAtPath:tmpPath error:nil];
+    return written;
 }
 
 // Called off the main thread: reading and writing a big track is slow
@@ -879,6 +880,23 @@ hostViewControllerDelegate:(id)hostViewControllerDelegate
     if (![gpxDatabase getGPXItem:destinationPath])
         [gpxDatabase addGPXFileToDBIfNeeded:destinationPath];
     return YES;
+}
+
+// Called off the main thread. The source is removed only after the renamed copy is written;
+// if it can't be removed, the copy is removed, so the track stays at one path
+- (BOOL)moveGpxFile:(NSString *)sourcePath toPath:(NSString *)destinationPath gpxFile:(OASGpxFile *)gpxFile
+{
+    NSFileManager *fileManager = [NSFileManager defaultManager];
+    OASGpxFile *movedGpx = gpxFile ?: [OASGpxUtilities.shared loadGpxFileFile:[[OASKFile alloc] initWithFilePath:sourcePath]];
+    NSString *movedName = destinationPath.lastPathComponent.stringByDeletingPathExtension;
+    BOOL renameInside = !movedGpx.error && movedGpx.isOsmAndOrigin && ![movedName isEqualToString:movedGpx.metadata.name];
+    if (!renameInside || ![self writeRenamedGpx:movedGpx name:movedName toPath:destinationPath])
+        return [fileManager moveItemAtPath:sourcePath toPath:destinationPath error:nil];
+    if ([fileManager removeItemAtPath:sourcePath error:nil])
+        return YES;
+
+    [fileManager removeItemAtPath:destinationPath error:nil];
+    return NO;
 }
 
 - (void)copyGPXToNewFolder:(NSString *)newFolderName
@@ -926,31 +944,31 @@ hostViewControllerDelegate:(id)hostViewControllerDelegate
     {
         NSString *newName = newFileName ? [self uniqueFileName:newFileName inFolder:newFolderPath] : trackItem.gpxFileName;
         NSString *newStoringPath = [newFolder stringByAppendingPathComponent:newName];
-        [SharedLibSmartFolderHelper.shared onGpxFileDeletedGpxFile:trackItem.getFile];
         NSString *newStoringFullPath = [[OsmAndApp instance].gpxPath stringByAppendingPathComponent:newStoringPath];
         OASKFile *sourceFile = trackItem.getFile ?: [[OASKFile alloc] initWithFilePath:sourcePath];
         OASKFile *newFile = [[OASKFile alloc] initWithFilePath:newStoringFullPath];
-        OASGpxFile *movedGpx = gpxFile ?: [OASGpxUtilities.shared loadGpxFileFile:sourceFile];
-        NSString *name = newName.stringByDeletingPathExtension;
-        BOOL renameInside = !movedGpx.error && movedGpx.isOsmAndOrigin && ![name isEqualToString:movedGpx.metadata.name];
-        // The source is removed only after the renamed copy is fully written
-        BOOL movedWithNewNames = renameInside
-            && [self writeRenamedGpx:movedGpx name:name toPath:newStoringFullPath]
-            && [[NSFileManager defaultManager] removeItemAtPath:sourcePath error:nil];
-        if (movedWithNewNames || [sourceFile renameToToFile:newFile])
-        {
-            if (![gpxDatabase renameCurrentFile:sourceFile newFile:newFile])
-                [[OASGpxDbHelper shared] renameCurrentFile:sourceFile newFile:newFile];
-            OASTrackItem *movedItem = [[OASTrackItem alloc] initWithFile:newFile];
-            movedItem.dataItem = [gpxDatabase getGPXItem:newStoringFullPath];
-            [SharedLibSmartFolderHelper.shared addTrackItemToSmartFolderItem:movedItem];
-            if (updatedTrackItemСallback)
-            {
-                updatedTrackItemСallback(movedItem);
-            }
-        }
-        [OASelectedGPXHelper renameVisibleTrack:oldPath newPath:newStoringPath];
-        [OsmAndApp.instance.updateGpxTracksOnMapObservable notifyEvent];
+        dispatch_async(OAGPXCopyQueue(), ^{
+            BOOL moved = [self moveGpxFile:sourcePath toPath:newStoringFullPath gpxFile:gpxFile];
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (!moved)
+                {
+                    NSLog(@"[ERROR] -> OAGPXUIHelper -> moveGpxFile is fail");
+                    [OAUtilities showToast:OALocalizedString(@"unexpected_error_occurred_warn") details:newName duration:4 inView:OARootViewController.instance.navigationController.view];
+                    return;
+                }
+
+                [SharedLibSmartFolderHelper.shared onGpxFileDeletedGpxFile:sourceFile];
+                if (![gpxDatabase renameCurrentFile:sourceFile newFile:newFile])
+                    [[OASGpxDbHelper shared] renameCurrentFile:sourceFile newFile:newFile];
+                OASTrackItem *movedItem = [[OASTrackItem alloc] initWithFile:newFile];
+                movedItem.dataItem = [gpxDatabase getGPXItem:newStoringFullPath];
+                [SharedLibSmartFolderHelper.shared addTrackItemToSmartFolderItem:movedItem];
+                [OASelectedGPXHelper renameVisibleTrack:oldPath newPath:newStoringPath];
+                [OsmAndApp.instance.updateGpxTracksOnMapObservable notifyEvent];
+                if (updatedTrackItemСallback)
+                    updatedTrackItemСallback(movedItem);
+            });
+        });
     }
     else
     {

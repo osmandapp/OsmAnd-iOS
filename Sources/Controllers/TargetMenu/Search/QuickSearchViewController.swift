@@ -120,6 +120,7 @@ final class QuickSearchViewController: OASuperViewController {
     private var mapsWithoutSpatialSearchChanged = false
     private var interruptedSearch = false
     private var cancelPrev = false
+    private var searchRequestNumber = 0
     private var runSearchFirstTime = true
     private var poiFilterApplied = false
     private var currentCategoryFilterParams: String?
@@ -1697,6 +1698,8 @@ final class QuickSearchViewController: OASuperViewController {
         updateChips()
         interruptedSearch = false
         cancelPrev = true
+        searchRequestNumber += 1
+        let requestNumber = searchRequestNumber
 
         var regionResultCollection: OASearchResultCollection?
         var regionResultApi: NSObject?
@@ -1714,16 +1717,18 @@ final class QuickSearchViewController: OASuperViewController {
             case .searchStarted:
                 if let onSearchStarted {
                     DispatchQueue.main.async {
+                        guard !self.paused, requestNumber == self.searchRequestNumber else { return }
                         onSearchStarted(result.requiredSearchPhrase)
                     }
                 }
             case .filterFinished:
                 DispatchQueue.main.async {
+                    guard !self.paused, requestNumber == self.searchRequestNumber else { return }
                     self.updateSearchResult(self.searchUICore?.getCurrentSearchResult(), append: false)
                 }
             case .searchFinished:
                 DispatchQueue.main.async {
-                    guard !self.paused else { return }
+                    guard !self.paused, requestNumber == self.searchRequestNumber else { return }
                     self.finishResultPoiTypes()
                     guard onSearchFinished?(result.requiredSearchPhrase) ?? true else { return }
                     self.showSearchIcon()
@@ -1749,13 +1754,14 @@ final class QuickSearchViewController: OASuperViewController {
                                     phrase: result.requiredSearchPhrase,
                                     api: searchApi,
                                     hasRegionCollection: hasRegionCollection,
+                                    requestNumber: requestNumber,
                                     onPublish: onPublish)
             case .searchApiRegionFinished:
                 regionResultApi = result.object
                 regionResultCollection = self.searchUICore?
                     .createResultCollection(for: result.requiredSearchPhrase, api: regionResultApi)?
                     .add(results, resortAll: true, removeDuplicates: true)
-                self.showRegionResults(regionResultCollection, onPublish: onPublish)
+                self.showRegionResults(regionResultCollection, requestNumber: requestNumber, onPublish: onPublish)
             case .partialLocation:
                 break
             default:
@@ -1782,8 +1788,17 @@ final class QuickSearchViewController: OASuperViewController {
                                 api: NSObject?,
                                 hasRegionCollection: Bool,
                                 onPublish: PublishCallback?) {
+        showApiResults(apiResults, phrase: phrase, api: api, hasRegionCollection: hasRegionCollection, requestNumber: searchRequestNumber, onPublish: onPublish)
+    }
+
+    private func showApiResults(_ apiResults: [OASearchResult],
+                                phrase: OASearchPhrase?,
+                                api: NSObject?,
+                                hasRegionCollection: Bool,
+                                requestNumber: Int,
+                                onPublish: PublishCallback?) {
         DispatchQueue.main.async {
-            guard !self.paused && !self.cancelPrev else { return }
+            guard !self.paused && !self.cancelPrev && requestNumber == self.searchRequestNumber else { return }
             let append = self.currentResultCollection() != nil
             let apiCollection = self.searchUICore?.createResultCollection(for: phrase, api: api)
             apiCollection?.add(apiResults, resortAll: true, removeDuplicates: true)
@@ -1798,9 +1813,9 @@ final class QuickSearchViewController: OASuperViewController {
         }
     }
 
-    private func showRegionResults(_ regionResultCollection: OASearchResultCollection?, onPublish: PublishCallback?) {
+    private func showRegionResults(_ regionResultCollection: OASearchResultCollection?, requestNumber: Int, onPublish: PublishCallback?) {
         DispatchQueue.main.async {
-            guard !self.paused && !self.cancelPrev, let onPublish else { return }
+            guard !self.paused && !self.cancelPrev, requestNumber == self.searchRequestNumber, let onPublish else { return }
             if let resultCollection = self.currentResultCollection() {
                 onPublish(resultCollection.combine(with: regionResultCollection, resort: true, removeDuplicates: true), true)
             } else {
@@ -2371,6 +2386,9 @@ extension QuickSearchViewController: AddressViewControllerDelegate {
     func addressDidRequestPostcodeSearch() {
         searchController.searchBar.placeholder = localizedString("type_postcode")
         startPostcodeSearch()
+        searchRequestNumber += 1
+        searchUICore?.cancelSearch(false)
+        cancelResultPreparation()
         setResultCollection(nil)
         updateData([], append: false)
         updateTabsVisibility(false)

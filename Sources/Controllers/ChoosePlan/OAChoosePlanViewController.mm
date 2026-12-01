@@ -265,7 +265,8 @@ static const CGFloat kDefaultBarButtonHeight = 30.0;
     _buttonPrivacyPolicy.labelTitle.font = [UIFont scaledSystemFontOfSize:15. weight:UIFontWeightSemibold];
 
     [self.buttonNavigationBack setTintColor:[UIColor colorNamed:ACColorNameIconColorActive]];
-    [self.buttonNavigationBack setImage:[UIImage imageNamed:ACImageNameIcNavbarChevron] forState:UIControlStateNormal];
+    [self.buttonNavigationBack setImage:[UIImage imageNamed:self.showsCloseButton ? ACImageNameIcNavbarClose : ACImageNameIcNavbarChevron] forState:UIControlStateNormal];
+    self.buttonNavigationBack.accessibilityLabel = OALocalizedString(self.showsCloseButton ? @"shared_string_close" : @"shared_string_back");
     [self.buttonNavigationRestore setTintColor:[UIColor colorNamed:ACColorNameIconColorActive]];
     UIImage *image = [UIImage templateImageNamed:_type == EOAChoosePlan ? ACImageNameIcCustomReset : ACImageNameIcNavbarHelp];
     [self.buttonNavigationRestore setImage:image
@@ -527,14 +528,15 @@ static const CGFloat kDefaultBarButtonHeight = 30.0;
 - (void)setupNavbarButtonsForIOS26
 {
     UIButton *leftButton = [[UIButton alloc] initWithFrame:CGRectMake(0., 0., kDefaultBarButtonWidth, kDefaultBarButtonHeight)];
-    leftButton.contentHorizontalAlignment = UIControlContentHorizontalAlignmentTrailing;
+    leftButton.contentHorizontalAlignment = self.showsCloseButton ? UIControlContentHorizontalAlignmentCenter : UIControlContentHorizontalAlignmentTrailing;
     [leftButton setTintColor:[UIColor colorNamed:ACColorNameIconColorActive]];
-    [leftButton setImage:[UIImage imageNamed:ACImageNameIcNavbarChevron] forState:UIControlStateNormal];
+    [leftButton setImage:[UIImage imageNamed:self.showsCloseButton ? ACImageNameIcNavbarClose : ACImageNameIcNavbarChevron] forState:UIControlStateNormal];
     [leftButton removeTarget:nil action:nil forControlEvents:UIControlEventAllEvents];
     [leftButton addTarget:self action:@selector(onLeftNavbarButtonPressed) forControlEvents:UIControlEventTouchUpInside];
     
     UIBarButtonItem *leftNavbarButton = [[UIBarButtonItem alloc] initWithCustomView:leftButton];
-    leftNavbarButton.accessibilityLabel = OALocalizedString(@"shared_string_back");
+    leftNavbarButton.accessibilityLabel = OALocalizedString(self.showsCloseButton ? @"shared_string_close" : @"shared_string_back");
+    leftButton.accessibilityLabel = leftNavbarButton.accessibilityLabel;
     [self.navigationItem setLeftBarButtonItem:leftNavbarButton animated:YES];
     
     UIImage *rightNavbarButtonCustomIcon = [UIImage templateImageNamed:_type == EOAChoosePlan ? ACImageNameIcCustomReset : ACImageNameIcNavbarHelp];

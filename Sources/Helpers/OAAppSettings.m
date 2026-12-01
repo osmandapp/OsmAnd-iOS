@@ -497,6 +497,7 @@ static NSString * const useOldRoutingKey = @"useOldRoutingKey";
 static NSString * const useSharedRoutingKey = @"useSharedRoutingKey";
 static NSString * const useSharedSearchKey = @"useSharedSearchKey";
 static NSString * const simulateOBDDataKey = @"simulateOBDDataKey";
+static NSString * const shouldShowDiscountBottomSheetKey = @"shouldShowDiscountBottomSheetKey";
 
 static NSString * const useSeparateLayoutsKey = @"use_separate_layouts";
 
@@ -7285,6 +7286,9 @@ static NSString *kOfflineKey = @"OFFLINE";
 
         _simulateOBDData = [[[OACommonBoolean withKey:simulateOBDDataKey defValue:NO] makeGlobal] makeShared];
         [_globalPreferences setObject:_simulateOBDData forKey:@"simulate_obd_data"];
+
+        _shouldShowDiscountBottomSheet = [[[OACommonBoolean withKey:shouldShowDiscountBottomSheetKey defValue:NO] makeGlobal] makeShared];
+        [_globalPreferences setObject:_shouldShowDiscountBottomSheet forKey:@"should_show_discount_bottom_sheet"];
         
         _wikiShowImagePreviews = [[OACommonBoolean withKey:@"wikiShowImagePreviews" defValue:YES] makeGlobal];
         [_globalPreferences setObject:_wikiShowImagePreviews forKey:@"wiki_show_image_previews"];

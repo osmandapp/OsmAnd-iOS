@@ -36,7 +36,6 @@ static NSString * const OADiscountContentDetentIdentifier = @"discountContent";
     UIStackView *_campaignHeader;
     UIStackView *_purchaseContent;
     UILabel *_productTitle;
-    UIStackView *_learnMoreChip;
     UIButton *_learnMore;
     NSArray<OAFeature *> *_features;
     NSLayoutConstraint *_iconWidth;
@@ -292,9 +291,9 @@ static NSString * const OADiscountContentDetentIdentifier = @"discountContent";
     [_learnMore addTarget:self action:@selector(open) forControlEvents:UIControlEventTouchUpInside];
     if (_product)
     {
-        _learnMoreChip = [[UIStackView alloc] initWithArrangedSubviews:@[_learnMore]];
-        [_featuresContainer addSubview:_learnMoreChip];
-        _featureChips = [_featureChips arrayByAddingObject:_learnMoreChip];
+        UIStackView *learnMoreChip = [[UIStackView alloc] initWithArrangedSubviews:@[_learnMore]];
+        [_featuresContainer addSubview:learnMoreChip];
+        _featureChips = [_featureChips arrayByAddingObject:learnMoreChip];
     }
     else
     {
@@ -327,6 +326,7 @@ static NSString * const OADiscountContentDetentIdentifier = @"discountContent";
     if (@available(iOS 16.0, *))
     {
         UISheetPresentationController *sheet = self.navigationController.sheetPresentationController;
+        sheet.prefersScrollingExpandsWhenScrolledToEdge = NO;
         if ([sheet.detents.firstObject.identifier isEqualToString:OADiscountContentDetentIdentifier])
             return;
         __weak __typeof(self) weakSelf = self;
@@ -364,17 +364,6 @@ static NSString * const OADiscountContentDetentIdentifier = @"discountContent";
     _campaignHeader.spacing = compact ? 4 : 12;
     _header.spacing = compact ? 4 : 12;
     _content.spacing = compact ? 8 : 16;
-    if (_product)
-    {
-        UIStackView *learnMoreParent = compact ? _productHeader : _learnMoreChip;
-        if (_learnMore.superview != learnMoreParent)
-        {
-            [(UIStackView *)_learnMore.superview removeArrangedSubview:_learnMore];
-            [_learnMore removeFromSuperview];
-            [learnMoreParent addArrangedSubview:_learnMore];
-        }
-        _learnMoreChip.hidden = compact;
-    }
     _iconWidth.constant = compact ? 40 : 66;
     _iconHeight.constant = _iconWidth.constant;
     _productTitle.font = [UIFont preferredFontForTextStyle:compact ? UIFontTextStyleTitle2 : UIFontTextStyleLargeTitle];

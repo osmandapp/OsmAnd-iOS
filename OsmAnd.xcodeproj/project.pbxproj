@@ -759,7 +759,6 @@
 		C5879A4F299FC8AC00F53249 /* sl_tts.js in Resources */ = {isa = PBXBuildFile; fileRef = C5879A4E299FC8AC00F53249 /* sl_tts.js */; };
 		C588D1E0298BAB81001FEDBD /* ca_tts.js in Resources */ = {isa = PBXBuildFile; fileRef = C588D1DF298BAB80001FEDBD /* ca_tts.js */; };
 		C588D1EC298BF2D3001FEDBD /* OASearchHistoryTableItem.m in Sources */ = {isa = PBXBuildFile; fileRef = C588D1EB298BF2D3001FEDBD /* OASearchHistoryTableItem.m */; };
-		C588D1EF298D1ECE001FEDBD /* OASearchHistoryTableGroup.m in Sources */ = {isa = PBXBuildFile; fileRef = C588D1EE298D1ECE001FEDBD /* OASearchHistoryTableGroup.m */; };
 		C58923FD2D68914800EC5910 /* BaseMonitoringAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = C58923FC2D68914800EC5910 /* BaseMonitoringAction.swift */; };
 		C58923FF2D689C5F00EC5910 /* TripRecordingAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = C58923FE2D689C5F00EC5910 /* TripRecordingAction.swift */; };
 		C58924012D6906DB00EC5910 /* StartNewTripSegmentAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = C58924002D6906DB00EC5910 /* StartNewTripSegmentAction.swift */; };
@@ -1559,9 +1558,7 @@
 		DA5A83E826C563A800F274C7 /* OAWikiMenuViewController.xib in Resources */ = {isa = PBXBuildFile; fileRef = DA5A7E2126C563A400F274C7 /* OAWikiMenuViewController.xib */; };
 		DA5A83E926C563A800F274C7 /* OAWikiMenuViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7E2226C563A400F274C7 /* OAWikiMenuViewController.m */; };
 		DA5A83EA26C563A800F274C7 /* OACollapsableWaypointsView.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7E2426C563A400F274C7 /* OACollapsableWaypointsView.mm */; };
-		DA5A83EB26C563A800F274C7 /* OAQuickSearchViewController.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7E2626C563A400F274C7 /* OAQuickSearchViewController.mm */; };
 		DA5A83EC26C563A800F274C7 /* OAAddressTableViewController.xib in Resources */ = {isa = PBXBuildFile; fileRef = DA5A7E2726C563A400F274C7 /* OAAddressTableViewController.xib */; };
-		DA5A83ED26C563A800F274C7 /* OAQuickSearchViewController.xib in Resources */ = {isa = PBXBuildFile; fileRef = DA5A7E2926C563A400F274C7 /* OAQuickSearchViewController.xib */; };
 		D4D42C4A3BE8E73AC0BC82DC /* QuickSearchViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BCFF1D4E5495ED95AD153E4 /* QuickSearchViewController.swift */; };
 		52DE4D3A7E0E0F8BA9255002 /* QuickSearchResultsTableController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C53411B23BC6937644624AFF /* QuickSearchResultsTableController.swift */; };
 		76494F44ABB82039A11537A4 /* QuickSearchEmptyStateCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 816D903650812F2B644BE2A6 /* QuickSearchEmptyStateCell.swift */; };
@@ -1573,11 +1570,9 @@
 		DA5A83F326C563A800F274C7 /* OARearrangeCustomFiltersViewController.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7E3626C563A400F274C7 /* OARearrangeCustomFiltersViewController.mm */; };
 		DA5A83F526C563A800F274C7 /* OADeleteCustomFiltersViewController.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7E3B26C563A400F274C7 /* OADeleteCustomFiltersViewController.mm */; };
 		DA5A83F626C563A800F274C7 /* OASelectSubcategoryViewController.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7E3C26C563A400F274C7 /* OASelectSubcategoryViewController.mm */; };
-		DA5A83F826C563A800F274C7 /* OAHistoryTableViewController.xib in Resources */ = {isa = PBXBuildFile; fileRef = DA5A7E3F26C563A400F274C7 /* OAHistoryTableViewController.xib */; };
 		DA5A83F926C563A800F274C7 /* OACustomPOIViewController.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7E4026C563A400F274C7 /* OACustomPOIViewController.mm */; };
 		DA5A83FA26C563A800F274C7 /* OAPOIFilterViewController.xib in Resources */ = {isa = PBXBuildFile; fileRef = DA5A7E4326C563A400F274C7 /* OAPOIFilterViewController.xib */; };
 		DA5A83FB26C563A800F274C7 /* OAPOIFilterViewController.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7E4426C563A400F274C7 /* OAPOIFilterViewController.mm */; };
-		DA5A83FD26C563A800F274C7 /* OAHistoryTableViewController.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7E4726C563A400F274C7 /* OAHistoryTableViewController.mm */; };
 		DA5A83FE26C563A800F274C7 /* OAQuickSearchListItem.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7E4826C563A400F274C7 /* OAQuickSearchListItem.mm */; };
 		DA5A83FF26C563A800F274C7 /* OAQuickSearchEmptyResultListItem.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7E4A26C563A400F274C7 /* OAQuickSearchEmptyResultListItem.mm */; };
 		DA5A840026C563A800F274C7 /* OAQuickSearchMoreListItem.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7E4B26C563A400F274C7 /* OAQuickSearchMoreListItem.mm */; };
@@ -3477,8 +3472,6 @@
 		C588D1DF298BAB80001FEDBD /* ca_tts.js */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.javascript; name = ca_tts.js; path = ../resources/voice/ca/ca_tts.js; sourceTree = "<group>"; };
 		C588D1EA298BF2D3001FEDBD /* OASearchHistoryTableItem.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = OASearchHistoryTableItem.h; sourceTree = "<group>"; };
 		C588D1EB298BF2D3001FEDBD /* OASearchHistoryTableItem.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = OASearchHistoryTableItem.m; sourceTree = "<group>"; };
-		C588D1ED298D1ECE001FEDBD /* OASearchHistoryTableGroup.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = OASearchHistoryTableGroup.h; sourceTree = "<group>"; };
-		C588D1EE298D1ECE001FEDBD /* OASearchHistoryTableGroup.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = OASearchHistoryTableGroup.m; sourceTree = "<group>"; };
 		C58923FC2D68914800EC5910 /* BaseMonitoringAction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BaseMonitoringAction.swift; sourceTree = "<group>"; };
 		C58923FE2D689C5F00EC5910 /* TripRecordingAction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripRecordingAction.swift; sourceTree = "<group>"; };
 		C58924002D6906DB00EC5910 /* StartNewTripSegmentAction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StartNewTripSegmentAction.swift; sourceTree = "<group>"; };
@@ -4797,10 +4790,8 @@
 		DA5A7E2226C563A400F274C7 /* OAWikiMenuViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = OAWikiMenuViewController.m; sourceTree = "<group>"; };
 		DA5A7E2326C563A400F274C7 /* OAWikiWebViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAWikiWebViewController.h; sourceTree = "<group>"; };
 		DA5A7E2426C563A400F274C7 /* OACollapsableWaypointsView.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OACollapsableWaypointsView.mm; sourceTree = "<group>"; };
-		DA5A7E2626C563A400F274C7 /* OAQuickSearchViewController.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OAQuickSearchViewController.mm; sourceTree = "<group>"; };
 		DA5A7E2726C563A400F274C7 /* OAAddressTableViewController.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = OAAddressTableViewController.xib; sourceTree = "<group>"; };
 		DA5A7E2826C563A400F274C7 /* OAQuickSearchButtonListItem.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAQuickSearchButtonListItem.h; sourceTree = "<group>"; };
-		DA5A7E2926C563A400F274C7 /* OAQuickSearchViewController.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = OAQuickSearchViewController.xib; sourceTree = "<group>"; };
 		8BCFF1D4E5495ED95AD153E4 /* QuickSearchViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickSearchViewController.swift; sourceTree = "<group>"; };
 		C53411B23BC6937644624AFF /* QuickSearchResultsTableController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickSearchResultsTableController.swift; sourceTree = "<group>"; };
 		816D903650812F2B644BE2A6 /* QuickSearchEmptyStateCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickSearchEmptyStateCell.swift; sourceTree = "<group>"; };
@@ -4808,7 +4799,6 @@
 		E1B4C5D6BB236CFAEAD8DE1B /* SearchPlacesOnMapViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchPlacesOnMapViewController.swift; sourceTree = "<group>"; };
 		DA5A7E2B26C563A400F274C7 /* OAQuickSearchHeaderListItem.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OAQuickSearchHeaderListItem.mm; sourceTree = "<group>"; };
 		DA5A7E2C26C563A400F274C7 /* OAQuickSearchTableController.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OAQuickSearchTableController.mm; sourceTree = "<group>"; };
-		DA5A7E2D26C563A400F274C7 /* OAHistoryTableViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAHistoryTableViewController.h; sourceTree = "<group>"; };
 		DA5A7E2E26C563A400F274C7 /* OARearrangeCustomFiltersViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OARearrangeCustomFiltersViewController.h; sourceTree = "<group>"; };
 		DA5A7E2F26C563A400F274C7 /* OADeleteCustomFiltersViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OADeleteCustomFiltersViewController.h; sourceTree = "<group>"; };
 		DA5A7E3026C563A400F274C7 /* OAPOIFilterViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAPOIFilterViewController.h; sourceTree = "<group>"; };
@@ -4823,13 +4813,10 @@
 		DA5A7E3B26C563A400F274C7 /* OADeleteCustomFiltersViewController.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OADeleteCustomFiltersViewController.mm; sourceTree = "<group>"; };
 		DA5A7E3C26C563A400F274C7 /* OASelectSubcategoryViewController.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OASelectSubcategoryViewController.mm; sourceTree = "<group>"; };
 		DA5A7E3E26C563A400F274C7 /* OAQuickSearchMoreListItem.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAQuickSearchMoreListItem.h; sourceTree = "<group>"; };
-		DA5A7E3F26C563A400F274C7 /* OAHistoryTableViewController.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = OAHistoryTableViewController.xib; sourceTree = "<group>"; };
 		DA5A7E4026C563A400F274C7 /* OACustomPOIViewController.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OACustomPOIViewController.mm; sourceTree = "<group>"; };
-		DA5A7E4126C563A400F274C7 /* OAQuickSearchViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAQuickSearchViewController.h; sourceTree = "<group>"; };
 		DA5A7E4226C563A400F274C7 /* OACustomPOIViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OACustomPOIViewController.h; sourceTree = "<group>"; };
 		DA5A7E4326C563A400F274C7 /* OAPOIFilterViewController.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = OAPOIFilterViewController.xib; sourceTree = "<group>"; };
 		DA5A7E4426C563A400F274C7 /* OAPOIFilterViewController.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OAPOIFilterViewController.mm; sourceTree = "<group>"; };
-		DA5A7E4726C563A400F274C7 /* OAHistoryTableViewController.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OAHistoryTableViewController.mm; sourceTree = "<group>"; };
 		DA5A7E4826C563A400F274C7 /* OAQuickSearchListItem.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OAQuickSearchListItem.mm; sourceTree = "<group>"; };
 		DA5A7E4926C563A400F274C7 /* OAQuickSearchTableController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAQuickSearchTableController.h; sourceTree = "<group>"; };
 		DA5A7E4A26C563A400F274C7 /* OAQuickSearchEmptyResultListItem.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OAQuickSearchEmptyResultListItem.mm; sourceTree = "<group>"; };
@@ -9204,13 +9191,8 @@
 				DA5A7E4026C563A400F274C7 /* OACustomPOIViewController.mm */,
 				DA5A7E2F26C563A400F274C7 /* OADeleteCustomFiltersViewController.h */,
 				DA5A7E3B26C563A400F274C7 /* OADeleteCustomFiltersViewController.mm */,
-				DA5A7E2D26C563A400F274C7 /* OAHistoryTableViewController.h */,
-				DA5A7E4726C563A400F274C7 /* OAHistoryTableViewController.mm */,
-				DA5A7E3F26C563A400F274C7 /* OAHistoryTableViewController.xib */,
 				C588D1EA298BF2D3001FEDBD /* OASearchHistoryTableItem.h */,
 				C588D1EB298BF2D3001FEDBD /* OASearchHistoryTableItem.m */,
-				C588D1ED298D1ECE001FEDBD /* OASearchHistoryTableGroup.h */,
-				C588D1EE298D1ECE001FEDBD /* OASearchHistoryTableGroup.m */,
 				DA5A7E3026C563A400F274C7 /* OAPOIFilterViewController.h */,
 				DA5A7E4426C563A400F274C7 /* OAPOIFilterViewController.mm */,
 				DA5A7E4326C563A400F274C7 /* OAPOIFilterViewController.xib */,
@@ -9229,9 +9211,6 @@
 				DA5A7E4B26C563A400F274C7 /* OAQuickSearchMoreListItem.mm */,
 				DA5A7E4926C563A400F274C7 /* OAQuickSearchTableController.h */,
 				DA5A7E2C26C563A400F274C7 /* OAQuickSearchTableController.mm */,
-				DA5A7E4126C563A400F274C7 /* OAQuickSearchViewController.h */,
-				DA5A7E2626C563A400F274C7 /* OAQuickSearchViewController.mm */,
-				DA5A7E2926C563A400F274C7 /* OAQuickSearchViewController.xib */,
 				8BCFF1D4E5495ED95AD153E4 /* QuickSearchViewController.swift */,
 				C53411B23BC6937644624AFF /* QuickSearchResultsTableController.swift */,
 				816D903650812F2B644BE2A6 /* QuickSearchEmptyStateCell.swift */,
@@ -11941,7 +11920,6 @@
 				46C7647728DC7BAA002DB43E /* OASimpleTableViewCell.xib in Resources */,
 				32388EE326E6AFAF0021F829 /* OAQuickSearchResultTableViewCell.xib in Resources */,
 				BB27270119CB38D7007C5613 /* fonts in Resources */,
-				DA5A83F826C563A800F274C7 /* OAHistoryTableViewController.xib in Resources */,
 				DA5A857F26C5692200F274C7 /* article_style.css in Resources */,
 				05541D95299267900014AEF8 /* contourlines.addon.render.xml in Resources */,
 				C56F0B242F76B53900FC543B /* MapSettingsBuildings3DParametersViewController.xib in Resources */,
@@ -11960,7 +11938,6 @@
 				DA5A82A126C563A700F274C7 /* OAImagesTableViewCell.xib in Resources */,
 				2745FEF92F3A1216004F6AB4 /* PreviewImageView.xib in Resources */,
 				DA5A83AC26C563A800F274C7 /* OAAdvancedEditingViewController.xib in Resources */,
-				DA5A83ED26C563A800F274C7 /* OAQuickSearchViewController.xib in Resources */,
 				DA5A826426C563A700F274C7 /* OABottomSheetHeaderButtonCell.xib in Resources */,
 				C5879A4D299FC24700F53249 /* id_tts.js in Resources */,
 				B247453E27E3A8D000C18C3F /* OACloudIntroductionHeaderView.xib in Resources */,
@@ -12701,7 +12678,6 @@
 				DA5A813226C563A700F274C7 /* OACoreResourcesTransportRouteIconProvider.mm in Sources */,
 				46AB58A729C4C979003B2FB9 /* OAWikipediaImagesSettingsViewController.m in Sources */,
 				CE762AF22FFE1197001BF551 /* StarMapGlassBackground.swift in Sources */,
-				C588D1EF298D1ECE001FEDBD /* OASearchHistoryTableGroup.m in Sources */,
 				DA5A824D26C563A700F274C7 /* OAScreenAlertsViewController.m in Sources */,
 				FA73410D2BBAED8600CBF7EC /* LeftIconRightStackTitleDescriptionButtonView.swift in Sources */,
 				DA4ABF172876DA6800B996EF /* OAGlobalSettingsItem.mm in Sources */,
@@ -13369,7 +13345,6 @@
 				DADF31A928D07D1100DC2886 /* OACarPlayPurchaseViewController.m in Sources */,
 				DA5A836926C563A800F274C7 /* OARouteSettingsViewController.mm in Sources */,
 				2702BC622EF98AD900A545A2 /* TopBottomValuesSliderTableViewCell.swift in Sources */,
-				DA5A83FD26C563A800F274C7 /* OAHistoryTableViewController.mm in Sources */,
 				32AB486B2C9C84B3005EF1D4 /* DownloadingListViewController.swift in Sources */,
 				461A3F0729F6E2BA008EE079 /* OACollectionSingleLineTableViewCell.m in Sources */,
 				DA5A84FD26C563A900F274C7 /* OATableViewCell.m in Sources */,
@@ -13633,7 +13608,6 @@
 				D71B9A8C2FC95D8500FBB0F3 /* OrganizeTracksByViewController.swift in Sources */,
 				DA5A82E626C563A800F274C7 /* OATableViewCustomHeaderView.m in Sources */,
 				DA5A81C926C563A700F274C7 /* OAPointIContainer.mm in Sources */,
-				DA5A83EB26C563A800F274C7 /* OAQuickSearchViewController.mm in Sources */,
 				D4D42C4A3BE8E73AC0BC82DC /* QuickSearchViewController.swift in Sources */,
 				52DE4D3A7E0E0F8BA9255002 /* QuickSearchResultsTableController.swift in Sources */,
 				76494F44ABB82039A11537A4 /* QuickSearchEmptyStateCell.swift in Sources */,

@@ -168,7 +168,7 @@ final class QuickSearchViewController: OASuperViewController {
     private var tblMove: UIPanGestureRecognizer?
     private var dismissEditingTap: UITapGestureRecognizer?
 
-    private var tableController: QuickSearchResultsTableController?
+    @objc private var tableController: QuickSearchResultsTableController?
     private var pageController: UIPageViewController?
     private var addressViewController: OAAddressTableViewController?
     private var categoriesViewController: CategoriesViewController?
@@ -1819,7 +1819,7 @@ final class QuickSearchViewController: OASuperViewController {
         }
     }
 
-    private func showApiResults(_ apiResults: [OASearchResult],
+    @objc private func showApiResults(_ apiResults: [OASearchResult],
                                 phrase: OASearchPhrase?,
                                 api: NSObject?,
                                 hasRegionCollection: Bool,
@@ -1914,7 +1914,7 @@ final class QuickSearchViewController: OASuperViewController {
         updateTextField(searchUICore?.getPhrase()?.getTextWithoutLastWord())
     }
 
-    private func isSearchMoreAvailable(_ phrase: OASearchPhrase?) -> Bool {
+    @objc private func isSearchMoreAvailable(_ phrase: OASearchPhrase?) -> Bool {
         currentResultCollection()?.hasMoreSpatialSearchResults() == true || searchUICore?.isSearchMoreAvailable(phrase) == true
     }
 
@@ -1927,7 +1927,7 @@ final class QuickSearchViewController: OASuperViewController {
         return true
     }
 
-    private func increaseSearchRadius() {
+    @objc private func increaseSearchRadius() {
         if showMoreSpatialSearchResults() {
             return
         }
@@ -1938,7 +1938,7 @@ final class QuickSearchViewController: OASuperViewController {
         runCoreSearch(searchQuery, updateResult: false, searchMore: !spatialResults, preserveSelectedPoiTypeNames: spatialResults)
     }
 
-    private func addMoreButton() {
+    @objc private func addMoreButton() {
         if preparingResults {
             pendingMoreButton = true
             return
@@ -2123,7 +2123,7 @@ final class QuickSearchViewController: OASuperViewController {
         }.map { names[$0] }
     }
 
-    private func updateSearchResult(_ resultCollection: OASearchResultCollection?, append: Bool) {
+    @objc private func updateSearchResult(_ resultCollection: OASearchResultCollection?, append: Bool) {
         cancelResultPreparation()
         guard !paused else { return }
         updateResultsMapCenter(resultCollection)
@@ -2172,7 +2172,7 @@ final class QuickSearchViewController: OASuperViewController {
         navigationController?.popToRootViewController(animated: true)
     }
 
-    private func isResultEmpty() -> Bool {
+    @objc private func isResultEmpty() -> Bool {
         (currentResultCollection()?.getVisibleSpatialSearchResults() ?? []).isEmpty
     }
 }

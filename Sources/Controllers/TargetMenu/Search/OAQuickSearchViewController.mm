@@ -260,6 +260,7 @@ typedef BOOL(^OASearchFinishedCallback)(OASearchPhrase *phrase);
     _exploreViewController.delegate = self;
     _exploreViewController.searchLocation = _searchLocation;
     _exploreViewController.searchNearMapCenter = _searchNearMapCenter;
+    _exploreViewController.hidesTracksInHistory = self.searchType != OAQuickSearchType::REGULAR;
 
     [_pageController setViewControllers:@[_exploreViewController] direction:UIPageViewControllerNavigationDirectionForward animated:NO completion:nil];
 
@@ -877,6 +878,7 @@ typedef BOOL(^OASearchFinishedCallback)(OASearchPhrase *phrase);
     _addressViewController.searchType = searchType;
     _categoriesViewController.searchType = searchType;
     _tableController.searchType = searchType;
+    _exploreViewController.hidesTracksInHistory = searchType != OAQuickSearchType::REGULAR;
 
     [self updateBarActionView];
 }

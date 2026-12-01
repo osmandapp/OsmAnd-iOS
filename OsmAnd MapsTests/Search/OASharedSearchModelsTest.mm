@@ -128,7 +128,8 @@ static NSDictionary<NSString *, NSDictionary<NSString *, NSNumber *> *> *knownDi
         },
         @"addresses": @{
             // the shared transliteration drops the accents of Latin letters: Saint-Léonard, Saint-Leonard
-            @"name en transliterated": @63226,
+            // Includes 475 differences in the legacy postcode groups.
+            @"name en transliterated": @63701,
             // alt_name and old_name, and names of other languages of a house
             @"localizedNames": @14, @"other names": @14,
             // houses: a different position by a metre or two, interpolations and postcodes read differently

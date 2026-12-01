@@ -131,10 +131,9 @@ static NSDictionary<NSString *, NSDictionary<NSString *, NSNumber *> *> *knownDi
             @"name en transliterated": @63226,
             // alt_name and old_name, and names of other languages of a house
             @"localizedNames": @14, @"other names": @14,
-            // the C++ reader leaves the postcodes block out
-            @"city count": @10, @"city only in shared": @72,
             // houses: a different position by a metre or two, interpolations and postcodes read differently
-            @"latitude": @22324, @"longitude": @8, @"building count": @46, @"building only in shared": @106,
+            // Includes 786 latitude differences in the legacy postcode groups.
+            @"latitude": @23110, @"longitude": @8, @"building count": @46, @"building only in shared": @106,
             @"building postcode": @61,
             // ids of streets the readers make up differently; the app looks cities up by id, not streets
             @"street id": @532,
@@ -278,7 +277,9 @@ static NSString *placeKey(double lat, double lon, NSString *subType, NSString *n
                                    @[OASCityBlocks.villagesType, @((int) OsmAnd::ObfAddressStreetGroupType::Village)],
                                    @[OASCityBlocks.postcodesType, @((int) OsmAnd::ObfAddressStreetGroupType::Postcode)],
                                    @[OASCityBlocks.boundaryType, @((int) OsmAnd::ObfAddressStreetGroupType::Boundary)]];
-    for (NSString *path in [self obfFiles])
+    NSArray<NSString *> *files = [self obfFiles];
+    XCTAssertTrue([[files valueForKey:@"lastPathComponent"] containsObject:@"a13.obf"], @"missing postcode fixture a13.obf");
+    for (NSString *path in files)
     {
         std::shared_ptr<QFile> file(new QFile(QString::fromNSString(path)));
         file->open(QIODevice::ReadOnly);
@@ -309,6 +310,12 @@ static NSString *placeKey(double lat, double lon, NSString *subType, NSString *n
     {
         OACity *city = [[OACity alloc] initWithCity:group];
         cppCities[@(city.addrId)] = city;
+    }
+    if (cppType == OsmAnd::ObfAddressStreetGroupType::Postcode && [fileName isEqualToString:@"a13.obf"])
+    {
+        NSSet *expected = [NSSet setWithObjects:@"110022", @"110057", nil];
+        NSSet *actual = [NSSet setWithArray:[cppCities.allValues valueForKey:@"name"]];
+        XCTAssertEqualObjects(actual, expected, @"postcodes read from a13.obf");
     }
     NSString *blockWhat = [NSString stringWithFormat:@"%@ %@", fileName, sharedType.name];
     NSArray<OASCity *> *sharedCities = [sharedReader getCitiesResultMatcher:nil type:sharedType];

@@ -253,6 +253,7 @@ typedef BOOL(^OASearchFinishedCallback)(OASearchPhrase *phrase);
     _exploreViewController.delegate = self;
     _exploreViewController.searchLocation = _searchLocation;
     _exploreViewController.searchNearMapCenter = _searchNearMapCenter;
+    _exploreViewController.hidesTracksInHistory = self.searchType != OAQuickSearchType::REGULAR;
 
     [_pageController setViewControllers:@[_exploreViewController] direction:UIPageViewControllerNavigationDirectionForward animated:NO completion:nil];
 
@@ -867,6 +868,7 @@ typedef BOOL(^OASearchFinishedCallback)(OASearchPhrase *phrase);
 
     _addressViewController.searchType = searchType;
     _tableController.searchType = searchType;
+    _exploreViewController.hidesTracksInHistory = searchType != OAQuickSearchType::REGULAR;
 
     [self updateBarActionView];
 }
@@ -2291,7 +2293,7 @@ typedef BOOL(^OASearchFinishedCallback)(OASearchPhrase *phrase);
 - (void)searchToolbarClose
 {
     [self resetSearch];
-    [[OAPOIFiltersHelper sharedInstance] clearSelectedPoiFilters];
+    [[OAPOIFiltersHelper sharedInstance] hidePoiFilters];
     [[OARootViewController instance].mapPanel.mapViewController updatePoiLayer];
     [[OARootViewController instance].mapPanel hideToolbar:_searchToolbarViewController];
 }

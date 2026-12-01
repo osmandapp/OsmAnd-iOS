@@ -845,11 +845,9 @@ hostViewControllerDelegate:(id)hostViewControllerDelegate
 
 - (BOOL)writeRenamedGpx:(OASGpxFile *)gpxFile name:(NSString *)name toPath:(NSString *)path
 {
+    // Written to a temporary file first, so only a complete GPX ever appears at the destination;
+    // the move fails if the destination already exists
     NSFileManager *fileManager = [NSFileManager defaultManager];
-    if ([fileManager fileExistsAtPath:path])
-        return NO;
-
-    // Written to a temporary file first, so only a complete GPX ever appears at the destination
     NSString *tmpPath = [NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString];
     [gpxFile updateTrackNameNewName:name];
     BOOL written = ![OASGpxUtilities.shared writeGpxFileFile:[[OASKFile alloc] initWithFilePath:tmpPath] gpxFile:gpxFile]
@@ -892,11 +890,10 @@ hostViewControllerDelegate:(id)hostViewControllerDelegate
     BOOL renameInside = !movedGpx.error && movedGpx.isOsmAndOrigin && ![movedName isEqualToString:movedGpx.metadata.name];
     if (!renameInside || ![self writeRenamedGpx:movedGpx name:movedName toPath:destinationPath])
         return [fileManager moveItemAtPath:sourcePath toPath:destinationPath error:nil];
-    if ([fileManager removeItemAtPath:sourcePath error:nil])
-        return YES;
-
-    [fileManager removeItemAtPath:destinationPath error:nil];
-    return NO;
+    BOOL removed = [fileManager removeItemAtPath:sourcePath error:nil];
+    if (!removed)
+        [fileManager removeItemAtPath:destinationPath error:nil];
+    return removed;
 }
 
 - (void)copyGPXToNewFolder:(NSString *)newFolderName

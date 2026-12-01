@@ -94,6 +94,13 @@ static NSString * const kCurrentTrackIdentifier = @"current_recording_track_iden
     std::atomic<uint64_t> _currentTrackRevision;
     uint64_t _currentTrackAnalysisRevision;
     BOOL _trackAnalysisPending;
+
+    // GPX times in milliseconds, accessed on syncQueue. Snapshots do not scan the track.
+    int64_t _recordingStartTime;
+    int64_t _recordingEndTime;
+    int64_t _recordingTimeWithoutGaps;
+    int64_t _durationSegmentStartTime;
+    int64_t _durationSegmentEndTime;
 }
 
 @synthesize lastTimeUpdated, points, isRecording, distance, currentTrackIndex;
@@ -113,6 +120,7 @@ static NSString * const kCurrentTrackIdentifier = @"current_recording_track_iden
     OAAppSettings *settings = [OAAppSettings sharedManager];
     
     _currentTrack = [[OASGpxFile alloc] initWithAuthor:[OAAppVersion getFullVersionWithAppName]];
+    [self resetRecordingDuration];
     self.hasTrackPoints = NO;
     self.hasWaypoints = NO;
     _currentTrack.showCurrentTrack = YES;
@@ -991,9 +999,20 @@ static NSString * const kCurrentTrackIdentifier = @"current_recording_track_iden
         [track getGeneralTrack];
         removed = [track removeTrkSegmentSegment:segment];
         if (removed)
+        {
+            [self rebuildRecordingStatistics];
+            if (CLLocationCoordinate2DIsValid(lastPoint))
+            {
+                OASWptPt *lastTrackPoint = _currentTrack.tracks.lastObject.segments.lastObject.points.lastObject;
+                lastTimeUpdated = lastTrackPoint ? lastTrackPoint.time / 1000 : 0;
+                lastPoint = lastTrackPoint ? CLLocationCoordinate2DMake(lastTrackPoint.lat, lastTrackPoint.lon) : kCLLocationCoordinate2DInvalid;
+            }
             [self invalidateCurrentTrackAnalysis];
+        }
     }];
 
+    if (removed)
+        [LiveActivityManager.shared refresh];
     return removed;
 }
 
@@ -1090,6 +1109,7 @@ static NSString * const kCurrentTrackIdentifier = @"current_recording_track_iden
         [_currentTrack appendTrackPointToDisplay:pt];
         OASTrkSegment *lt = [track.segments lastObject];
         [lt.points addObject:pt];
+        [self updateRecordingDurationWithPoint:pt];
         self.hasTrackPoints = YES;
     }
 
@@ -1484,11 +1504,10 @@ static NSString * const kCurrentTrackIdentifier = @"current_recording_track_iden
         lastTimeUpdated = lastTrackPoint ? lastTrackPoint.time / 1000 : 0;
         lastPoint = lastTrackPoint ? CLLocationCoordinate2DMake(lastTrackPoint.lat, lastTrackPoint.lon) : kCLLocationCoordinate2DInvalid;
         
-        OASGpxTrackAnalysis *analysisNew = [_currentTrack getAnalysisFileTimestamp:[[NSDate date] timeIntervalSince1970]];
-        distance = analysisNew.totalDistance;
-        points = analysisNew.wptPoints;
-        self.hasTrackPoints = [_currentTrack hasTrkPt];
+        [self rebuildRecordingStatistics];
+        points = (int)_currentTrack.getPointsList.count;
         self.hasWaypoints = points > 0;
+        [self invalidateCurrentTrackAnalysis];
     });
 }
 
@@ -1511,55 +1530,75 @@ static NSString * const kCurrentTrackIdentifier = @"current_recording_track_iden
     }
 }
 
+- (void)resetRecordingDuration
+{
+    _recordingStartTime = INT64_MAX;
+    _recordingEndTime = INT64_MIN;
+    _recordingTimeWithoutGaps = 0;
+    _durationSegmentStartTime = 0;
+    _durationSegmentEndTime = 0;
+}
+
+- (void)updateRecordingDurationWithPoint:(OASWptPt *)point
+{
+    int64_t time = point.time;
+    if (time == 0)
+        return;
+
+    _recordingStartTime = MIN(_recordingStartTime, time);
+    _recordingEndTime = MAX(_recordingEndTime, time);
+    // Preserve GPX timeSpanWithoutGaps semantics for general tracks and Join segments changes.
+    if (point.firstPoint)
+        _durationSegmentStartTime = time;
+    else if (point.lastPoint)
+        _durationSegmentEndTime = time;
+    if (_durationSegmentStartTime != 0 && _durationSegmentEndTime != 0)
+    {
+        _recordingTimeWithoutGaps += _durationSegmentEndTime - _durationSegmentStartTime;
+        _durationSegmentStartTime = 0;
+        _durationSegmentEndTime = 0;
+    }
+}
+
+- (void)rebuildRecordingStatistics
+{
+    dispatch_assert_queue(syncQueue);
+
+    [self resetRecordingDuration];
+    distance = 0;
+    NSArray<OASTrkSegment *> *segments = [_currentTrack getNonEmptyTrkSegmentsRoutesOnly:NO];
+    self.hasTrackPoints = segments.count > 0;
+    for (OASTrkSegment *segment in segments)
+    {
+        OASWptPt *previousPoint = nil;
+        for (OASWptPt *point in segment.points)
+        {
+            // Match insertData: neither pauses nor GPS gaps add distance between segments.
+            if (previousPoint)
+            {
+                distance += OsmAnd::Utilities::distance(point.lon, point.lat, previousPoint.lon, previousPoint.lat);
+            }
+            previousPoint = point;
+        }
+    }
+    OASTrkSegment *generalSegment = [_currentTrack getGeneralSegment];
+    if (generalSegment)
+        segments = @[generalSegment];
+    for (OASTrkSegment *segment in segments)
+        for (OASWptPt *point in segment.points)
+            [self updateRecordingDurationWithPoint:point];
+}
+
 - (NSTimeInterval)recordingDuration
 {
     dispatch_assert_queue(syncQueue);
 
     BOOL joinSegments = [[OAAppSettings sharedManager].currentTrackIsJoinSegments get];
     BOOL withoutGaps = !joinSegments && (_currentTrack.tracks.count == 0 || _currentTrack.tracks.firstObject.generalTrack);
-    OASTrkSegment *generalSegment = [_currentTrack getGeneralSegment];
-    NSMutableArray<OASTrkSegment *> *segments = [NSMutableArray array];
-    if (generalSegment)
-        [segments addObject:generalSegment];
-    else
-        for (OASTrack *track in _currentTrack.tracks)
-            for (OASTrkSegment *segment in track.segments)
-                if (!segment.generalSegment && segment.points.count > 1)
-                    [segments addObject:segment];
-
-    // Match GPX analysis's timeSpan/timeSpanWithoutGaps without analyzing distance, elevation or sensors.
-    int64_t startTime = INT64_MAX;
-    int64_t endTime = INT64_MIN;
-    int64_t segmentStartTime = 0;
-    int64_t segmentEndTime = 0;
-    int64_t timeSpanWithoutGaps = 0;
-    for (OASTrkSegment *segment in segments)
-    {
-        for (OASWptPt *point in segment.points)
-        {
-            int64_t time = point.time;
-            if (time == 0)
-                continue;
-            if (withoutGaps && segment.generalSegment)
-            {
-                if (point.firstPoint)
-                    segmentStartTime = time;
-                else if (point.lastPoint)
-                    segmentEndTime = time;
-                if (segmentStartTime != 0 && segmentEndTime != 0)
-                {
-                    timeSpanWithoutGaps += segmentEndTime - segmentStartTime;
-                    segmentStartTime = 0;
-                    segmentEndTime = 0;
-                }
-            }
-            startTime = MIN(startTime, time);
-            endTime = MAX(endTime, time);
-        }
-    }
     if (withoutGaps)
-        return timeSpanWithoutGaps / 1000.0;
-    return startTime == INT64_MAX || endTime == INT64_MIN ? 0 : (endTime - startTime) / 1000.0;
+        return _recordingTimeWithoutGaps / 1000.0;
+    return _recordingStartTime == INT64_MAX || _recordingEndTime == INT64_MIN
+        ? 0 : (_recordingEndTime - _recordingStartTime) / 1000.0;
 }
 
 - (void)readTrackRecordingSnapshotWithCompletion:(void (^)(TrackRecordingSnapshot *snapshot))completion

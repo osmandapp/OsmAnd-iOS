@@ -125,6 +125,7 @@ final class QuickSearchViewController: OASuperViewController {
     private var poiFilterApplied = false
     private var currentCategoryFilterParams: String?
     private var addressSearch = false
+    private var needsFreshAddressResults = false
     private var citiesLoaded = false
     private var modalInput = false
     private var citySearchedRect: QuadRect?
@@ -1060,7 +1061,6 @@ final class QuickSearchViewController: OASuperViewController {
         if textEmpty {
             bottomViewVisible = false
         }
-        updateTabsVisibility(textEmpty)
         showSearchIcon()
         if textEmpty && addressSearch {
             startAddressSearch()
@@ -1076,6 +1076,11 @@ final class QuickSearchViewController: OASuperViewController {
             cancelResultPreparation()
             searchQuery = newQueryText
             if searchQuery.isEmpty {
+                if addressSearch && needsFreshAddressResults {
+                    searchRequestNumber += 1
+                    setResultCollection(nil)
+                    updateData([], append: false)
+                }
                 restoreInputLayout()
                 resetResultPoiTypes()
                 searchUICore?.resetPhrase()
@@ -1087,6 +1092,8 @@ final class QuickSearchViewController: OASuperViewController {
             runSearchFirstTime = false
             runSearch()
         }
+
+        updateTabsVisibility(textEmpty)
     }
 
     private func resetAppliedPoiFilter() {
@@ -1664,7 +1671,7 @@ final class QuickSearchViewController: OASuperViewController {
     private func runCoreSearch(_ text: String, updateResult: Bool, searchMore: Bool, preserveSelectedPoiTypeNames: Bool = false) {
         showWaitingIndicator()
         runCoreSearch(text,
-                      updateResult: updateResult,
+                      updateResult: updateResult && !(addressSearch && needsFreshAddressResults),
                       searchMore: searchMore,
                       preserveSelectedPoiTypeNames: preserveSelectedPoiTypeNames,
                       onSearchStarted: nil,
@@ -1742,6 +1749,7 @@ final class QuickSearchViewController: OASuperViewController {
             case .searchFinished:
                 DispatchQueue.main.async {
                     guard !self.paused, requestNumber == self.searchRequestNumber else { return }
+                    self.needsFreshAddressResults = false
                     self.finishResultPoiTypes()
                     guard onSearchFinished?(result.requiredSearchPhrase) ?? true else { return }
                     self.showSearchIcon()
@@ -1902,7 +1910,13 @@ final class QuickSearchViewController: OASuperViewController {
 
     private func clearLastWord() {
         guard !searchText.isEmpty else { return }
-        updateTextField(searchUICore?.getPhrase()?.getTextWithoutLastWord())
+        let phrase = searchUICore?.getPhrase()
+        let text = phrase?.getTextWithoutLastWord()
+        if addressSearch, text != phrase?.getText(false) {
+            needsFreshAddressResults = true
+        }
+
+        updateTextField(text)
     }
 
     @objc private func isSearchMoreAvailable(_ phrase: OASearchPhrase?) -> Bool {

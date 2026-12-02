@@ -4258,7 +4258,7 @@ typedef enum
 {
     [self displayAreaOnMap:topLeft
                bottomRight:bottomRight
-                   maxZoom:kMaxZoom
+                   maxZoom:maxZoom
                 screenBBox:screenBBox
                bottomInset:bottomInset
                  leftInset:leftInset
@@ -4496,7 +4496,7 @@ typedef enum
     _searchViewController.searchNearMapCenter = searchNearMapCenter;
 
     [_searchViewController setupBarActionView:QuickSearchBarActionShowOnMap];
-    [_searchViewController showToolbar:filter];
+    [_searchViewController showToolbar:filter clearsPoiFiltersOnClose:YES];
 }
 
 #pragma mark - OAToolbarViewControllerProtocol

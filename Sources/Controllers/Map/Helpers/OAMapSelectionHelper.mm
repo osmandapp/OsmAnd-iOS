@@ -182,6 +182,14 @@ static int TILE_SIZE = 256;
                     continue;
                 }
 
+                OAPOI *customPoi = [poiLayer customPoiWithAmenityId:cppAmenity->id.id];
+                if (customPoi)
+                {
+                    if (![self isCollected:customPoi result:result])
+                        [result collect:customPoi provider:poiLayer];
+                    continue;
+                }
+
                 NSMutableArray<NSString *> *names = [NSMutableArray new];
                 for (const auto& entry : OsmAnd::rangeOf(OsmAnd::constOf(cppAmenity->localizedNames)))
                 {

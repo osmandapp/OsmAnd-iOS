@@ -175,6 +175,7 @@ final class QuickSearchViewController: OASuperViewController {
     private var categoriesViewController: CategoriesViewController?
     private var exploreViewController: ExploreViewController?
     private var searchToolbarViewController: OASearchToolbarViewController?
+    private var clearsPoiFiltersOnToolbarClose = false
     private var showsSpatialResultsOnMap = false
     private var placesListContent: (filter: OAPOIUIFilter, searchResults: [OASearchResult]?)?
     private var placesListViewController: SearchPlacesOnMapViewController?
@@ -452,16 +453,21 @@ final class QuickSearchViewController: OASuperViewController {
     }
 
     @objc func showToolbar(_ filter: OAPOIUIFilter?) {
-        showToolbar(filter, restoresSearch: false)
+        showToolbar(filter, clearsPoiFiltersOnClose: false)
+    }
+
+    @objc func showToolbar(_ filter: OAPOIUIFilter?, clearsPoiFiltersOnClose: Bool) {
+        showToolbar(filter, restoresSearch: false, clearsPoiFiltersOnClose: clearsPoiFiltersOnClose)
     }
 
     @objc func closeQuickSearch() {
         resetSearch()
     }
 
-    private func showToolbar(_ filter: OAPOIUIFilter?, restoresSearch: Bool) {
+    private func showToolbar(_ filter: OAPOIUIFilter?, restoresSearch: Bool, clearsPoiFiltersOnClose: Bool = false) {
         hidePlacesList()
         restoresSearchFromMap = restoresSearch
+        clearsPoiFiltersOnToolbarClose = clearsPoiFiltersOnClose
         if !restoresSearch {
             viewControllersToRestore.removeAll()
         }
@@ -876,19 +882,8 @@ final class QuickSearchViewController: OASuperViewController {
             guard let group = searchPhrase.getLastSelectedWord()?.result?.object as? OAFavoriteGroup else { return }
             let points = OAFavoritesHelperBridge.shared().favoritePoints(forGroupName: group.name)
             guard !points.isEmpty else { return }
-            var topLeft = CLLocationCoordinate2D(latitude: -90, longitude: 180)
-            var bottomRight = CLLocationCoordinate2D(latitude: 90, longitude: -180)
-            for point in points {
-                topLeft.latitude = max(topLeft.latitude, point.latitude)
-                topLeft.longitude = min(topLeft.longitude, point.longitude)
-                bottomRight.latitude = min(bottomRight.latitude, point.latitude)
-                bottomRight.longitude = max(bottomRight.longitude, point.longitude)
-            }
-            let mapPanel = OARootViewController.instance().mapPanel
-            dismissSearch(animated: true) {
-                guard let mapPanel else { return }
-                mapPanel.displayArea(onMap: topLeft, bottomRight: bottomRight, maxZoom: Float(PREFERRED_FAVORITE_ZOOM), screenBBox: mapPanel.view.bounds.size, bottomInset: 0, leftInset: 0, topInset: 0)
-            }
+            dismissSearchAndDisplayArea(points.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) },
+                                        maxZoom: Float(PREFERRED_FAVORITE_ZOOM))
         } else if let word = searchPhrase.getLastSelectedWord(), word.getLocation() != nil {
             tableController?.show(onMap: word.result, searchType: searchType, delegate: self)
         }
@@ -1152,6 +1147,22 @@ final class QuickSearchViewController: OASuperViewController {
         let position = Point31(x: KMapUtils.shared.get31TileNumberX(longitude: location.longitude),
                                y: KMapUtils.shared.get31TileNumberY(latitude: location.latitude))
         OARootViewController.instance().mapPanel.mapViewController.go(toPosition: position, animated: true)
+    }
+
+    private func dismissSearchAndDisplayArea(_ coordinates: [CLLocationCoordinate2D], maxZoom: Float) {
+        var topLeft = CLLocationCoordinate2D(latitude: -90, longitude: 180)
+        var bottomRight = CLLocationCoordinate2D(latitude: 90, longitude: -180)
+        for coordinate in coordinates {
+            topLeft.latitude = max(topLeft.latitude, coordinate.latitude)
+            topLeft.longitude = min(topLeft.longitude, coordinate.longitude)
+            bottomRight.latitude = min(bottomRight.latitude, coordinate.latitude)
+            bottomRight.longitude = max(bottomRight.longitude, coordinate.longitude)
+        }
+        let mapPanel = OARootViewController.instance().mapPanel
+        dismissSearch(animated: true) {
+            guard let mapPanel else { return }
+            mapPanel.displayArea(onMap: topLeft, bottomRight: bottomRight, maxZoom: maxZoom, screenBBox: mapPanel.view.bounds.size, bottomInset: 0, leftInset: 0, topInset: 0)
+        }
     }
 
     private func enablePlacesList(filter: OAPOIUIFilter, searchResults: [OASearchResult]?) {
@@ -2478,6 +2489,24 @@ extension QuickSearchViewController: ExploreViewControllerDelegate {
     }
 
     func exploreDidSelectPopularPlace(_ poi: OAPOI) {
+        tableController?.show(onMap: popularPlaceSearchResult(poi), searchType: searchType, delegate: self)
+    }
+
+    func exploreDidRequestShowPopularPlacesOnMap(_ pois: [OAPOI]) {
+        guard !pois.isEmpty, let filter = OAPOIFiltersHelper.sharedInstance().getTopWikiPoiFilter() else { return }
+        let results = pois.map(popularPlaceSearchResult)
+        if let viewControllers = navigationController?.viewControllers, let index = viewControllers.firstIndex(of: self) {
+            viewControllersToRestore = Array(viewControllers[(index + 1)...])
+        }
+        showSpatialResultsOnMap(results)
+        showToolbar(filter, restoresSearch: true)
+        searchToolbarViewController?.toolbarTitle = localizedString("popular_places")
+        enablePlacesList(filter: filter, searchResults: results)
+        dismissSearchAndDisplayArea(pois.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) },
+                                    maxZoom: Float(PREFERRED_POI_ZOOM))
+    }
+
+    private func popularPlaceSearchResult(_ poi: OAPOI) -> OASearchResult {
         let searchResult: OASearchResult = OASearchResult(phrase: searchUICore?.getPhrase())
         searchResult.object = poi
         searchResult.objectType = .poi
@@ -2485,22 +2514,7 @@ extension QuickSearchViewController: ExploreViewControllerDelegate {
         searchResult.location = poi.getLocation()
         searchResult.preferredZoom = PREFERRED_POI_ZOOM
         searchResult.cityName = poi.cityName
-        tableController?.show(onMap: searchResult, searchType: searchType, delegate: self)
-    }
-
-    func exploreDidRequestShowPopularPlacesOnMap() {
-        let filtersHelper: OAPOIFiltersHelper = .sharedInstance()
-        guard let filter = filtersHelper.getTopWikiPoiFilter() else { return }
-        clearSpatialResultsOnMap()
-        filtersHelper.replaceSelectedPoiFilters(filter)
-        OARootViewController.instance().mapPanel.mapViewController.updatePoiLayer()
-        if let viewControllers = navigationController?.viewControllers, let index = viewControllers.firstIndex(of: self) {
-            viewControllersToRestore = Array(viewControllers[(index + 1)...])
-        }
-        showToolbar(filter, restoresSearch: true)
-        searchToolbarViewController?.toolbarTitle = localizedString("popular_places")
-        enablePlacesList(filter: filter, searchResults: nil)
-        dismissSearch(animated: true)
+        return searchResult
     }
 }
 
@@ -2602,7 +2616,12 @@ extension QuickSearchViewController: OASearchToolbarViewControllerProtocol {
     func searchToolbarClose() {
         viewControllersToRestore.removeAll()
         resetSearch()
-        OAPOIFiltersHelper.sharedInstance().hidePoiFilters()
+        let filtersHelper: OAPOIFiltersHelper = .sharedInstance()
+        if clearsPoiFiltersOnToolbarClose {
+            filtersHelper.clearGeneralSelectedPoiFilters()
+        } else {
+            filtersHelper.hidePoiFilters()
+        }
         let mapPanel = OARootViewController.instance().mapPanel
         mapPanel?.mapViewController.updatePoiLayer()
         hideToolbar()

@@ -9,7 +9,7 @@
 #import "OASymbolMapLayer.h"
 #import "OAContextMenuProvider.h"
 
-@class OASearchResult;
+@class OASearchResult, OAPOI;
 
 @interface OAPOILayer : OASymbolMapLayer<OAContextMenuProvider>
 
@@ -17,5 +17,6 @@
 
 - (void)setCustomSearchResults:(NSArray<OASearchResult *> *)results;
 - (OASearchResult *)customAddressResultWithAmenityId:(uint64_t)amenityId;
+- (OAPOI *)customPoiWithAmenityId:(uint64_t)amenityId;
 
 @end

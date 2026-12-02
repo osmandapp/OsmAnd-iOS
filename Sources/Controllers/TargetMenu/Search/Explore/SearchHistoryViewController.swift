@@ -51,6 +51,17 @@ final class SearchHistoryViewController: OABaseNavbarViewController {
                 return .icCustomNavigation
             }
         }
+
+        func includes(_ item: OAHistoryItem) -> Bool {
+            switch self {
+            case .all:
+                return true
+            case .search:
+                return !item.fromNavigation
+            case .navigation:
+                return item.fromNavigation
+            }
+        }
     }
 
     private struct RecordsSection {
@@ -95,6 +106,7 @@ final class SearchHistoryViewController: OABaseNavbarViewController {
     private var sections: [RecordsSection] = []
     private var locationReference = SearchLocationReference(searchNearMapCenter: false, searchLocation: kCLLocationCoordinate2DInvalid)
     private var loadGeneration = 0
+    private var isReloadingSource = false
     private var lastDistanceUpdate: TimeInterval = 0
     private var chipsBottomConstraint: NSLayoutConstraint?
 
@@ -307,6 +319,7 @@ final class SearchHistoryViewController: OABaseNavbarViewController {
         loadGeneration += 1
         let generation = loadGeneration
         guard !isHistoryDisabled else {
+            isReloadingSource = false
             records = []
             updateDisplayedRecords()
             return
@@ -320,6 +333,7 @@ final class SearchHistoryViewController: OABaseNavbarViewController {
             let records = items.compactMap { !hidesTracks || $0.hType != .gpxFile ? presenter.record(for: $0) : nil }
             DispatchQueue.main.async { [weak self] in
                 guard let self, generation == loadGeneration else { return }
+                isReloadingSource = false
                 self.records = records
                 updateDisplayedRecords()
             }
@@ -331,7 +345,9 @@ final class SearchHistoryViewController: OABaseNavbarViewController {
         let query = self.query
         let matchingRecords = query.isEmpty ? records : records.filter { matches($0, query: query) }
         hasRecords = !matchingRecords.isEmpty
-        updateCategories(for: matchingRecords)
+        if !isReloadingSource {
+            updateCategories(for: matchingRecords)
+        }
         let filteredRecords = selectedCategoryNames.isEmpty ? matchingRecords : matchingRecords.filter { selectedCategoryNames.contains($0.categoryName) }
         locationReference = makeLocationReference()
         sections = makeSections(for: sortedRecords(filteredRecords))
@@ -508,6 +524,9 @@ extension SearchHistoryViewController: StarMapSearchSortFilterChipsDataSource, S
         case Self.sourceGroupId:
             guard let source = Source(rawValue: optionId), source != selectedSource else { return }
             selectedSource = source
+            isReloadingSource = true
+            records.removeAll { !source.includes($0.item) }
+            updateDisplayedRecords()
             reloadHistory()
             scrollToTop()
         default:

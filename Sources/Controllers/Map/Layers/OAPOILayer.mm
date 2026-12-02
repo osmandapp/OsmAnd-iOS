@@ -872,6 +872,7 @@ static QuadRect *OAExpandedVisibleQuadRect(const OsmAnd::AreaI& visibleBBox31, c
     NSString *_prefLang;
     NSArray<OASearchResult *> *_customSearchResults;
     NSDictionary<NSNumber *, OASearchResult *> *_customAddressResults;
+    NSDictionary<NSNumber *, OAPOI *> *_customPois;
 
     OAPOIFiltersHelper *_filtersHelper;
     OAPOILayerTopPlacesProvider *_topPlacesProvider;
@@ -1155,18 +1156,27 @@ static QuadRect *OAExpandedVisibleQuadRect(const OsmAnd::AreaI& visibleBBox31, c
 {
     _customSearchResults = [results copy];
     NSMutableDictionary<NSNumber *, OASearchResult *> *addressResults = [NSMutableDictionary dictionary];
+    NSMutableDictionary<NSNumber *, OAPOI *> *pois = [NSMutableDictionary dictionary];
     for (OASearchResult *result in _customSearchResults)
     {
         if ([result.object isKindOfClass:OAAddress.class])
             addressResults[@(OAResolveSyntheticAddressId(result))] = result;
+        else if ([result.object isKindOfClass:OAPOI.class])
+            pois[@(OAResolveSyntheticAmenityId((OAPOI *)result.object))] = (OAPOI *)result.object;
     }
     _customAddressResults = addressResults;
+    _customPois = pois;
     [self updateVisiblePoiFilter];
 }
 
 - (OASearchResult *)customAddressResultWithAmenityId:(uint64_t)amenityId
 {
     return _customAddressResults[@(amenityId)];
+}
+
+- (OAPOI *)customPoiWithAmenityId:(uint64_t)amenityId
+{
+    return _customPois[@(amenityId)];
 }
 
 - (void)doShowCustomSearchResultsOnMap:(NSArray<OASearchResult *> *)results

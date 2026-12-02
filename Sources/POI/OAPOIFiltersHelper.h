@@ -39,6 +39,7 @@
 - (BOOL) isShowingAnyPoi;
 - (void) clearSelectedPoiFilters;
 - (void) clearSelectedPoiFilters:(NSArray<OAPOIUIFilter *> *)filtersToExclude;
+- (void)clearGeneralSelectedPoiFilters;
 - (void) hidePoiFilters;
 - (NSString *) getFiltersName:(NSSet<OAPOIUIFilter *> *)filters;
 - (NSString *) getSelectedPoiFiltersName;
@@ -57,5 +58,6 @@
 - (void) setLastModifiedTime:(long)lastModified;
 - (void)replaceSelectedPoiFilters:(OAPOIUIFilter *)filter;
 - (OAPOIUIFilter *)replacedPoiFilterById:(NSString *)filterId;
+- (void)removeReplacedPoiFilter:(OAPOIUIFilter *)filter;
 
 @end

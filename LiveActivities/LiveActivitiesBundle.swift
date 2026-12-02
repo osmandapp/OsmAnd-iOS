@@ -16,9 +16,9 @@ struct LiveActivityWidget: Widget {
         static let expandedSymbolSize: CGFloat = 36
         static let compactSymbolSize: CGFloat = 22
         static let compactDistanceMaxWidth: CGFloat = 64
-        static let expandedDistanceMinimumScaleFactor: CGFloat = 0.7
+        static let expandedTextMinimumScaleFactor: CGFloat = 0.7
         static let compactDistanceMinimumScaleFactor: CGFloat = 0.6
-        static let distanceLineLimit = 1
+        static let singleLineLimit = 1
     }
 
     var body: some WidgetConfiguration {
@@ -40,6 +40,7 @@ struct LiveActivityWidget: Widget {
 
     private func lockScreenView(_ context: ActivityViewContext<LiveActivityAttributes>) -> some View {
         ActivityView(attributes: context.attributes, state: context.state, isDataOutdated: context.isStale)
+            .widgetURL(deepLinkURL(for: context.attributes.kind))
             .background(lockScreenBackgroundColor)
             .activityBackgroundTint(lockScreenBackgroundColor)
             .activitySystemActionForegroundColor(.white)
@@ -52,7 +53,9 @@ struct LiveActivityWidget: Widget {
                 expandedLeadingView(context)
             }
             DynamicIslandExpandedRegion(.trailing) {
-                expandedTrailingView(context)
+                if context.attributes.kind == .navigation {
+                    expandedTrailingView(context)
+                }
             }
             DynamicIslandExpandedRegion(.bottom) {
                 expandedBottomView(context)
@@ -64,19 +67,33 @@ struct LiveActivityWidget: Widget {
         } minimal: {
             minimalView(context)
         }
+        .widgetURL(deepLinkURL(for: context.attributes.kind))
         .keylineTint(Color.iconColorSelected)
     }
 
+    private func deepLinkURL(for kind: LiveActivityKind) -> URL? {
+        kind == .recording ? DeepLinkAppRoute.tripRecording.url : nil
+    }
+
+    @ViewBuilder
     private func expandedLeadingView(_ context: ActivityViewContext<LiveActivityAttributes>) -> some View {
-        activitySymbolView(context).frame(width: Constants.expandedSymbolSize, height: Constants.expandedSymbolSize)
-            // The bottom region reads distance and street details separately.
-            .accessibilityValue("")
+        if context.attributes.kind == .recording {
+            Text(context.attributes.appName)
+                .font(.subheadline.bold())
+                .foregroundStyle(Color.iconColorSelected)
+                .lineLimit(Constants.singleLineLimit).minimumScaleFactor(Constants.expandedTextMinimumScaleFactor)
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        } else {
+            activitySymbolView(context).frame(width: Constants.expandedSymbolSize, height: Constants.expandedSymbolSize)
+                // The bottom region reads distance and street details separately.
+                .accessibilityValue("")
+        }
     }
 
     private func expandedTrailingView(_ context: ActivityViewContext<LiveActivityAttributes>) -> some View {
         Text(displayedDistanceText(context))
             .font(.title3.bold()).monospacedDigit()
-            .lineLimit(Constants.distanceLineLimit).minimumScaleFactor(Constants.expandedDistanceMinimumScaleFactor)
+            .lineLimit(Constants.singleLineLimit).minimumScaleFactor(Constants.expandedTextMinimumScaleFactor)
             // The bottom region reads the distance with the street details.
             .accessibilityHidden(true)
     }
@@ -92,7 +109,7 @@ struct LiveActivityWidget: Widget {
     private func compactTrailingView(_ context: ActivityViewContext<LiveActivityAttributes>) -> some View {
         Text(displayedDistanceText(context))
             .font(.caption.bold()).monospacedDigit()
-            .lineLimit(Constants.distanceLineLimit).minimumScaleFactor(Constants.compactDistanceMinimumScaleFactor)
+            .lineLimit(Constants.singleLineLimit).minimumScaleFactor(Constants.compactDistanceMinimumScaleFactor)
             .frame(maxWidth: Constants.compactDistanceMaxWidth)
             // The leading symbol includes this distance in its VoiceOver description.
             .accessibilityHidden(true)

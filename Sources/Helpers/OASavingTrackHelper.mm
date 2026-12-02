@@ -94,6 +94,9 @@ static NSString * const kCurrentTrackIdentifier = @"current_recording_track_iden
     std::atomic<uint64_t> _currentTrackRevision;
     uint64_t _currentTrackAnalysisRevision;
     BOOL _trackAnalysisPending;
+    // Cumulative elevation in meters, protected by @synchronized(self) with the analysis cache.
+    double _recordingUphill;
+    double _recordingDownhill;
 
     // GPX times in milliseconds, accessed on syncQueue. Snapshots do not scan the track.
     int64_t _recordingStartTime;
@@ -972,10 +975,16 @@ static NSString * const kCurrentTrackIdentifier = @"current_recording_track_iden
             {
                 _currentTrackAnalysis = analysis;
                 _currentTrackAnalysisRevision = revision;
+                // GPX smoothing can lower the latest result. Preserve totals as the recording widgets do.
+                _recordingUphill = MAX(_recordingUphill, analysis.diffElevationUp);
+                _recordingDownhill = MAX(_recordingDownhill, analysis.diffElevationDown);
             }
         }
 
-        dispatch_async(dispatch_get_main_queue(), ^{ [OARootViewController.instance.mapPanel.hudViewController updateInfo]; });
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [OARootViewController.instance.mapPanel.hudViewController updateInfo];
+            [LiveActivityManager.shared refresh];
+        });
     });
 }
 
@@ -985,6 +994,8 @@ static NSString * const kCurrentTrackIdentifier = @"current_recording_track_iden
     {
         _currentTrackAnalysis = nil;
         _currentTrackAnalysisRevision = ++_currentTrackRevision;
+        _recordingUphill = 0;
+        _recordingDownhill = 0;
     }
 }
 
@@ -1604,9 +1615,20 @@ static NSString * const kCurrentTrackIdentifier = @"current_recording_track_iden
 - (void)readTrackRecordingSnapshotWithCompletion:(void (^)(TrackRecordingSnapshot *snapshot))completion
 {
     dispatch_async(syncQueue, ^{
+        // Reuse the widgets' background analysis cache; do not scan the GPX in the snapshot read.
+        [self getCurrentTrackAnalysis];
+        double uphill;
+        double downhill;
+        @synchronized (self)
+        {
+            uphill = _recordingUphill;
+            downhill = _recordingDownhill;
+        }
         TrackRecordingSnapshot *snapshot = [[TrackRecordingSnapshot alloc] initWithTrackIndex:self.currentTrackIndex
                                                                                      distance:self->distance
                                                                                      duration:[self recordingDuration]
+                                                                                       uphill:uphill
+                                                                                     downhill:downhill
                                                                               hasRecordedData:self.hasRecordedData];
         completion(snapshot);
     });

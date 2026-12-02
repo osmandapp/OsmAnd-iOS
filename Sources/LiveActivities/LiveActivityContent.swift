@@ -14,6 +14,8 @@ struct LiveActivityContent: Codable, Hashable, Sendable {
     var turnDistanceText = ""
     var distanceText = ""
     var durationText = ""
+    var uphillText = ""
+    var downhillText = ""
     var arrivalTime: Date?
     var speedText = ""
     var progress: Double?
@@ -46,6 +48,8 @@ struct LiveActivityContent: Codable, Hashable, Sendable {
         turnDistanceText = try container.decode(String.self, forKey: .turnDistanceText)
         distanceText = try container.decode(String.self, forKey: .distanceText)
         durationText = try container.decode(String.self, forKey: .durationText)
+        uphillText = try container.decodeIfPresent(String.self, forKey: .uphillText) ?? ""
+        downhillText = try container.decodeIfPresent(String.self, forKey: .downhillText) ?? ""
         arrivalTime = try container.decodeIfPresent(Date.self, forKey: .arrivalTime)
         speedText = try container.decode(String.self, forKey: .speedText)
         progress = try container.decodeIfPresent(Double.self, forKey: .progress)

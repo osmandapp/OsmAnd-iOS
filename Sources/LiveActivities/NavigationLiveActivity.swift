@@ -19,6 +19,11 @@ final class NavigationLiveActivity: BaseLiveActivity {
         OAAppSettings.sharedManager().navigationLiveActivityEnabled.get(OARoutingHelper.sharedInstance().getAppMode())
     }
 
+    override func shouldFreezeContent() -> Bool {
+        // Routing still receives location updates while navigation is paused in planning mode.
+        OARoutingHelper.sharedInstance().isPauseNavigation()
+    }
+
     override func buildContent() async -> LiveActivityContent? {
         let routingHelper = OARoutingHelper.sharedInstance()
         let snapshot: NavigationSnapshot = await withCheckedContinuation { continuation in

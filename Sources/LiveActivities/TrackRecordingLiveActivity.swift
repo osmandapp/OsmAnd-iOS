@@ -47,6 +47,8 @@ final class TrackRecordingLiveActivity: BaseLiveActivity {
         content.title = localizedString(isRecording ? "record_plugin_name" : "shared_string_paused")
         content.distanceText = OAOsmAndFormatter.getFormattedDistance(snapshot.distance) ?? ""
         content.durationText = OAOsmAndFormatter.getFormattedDuration(snapshot.duration) ?? ""
+        content.uphillText = OAOsmAndFormatter.getFormattedAlt(snapshot.uphill) ?? ""
+        content.downhillText = OAOsmAndFormatter.getFormattedAlt(snapshot.downhill) ?? ""
         return content
     }
 }

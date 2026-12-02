@@ -18,6 +18,7 @@ class BaseLiveActivity {
     private var activity: Activity<LiveActivityAttributes>?
     private var latestContent: ActivityKit.ActivityContent<LiveActivityContent>?
     private var lastSentContent: ActivityKit.ActivityContent<LiveActivityContent>?
+    private var isContentFrozen = false
     private var lastSentAt = Date.distantPast
     private var session = LiveActivitySessionState() {
         didSet {
@@ -71,6 +72,8 @@ class BaseLiveActivity {
 
     func isEnabled() -> Bool { false }
 
+    func shouldFreezeContent() -> Bool { false }
+
     func resetSession(identifier: String) {
         guard session.sourceIdentifier != identifier else { return }
         removeActivity()
@@ -82,6 +85,8 @@ class BaseLiveActivity {
     func buildContent() async -> LiveActivityContent? { nil }
 
     func refreshActivity() {
+        // Reset before awaiting a snapshot so a quick Resume -> Pause cannot reuse the previous pause.
+        if !shouldFreezeContent() { isContentFrozen = false }
         isContentSnapshotValid = false
         cancelScheduledRefresh()
         guard isActive() else {
@@ -129,6 +134,7 @@ class BaseLiveActivity {
         activity = nil
         latestContent = nil
         lastSentContent = nil
+        isContentFrozen = false
         lastSentAt = .distantPast
         if endSession { session.end() }
         nextRequestAllowedAt = .distantPast
@@ -159,7 +165,13 @@ class BaseLiveActivity {
             removeActivity()
             return
         }
-        let activityContent = makeActivityContent(content)
+        var updatedContent = content
+        let shouldFreeze = shouldFreezeContent()
+        if shouldFreeze, isContentFrozen, let frozenContent = latestContent?.state {
+            updatedContent = frozenContent
+        }
+        isContentFrozen = shouldFreeze
+        let activityContent = makeActivityContent(updatedContent)
         latestContent = activityContent
         if let staleDate = activityContent.staleDate, staleDate != .distantPast {
             // Clear the speed even if no more location or recording events arrive.

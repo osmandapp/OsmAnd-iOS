@@ -2287,6 +2287,8 @@
 		33E0B740AA454D15B9FF6542 /* OAPhrasesParserTest.mm in Sources */ = {isa = PBXBuildFile; fileRef = AB98C208AD9D442F9278ECC9 /* OAPhrasesParserTest.mm */; };
 		DD0F04C6445245E6B20F193D /* OASharedAmenitySearcherTest.mm in Sources */ = {isa = PBXBuildFile; fileRef = AEC77F6BE00B43559DD272C2 /* OASharedAmenitySearcherTest.mm */; };
 		D9F147600000000000000002 /* OASearchScreenLifetimeTest.mm in Sources */ = {isa = PBXBuildFile; fileRef = D9F147600000000000000001 /* OASearchScreenLifetimeTest.mm */; };
+		BC2E4287E43848DF828BF748 /* DeepLinkAppRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61AD8D31FF89493FB89C908F /* DeepLinkAppRoute.swift */; };
+		75D94B24D3E34D449F2B19D6 /* DeepLinkAppRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61AD8D31FF89493FB89C908F /* DeepLinkAppRoute.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -5928,6 +5930,7 @@
 		AB98C208AD9D442F9278ECC9 /* OAPhrasesParserTest.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = OAPhrasesParserTest.mm; sourceTree = "<group>"; };
 		AEC77F6BE00B43559DD272C2 /* OASharedAmenitySearcherTest.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = OASharedAmenitySearcherTest.mm; sourceTree = "<group>"; };
 		D9F147600000000000000001 /* OASearchScreenLifetimeTest.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = OASearchScreenLifetimeTest.mm; sourceTree = "<group>"; };
+		61AD8D31FF89493FB89C908F /* DeepLinkAppRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepLinkAppRoute.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -10953,6 +10956,7 @@
 				C563193D2EF0353E008854B3 /* DeepLinkParser.swift */,
 				27B0967D2F8FCB0A00EDC462 /* GeoNavigationParser.swift */,
 				C56319452EF189EC008854B3 /* DeepLinkManager.swift */,
+				61AD8D31FF89493FB89C908F /* DeepLinkAppRoute.swift */,
 				C55357382F56D76F00F7154E /* DeepLinkAppRouter.swift */,
 				CE7D50E430136F9F0062614B /* RouteDeepLinkBuilder.swift */,
 			);
@@ -12334,6 +12338,7 @@
 			files = (
 				C857AE9D3A1840C79F038933 /* ActivityTurnShape.swift in Sources */,
 				D7D74763192B4F04BF6E8887 /* ActivityTurnView.swift in Sources */,
+				75D94B24D3E34D449F2B19D6 /* DeepLinkAppRoute.swift in Sources */,
 				682F705C70DF4F4A9E3F0EE9 /* LiveActivitiesBundle.swift in Sources */,
 				A2788E394BBF4ABCA5EC33AE /* ActivityView.swift in Sources */,
 				A8DE7EC78CF3462385DBCDBB /* ActivitySymbolView.swift in Sources */,
@@ -14081,6 +14086,7 @@
 				FAAAADDA2F3DD257008B8744 /* POITopPlaceImageDecorator.swift in Sources */,
 				CA4ED2FE0185FC36F0229614 /* OAWeatherFrequencySettingsViewController.mm in Sources */,
 				27D33B452E743DAF00AD4F70 /* NavigatePreviousScreenAction.swift in Sources */,
+				BC2E4287E43848DF828BF748 /* DeepLinkAppRoute.swift in Sources */,
 				C563193E2EF0353E008854B3 /* DeepLinkParser.swift in Sources */,
 				CA4ED6AAA32538E21DD77883 /* OASettingsBackupViewController.mm in Sources */,
 				46903D6E29B664B2004459F1 /* OAWikiLanguagesWebViewContoller.m in Sources */,

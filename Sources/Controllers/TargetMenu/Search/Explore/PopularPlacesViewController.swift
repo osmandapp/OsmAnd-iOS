@@ -66,6 +66,7 @@ final class PopularPlacesViewController: OABaseNavbarViewController {
     private var typeNames: [String] = []
     private var selectedTypeNames: Set<String> = []
     private var placesWithOutdatedCells: Set<ObjectIdentifier> = []
+    private var placesByDisplayedCell: [ObjectIdentifier: PopularPlace] = [:]
     private var lastDistanceUpdate: TimeInterval = 0
 
     init(places: [PopularPlace], locationReference: SearchLocationReference) {
@@ -176,7 +177,6 @@ final class PopularPlacesViewController: OABaseNavbarViewController {
         let cell = tableView.dequeueReusableCell(withIdentifier: PoiContentTableViewCell.reuseIdentifier, for: indexPath)
         cell.contentConfiguration = place.contentConfiguration(style: .detailed, secondaryContent: secondaryContent(for: place))
         PointContentConfiguration.applyHighlightableBackground(to: cell)
-        detailsLoader.request(place)
         return cell
     }
 
@@ -186,10 +186,19 @@ final class PopularPlacesViewController: OABaseNavbarViewController {
     }
 
     override func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath) {
-        guard let place = place(at: indexPath), placesWithOutdatedCells.remove(ObjectIdentifier(place)) != nil else { return }
+        guard let place = place(at: indexPath) else { return }
+        placesByDisplayedCell[ObjectIdentifier(cell)] = place
+        detailsLoader.request(place)
+        guard placesWithOutdatedCells.remove(ObjectIdentifier(place)) != nil else { return }
         DispatchQueue.main.async { [weak self] in
             self?.reconfigureRow(for: place)
         }
+    }
+
+    override func tableView(_ tableView: UITableView, didEndDisplaying cell: UITableViewCell, forRowAt indexPath: IndexPath) {
+        guard let place = placesByDisplayedCell.removeValue(forKey: ObjectIdentifier(cell)),
+              !placesByDisplayedCell.values.contains(where: { $0 === place }) else { return }
+        detailsLoader.cancelRequest(for: place)
     }
 
     private func setupSearchController() {
@@ -301,6 +310,7 @@ final class PopularPlacesViewController: OABaseNavbarViewController {
         view.setNeedsLayout()
         detailsLoader.cancelAll()
         tableView.reloadData()
+        showOnMapButton.isHidden = displayedPlaces.isEmpty
     }
 
     private func updateTypeNames(for places: [PopularPlace]) {
@@ -374,11 +384,11 @@ final class PopularPlacesViewController: OABaseNavbarViewController {
 
 extension PopularPlacesViewController: UITableViewDataSourcePrefetching {
     func tableView(_ tableView: UITableView, prefetchRowsAt indexPaths: [IndexPath]) {
-        indexPaths.compactMap { place(at: $0) }.forEach { detailsLoader.request($0) }
+        indexPaths.compactMap { place(at: $0) }.forEach { detailsLoader.prefetch($0) }
     }
 
     func tableView(_ tableView: UITableView, cancelPrefetchingForRowsAt indexPaths: [IndexPath]) {
-        indexPaths.compactMap { place(at: $0) }.forEach { detailsLoader.cancelRequest(for: $0) }
+        indexPaths.compactMap { place(at: $0) }.forEach { detailsLoader.cancelPrefetch(for: $0) }
     }
 }
 

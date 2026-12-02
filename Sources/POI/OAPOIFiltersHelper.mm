@@ -1021,6 +1021,12 @@ static const NSArray<NSString *> *DEL = @[UDF_CAR_AID, UDF_FOR_TOURISTS, UDF_FOO
     [_selectedPoiFilters setSet:selectedPoiFilters];
 }
 
+- (void)clearGeneralSelectedPoiFilters
+{
+    OAPOIUIFilter *wikiFilter = [self getTopWikiPoiFilter];
+    [self clearSelectedPoiFilters:wikiFilter ? @[wikiFilter] : nil];
+}
+
 - (NSString *) getFiltersName:(NSSet<OAPOIUIFilter *> *)filters
 {
     if (filters.count == 0)

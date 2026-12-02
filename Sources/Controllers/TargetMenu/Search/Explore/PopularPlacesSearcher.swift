@@ -232,36 +232,59 @@ final class PopularPlacesSearcher: NSObject {
 }
 
 final class PopularPlaceDetailsLoader {
-    private static let maxPendingCount = 20
+    private static let maxPrefetchCount = 20
 
     private let queue = DispatchQueue(label: "net.osmand.explore.popularPlaces.details", qos: .userInitiated)
-    private var pendingPlaces: [PopularPlace] = []
+    private var visiblePlaces: [PopularPlace] = []
+    private var prefetchPlaces: [PopularPlace] = []
     private var isLoading = false
 
     var onDetailsLoaded: ((PopularPlace) -> Void)?
 
     func request(_ place: PopularPlace) {
-        guard place.details == nil, !pendingPlaces.contains(where: { $0 === place }) else { return }
-        pendingPlaces.append(place)
-        if pendingPlaces.count > Self.maxPendingCount {
-            pendingPlaces.removeFirst(pendingPlaces.count - Self.maxPendingCount)
+        guard place.details == nil, !visiblePlaces.contains(where: { $0 === place }) else { return }
+        prefetchPlaces.removeAll { $0 === place }
+        visiblePlaces.append(place)
+        loadNextIfNeeded()
+    }
+
+    func prefetch(_ place: PopularPlace) {
+        guard place.details == nil,
+              !visiblePlaces.contains(where: { $0 === place }),
+              !prefetchPlaces.contains(where: { $0 === place }) else { return }
+        prefetchPlaces.append(place)
+        if prefetchPlaces.count > Self.maxPrefetchCount {
+            prefetchPlaces.removeFirst(prefetchPlaces.count - Self.maxPrefetchCount)
         }
         loadNextIfNeeded()
     }
 
+    func cancelPrefetch(for place: PopularPlace) {
+        prefetchPlaces.removeAll { $0 === place }
+    }
+
     func cancelRequest(for place: PopularPlace) {
-        pendingPlaces.removeAll { $0 === place }
+        visiblePlaces.removeAll { $0 === place }
+        prefetchPlaces.removeAll { $0 === place }
     }
 
     func cancelAll() {
-        pendingPlaces.removeAll()
+        visiblePlaces.removeAll()
+        prefetchPlaces.removeAll()
     }
 
     private func loadNextIfNeeded() {
         guard !isLoading else { return }
-        pendingPlaces.removeAll { $0.details != nil }
-        guard !pendingPlaces.isEmpty else { return }
-        let place = pendingPlaces.removeFirst()
+        visiblePlaces.removeAll { $0.details != nil }
+        prefetchPlaces.removeAll { $0.details != nil }
+        let place: PopularPlace
+        if !visiblePlaces.isEmpty {
+            place = visiblePlaces.removeFirst()
+        } else if !prefetchPlaces.isEmpty {
+            place = prefetchPlaces.removeFirst()
+        } else {
+            return
+        }
         isLoading = true
         let poi = place.poi
         let preferredLocale = PopularPlaceDetails.preferredLocale()

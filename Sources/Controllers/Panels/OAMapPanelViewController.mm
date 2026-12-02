@@ -4496,7 +4496,7 @@ typedef enum
     _searchViewController.searchNearMapCenter = searchNearMapCenter;
 
     [_searchViewController setupBarActionView:QuickSearchBarActionShowOnMap];
-    [_searchViewController showToolbar:filter];
+    [_searchViewController showToolbar:filter clearsPoiFiltersOnClose:YES];
 }
 
 #pragma mark - OAToolbarViewControllerProtocol

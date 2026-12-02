@@ -64,14 +64,6 @@ NS_ASSUME_NONNULL_BEGIN
                        trackItem:(OASTrackItem *)trackItem
                 completion:(void (^_Nullable)(OASTrackItem * _Nullable updatedTrackItem))completion;
 
-- (void)copyGPXToNewFolder:(NSString *)newFolderName
-           renameToNewName:(nullable NSString *)newFileName
-        deleteOriginalFile:(BOOL)deleteOriginalFile
-                 openTrack:(BOOL)openTrack
-                 trackItem:(OASTrackItem *)trackItem
-                   gpxFile:(nullable OASGpxFile *)gpxFile
-  updatedTrackItemСallback:(void (^_Nullable)(OASTrackItem * _Nullable updatedTrackItem))updatedTrackItemСallback;
-
 - (void) renameTrack:(nullable OASGpxDataItem *)gpx
              newName:(NSString *)newName
               hostVC:(UIViewController*)hostVC;

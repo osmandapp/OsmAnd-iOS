@@ -902,24 +902,7 @@ hostViewControllerDelegate:(id)hostViewControllerDelegate
         deleteOriginalFile:(BOOL)deleteOriginalFile
                  openTrack:(BOOL)openTrack
                  trackItem:(OASTrackItem *)trackItem
-                completion:(void (^_Nullable)(OASTrackItem * _Nullable updatedTrackItem))completion
-{
-    [self copyGPXToNewFolder:newFolderName
-             renameToNewName:newFileName
-          deleteOriginalFile:deleteOriginalFile
-                   openTrack:openTrack
-                   trackItem:trackItem
-                     gpxFile:nil
-     updatedTrackItemСallback:completion];
-}
-
-- (void)copyGPXToNewFolder:(NSString *)newFolderName
-           renameToNewName:(NSString *)newFileName
-        deleteOriginalFile:(BOOL)deleteOriginalFile
-                 openTrack:(BOOL)openTrack
-                 trackItem:(OASTrackItem *)trackItem
-                   gpxFile:(OASGpxFile *)gpxFile
-  updatedTrackItemСallback:(void (^_Nullable)(OASTrackItem * _Nullable updatedTrackItem))updatedTrackItemСallback;
+                completion:(void (^_Nullable)(OASTrackItem * _Nullable updatedTrackItem))updatedTrackItemСallback
 {
     NSString *oldPath = trackItem.gpxFilePath;
     NSString *sourcePath = [OsmAndApp.instance.gpxPath stringByAppendingPathComponent:oldPath];
@@ -1281,8 +1264,7 @@ updatedTrackItemСallback:(void (^_Nullable)(OASTrackItem *updatedTrackItem))upd
               deleteOriginalFile:NO
                        openTrack:YES
                        trackItem:trackItem
-                         gpxFile:_exportingGpxFile
-        updatedTrackItemСallback:nil];
+                      completion:nil];
     }
 
     [self onCloseShareMenu];

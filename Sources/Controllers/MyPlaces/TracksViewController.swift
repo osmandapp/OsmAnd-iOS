@@ -2332,7 +2332,7 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
             self?.updateAllFoldersVCData(forceLoad: true)
         }
     }
-
+    
     private func moveTrack(_ track: GpxDataItem, toFolder folderName: String, completion: @escaping () -> Void) {
         let trackItem = TrackItem(file: track.file)
         trackItem.dataItem = track

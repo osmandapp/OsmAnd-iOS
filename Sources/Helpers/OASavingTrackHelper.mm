@@ -65,6 +65,7 @@ static const NSInteger kDBVersion = 1;
 // Preserve the existing iOS/Android recording rule: a gap over 3 minutes starts a new segment.
 // Use the same threshold when restoring the current recording so restarts do not change its segments.
 static const NSTimeInterval kRecordingSegmentGapSeconds = 180;
+static const NSTimeInterval kLiveActivityElevationAnalysisInterval = 5;
 static NSString * const kCurrentTrackIdentifier = @"current_recording_track_identifier";
 
 @interface OASavingTrackHelper ()
@@ -94,6 +95,8 @@ static NSString * const kCurrentTrackIdentifier = @"current_recording_track_iden
     std::atomic<uint64_t> _currentTrackRevision;
     uint64_t _currentTrackAnalysisRevision;
     BOOL _trackAnalysisPending;
+    BOOL _isLiveActivityAnalysisRefreshScheduled;
+    NSTimeInterval _lastTrackAnalysisCompletionUptime;
     // Cumulative elevation in meters, protected by @synchronized(self) with the analysis cache.
     double _recordingUphill;
     double _recordingDownhill;
@@ -932,12 +935,37 @@ static NSString * const kCurrentTrackIdentifier = @"current_recording_track_iden
 
 - (OASGpxTrackAnalysis *)getCurrentTrackAnalysis
 {
+    return [self currentTrackAnalysisWithMinimumInterval:0];
+}
+
+- (OASGpxTrackAnalysis *)currentTrackAnalysisWithMinimumInterval:(NSTimeInterval)minimumInterval
+{
     @synchronized (self)
     {
         if (!_trackAnalysisPending && (!_currentTrackAnalysis || _currentTrackAnalysisRevision != _currentTrackRevision))
         {
-            _trackAnalysisPending = YES;
-            dispatch_async(syncQueue, ^{ [self prepareCurrentTrackAnalysis]; });
+            NSTimeInterval remainingDelay = minimumInterval - (NSProcessInfo.processInfo.systemUptime - _lastTrackAnalysisCompletionUptime);
+            if (_currentTrackAnalysis && remainingDelay > 0)
+            {
+                if (!_isLiveActivityAnalysisRefreshScheduled)
+                {
+                    _isLiveActivityAnalysisRefreshScheduled = YES;
+                    // Include the last recorded points even if no more locations arrive.
+                    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(remainingDelay * NSEC_PER_SEC)), syncQueue, ^{
+                        @synchronized (self)
+                        {
+                            self->_isLiveActivityAnalysisRefreshScheduled = NO;
+                        }
+                        // The manager checks whether the activity is still enabled and active before reading a snapshot.
+                        [LiveActivityManager.shared refresh];
+                    });
+                }
+            }
+            else
+            {
+                _trackAnalysisPending = YES;
+                dispatch_async(syncQueue, ^{ [self prepareCurrentTrackAnalysis]; });
+            }
         }
 
         return _currentTrackAnalysis;
@@ -947,6 +975,7 @@ static NSString * const kCurrentTrackIdentifier = @"current_recording_track_iden
 - (void)prepareCurrentTrackAnalysis
 {
     uint64_t revision = _currentTrackRevision;
+    int64_t timeWithoutGaps = _recordingTimeWithoutGaps;
     NSMutableArray<NSArray<OASWptPt *> *> *segments = [NSMutableArray array];
     for (OASTrkSegment *segment in [_currentTrack getNonEmptyTrkSegmentsRoutesOnly:NO])
     {
@@ -968,6 +997,8 @@ static NSString * const kCurrentTrackIdentifier = @"current_recording_track_iden
         }
 
         OASGpxTrackAnalysis *analysis = [snapshot getAnalysisFileTimestamp:0 fromDistance:nil toDistance:nil pointsAnalyzer:nil collectPointData:NO];
+        // Use the same original-segment duration in recording widgets and Live Activity.
+        analysis.timeSpanWithoutGaps = timeWithoutGaps;
         @synchronized (self)
         {
             _trackAnalysisPending = NO;
@@ -975,6 +1006,7 @@ static NSString * const kCurrentTrackIdentifier = @"current_recording_track_iden
             {
                 _currentTrackAnalysis = analysis;
                 _currentTrackAnalysisRevision = revision;
+                _lastTrackAnalysisCompletionUptime = NSProcessInfo.processInfo.systemUptime;
                 // GPX smoothing can lower the latest result. Preserve totals as the recording widgets do.
                 _recordingUphill = MAX(_recordingUphill, analysis.diffElevationUp);
                 _recordingDownhill = MAX(_recordingDownhill, analysis.diffElevationDown);
@@ -1120,7 +1152,7 @@ static NSString * const kCurrentTrackIdentifier = @"current_recording_track_iden
         [_currentTrack appendTrackPointToDisplay:pt];
         OASTrkSegment *lt = [track.segments lastObject];
         [lt.points addObject:pt];
-        [self updateRecordingDurationWithPoint:pt];
+        [self updateRecordingDurationWithPoint:pt newSegment:lt.points.count == 1];
         self.hasTrackPoints = YES;
     }
 
@@ -1550,24 +1582,31 @@ static NSString * const kCurrentTrackIdentifier = @"current_recording_track_iden
     _durationSegmentEndTime = 0;
 }
 
-- (void)updateRecordingDurationWithPoint:(OASWptPt *)point
+- (void)updateRecordingDurationWithPoint:(OASWptPt *)point newSegment:(BOOL)newSegment
 {
+    if (newSegment)
+    {
+        _durationSegmentStartTime = 0;
+        _durationSegmentEndTime = 0;
+    }
     int64_t time = point.time;
     if (time == 0)
         return;
 
     _recordingStartTime = MIN(_recordingStartTime, time);
     _recordingEndTime = MAX(_recordingEndTime, time);
-    // Preserve GPX timeSpanWithoutGaps semantics for general tracks and Join segments changes.
-    if (point.firstPoint)
-        _durationSegmentStartTime = time;
-    else if (point.lastPoint)
-        _durationSegmentEndTime = time;
-    if (_durationSegmentStartTime != 0 && _durationSegmentEndTime != 0)
+    // Current-track general segments do not mark firstPoint/lastPoint. Use the original segment boundaries.
+    if (_durationSegmentStartTime == 0)
     {
-        _recordingTimeWithoutGaps += _durationSegmentEndTime - _durationSegmentStartTime;
-        _durationSegmentStartTime = 0;
-        _durationSegmentEndTime = 0;
+        _durationSegmentStartTime = time;
+        _durationSegmentEndTime = time;
+    }
+    else
+    {
+        int64_t previousDuration = _durationSegmentEndTime - _durationSegmentStartTime;
+        _durationSegmentStartTime = MIN(_durationSegmentStartTime, time);
+        _durationSegmentEndTime = MAX(_durationSegmentEndTime, time);
+        _recordingTimeWithoutGaps += _durationSegmentEndTime - _durationSegmentStartTime - previousDuration;
     }
 }
 
@@ -1589,15 +1628,10 @@ static NSString * const kCurrentTrackIdentifier = @"current_recording_track_iden
             {
                 distance += OsmAnd::Utilities::distance(point.lon, point.lat, previousPoint.lon, previousPoint.lat);
             }
+            [self updateRecordingDurationWithPoint:point newSegment:previousPoint == nil];
             previousPoint = point;
         }
     }
-    OASTrkSegment *generalSegment = [_currentTrack getGeneralSegment];
-    if (generalSegment)
-        segments = @[generalSegment];
-    for (OASTrkSegment *segment in segments)
-        for (OASWptPt *point in segment.points)
-            [self updateRecordingDurationWithPoint:point];
 }
 
 - (NSTimeInterval)recordingDuration
@@ -1615,8 +1649,8 @@ static NSString * const kCurrentTrackIdentifier = @"current_recording_track_iden
 - (void)readTrackRecordingSnapshotWithCompletion:(void (^)(TrackRecordingSnapshot *snapshot))completion
 {
     dispatch_async(syncQueue, ^{
-        // Reuse the widgets' background analysis cache; do not scan the GPX in the snapshot read.
-        [self getCurrentTrackAnalysis];
+        // Reuse cached elevation between full analyses; distance and duration remain current for every snapshot.
+        [self currentTrackAnalysisWithMinimumInterval:kLiveActivityElevationAnalysisInterval];
         double uphill;
         double downhill;
         @synchronized (self)

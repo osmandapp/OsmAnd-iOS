@@ -14,15 +14,6 @@ struct SearchHistoryRecord {
 }
 
 struct SearchHistoryItemPresenter {
-    private static let administrativeCategory = "administrative"
-    private static let typeNameSeparator = " • "
-
-    private let poiTypesByName: [String: OAPOIType]
-
-    init() {
-        poiTypesByName = OAPOIHelper.sharedInstance().getAllTranslatedNames(false)
-    }
-
     static func icon(for item: OAHistoryItem, traitCollection: UITraitCollection) -> UIImage? {
         if item.fromNavigation {
             return tinted(.icCustomFinishFlag, traitCollection: traitCollection)
@@ -59,8 +50,7 @@ struct SearchHistoryItemPresenter {
     private func categoryName(for item: OAHistoryItem) -> String {
         switch item.hType {
         case .poi:
-            guard let category = poiCategory(for: item) else { return localizedString("poi") }
-            return category.name == Self.administrativeCategory ? localizedString("shared_string_address") : category.nameLocalized ?? localizedString("poi")
+            return localizedString("poi")
         case .address:
             return localizedString("shared_string_address")
         case .favorite:
@@ -72,11 +62,5 @@ struct SearchHistoryItemPresenter {
         default:
             return localizedString("route_descr_destination")
         }
-    }
-
-    private func poiCategory(for item: OAHistoryItem) -> OAPOICategory? {
-        guard let typeName = item.typeName?.components(separatedBy: Self.typeNameSeparator).first?.trimmingCharacters(in: .whitespaces),
-              !typeName.isEmpty else { return nil }
-        return poiTypesByName[typeName.lowercased()]?.category
     }
 }

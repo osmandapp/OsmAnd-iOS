@@ -45,5 +45,6 @@ typedef NS_ENUM(NSInteger, BarActionType)
 - (void) setupBarActionView:(BarActionType)type title:(NSString *)title;
 - (void) showToolbar;
 - (void) showToolbar:(OAPOIUIFilter *)filter;
+- (void)showToolbar:(OAPOIUIFilter *)filter clearsPoiFiltersOnClose:(BOOL)clearsPoiFiltersOnClose;
 
 @end

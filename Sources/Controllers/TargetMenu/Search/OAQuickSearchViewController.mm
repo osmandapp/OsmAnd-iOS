@@ -155,6 +155,7 @@ typedef BOOL(^OASearchFinishedCallback)(OASearchPhrase *phrase);
     ExploreViewController *_exploreViewController;
 
     OASearchToolbarViewController *_searchToolbarViewController;
+    BOOL _clearsPoiFiltersOnToolbarClose;
 
     BarActionType _barActionType;
 
@@ -751,6 +752,12 @@ typedef BOOL(^OASearchFinishedCallback)(OASearchPhrase *phrase);
 
 - (void)showToolbar:(OAPOIUIFilter *)filter
 {
+    [self showToolbar:filter clearsPoiFiltersOnClose:NO];
+}
+
+- (void)showToolbar:(OAPOIUIFilter *)filter clearsPoiFiltersOnClose:(BOOL)clearsPoiFiltersOnClose
+{
+    _clearsPoiFiltersOnToolbarClose = clearsPoiFiltersOnClose;
     if (!_searchToolbarViewController)
     {
         _searchToolbarViewController = [[OASearchToolbarViewController alloc] initWithNibName:@"OASearchToolbarViewController" bundle:nil];
@@ -2308,7 +2315,11 @@ typedef BOOL(^OASearchFinishedCallback)(OASearchPhrase *phrase);
 - (void)searchToolbarClose
 {
     [self resetSearch];
-    [[OAPOIFiltersHelper sharedInstance] hidePoiFilters];
+    OAPOIFiltersHelper *filtersHelper = [OAPOIFiltersHelper sharedInstance];
+    if (_clearsPoiFiltersOnToolbarClose)
+        [filtersHelper clearGeneralSelectedPoiFilters];
+    else
+        [filtersHelper hidePoiFilters];
     [[OARootViewController instance].mapPanel.mapViewController updatePoiLayer];
     [[OARootViewController instance].mapPanel hideToolbar:_searchToolbarViewController];
 }

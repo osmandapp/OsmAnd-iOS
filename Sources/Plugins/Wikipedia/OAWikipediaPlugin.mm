@@ -206,6 +206,7 @@
     {
         [[OAPOIFiltersHelper sharedInstance] removePoiFilter:wiki];
         [[OAPOIFiltersHelper sharedInstance] removeSelectedPoiFilter:wiki];
+        [[OAPOIFiltersHelper sharedInstance] removeReplacedPoiFilter:wiki];
     }
 }
 

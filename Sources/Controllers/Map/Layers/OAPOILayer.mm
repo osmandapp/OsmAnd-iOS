@@ -984,14 +984,16 @@ static QuadRect *OAExpandedVisibleQuadRect(const OsmAnd::AreaI& visibleBBox31, c
         [self invalidateWikiOnlineAmenitiesController];
     }
 
-    OAPOIUIFilter *wikiFilter = [_filtersHelper getTopWikiPoiFilter];
+    NSString *wikiFilterId = [OAPOIFiltersHelper getTopWikiPoiFilterId];
+    OAPOIUIFilter *replacedWikiFilter = [_filtersHelper replacedPoiFilterById:wikiFilterId];
+    OAPOIUIFilter *wikiFilter = replacedWikiFilter ?: [_filtersHelper getTopWikiPoiFilter];
     NSMutableArray<OAPOIUIFilter *> *filtersToExclude = [NSMutableArray array];
     if (wikiFilter)
         [filtersToExclude addObject:wikiFilter];
 
     BOOL isWikiEnabled = [[OAPluginsHelper getPlugin:OAWikipediaPlugin.class] isEnabled];
     NSMutableSet<OAPOIUIFilter *> *filters = [NSMutableSet setWithSet:[_filtersHelper getSelectedPoiFilters:filtersToExclude]];
-    if (wikiFilter && (!isWikiEnabled || ![_filtersHelper isPoiFilterSelectedByFilterId:[OAPOIFiltersHelper getTopWikiPoiFilterId]]))
+    if (!replacedWikiFilter && wikiFilter && (!isWikiEnabled || ![_filtersHelper isPoiFilterSelectedByFilterId:wikiFilterId]))
     {
         [filters removeObject:wikiFilter];
         wikiFilter = nil;

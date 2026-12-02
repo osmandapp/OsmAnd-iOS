@@ -2246,6 +2246,9 @@
             return;
         weakSelf.gpx = updatedTrackItem;
         weakSelf.doc = [OASGpxUtilities.shared loadGpxFileFile:updatedTrackItem.getFile];
+        // The menu edits the document the map draws (see updateGpxData:updateDocument:), so the map gets the moved one too
+        if ([OAAppSettings.sharedManager isGpxVisible:updatedTrackItem.gpxFilePath])
+            [OASelectedGPXHelper.instance addGpxFile:weakSelf.doc for:weakSelf.doc.path];
         [weakSelf onTrackMoved];
     }];
 }

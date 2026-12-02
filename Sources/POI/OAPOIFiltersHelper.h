@@ -58,5 +58,6 @@
 - (void) setLastModifiedTime:(long)lastModified;
 - (void)replaceSelectedPoiFilters:(OAPOIUIFilter *)filter;
 - (OAPOIUIFilter *)replacedPoiFilterById:(NSString *)filterId;
+- (void)removeReplacedPoiFilter:(OAPOIUIFilter *)filter;
 
 @end

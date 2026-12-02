@@ -10,7 +10,7 @@ import UIKit
 @objc protocol ExploreViewControllerDelegate: AnyObject {
     func exploreDidSelectHistoryItem(_ item: OAHistoryItem)
     func exploreDidSelectPopularPlace(_ poi: OAPOI)
-    func exploreDidRequestShowPopularPlacesOnMap()
+    func exploreDidRequestShowPopularPlacesOnMap(_ pois: [OAPOI])
 }
 
 final class ExploreViewController: UIViewController {
@@ -325,8 +325,8 @@ final class ExploreViewController: UIViewController {
         controller.onSelectPlace = { [weak self] poi in
             self?.delegate?.exploreDidSelectPopularPlace(poi)
         }
-        controller.onShowOnMap = { [weak self] in
-            self?.delegate?.exploreDidRequestShowPopularPlacesOnMap()
+        controller.onShowOnMap = { [weak self] pois in
+            self?.delegate?.exploreDidRequestShowPopularPlacesOnMap(pois)
         }
         navigationController?.pushViewController(controller, animated: true)
     }

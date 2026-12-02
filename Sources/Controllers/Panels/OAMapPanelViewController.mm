@@ -4258,7 +4258,7 @@ typedef enum
 {
     [self displayAreaOnMap:topLeft
                bottomRight:bottomRight
-                   maxZoom:kMaxZoom
+                   maxZoom:maxZoom
                 screenBBox:screenBBox
                bottomInset:bottomInset
                  leftInset:leftInset

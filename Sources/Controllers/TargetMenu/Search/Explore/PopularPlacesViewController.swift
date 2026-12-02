@@ -47,7 +47,7 @@ final class PopularPlacesViewController: OABaseNavbarViewController {
     private static let distanceUpdateInterval: TimeInterval = 0.3
 
     var onSelectPlace: ((OAPOI) -> Void)?
-    var onShowOnMap: (() -> Void)?
+    var onShowOnMap: (([OAPOI]) -> Void)?
 
     private let places: [PopularPlace]
     private let locationReference: SearchLocationReference
@@ -251,7 +251,8 @@ final class PopularPlacesViewController: OABaseNavbarViewController {
         }
         showOnMapButton.configuration = configuration
         showOnMapButton.addAction(UIAction { [weak self] _ in
-            self?.onShowOnMap?()
+            guard let self else { return }
+            onShowOnMap?(displayedPlaces.map(\.poi))
         }, for: .touchUpInside)
         showOnMapButton.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(showOnMapButton)

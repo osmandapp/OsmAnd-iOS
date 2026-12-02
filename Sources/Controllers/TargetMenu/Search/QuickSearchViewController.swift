@@ -174,6 +174,7 @@ final class QuickSearchViewController: OASuperViewController {
     private var categoriesViewController: CategoriesViewController?
     private var exploreViewController: ExploreViewController?
     private var searchToolbarViewController: OASearchToolbarViewController?
+    private var clearsPoiFiltersOnToolbarClose = false
     private var showsSpatialResultsOnMap = false
     private var placesListContent: (filter: OAPOIUIFilter, searchResults: [OASearchResult]?)?
     private var placesListViewController: SearchPlacesOnMapViewController?
@@ -456,16 +457,21 @@ final class QuickSearchViewController: OASuperViewController {
     }
 
     @objc func showToolbar(_ filter: OAPOIUIFilter?) {
-        showToolbar(filter, restoresSearch: false)
+        showToolbar(filter, clearsPoiFiltersOnClose: false)
+    }
+
+    @objc func showToolbar(_ filter: OAPOIUIFilter?, clearsPoiFiltersOnClose: Bool) {
+        showToolbar(filter, restoresSearch: false, clearsPoiFiltersOnClose: clearsPoiFiltersOnClose)
     }
 
     @objc func closeQuickSearch() {
         resetSearch()
     }
 
-    private func showToolbar(_ filter: OAPOIUIFilter?, restoresSearch: Bool) {
+    private func showToolbar(_ filter: OAPOIUIFilter?, restoresSearch: Bool, clearsPoiFiltersOnClose: Bool = false) {
         hidePlacesList()
         restoresSearchFromMap = restoresSearch
+        clearsPoiFiltersOnToolbarClose = clearsPoiFiltersOnClose
         if !restoresSearch {
             viewControllersToRestore.removeAll()
         }
@@ -2607,7 +2613,12 @@ extension QuickSearchViewController: OASearchToolbarViewControllerProtocol {
     func searchToolbarClose() {
         viewControllersToRestore.removeAll()
         resetSearch()
-        OAPOIFiltersHelper.sharedInstance().hidePoiFilters()
+        let filtersHelper: OAPOIFiltersHelper = .sharedInstance()
+        if clearsPoiFiltersOnToolbarClose {
+            filtersHelper.clearGeneralSelectedPoiFilters()
+        } else {
+            filtersHelper.hidePoiFilters()
+        }
         let mapPanel = OARootViewController.instance().mapPanel
         mapPanel?.mapViewController.updatePoiLayer()
         hideToolbar()

@@ -881,6 +881,17 @@ static const NSArray<NSString *> *DEL = @[UDF_CAR_AID, UDF_FOR_TOURISTS, UDF_FOO
     return nil;
 }
 
+- (void)removeReplacedPoiFilter:(OAPOIUIFilter *)filter
+{
+    OAPOIUIFilter *replacedFilter = [self replacedPoiFilterById:filter.filterId];
+    if (!replacedFilter)
+        return;
+
+    NSMutableSet<OAPOIUIFilter *> *filters = [_overwrittenPoiFilters mutableCopy];
+    [filters removeObject:replacedFilter];
+    _overwrittenPoiFilters = [filters copy];
+}
+
 - (NSSet<OAPOIUIFilter *> *) getSelectedPoiFilters:(NSArray<OAPOIUIFilter *> *)filtersToExclude
 {
     NSSet<OAPOIUIFilter *> *selectedPoiFilters = [self getSelectedPoiFilters];

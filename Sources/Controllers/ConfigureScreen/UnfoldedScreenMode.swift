@@ -13,7 +13,7 @@ enum UnfoldedScreenMode: Int32, CaseIterable {
     case heldSideways
     case always
 
-    static let defaultMode: UnfoldedScreenMode = .heldSideways
+    static let defaultMode: UnfoldedScreenMode = .always
 
     var title: String {
         switch self {

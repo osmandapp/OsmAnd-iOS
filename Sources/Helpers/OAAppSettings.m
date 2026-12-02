@@ -6628,7 +6628,7 @@ static NSString *kOfflineKey = @"OFFLINE";
         _useSeparateLayouts = [OACommonBoolean withKey:useSeparateLayoutsKey defValue:NO];
         [_profilePreferences setObject:_useSeparateLayouts forKey:useSeparateLayoutsKey];
 
-        _unfoldedScreenMode = [OACommonUnfoldedScreenMode withKey:unfoldedScreenModeKey defValue:UnfoldedScreenModeHeldSideways];
+        _unfoldedScreenMode = [OACommonUnfoldedScreenMode withKey:unfoldedScreenModeKey defValue:UnfoldedScreenModeAlways];
         [_profilePreferences setObject:_unfoldedScreenMode forKey:unfoldedScreenModeKey];
 
         _showDistanceRuler = [OACommonBoolean withKey:showDistanceRulerKey defValue:NO];

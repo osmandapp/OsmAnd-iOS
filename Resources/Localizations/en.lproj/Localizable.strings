@@ -1648,8 +1648,8 @@
 "unfolded_screen_held_sideways" = "Held sideways";
 "unfolded_screen_never_descr" = "Always use the Portrait layout on the unfolded screen, regardless of how you hold the device.";
 "unfolded_screen_held_upright_descr" = "Use the Landscape layout when held upright and the Portrait layout when held sideways.";
-"unfolded_screen_held_sideways_descr" = "Use the Portrait layout when held upright and the Landscape layout when held sideways. This is the default behavior.";
-"unfolded_screen_always_descr" = "Always use the Landscape layout on the unfolded screen, regardless of how you hold the device.";
+"unfolded_screen_held_sideways_descr" = "Use the Portrait layout when held upright and the Landscape layout when held sideways.";
+"unfolded_screen_always_descr" = "Always use the Landscape layout on the unfolded screen, regardless of how you hold the device. This is the default behavior.";
 "panels_layout_wide" = "Wide";
 "panels_layout_compact" = "Compact";
 "panels_layout_wide_descr" = "Top and bottom panels span the full screen width.";

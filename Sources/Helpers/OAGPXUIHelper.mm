@@ -880,12 +880,13 @@ hostViewControllerDelegate:(id)hostViewControllerDelegate
     return YES;
 }
 
-// Called off the main thread. The source is removed only after the renamed copy is written;
-// if it can't be removed, the copy is removed, so the track stays at one path
-- (BOOL)moveGpxFile:(NSString *)sourcePath toPath:(NSString *)destinationPath gpxFile:(OASGpxFile *)gpxFile
+// Called off the main thread, with its own copy of the GPX: a document open in the UI is never serialized here.
+// The source is removed only after the renamed copy is written; if it can't be removed, the copy is removed,
+// so the track stays at one path
+- (BOOL)moveGpxFile:(NSString *)sourcePath toPath:(NSString *)destinationPath
 {
     NSFileManager *fileManager = [NSFileManager defaultManager];
-    OASGpxFile *movedGpx = gpxFile ?: [OASGpxUtilities.shared loadGpxFileFile:[[OASKFile alloc] initWithFilePath:sourcePath]];
+    OASGpxFile *movedGpx = [OASGpxUtilities.shared loadGpxFileFile:[[OASKFile alloc] initWithFilePath:sourcePath]];
     NSString *movedName = destinationPath.lastPathComponent.stringByDeletingPathExtension;
     BOOL renameInside = !movedGpx.error && movedGpx.isOsmAndOrigin && ![movedName isEqualToString:movedGpx.metadata.name];
     if (!renameInside || ![self writeRenamedGpx:movedGpx name:movedName toPath:destinationPath])
@@ -901,7 +902,7 @@ hostViewControllerDelegate:(id)hostViewControllerDelegate
         deleteOriginalFile:(BOOL)deleteOriginalFile
                  openTrack:(BOOL)openTrack
                  trackItem:(OASTrackItem *)trackItem
-                completion:(void (^_Nullable)(OASTrackItem *updatedTrackItem))completion
+                completion:(void (^_Nullable)(OASTrackItem * _Nullable updatedTrackItem))completion
 {
     [self copyGPXToNewFolder:newFolderName
              renameToNewName:newFileName
@@ -918,7 +919,7 @@ hostViewControllerDelegate:(id)hostViewControllerDelegate
                  openTrack:(BOOL)openTrack
                  trackItem:(OASTrackItem *)trackItem
                    gpxFile:(OASGpxFile *)gpxFile
-  updatedTrackItemСallback:(void (^_Nullable)(OASTrackItem *updatedTrackItem))updatedTrackItemСallback;
+  updatedTrackItemСallback:(void (^_Nullable)(OASTrackItem * _Nullable updatedTrackItem))updatedTrackItemСallback;
 {
     NSString *oldPath = trackItem.gpxFilePath;
     NSString *sourcePath = [OsmAndApp.instance.gpxPath stringByAppendingPathComponent:oldPath];
@@ -945,12 +946,14 @@ hostViewControllerDelegate:(id)hostViewControllerDelegate
         OASKFile *sourceFile = trackItem.getFile ?: [[OASKFile alloc] initWithFilePath:sourcePath];
         OASKFile *newFile = [[OASKFile alloc] initWithFilePath:newStoringFullPath];
         dispatch_async(OAGPXCopyQueue(), ^{
-            BOOL moved = [self moveGpxFile:sourcePath toPath:newStoringFullPath gpxFile:gpxFile];
+            BOOL moved = [self moveGpxFile:sourcePath toPath:newStoringFullPath];
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (!moved)
                 {
                     NSLog(@"[ERROR] -> OAGPXUIHelper -> moveGpxFile is fail");
                     [OAUtilities showToast:OALocalizedString(@"unexpected_error_occurred_warn") details:newName duration:4 inView:OARootViewController.instance.navigationController.view];
+                    if (updatedTrackItemСallback)
+                        updatedTrackItemСallback(nil);
                     return;
                 }
 
@@ -979,6 +982,8 @@ hostViewControllerDelegate:(id)hostViewControllerDelegate
                 {
                     NSLog(@"[ERROR] -> OAGPXUIHelper -> copyGPXToNewFolder is fail");
                     [OAUtilities showToast:OALocalizedString(@"unexpected_error_occurred_warn") details:newName duration:4 inView:OARootViewController.instance.navigationController.view];
+                    if (updatedTrackItemСallback)
+                        updatedTrackItemСallback(nil);
                     return;
                 }
 

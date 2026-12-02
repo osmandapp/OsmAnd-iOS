@@ -97,12 +97,12 @@
 
 - (long)localModifiedTime
 {
-    return [_searchHistoryHelper getMarkersHistoryLastModifiedTime];
+    return [_searchHistoryHelper getHistoryLastModifiedTime];
 }
 
 - (void)setLocalModifiedTime:(long)lastModifiedTime
 {
-    [_searchHistoryHelper setMarkersHistoryLastModifiedTime:lastModifiedTime];
+    [_searchHistoryHelper setHistoryLastModifiedTime:lastModifiedTime];
 }
 
 - (void)apply
@@ -111,23 +111,8 @@
     if (newItems.count > 0 || self.duplicateItems.count > 0)
     {
         self.appliedItems = [NSMutableArray arrayWithArray:newItems];
-        
-        // leave the last accessed history entry between the duplicate and the original
-        for (OAHistoryItem *duplicate in self.duplicateItems)
-        {
-            OAHistoryItem *original = [self existingItemFor:duplicate];
-            if (original && original.date.timeIntervalSince1970 < duplicate.date.timeIntervalSince1970)
-            {
-                [self.appliedItems removeObject:original];
-                [self.appliedItems addObject:duplicate];
-            }
-            else if ([original fillMissingMetadataFrom:duplicate])
-            {
-                [self.appliedItems addObject:original];
-            }
-        }
-        // TODO: Sync search history with Android and replace existing items in history!
-        [_searchHistoryHelper importBackupPoints:self.appliedItems];
+        [self.appliedItems addObjectsFromArray:self.duplicateItems];
+        [_searchHistoryHelper importBackupPoints:self.appliedItems keepNewerEntries:YES];
     }
 }
 
@@ -194,7 +179,8 @@
 {
     for (OAHistoryItem *entry in self.existingItems)
     {
-        if (entry.fromNavigation == item.fromNavigation
+        if (entry.hType == item.hType
+            && entry.fromNavigation == item.fromNavigation
             && [entry.name isEqualToString:item.name]
             && (int64_t)(entry.latitude * 100000) == (int64_t)(item.latitude * 100000)
             && (int64_t)(entry.longitude * 100000) == (int64_t)(item.longitude * 100000))

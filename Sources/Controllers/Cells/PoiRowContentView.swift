@@ -428,7 +428,7 @@ extension UIImageView {
         kf.setImage(
             with: url,
             options: [
-                .targetCache(.onlinePhotoAndMapillaryDefaultCache),
+                .targetCache(.popularPlacesWikipedia),
                 .requestModifier(ImageDownloadRequestModifier()),
                 .processor(DownsamplingImageProcessor(size: size)),
                 .scaleFactor(UIScreen.main.scale),

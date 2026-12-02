@@ -69,7 +69,12 @@
 
 - (void)importBackupPoints:(NSArray<OAHistoryItem *> *)items
 {
-    [_db importBackupPoints:items];
+    [self importBackupPoints:items keepNewerEntries:NO];
+}
+
+- (void)importBackupPoints:(NSArray<OAHistoryItem *> *)items keepNewerEntries:(BOOL)keepNewerEntries
+{
+    [_db importBackupPoints:items keepNewerEntries:keepNewerEntries];
     for(OAHistoryItem *item in items)
     {
         [_historyPointAddObservable notifyEventWithKey:item];

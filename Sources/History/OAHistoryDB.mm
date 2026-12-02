@@ -212,17 +212,17 @@
            ((int64_t)(longitude * 100000)) +
            (int64_t)[[name dataUsingEncoding:NSUTF8StringEncoding] crc32];
 }
-- (void)importBackupPoints:(NSArray<OAHistoryItem *> *)items
+- (void)importBackupPoints:(NSArray<OAHistoryItem *> *)items keepNewerEntries:(BOOL)keepNewerEntries
 {
-    [self addPoints:items updateLastTime: NO];
+    [self addPoints:items updateLastTime:NO keepNewerEntries:keepNewerEntries];
 }
 
 - (void)addPoint:(OAHistoryItem *)item
 {
-    [self addPoints: @[item] updateLastTime: YES];
+    [self addPoints:@[item] updateLastTime:YES keepNewerEntries:NO];
 }
 
-- (void)addPoints:(NSArray<OAHistoryItem *> *)items updateLastTime:(BOOL)updateLastTime
+- (void)addPoints:(NSArray<OAHistoryItem *> *)items updateLastTime:(BOOL)updateLastTime keepNewerEntries:(BOOL)keepNewerEntries
 {
     dispatch_async(dbQueue, ^{
         sqlite3_stmt *statement;
@@ -234,7 +234,7 @@
             for (OAHistoryItem * item: items)
             {
                 OAHistoryItem *existingItem = nil;
-                NSString *querySQL = [NSString stringWithFormat:@"SELECT %@ FROM %@ WHERE %@ = ? AND %@ = ? AND IFNULL(%@, '') = ? AND CAST(%@ * 100000 AS INTEGER) = ? AND CAST(%@ * 100000 AS INTEGER) = ? ORDER BY %@ DESC LIMIT 1", [self selectColumns], TABLE_NAME, POINT_COL_HASH, POINT_COL_FROM_NAVIGATION, POINT_COL_NAME, POINT_COL_LAT, POINT_COL_LON, POINT_COL_TIME];
+                NSString *querySQL = [NSString stringWithFormat:@"SELECT %@ FROM %@ WHERE %@ = ? AND %@ = ? AND %@ = ? AND IFNULL(%@, '') = ? AND CAST(%@ * 100000 AS INTEGER) = ? AND CAST(%@ * 100000 AS INTEGER) = ? ORDER BY %@ DESC LIMIT 1", [self selectColumns], TABLE_NAME, POINT_COL_HASH, POINT_COL_TYPE, POINT_COL_FROM_NAVIGATION, POINT_COL_NAME, POINT_COL_LAT, POINT_COL_LON, POINT_COL_TIME];
                 const char *query_stmt = [querySQL UTF8String];
                 int64_t hHash = item.hHash > 0 ? item.hHash : [self getRowHash:item.latitude longitude:item.longitude name:item.name];
                 if (item.hType == OAHistoryTypeDirection)
@@ -245,10 +245,11 @@
                 if (sqlite3_prepare_v2(historyDB, query_stmt, -1, &statement, NULL) == SQLITE_OK)
                 {
                     sqlite3_bind_int64(statement, 1, hHash);
-                    sqlite3_bind_int(statement, 2, item.fromNavigation ? 1 : 0);
-                    sqlite3_bind_text(statement, 3, [item.name ?: @"" UTF8String], -1, SQLITE_TRANSIENT);
-                    sqlite3_bind_int64(statement, 4, (int64_t)(item.latitude * 100000));
-                    sqlite3_bind_int64(statement, 5, (int64_t)(item.longitude * 100000));
+                    sqlite3_bind_int(statement, 2, (int)item.hType);
+                    sqlite3_bind_int(statement, 3, item.fromNavigation ? 1 : 0);
+                    sqlite3_bind_text(statement, 4, [item.name ?: @"" UTF8String], -1, SQLITE_TRANSIENT);
+                    sqlite3_bind_int64(statement, 5, (int64_t)(item.latitude * 100000));
+                    sqlite3_bind_int64(statement, 6, (int64_t)(item.longitude * 100000));
 
                     if (sqlite3_step(statement) == SQLITE_ROW)
                         existingItem = [self readItem:statement];
@@ -256,10 +257,17 @@
                 }
 
                 int64_t hId = existingItem ? existingItem.hId : 0;
+                OAHistoryItem *newerItem = item;
+                OAHistoryItem *olderItem = existingItem;
+                if (keepNewerEntries && existingItem && existingItem.date.timeIntervalSince1970 >= item.date.timeIntervalSince1970)
+                {
+                    newerItem = existingItem;
+                    olderItem = item;
+                }
                 OAHistoryItem *metadata = [[OAHistoryItem alloc] init];
-                [metadata fillMissingMetadataFrom:item];
-                if (existingItem)
-                    [metadata fillMissingMetadataFrom:existingItem];
+                [metadata fillMissingMetadataFrom:newerItem];
+                if (olderItem)
+                    [metadata fillMissingMetadataFrom:olderItem];
                 
                 querySQL = [NSString stringWithFormat:@"INSERT OR REPLACE INTO %@(%@%@, %@, %@, %@, %@, %@, %@, %@, %@, %@, %@, %@, %@, %@, %@, %@, %@, %@, %@, %@) VALUES(%@?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", TABLE_NAME, hId > 0 ? @"ROWID, " : @"", POINT_COL_HASH, POINT_COL_TIME, POINT_COL_LAT, POINT_COL_LON, POINT_COL_NAME, POINT_COL_TYPE, POINT_COL_ICON_NAME, POINT_COL_TYPE_NAME, POINT_COL_FROM_NAVIGATION, POINT_COL_OBJECT_TYPE, POINT_COL_CITY_TYPE, POINT_COL_DISPLAY_NAME, POINT_COL_POI_CATEGORY_KEY, POINT_COL_POI_SUBTYPE_KEY, POINT_COL_ADDRESS, POINT_COL_RELATED_OBJECT_NAME, POINT_COL_OPENING_HOURS, POINT_COL_ALTERNATE_NAME, POINT_COL_PHOTO_URL, POINT_COL_OSM_ID, hId > 0 ? @"?, " : @""];
                 query_stmt = [querySQL UTF8String];
@@ -270,16 +278,16 @@
                 if (hId > 0)
                     sqlite3_bind_int64(statement, row++, hId);
                 
-                NSString *iconName = item.iconName ?: @"";
+                NSString *iconName = newerItem.iconName.length > 0 ? newerItem.iconName : olderItem.iconName ?: @"";
                 NSString *typeName = metadata.typeName ?: @"";
                 int fromNavigation = item.fromNavigation ? 1 : 0;
                 
                 sqlite3_bind_int64(statement, row++, hHash);
-                sqlite3_bind_int64(statement, row++, (int64_t) [item.date timeIntervalSince1970]);
-                sqlite3_bind_double(statement, row++, item.latitude);
-                sqlite3_bind_double(statement, row++, item.longitude);
-                sqlite3_bind_text(statement, row++, [item.name UTF8String], -1, SQLITE_TRANSIENT);
-                sqlite3_bind_int(statement, row++, (int)item.hType);
+                sqlite3_bind_int64(statement, row++, (int64_t) [newerItem.date timeIntervalSince1970]);
+                sqlite3_bind_double(statement, row++, newerItem.latitude);
+                sqlite3_bind_double(statement, row++, newerItem.longitude);
+                sqlite3_bind_text(statement, row++, [newerItem.name UTF8String], -1, SQLITE_TRANSIENT);
+                sqlite3_bind_int(statement, row++, (int)newerItem.hType);
                 sqlite3_bind_text(statement, row++, [iconName UTF8String], -1, SQLITE_TRANSIENT);
                 sqlite3_bind_text(statement, row++, [typeName UTF8String], -1, SQLITE_TRANSIENT);
                 sqlite3_bind_int(statement, row++, fromNavigation);
@@ -589,7 +597,7 @@
 - (void)setHistoryLastModifiedTime:(long)lastModified
 {
     [BackupUtils setLastModifiedTime:HISTORY_LAST_MODIFIED_NAME
-                    lastModifiedTime:lastModified];
+                    lastModifiedTime:lastModified / 1000];
 }
 
 - (void)updateHistoryLastModifiedTime

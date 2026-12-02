@@ -22,12 +22,6 @@ struct SearchHistoryItemPresenter {
     private static let typeNameSeparator = " • "
     private static let addressObjectTypes = Set(([.city, .village, .boundary, .postcode, .street, .house, .streetIntersection] as [EOAObjectType]).compactMap { OAObjectType.toString($0) })
 
-    private let poiTypesByName: [String: OAPOIType]
-
-    init() {
-        poiTypesByName = OAPOIHelper.sharedInstance().getAllTranslatedNames(false)
-    }
-
     static func icon(for record: SearchHistoryRecord, traitCollection: UITraitCollection) -> UIImage? {
         if let poiType = record.object as? OAPOIBaseType {
             return poiType.icon()
@@ -181,8 +175,6 @@ struct SearchHistoryItemPresenter {
         if let key = item.poiSubtypeKey, !key.isEmpty, let category = poiHelper.getPoiType(byKey: key)?.category {
             return category
         }
-        guard let typeName = item.typeName?.components(separatedBy: Self.typeNameSeparator).first?.trimmingCharacters(in: .whitespaces),
-              !typeName.isEmpty else { return nil }
-        return poiTypesByName[typeName.lowercased()]?.category
+        return nil
     }
 }

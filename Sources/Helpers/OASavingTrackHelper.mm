@@ -62,6 +62,20 @@
 #define recordedTrackFolder @"/rec/"
 
 static const NSInteger kDBVersion = 1;
+// Preserve the existing iOS/Android recording rule: a gap over 3 minutes starts a new segment.
+// Use the same threshold when restoring the current recording so restarts do not change its segments.
+static const NSTimeInterval kRecordingSegmentGapSeconds = 180;
+static const NSTimeInterval kLiveActivityElevationAnalysisInterval = 5;
+static NSString * const kCurrentTrackIdentifier = @"current_recording_track_identifier";
+
+@interface OASavingTrackHelper ()
+
+@property (atomic, readwrite) int currentTrackIndex;
+@property (atomic, copy, readwrite) NSString *currentTrackIdentifier;
+@property (atomic) BOOL hasTrackPoints;
+@property (atomic) BOOL hasWaypoints;
+
+@end
 
 @implementation OASavingTrackHelper
 {
@@ -76,6 +90,23 @@ static const NSInteger kDBVersion = 1;
     NSHashTable<OASWptPt *> *_unpersistedWaypoints;
     
     CLLocationCoordinate2D lastPoint;
+
+    OASGpxTrackAnalysis *_currentTrackAnalysis;
+    std::atomic<uint64_t> _currentTrackRevision;
+    uint64_t _currentTrackAnalysisRevision;
+    BOOL _trackAnalysisPending;
+    BOOL _isLiveActivityAnalysisRefreshScheduled;
+    NSTimeInterval _lastTrackAnalysisCompletionUptime;
+    // Cumulative elevation in meters, protected by @synchronized(self) with the analysis cache.
+    double _recordingUphill;
+    double _recordingDownhill;
+
+    // GPX times in milliseconds, accessed on syncQueue. Snapshots do not scan the track.
+    int64_t _recordingStartTime;
+    int64_t _recordingEndTime;
+    int64_t _recordingTimeWithoutGaps;
+    int64_t _durationSegmentStartTime;
+    int64_t _durationSegmentEndTime;
 }
 
 @synthesize lastTimeUpdated, points, isRecording, distance, currentTrackIndex;
@@ -95,6 +126,9 @@ static const NSInteger kDBVersion = 1;
     OAAppSettings *settings = [OAAppSettings sharedManager];
     
     _currentTrack = [[OASGpxFile alloc] initWithAuthor:[OAAppVersion getFullVersionWithAppName]];
+    [self resetRecordingDuration];
+    self.hasTrackPoints = NO;
+    self.hasWaypoints = NO;
     _currentTrack.showCurrentTrack = YES;
     [_currentTrack setWidthWidth:[settings.currentTrackWidth get]];
     [_currentTrack setShowArrowsShowArrows:[settings.currentTrackShowArrows get]];
@@ -122,7 +156,8 @@ static const NSInteger kDBVersion = 1;
     if (self)
     {
         _app = [OsmAndApp instance];
-        currentTrackIndex = 1;
+        self.currentTrackIndex = 1;
+        _currentTrackRevision = 0;
         syncQueue = dispatch_queue_create("sth_syncQueue", DISPATCH_QUEUE_SERIAL);
         
         _waypointRowIds = [NSMapTable mapTableWithKeyOptions:NSPointerFunctionsStrongMemory | NSPointerFunctionsObjectPointerPersonality
@@ -134,8 +169,21 @@ static const NSInteger kDBVersion = 1;
         
         if (![self saveIfNeeded])
             [self loadGpxFromDatabase];
+
+        NSString *savedIdentifier = [NSUserDefaults.standardUserDefaults stringForKey:kCurrentTrackIdentifier];
+        // Recording can be active before the first point passes the recording filters.
+        if ((self.hasRecordedData || [OAAppSettings sharedManager].mapSettingTrackRecording) && savedIdentifier.length > 0)
+            self.currentTrackIdentifier = savedIdentifier;
+        else
+            [self resetCurrentTrackIdentifier];
     }
     return self;
+}
+
+- (void)resetCurrentTrackIdentifier
+{
+    self.currentTrackIdentifier = NSUUID.UUID.UUIDString;
+    [NSUserDefaults.standardUserDefaults setObject:self.currentTrackIdentifier forKey:kCurrentTrackIdentifier];
 }
 
 - (void)onTrackRecordingChanged
@@ -335,6 +383,11 @@ static const NSInteger kDBVersion = 1;
     return res;
 }
 
+- (BOOL)hasRecordedData
+{
+    return self.hasTrackPoints || self.hasWaypoints;
+}
+
 - (BOOL) hasData
 {
     return points > 0 || distance > 0 || lastPoint.longitude > 0 || lastPoint.latitude > 0;
@@ -391,6 +444,13 @@ static const NSInteger kDBVersion = 1;
 
 - (void)clearData
 {
+    [self runSyncBlock:^{ [self clearDataOnRecordingQueue]; }];
+}
+
+- (void)clearDataOnRecordingQueue
+{
+    dispatch_assert_queue(syncQueue);
+
     dispatch_async(dbQueue, ^{
         [_waypointRowIds removeAllObjects];
         [_unpersistedWaypoints removeAllObjects];
@@ -420,7 +480,8 @@ static const NSInteger kDBVersion = 1;
     
     distance = 0;
     points = 0;
-    currentTrackIndex++;
+    self.currentTrackIndex++;
+    [self invalidateCurrentTrackAnalysis];
     
     [_currentTrack clearData];
     
@@ -432,6 +493,8 @@ static const NSInteger kDBVersion = 1;
     _currentTrack.modifiedTime = (long)([[NSDate date] timeIntervalSince1970] * 1000.0);
     
     [self prepareCurrentTrackForRecording];
+    [self resetCurrentTrackIdentifier];
+    [LiveActivityManager.shared refresh];
 }
 
 - (void) saveDataToGpx
@@ -519,7 +582,7 @@ static const NSInteger kDBVersion = 1;
             }
         }
         
-        [self clearData];
+        [self clearDataOnRecordingQueue];
         
         if (completionHandler)
             completionHandler();
@@ -718,16 +781,20 @@ static const NSInteger kDBVersion = 1;
                     
                     long currentInterval = labs(pt.time - previousTime);
                     BOOL newInterval = (lat == 0.0 && lon == 0.0);
-                    
-                    if (track && !newInterval && (![OAAppSettings sharedManager].autoSplitRecording.get || currentInterval < 6 * 60 || currentInterval < 10 * previousInterval))
+                    BOOL autoSplit = [OAAppSettings sharedManager].autoSplitRecording.get;
+                    // Restore the same recording segments used by insertData, independently of GPX export grouping.
+                    BOOL sameSegment = fillCurrentTrack
+                        ? currentInterval <= kRecordingSegmentGapSeconds * 1000.0
+                        : (!autoSplit || currentInterval < 6 * 60 * 1000 || currentInterval < 10 * previousInterval);
+
+                    if (track && !newInterval && sameSegment)
                     {
-                        // 6 minute - same segment
                         [segment.points addObject:pt];
                         
                     }
-                    else if (track && [OAAppSettings sharedManager].autoSplitRecording.get && currentInterval < 2 * 60 * 60)
+                    else if (track && (fillCurrentTrack || ((autoSplit || newInterval) && currentInterval < 2 * 60 * 60 * 1000)))
                     {
-                        // 2 hour - same track
+                        // Keep the current recording in one track, as when appending live points.
                         segment = [[OASTrkSegment alloc] init];
                         segment.points = [NSMutableArray array];
                         
@@ -778,12 +845,13 @@ static const NSInteger kDBVersion = 1;
 - (void) startNewSegment
 {
     dispatch_sync(syncQueue, ^{
-        
-        if (lastTimeUpdated != 0 || lastPoint.latitude != 0 || lastPoint.longitude != 0)
+        // An empty tail already represents a break; a new recording has nothing to separate.
+        OASTrkSegment *lastSegment = _currentTrack.tracks.lastObject.segments.lastObject;
+        if (lastSegment.points.count > 0)
         {
             lastTimeUpdated = 0;
             lastPoint = kCLLocationCoordinate2DInvalid;
-            long time = (long)[[NSDate date] timeIntervalSince1970];
+            NSTimeInterval time = NSDate.date.timeIntervalSince1970;
             [self doUpdateTrackLat:0.0 lon:0.0 alt:0.0 speed:0.0 hdop:0.0 time:time heading:NAN pluginsInfo:nil];
             [self addTrackPointNew:nil newSegment:YES time:time];
         }
@@ -866,6 +934,132 @@ static const NSInteger kDBVersion = 1;
     return NO;
 }
 
+- (OASGpxTrackAnalysis *)getCurrentTrackAnalysis
+{
+    return [self currentTrackAnalysisWithMinimumInterval:0];
+}
+
+- (OASGpxTrackAnalysis *)currentTrackAnalysisWithMinimumInterval:(NSTimeInterval)minimumInterval
+{
+    @synchronized (self)
+    {
+        if (!_trackAnalysisPending && (!_currentTrackAnalysis || _currentTrackAnalysisRevision != _currentTrackRevision))
+        {
+            NSTimeInterval remainingDelay = minimumInterval - (NSProcessInfo.processInfo.systemUptime - _lastTrackAnalysisCompletionUptime);
+            if (_currentTrackAnalysis && remainingDelay > 0)
+            {
+                if (!_isLiveActivityAnalysisRefreshScheduled)
+                {
+                    _isLiveActivityAnalysisRefreshScheduled = YES;
+                    // Include the last recorded points even if no more locations arrive.
+                    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(remainingDelay * NSEC_PER_SEC)), syncQueue, ^{
+                        @synchronized (self)
+                        {
+                            self->_isLiveActivityAnalysisRefreshScheduled = NO;
+                        }
+                        // The manager checks whether the activity is still enabled and active before reading a snapshot.
+                        [LiveActivityManager.shared refresh];
+                    });
+                }
+            }
+            else
+            {
+                _trackAnalysisPending = YES;
+                dispatch_async(syncQueue, ^{ [self prepareCurrentTrackAnalysis]; });
+            }
+        }
+
+        return _currentTrackAnalysis;
+    }
+}
+
+- (void)prepareCurrentTrackAnalysis
+{
+    uint64_t revision = _currentTrackRevision;
+    int64_t timeWithoutGaps = _recordingTimeWithoutGaps;
+    NSMutableArray<NSArray<OASWptPt *> *> *segments = [NSMutableArray array];
+    for (OASTrkSegment *segment in [_currentTrack getNonEmptyTrkSegmentsRoutesOnly:NO])
+    {
+        [segments addObject:[segment.points copy]];
+    }
+
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        OASGpxFile *snapshot = [[OASGpxFile alloc] initWithAuthor:nil];
+        snapshot.showCurrentTrack = YES;
+        for (NSArray<OASWptPt *> *segment in segments)
+        {
+            NSMutableArray<OASWptPt *> *points = [NSMutableArray arrayWithCapacity:segment.count];
+            for (OASWptPt *point in segment)
+            {
+                [points addObject:[[OASWptPt alloc] initWithLat:point.lat lon:point.lon time:point.time ele:point.ele speed:point.speed hdop:point.hdop]];
+            }
+
+            [snapshot addTrkSegmentPoints:points];
+        }
+
+        OASGpxTrackAnalysis *analysis = [snapshot getAnalysisFileTimestamp:0 fromDistance:nil toDistance:nil pointsAnalyzer:nil collectPointData:NO];
+        // Use the same original-segment duration in recording widgets and Live Activity.
+        analysis.timeSpanWithoutGaps = timeWithoutGaps;
+        @synchronized (self)
+        {
+            _trackAnalysisPending = NO;
+            if (revision >= _currentTrackAnalysisRevision)
+            {
+                _currentTrackAnalysis = analysis;
+                _currentTrackAnalysisRevision = revision;
+                _lastTrackAnalysisCompletionUptime = NSProcessInfo.processInfo.systemUptime;
+                // GPX smoothing can lower the latest result. Preserve totals as the recording widgets do.
+                _recordingUphill = MAX(_recordingUphill, analysis.diffElevationUp);
+                _recordingDownhill = MAX(_recordingDownhill, analysis.diffElevationDown);
+            }
+        }
+
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [OARootViewController.instance.mapPanel.hudViewController updateInfo];
+            [LiveActivityManager.shared refresh];
+        });
+    });
+}
+
+- (void)invalidateCurrentTrackAnalysis
+{
+    @synchronized (self)
+    {
+        _currentTrackAnalysis = nil;
+        _currentTrackAnalysisRevision = ++_currentTrackRevision;
+        _recordingUphill = 0;
+        _recordingDownhill = 0;
+    }
+}
+
+- (BOOL)removeSegment:(OASTrkSegment *)segment fromCurrentTrack:(OASGpxFile *)track
+{
+    __block BOOL removed = NO;
+    [self runSyncBlock:^{
+        if (_currentTrack != track)
+            return;
+
+        // Segment removal resets the cached general segment only when its general track exists.
+        [track getGeneralTrack];
+        removed = [track removeTrkSegmentSegment:segment];
+        if (removed)
+        {
+            [self rebuildRecordingStatistics];
+            if (CLLocationCoordinate2DIsValid(lastPoint))
+            {
+                OASWptPt *lastTrackPoint = _currentTrack.tracks.lastObject.segments.lastObject.points.lastObject;
+                lastTimeUpdated = lastTrackPoint ? lastTrackPoint.time / 1000 : 0;
+                lastPoint = lastTrackPoint ? CLLocationCoordinate2DMake(lastTrackPoint.lat, lastTrackPoint.lon) : kCLLocationCoordinate2DInvalid;
+            }
+            [self invalidateCurrentTrackAnalysis];
+        }
+    }];
+
+    if (removed)
+        [LiveActivityManager.shared refresh];
+    return removed;
+}
+
 - (NSString *)getPluginsInfo:(CLLocation *)location
 {
     NSMutableData *json = [NSMutableData data];
@@ -910,8 +1104,13 @@ static const NSInteger kDBVersion = 1;
 {
     [self doUpdateTrackLat:lat lon:lon alt:alt speed:speed hdop:hdop time:time heading:heading pluginsInfo:pluginsInfo];
     
+    OASWptPt *ptNew = [[OASWptPt alloc] initWithLat:lat lon:lon time:time * 1000.0 ele:alt speed:speed hdop:hdop heading:heading];
+    OASWptPt *lastTrackPoint = _currentTrack.tracks.lastObject.segments.lastObject.points.lastObject;
+    // Use GPX timestamps in milliseconds, matching segment restoration in collectDBTracks.
+    long currentInterval = labs(ptNew.time - lastTrackPoint.time);
     BOOL newSegment = NO;
-    if ((lastPoint.latitude == 0.0 && lastPoint.longitude == 0.0) || (time - lastTimeUpdated) > 180)
+    if (!lastTrackPoint || !CLLocationCoordinate2DIsValid(lastPoint) || (lastPoint.latitude == 0.0 && lastPoint.longitude == 0.0)
+        || currentInterval > kRecordingSegmentGapSeconds * 1000.0)
     {
         lastPoint = CLLocationCoordinate2DMake(lat, lon);
         newSegment = YES;
@@ -927,7 +1126,6 @@ static const NSInteger kDBVersion = 1;
     
     NSDictionary<NSString *, NSString *> *extensions = [self getPluginsExtensions:pluginsInfo];
     
-    OASWptPt *ptNew = [[OASWptPt alloc] initWithLat:lat lon:lon time:time * 1000.0 ele:alt speed:speed hdop:hdop heading:heading];
     if (extensions.count > 0)
     {
         [OASGpxUtilities.shared assignExtensionWriterWptPt:ptNew extensions:extensions regularExtensionsKey:@"plugins" keepDeferred:YES];
@@ -937,7 +1135,7 @@ static const NSInteger kDBVersion = 1;
 
 - (void)addTrackPointNew:(OASWptPt *)pt newSegment:(BOOL)newSegment time:(double)time
 {
-    OASTrack *track = [_currentTrack tracks].firstObject;
+    OASTrack *track = [_currentTrack tracks].lastObject;
     BOOL segmentAdded = NO;
     if (newSegment)
         [_currentTrack addEmptySegmentToDisplay];
@@ -955,12 +1153,15 @@ static const NSInteger kDBVersion = 1;
         [_currentTrack appendTrackPointToDisplay:pt];
         OASTrkSegment *lt = [track.segments lastObject];
         [lt.points addObject:pt];
+        [self updateRecordingDurationWithPoint:pt newSegment:lt.points.count == 1];
+        self.hasTrackPoints = YES;
     }
 
     if (segmentAdded)
         [_currentTrack processPoints];
     
     _currentTrack.modifiedTime = time * 1000.0;
+    _currentTrackRevision++;
 }
 
 - (void)addWpt:(OASWptPt *)wpt
@@ -972,6 +1173,7 @@ static const NSInteger kDBVersion = 1;
     _currentTrack.modifiedTime = wpt.time;
     
     points++;
+    self.hasWaypoints = points > 0;
     
     [self doAddPointsLat:wpt.lat
                      lon:wpt.lon
@@ -983,6 +1185,7 @@ static const NSInteger kDBVersion = 1;
                     icon:wpt.getIconName
               background:[wpt getBackgroundType]
                    point:wpt];
+    [LiveActivityManager.shared refresh];
 }
 
 - (void) doUpdateTrackLat:(double)lat
@@ -1011,7 +1214,8 @@ static const NSInteger kDBVersion = 1;
             sqlite3_bind_double(statement, row++, alt);
             sqlite3_bind_double(statement, row++, speed);
             sqlite3_bind_double(statement, row++, hdop);
-            sqlite3_bind_int64(statement, row++, time);
+            // Keep fractional seconds so restoring the track preserves its segment boundaries.
+            sqlite3_bind_double(statement, row++, time);
             sqlite3_bind_double(statement, row++, heading);
             sqlite3_bind_text(statement, row++, (pluginsInfo ? pluginsInfo : @"").UTF8String, -1, SQLITE_TRANSIENT);
             
@@ -1246,6 +1450,8 @@ static const NSInteger kDBVersion = 1;
     _currentTrack.modifiedTime = (long)(NSDate.date.timeIntervalSince1970 * 1000.0);
     _currentTrack.pointsModifiedTime = _currentTrack.modifiedTime;
     points = (int)remaining.count;
+    self.hasWaypoints = points > 0;
+    [LiveActivityManager.shared refresh];
     return YES;
 }
 
@@ -1254,8 +1460,10 @@ static const NSInteger kDBVersion = 1;
     [_currentTrack clearPoints];
     
     points = 0;
-    
+    self.hasWaypoints = NO;
+
     [self doDeleteAllPoints];
+    [LiveActivityManager.shared refresh];
 }
 
 - (BOOL)saveWpt:(OASWptPt *)wpt
@@ -1335,10 +1543,16 @@ static const NSInteger kDBVersion = 1;
         [self collectRecordedData:YES];
         [_currentTrack processPoints];
         [self prepareCurrentTrackForRecording];
+
+        // Continue from the restored tail so a restart does not introduce an unpersisted segment break.
+        OASWptPt *lastTrackPoint = _currentTrack.tracks.lastObject.segments.lastObject.points.lastObject;
+        lastTimeUpdated = lastTrackPoint ? lastTrackPoint.time / 1000 : 0;
+        lastPoint = lastTrackPoint ? CLLocationCoordinate2DMake(lastTrackPoint.lat, lastTrackPoint.lon) : kCLLocationCoordinate2DInvalid;
         
-        OASGpxTrackAnalysis *analysisNew = [_currentTrack getAnalysisFileTimestamp:[[NSDate date] timeIntervalSince1970]];
-        distance = analysisNew.totalDistance;
-        points = analysisNew.wptPoints;
+        [self rebuildRecordingStatistics];
+        points = (int)_currentTrack.getPointsList.count;
+        self.hasWaypoints = points > 0;
+        [self invalidateCurrentTrackAnalysis];
     });
 }
 
@@ -1359,6 +1573,101 @@ static const NSInteger kDBVersion = 1;
     {
         return NO;
     }
+}
+
+- (void)resetRecordingDuration
+{
+    _recordingStartTime = INT64_MAX;
+    _recordingEndTime = INT64_MIN;
+    _recordingTimeWithoutGaps = 0;
+    _durationSegmentStartTime = 0;
+    _durationSegmentEndTime = 0;
+}
+
+- (void)updateRecordingDurationWithPoint:(OASWptPt *)point newSegment:(BOOL)newSegment
+{
+    if (newSegment)
+    {
+        _durationSegmentStartTime = 0;
+        _durationSegmentEndTime = 0;
+    }
+    int64_t time = point.time;
+    if (time == 0)
+        return;
+
+    _recordingStartTime = MIN(_recordingStartTime, time);
+    _recordingEndTime = MAX(_recordingEndTime, time);
+    // Current-track general segments do not mark firstPoint/lastPoint. Use the original segment boundaries.
+    if (_durationSegmentStartTime == 0)
+    {
+        _durationSegmentStartTime = time;
+        _durationSegmentEndTime = time;
+    }
+    else
+    {
+        int64_t previousDuration = _durationSegmentEndTime - _durationSegmentStartTime;
+        _durationSegmentStartTime = MIN(_durationSegmentStartTime, time);
+        _durationSegmentEndTime = MAX(_durationSegmentEndTime, time);
+        _recordingTimeWithoutGaps += _durationSegmentEndTime - _durationSegmentStartTime - previousDuration;
+    }
+}
+
+- (void)rebuildRecordingStatistics
+{
+    dispatch_assert_queue(syncQueue);
+
+    [self resetRecordingDuration];
+    distance = 0;
+    NSArray<OASTrkSegment *> *segments = [_currentTrack getNonEmptyTrkSegmentsRoutesOnly:NO];
+    self.hasTrackPoints = segments.count > 0;
+    for (OASTrkSegment *segment in segments)
+    {
+        OASWptPt *previousPoint = nil;
+        for (OASWptPt *point in segment.points)
+        {
+            // Match insertData: neither pauses nor GPS gaps add distance between segments.
+            if (previousPoint)
+            {
+                distance += OsmAnd::Utilities::distance(point.lon, point.lat, previousPoint.lon, previousPoint.lat);
+            }
+            [self updateRecordingDurationWithPoint:point newSegment:previousPoint == nil];
+            previousPoint = point;
+        }
+    }
+}
+
+- (NSTimeInterval)recordingDuration
+{
+    dispatch_assert_queue(syncQueue);
+
+    BOOL joinSegments = [[OAAppSettings sharedManager].currentTrackIsJoinSegments get];
+    BOOL withoutGaps = !joinSegments && (_currentTrack.tracks.count == 0 || _currentTrack.tracks.firstObject.generalTrack);
+    if (withoutGaps)
+        return _recordingTimeWithoutGaps / 1000.0;
+    return _recordingStartTime == INT64_MAX || _recordingEndTime == INT64_MIN
+        ? 0 : (_recordingEndTime - _recordingStartTime) / 1000.0;
+}
+
+- (void)readTrackRecordingSnapshotWithCompletion:(void (^)(TrackRecordingSnapshot *snapshot))completion
+{
+    dispatch_async(syncQueue, ^{
+        // Reuse cached elevation between full analyses; distance and duration remain current for every snapshot.
+        [self currentTrackAnalysisWithMinimumInterval:kLiveActivityElevationAnalysisInterval];
+        double uphill;
+        double downhill;
+        @synchronized (self)
+        {
+            uphill = _recordingUphill;
+            downhill = _recordingDownhill;
+        }
+        TrackRecordingSnapshot *snapshot = [[TrackRecordingSnapshot alloc] initWithTrackIndex:self.currentTrackIndex
+                                                                                     distance:self->distance
+                                                                                     duration:[self recordingDuration]
+                                                                                       uphill:uphill
+                                                                                     downhill:downhill
+                                                                              hasRecordedData:self.hasRecordedData];
+        completion(snapshot);
+    });
 }
 
 - (void) runSyncBlock:(void (^)(void))block

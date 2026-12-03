@@ -913,9 +913,10 @@ extension MapSettingsGpxViewController: OASelectTrackFolderDelegate {
                 let trackItem = TrackItem(file: selectedTrack.file)
                 trackItem.dataItem = selectedTrack
                 
-                gpxHelper?.copyGPX(toNewFolder: selectedFolderName, renameToNewName: nil, deleteOriginalFile: true, openTrack: false, trackItem: trackItem, completion: nil)
-                updateContent()
-                delegate?.onVisibleTracksUpdate()
+                gpxHelper?.copyGPX(toNewFolder: selectedFolderName, renameToNewName: nil, deleteOriginalFile: true, openTrack: false, trackItem: trackItem) { [weak self] _ in
+                    self?.updateContent()
+                    self?.delegate?.onVisibleTracksUpdate()
+                }
             }
         }
         

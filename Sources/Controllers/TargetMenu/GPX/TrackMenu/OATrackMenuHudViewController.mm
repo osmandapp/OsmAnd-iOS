@@ -2237,11 +2237,24 @@
 
 - (void)onFolderSelected:(NSString *)selectedFolderName
 {
+    // No edits while the file is moved: they would be saved to the old path
+    self.view.userInteractionEnabled = NO;
     __weak __typeof(self) weakSelf = self;
-    [_gpxUIHelper copyGPXToNewFolder:selectedFolderName renameToNewName:nil deleteOriginalFile:YES openTrack:NO trackItem:self.gpx gpxFile:self.doc updatedTrackItemСallback:^(OASTrackItem *updatedTrackItem) {
+    [_gpxUIHelper copyGPXToNewFolder:selectedFolderName renameToNewName:nil deleteOriginalFile:YES openTrack:NO trackItem:self.gpx completion:^(OASTrackItem *updatedTrackItem) {
+        weakSelf.view.userInteractionEnabled = YES;
+        if (!updatedTrackItem)
+            return;
         weakSelf.gpx = updatedTrackItem;
+        weakSelf.doc = [OASGpxUtilities.shared loadGpxFileFile:updatedTrackItem.getFile];
+        // The menu edits the document the map draws (see updateGpxData:updateDocument:), so the map gets the moved one too
+        if ([OAAppSettings.sharedManager isGpxVisible:updatedTrackItem.gpxFilePath])
+            [OASelectedGPXHelper.instance addGpxFile:weakSelf.doc for:weakSelf.doc.path];
+        [weakSelf onTrackMoved];
     }];
-    
+}
+
+- (void)onTrackMoved
+{
     [_uiBuilder resetDataInTab:EOATrackMenuHudOverviewTab];
     if (_selectedTab == EOATrackMenuHudActionsTab)
     {

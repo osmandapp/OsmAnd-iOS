@@ -76,6 +76,11 @@ static const NSInteger kDBVersion = 1;
     NSHashTable<OASWptPt *> *_unpersistedWaypoints;
     
     CLLocationCoordinate2D lastPoint;
+    
+    OASGpxTrackAnalysis *_currentTrackAnalysis;
+    std::atomic<uint64_t> _currentTrackRevision;
+    uint64_t _currentTrackAnalysisRevision;
+    BOOL _trackAnalysisPending;
 }
 
 @synthesize lastTimeUpdated, points, isRecording, distance, currentTrackIndex;
@@ -123,6 +128,7 @@ static const NSInteger kDBVersion = 1;
     {
         _app = [OsmAndApp instance];
         currentTrackIndex = 1;
+        _currentTrackRevision = 0;
         syncQueue = dispatch_queue_create("sth_syncQueue", DISPATCH_QUEUE_SERIAL);
         
         _waypointRowIds = [NSMapTable mapTableWithKeyOptions:NSPointerFunctionsStrongMemory | NSPointerFunctionsObjectPointerPersonality
@@ -391,6 +397,11 @@ static const NSInteger kDBVersion = 1;
 
 - (void)clearData
 {
+    [self runSyncBlock:^{ [self clearDataOnRecordingQueue]; }];
+}
+
+- (void)clearDataOnRecordingQueue
+{
     dispatch_async(dbQueue, ^{
         [_waypointRowIds removeAllObjects];
         [_unpersistedWaypoints removeAllObjects];
@@ -421,6 +432,7 @@ static const NSInteger kDBVersion = 1;
     distance = 0;
     points = 0;
     currentTrackIndex++;
+    [self invalidateCurrentTrackAnalysis];
     
     [_currentTrack clearData];
     
@@ -519,7 +531,7 @@ static const NSInteger kDBVersion = 1;
             }
         }
         
-        [self clearData];
+        [self clearDataOnRecordingQueue];
         
         if (completionHandler)
             completionHandler();
@@ -866,6 +878,79 @@ static const NSInteger kDBVersion = 1;
     return NO;
 }
 
+- (OASGpxTrackAnalysis *)getCurrentTrackAnalysis
+{
+    @synchronized (self)
+    {
+        if (!_trackAnalysisPending && (!_currentTrackAnalysis || _currentTrackAnalysisRevision != _currentTrackRevision))
+        {
+            _trackAnalysisPending = YES;
+            dispatch_async(syncQueue, ^{ [self prepareCurrentTrackAnalysis]; });
+        }
+
+        return _currentTrackAnalysis;
+    }
+}
+
+- (void)prepareCurrentTrackAnalysis
+{
+    uint64_t revision = _currentTrackRevision;
+    NSMutableArray<NSArray<OASWptPt *> *> *segments = [NSMutableArray array];
+    for (OASTrkSegment *segment in [_currentTrack getNonEmptyTrkSegmentsRoutesOnly:NO])
+    {
+        [segments addObject:[segment.points copy]];
+    }
+
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        OASGpxFile *snapshot = [[OASGpxFile alloc] initWithAuthor:nil];
+        snapshot.showCurrentTrack = YES;
+        for (NSArray<OASWptPt *> *segment in segments)
+        {
+            NSMutableArray<OASWptPt *> *points = [NSMutableArray arrayWithCapacity:segment.count];
+            for (OASWptPt *point in segment)
+            {
+                [points addObject:[[OASWptPt alloc] initWithLat:point.lat lon:point.lon time:point.time ele:point.ele speed:point.speed hdop:point.hdop]];
+            }
+
+            [snapshot addTrkSegmentPoints:points];
+        }
+
+        OASGpxTrackAnalysis *analysis = [snapshot getAnalysisFileTimestamp:0 fromDistance:nil toDistance:nil pointsAnalyzer:nil collectPointData:NO];
+        @synchronized (self)
+        {
+            _trackAnalysisPending = NO;
+            if (revision >= _currentTrackAnalysisRevision)
+            {
+                _currentTrackAnalysis = analysis;
+                _currentTrackAnalysisRevision = revision;
+            }
+        }
+
+        dispatch_async(dispatch_get_main_queue(), ^{ [OARootViewController.instance.mapPanel.hudViewController updateInfo]; });
+    });
+}
+
+- (void)invalidateCurrentTrackAnalysis
+{
+    @synchronized (self)
+    {
+        _currentTrackAnalysis = nil;
+        _currentTrackAnalysisRevision = ++_currentTrackRevision;
+    }
+}
+
+- (BOOL)removeSegment:(OASTrkSegment *)segment fromCurrentTrack:(OASGpxFile *)track
+{
+    __block BOOL removed;
+    [self runSyncBlock:^{
+        removed = _currentTrack == track && [track removeTrkSegmentSegment:segment];
+        if (removed)
+            [self invalidateCurrentTrackAnalysis];
+    }];
+
+    return removed;
+}
+
 - (NSString *)getPluginsInfo:(CLLocation *)location
 {
     NSMutableData *json = [NSMutableData data];
@@ -937,7 +1022,7 @@ static const NSInteger kDBVersion = 1;
 
 - (void)addTrackPointNew:(OASWptPt *)pt newSegment:(BOOL)newSegment time:(double)time
 {
-    OASTrack *track = [_currentTrack tracks].firstObject;
+    OASTrack *track = [_currentTrack tracks].lastObject;
     BOOL segmentAdded = NO;
     if (newSegment)
         [_currentTrack addEmptySegmentToDisplay];
@@ -961,6 +1046,7 @@ static const NSInteger kDBVersion = 1;
         [_currentTrack processPoints];
     
     _currentTrack.modifiedTime = time * 1000.0;
+    _currentTrackRevision++;
 }
 
 - (void)addWpt:(OASWptPt *)wpt

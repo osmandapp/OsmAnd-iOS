@@ -23,8 +23,8 @@ final class DeepLinkAppRouter: NSObject {
     }
     
     func openLastReleaseNotes() {
-        guard !(root.presentedViewController is OAWhatsNewBottomSheetViewController) else { return }
-        OAWhatsNewBottomSheetViewController().present(in: root)
+        guard !((root.presentedViewController as? UINavigationController)?.viewControllers.first is WhatsNewViewController) else { return }
+        root.showMediumToLargeSheetViewController(WhatsNewViewController())
     }
     
     func openWhatsNew() {

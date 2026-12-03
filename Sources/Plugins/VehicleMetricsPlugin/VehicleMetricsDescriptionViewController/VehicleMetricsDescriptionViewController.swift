@@ -137,6 +137,7 @@ final class VehicleMetricsDescriptionViewController: OABaseNavbarViewController 
             receivedDataSection.key = SectionKey.receivedData.rawValue
             
             for widget in widgets {
+                _ = OBDDataComputer.shared.registerWidget(type: widget, averageTimeSeconds: widget.defaultAverageTime)
                 let row = receivedDataSection.createNewRow()
                 row.cellType = OAValueTableViewCell.reuseIdentifier
                 row.icon = widget.image
@@ -266,9 +267,7 @@ final class VehicleMetricsDescriptionViewController: OABaseNavbarViewController 
             return Self.placeholderTextNA
         }
 
-        guard let widgetItem = OBDDataComputer.shared.widgets.first(where: { $0.type == widgetType }) else {
-            return Self.placeholderTextNA
-        }
+        let widgetItem = OBDDataComputer.shared.registerWidget(type: widgetType, averageTimeSeconds: widgetType.defaultAverageTime)
         
         let value = plugin?.getWidgetValue(computerWidget: widgetItem, appMode: appMode) ?? Self.placeholderTextNA
         

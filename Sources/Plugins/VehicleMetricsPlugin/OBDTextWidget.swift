@@ -14,12 +14,15 @@ class OBDTextWidget: OASimpleWidget {
     private static let averageModePrefKey = "average_obd_mode"
     private static let defaultIntervalMillis: Int = 30 * 60 * 1000
     private static var availableIntervals: [Int: String] = getAvailableIntervals()
+    private static let sensorDataUpdateInterval: TimeInterval = 1
     
     private var cacheTextData: String?
     private var cacheSubTextData: String?
     private var measuredIntervalPref: OACommonLong?
     private var averageModePref: OACommonBoolean?
     private var fieldType: OBDDataComputer.OBDTypeWidget?
+    private var sensorDataUpdatedObserver: NSObjectProtocol?
+    private var isSensorDataUpdateScheduled = false
     
     var plugin: VehicleMetricsPlugin?
     var widgetComputer: OBDDataComputer.OBDComputerWidget?
@@ -37,7 +40,7 @@ class OBDTextWidget: OASimpleWidget {
             if averageModePref?.get() == true {
                 averageTimeSeconds = (measuredIntervalPref?.get() ?? 0) / 1000
             }
-        } else if fieldType == .fuelConsumptionRatePercentHour || fieldType == .fuelConsumptionRateLiterHour || fieldType == .fuelConsumptionRateLiterKm {
+        } else {
             averageTimeSeconds = Int(fieldType?.defaultAverageTime ?? 0)
         }
         
@@ -59,10 +62,17 @@ class OBDTextWidget: OASimpleWidget {
     
     override init(frame: CGRect) {
         super.init(frame: frame)
+        registerSensorDataObserver()
     }
     
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+    
+    deinit {
+        if let sensorDataUpdatedObserver {
+            NotificationCenter.default.removeObserver(sensorDataUpdatedObserver)
+        }
     }
     
     @discardableResult override func updateInfo() -> Bool {
@@ -164,6 +174,20 @@ class OBDTextWidget: OASimpleWidget {
     
     private func reconnectOBDIfNeeded() {
         plugin?.reconnectOBDIfNeeded()
+    }
+    
+    private func registerSensorDataObserver() {
+        sensorDataUpdatedObserver = NotificationCenter.default.addObserver(forName: .deviceSensorDataUpdated,
+                                                                           object: nil,
+                                                                           queue: .main) { [weak self] notification in
+            guard let self, window != nil, notification.object is OBDVehicleMetricsDevice, !isSensorDataUpdateScheduled else { return }
+            isSensorDataUpdateScheduled = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.sensorDataUpdateInterval) { [weak self] in
+                guard let self else { return }
+                isSensorDataUpdateScheduled = false
+                updateInfo()
+            }
+        }
     }
     
     func updatePrefs(prefsChanged: Bool) {

@@ -13,6 +13,7 @@ final class WidgetPageViewController: UIViewController {
     var widgetViews: [OABaseWidgetView] = []
     // At the moment, it's for the top panel and bottom panel
     var isMultipleWidgetsInRow = false
+    var isSpecial = false
     var simpleWidgetViews: [[OABaseWidgetView]] = []
     var isHiddenPageControl = true
     
@@ -112,7 +113,7 @@ final class WidgetPageViewController: UIViewController {
             // Regular top/bottom panel widths are determined by OAMapInfoController, not this measurement.
             let fittingSize = stackView.systemLayoutSizeFitting(
                 UIView.layoutFittingCompressedSize,
-                withHorizontalFittingPriority: UILayoutPriority(999),
+                withHorizontalFittingPriority: isSpecial ? .fittingSizeLevel : UILayoutPriority(999),
                 verticalFittingPriority: .fittingSizeLevel
             )
             width = fittingSize.width

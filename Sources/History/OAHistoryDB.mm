@@ -237,7 +237,7 @@
                 NSString *querySQL = [NSString stringWithFormat:@"SELECT %@ FROM %@ WHERE %@ = ? AND %@ = ? AND %@ = ? AND IFNULL(%@, '') = ? AND CAST(%@ * 100000 AS INTEGER) = ? AND CAST(%@ * 100000 AS INTEGER) = ? ORDER BY %@ DESC LIMIT 1", [self selectColumns], TABLE_NAME, POINT_COL_HASH, POINT_COL_TYPE, POINT_COL_FROM_NAVIGATION, POINT_COL_NAME, POINT_COL_LAT, POINT_COL_LON, POINT_COL_TIME];
                 const char *query_stmt = [querySQL UTF8String];
                 int64_t hHash = item.hHash > 0 ? item.hHash : [self getRowHash:item.latitude longitude:item.longitude name:item.name];
-                if (item.hType == OAHistoryTypeDirection)
+                if (item.hType == OAHistoryTypeDirection && !item.fromNavigation)
                     updateMarkers = YES;
                 else
                     updateHistory = YES;
@@ -364,7 +364,7 @@
                     sqlite3_reset(statement);
                     sqlite3_clear_bindings(statement);
 
-                    if (item.hType == OAHistoryTypeDirection)
+                    if (item.hType == OAHistoryTypeDirection && !item.fromNavigation)
                         updateMarkers = YES;
                     else
                         updateHistory = YES;

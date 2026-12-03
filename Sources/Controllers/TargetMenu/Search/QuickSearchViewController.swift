@@ -2405,9 +2405,15 @@ extension QuickSearchViewController: OAQuickSearchTableDelegate {
             replaceQuery(withText: query + " ")
         } else if result.spatialCategoryReference != nil {
             completeSpatialCategoryQuery(with: result)
+        } else if isCityResultWithMenu(result) {
+            tableController?.show(onMap: result, searchType: searchType, delegate: self)
         } else {
             completeQuery(with: result)
         }
+    }
+
+    private func isCityResultWithMenu(_ result: OASearchResult) -> Bool {
+        [.city, .village, .boundary].contains(result.objectType) && result.location != nil && !addressSearch
     }
 
     func didShow(onMap result: OASearchResult) {

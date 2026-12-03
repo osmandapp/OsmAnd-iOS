@@ -845,12 +845,13 @@ static NSString * const kCurrentTrackIdentifier = @"current_recording_track_iden
 - (void) startNewSegment
 {
     dispatch_sync(syncQueue, ^{
-        
-        if (lastTimeUpdated != 0 || lastPoint.latitude != 0 || lastPoint.longitude != 0)
+        // An empty tail already represents a break; a new recording has nothing to separate.
+        OASTrkSegment *lastSegment = _currentTrack.tracks.lastObject.segments.lastObject;
+        if (lastSegment.points.count > 0)
         {
             lastTimeUpdated = 0;
             lastPoint = kCLLocationCoordinate2DInvalid;
-            long time = (long)[[NSDate date] timeIntervalSince1970];
+            NSTimeInterval time = NSDate.date.timeIntervalSince1970;
             [self doUpdateTrackLat:0.0 lon:0.0 alt:0.0 speed:0.0 hdop:0.0 time:time heading:NAN pluginsInfo:nil];
             [self addTrackPointNew:nil newSegment:YES time:time];
         }
@@ -1213,7 +1214,8 @@ static NSString * const kCurrentTrackIdentifier = @"current_recording_track_iden
             sqlite3_bind_double(statement, row++, alt);
             sqlite3_bind_double(statement, row++, speed);
             sqlite3_bind_double(statement, row++, hdop);
-            sqlite3_bind_int64(statement, row++, time);
+            // Keep fractional seconds so restoring the track preserves its segment boundaries.
+            sqlite3_bind_double(statement, row++, time);
             sqlite3_bind_double(statement, row++, heading);
             sqlite3_bind_text(statement, row++, (pluginsInfo ? pluginsInfo : @"").UTF8String, -1, SQLITE_TRANSIENT);
             

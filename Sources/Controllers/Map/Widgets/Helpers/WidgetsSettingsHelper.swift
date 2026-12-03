@@ -77,6 +77,7 @@ class WidgetsSettingsHelper: NSObject {
                 }
             }
             settings.useSeparateLayouts.resetMode(toDefault: appMode)
+            settings.unfoldedScreenMode.resetMode(toDefault: appMode)
             settings.showDistanceRuler.resetMode(toDefault: appMode)
             settings.distanceByTapTextSize.resetMode(toDefault: appMode)
             settings.positionPlacementOnMap.resetMode(toDefault: appMode)
@@ -98,6 +99,7 @@ class WidgetsSettingsHelper: NSObject {
     func copyConfigureScreenSettings(fromAppMode: OAApplicationMode, widgetParams: [String: Any]) {
         OAAppSettings.performBatchedPreferenceNotifications { [self] in
             copyPrefFromAppMode(pref: settings.useSeparateLayouts, fromAppMode: fromAppMode)
+            copyPrefFromAppMode(pref: settings.unfoldedScreenMode, fromAppMode: fromAppMode)
             allPreferenceLayoutModes.forEach { preferenceLayoutMode in
                 copyWidgetsForAllPanels(fromAppMode: fromAppMode,
                                         screenLayoutMode: preferenceLayoutMode,

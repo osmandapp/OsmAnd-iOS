@@ -10,7 +10,7 @@ import UIKit
 @objc protocol ExploreViewControllerDelegate: AnyObject {
     func exploreDidSelectHistoryItem(_ item: OAHistoryItem)
     func exploreDidSelectPopularPlace(_ poi: OAPOI)
-    func exploreDidRequestShowPopularPlacesOnMap()
+    func exploreDidRequestShowPopularPlacesOnMap(_ pois: [OAPOI])
 }
 
 final class ExploreViewController: UIViewController {
@@ -317,8 +317,7 @@ final class ExploreViewController: UIViewController {
 
     private func openHistorySettings() {
         guard let controller = OAGlobalSettingsViewController(settingsType: EOAHistory) else { return }
-        dismiss(animated: true)
-        OARootViewController.instance()?.navigationController?.pushViewController(controller, animated: true)
+        navigationController?.pushViewController(controller, animated: true)
     }
 
     private func openAllPopularPlaces() {
@@ -326,10 +325,8 @@ final class ExploreViewController: UIViewController {
         controller.onSelectPlace = { [weak self] poi in
             self?.delegate?.exploreDidSelectPopularPlace(poi)
         }
-        if OAPluginsHelper.isEnabled(OAWikipediaPlugin.self) {
-            controller.onShowOnMap = { [weak self] in
-                self?.delegate?.exploreDidRequestShowPopularPlacesOnMap()
-            }
+        controller.onShowOnMap = { [weak self] pois in
+            self?.delegate?.exploreDidRequestShowPopularPlacesOnMap(pois)
         }
         navigationController?.pushViewController(controller, animated: true)
     }
@@ -371,10 +368,9 @@ extension ExploreViewController: UITableViewDataSource {
             return cell
         case .historyItem(let record):
             let cell = tableView.dequeueReusableCell(withIdentifier: PointContentTableViewCell.reuseIdentifier, for: indexPath)
-            cell.contentConfiguration = PointContentConfiguration(icon: SearchHistoryItemPresenter.icon(for: record, traitCollection: traitCollection),
-                                                                  title: record.title,
-                                                                  iconStyle: .plate,
-                                                                  secondaryContent: historySecondaryContent(for: record))
+            cell.contentConfiguration = SearchHistoryItemPresenter.contentConfiguration(for: record,
+                                                                                        secondaryContent: historySecondaryContent(for: record),
+                                                                                        traitCollection: traitCollection)
             PointContentConfiguration.applyHighlightableBackground(to: cell)
             return cell
         case .showAllPopularPlaces:
@@ -470,5 +466,11 @@ extension ExploreViewController: DownloadingCellResourceHelperDelegate {
             startLoadingPopularPlaces()
             reload(.popularPlaces)
         }
+    }
+}
+
+extension ExploreViewController: QuickSearchPageContent {
+    var pageScrollView: UIScrollView {
+        tableView
     }
 }

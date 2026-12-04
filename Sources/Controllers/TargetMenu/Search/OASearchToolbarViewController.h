@@ -16,6 +16,10 @@
 - (void)searchToolbarOpenSearch:(OAPOIUIFilter *)filter;
 - (void)searchToolbarClose;
 
+@optional
+
+- (void)searchToolbarToggleList;
+
 @end
 
 @interface OASearchToolbarViewController : OAToolbarViewController
@@ -25,6 +29,7 @@
 @property (weak, nonatomic) IBOutlet UIButton *closeButton;
 
 @property (nonatomic) NSString *toolbarTitle;
+@property (nonatomic) BOOL listButtonVisible;
 
 @property (weak, nonatomic) id<OASearchToolbarViewControllerProtocol> searchDelegate;
 

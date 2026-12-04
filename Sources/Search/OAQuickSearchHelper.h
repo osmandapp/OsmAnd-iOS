@@ -10,7 +10,7 @@
 #import "OASearchCoreFactory.h"
 
 @class OASearchUICore, OASearchResultCollection, OASearchResult, QuadRect, OAHistoryItem;
-@class OASGpxFile;
+@class OASGpxFile, OAObservable;
 
 @interface SearchIndexItemAPI : OASearchBaseAPI
 
@@ -45,6 +45,8 @@
 
 + (OAQuickSearchHelper *)instance;
 
+@property (nonatomic, readonly) OAObservable *mapsWithoutSpatialSearchChangedObservable;
+
 - (OASearchUICore *) getCore;
 - (OASearchResultCollection *) getResultCollection;
 - (void) setResultCollection:(OASearchResultCollection *)resultCollection;
@@ -53,6 +55,8 @@
 - (void)setResourcesForSearchUICore;
 // again only for the shared search: the C++ one adds its apis to those it has
 - (void) initSearchUICore;
+- (BOOL)updateSearchEngine:(CLLocation *)location;
+- (NSArray<NSString *> *)mapsWithoutSpatialSearch;
 
 - (void) searchCityLocations:(NSString *)text
           searchLocation:(CLLocation *)searchLocation

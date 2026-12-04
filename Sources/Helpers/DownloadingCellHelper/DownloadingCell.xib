@@ -151,7 +151,9 @@
                 <outlet property="leftEditButton" destination="nn7-a4-5PP" id="wfj-WT-E9o"/>
                 <outlet property="leftIconView" destination="iEz-9Z-Yfd" id="Q9b-jF-X92"/>
                 <outlet property="rightButton" destination="29b-Y9-qDt" id="cfd-dH-dt5"/>
+                <outlet property="rightIconHeightConstraint" destination="wf5-AA-miK" id="vK7-Rp-2Hc"/>
                 <outlet property="rightIconView" destination="VST-yo-Bfz" id="SF6-Jy-eQ2"/>
+                <outlet property="rightIconWidthConstraint" destination="LzE-Kc-wEW" id="hQ4-Rp-1Wc"/>
                 <outlet property="textCustomMarginBottomStackView" destination="1Pd-kv-RQv" id="3Is-Ws-9KW"/>
                 <outlet property="textCustomMarginTopStackView" destination="l0C-Nd-PMv" id="sJL-xx-2dD"/>
                 <outlet property="textStackView" destination="b03-rD-oX2" id="t2i-Fv-G0Z"/>

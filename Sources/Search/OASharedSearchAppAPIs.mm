@@ -187,9 +187,9 @@ static OASSearchResult *favoriteResult(OAFavoriteItem *point, OASSearchPhrase *p
             return NO;
         if (count >= limit)
             break;
-        if ([item.gpxFolderName hasPrefix:@"Temp"])
+        NSString *name = item.gpxFilePath;
+        if ([name hasPrefix:@"Temp/"])
             continue;
-        NSString *name = item.gpxFileName;
         if (nameMatcher && ![nameMatcher matchesName:name])
             continue;
         OASSearchResult *result = [[OASSearchResult alloc] initWithSp:phrase];

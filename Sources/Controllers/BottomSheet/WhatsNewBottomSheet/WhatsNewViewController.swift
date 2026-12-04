@@ -10,6 +10,7 @@ import UIKit
 
 @objcMembers
 final class WhatsNewViewController: OABaseButtonsViewController {
+    private static let titleSeparator: Character = "•"
     private static var releaseNotes: String? {
         let key = "ios_release_" + OAAppVersion.getWithSeparator("_")
         let releaseNotes = localizedString(key)
@@ -23,6 +24,7 @@ final class WhatsNewViewController: OABaseButtonsViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        tableView.separatorStyle = .none
         if let releaseNotes = Self.releaseNotes {
             OAAppSettings.sharedManager().lastShownReleaseNotes = HashHelper.md5Hex(releaseNotes)
         }
@@ -64,9 +66,15 @@ final class WhatsNewViewController: OABaseButtonsViewController {
     override func generateData() {
         tableData.clearAllData()
         guard let releaseNotes = Self.releaseNotes else { return }
-        let row = tableData.createNewSection().createNewRow()
-        row.cellType = OASimpleTableViewCell.reuseIdentifier
-        row.title = releaseNotes
+        let section = tableData.createNewSection()
+        for line in releaseNotes.components(separatedBy: .newlines) {
+            let parts = line.split(separator: Self.titleSeparator, maxSplits: 1, omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) } .filter { !$0.isEmpty }
+            guard let title = parts.first, title.contains(where: { !$0.isWhitespace && $0 != Self.titleSeparator }) else { continue }
+            let row = section.createNewRow()
+            row.cellType = OASimpleTableViewCell.reuseIdentifier
+            row.title = title
+            row.descr = parts.count > 1 ? parts[1] : nil
+        }
     }
 
     override func getRow(_ indexPath: IndexPath) -> UITableViewCell? {
@@ -75,8 +83,9 @@ final class WhatsNewViewController: OABaseButtonsViewController {
         cell.selectionStyle = .none
         cell.backgroundColor = .clear
         cell.leftIconVisibility(false)
-        cell.descriptionVisibility(false)
+        cell.descriptionVisibility(item.descr != nil)
         cell.titleLabel.text = item.title
+        cell.descriptionLabel.text = item.descr
         return cell
     }
 

@@ -27,22 +27,23 @@
 #define POINT_COL_ICON_NAME @"ficonname"
 #define POINT_COL_TYPE_NAME @"ftypename"
 #define POINT_COL_FROM_NAVIGATION @"ffromnavigation"
-#define POINT_COL_OBJECT_TYPE @"fobjecttype"
-#define POINT_COL_CITY_TYPE @"fcitytype"
-#define POINT_COL_DISPLAY_NAME @"fdisplayname"
-#define POINT_COL_POI_CATEGORY_KEY @"fpoicategorykey"
-#define POINT_COL_POI_SUBTYPE_KEY @"fpoisubtypekey"
-#define POINT_COL_ADDRESS @"faddress"
-#define POINT_COL_RELATED_OBJECT_NAME @"frelatedobjectname"
-#define POINT_COL_OPENING_HOURS @"fopeninghours"
-#define POINT_COL_ALTERNATE_NAME @"falternatename"
-#define POINT_COL_PHOTO_URL @"fphotourl"
-#define POINT_COL_OSM_ID @"fosmid"
-
-#define HISTORY_LIMIT 1500
 
 #define HISTORY_LAST_MODIFIED_NAME @"history_recents"
 #define MARKERS_HISTORY_LAST_MODIFIED_NAME @"map_markers_history"
+
+static NSString * const kPointColObjectType = @"fobjecttype";
+static NSString * const kPointColCityType = @"fcitytype";
+static NSString * const kPointColDisplayName = @"fdisplayname";
+static NSString * const kPointColPoiCategoryKey = @"fpoicategorykey";
+static NSString * const kPointColPoiSubtypeKey = @"fpoisubtypekey";
+static NSString * const kPointColAddress = @"faddress";
+static NSString * const kPointColRelatedObjectName = @"frelatedobjectname";
+static NSString * const kPointColOpeningHours = @"fopeninghours";
+static NSString * const kPointColAlternateName = @"falternatename";
+static NSString * const kPointColPhotoUrl = @"fphotourl";
+static NSString * const kPointColOsmId = @"fosmid";
+
+static const int kHistoryLimit = 1500;
 
 @implementation OAHistoryDB
 {
@@ -131,17 +132,17 @@
         POINT_COL_ICON_NAME: @"text",
         POINT_COL_TYPE_NAME: @"text",
         POINT_COL_FROM_NAVIGATION: @"integer",
-        POINT_COL_OBJECT_TYPE: @"text",
-        POINT_COL_CITY_TYPE: @"text",
-        POINT_COL_DISPLAY_NAME: @"text",
-        POINT_COL_POI_CATEGORY_KEY: @"text",
-        POINT_COL_POI_SUBTYPE_KEY: @"text",
-        POINT_COL_ADDRESS: @"text",
-        POINT_COL_RELATED_OBJECT_NAME: @"text",
-        POINT_COL_OPENING_HOURS: @"text",
-        POINT_COL_ALTERNATE_NAME: @"text",
-        POINT_COL_PHOTO_URL: @"text",
-        POINT_COL_OSM_ID: @"integer"
+        kPointColObjectType: @"text",
+        kPointColCityType: @"text",
+        kPointColDisplayName: @"text",
+        kPointColPoiCategoryKey: @"text",
+        kPointColPoiSubtypeKey: @"text",
+        kPointColAddress: @"text",
+        kPointColRelatedObjectName: @"text",
+        kPointColOpeningHours: @"text",
+        kPointColAlternateName: @"text",
+        kPointColPhotoUrl: @"text",
+        kPointColOsmId: @"integer"
     };
     for (NSString *column in columnTypes)
     {
@@ -160,7 +161,7 @@
 
 - (NSString *)selectColumns
 {
-    return [@[@"ROWID", POINT_COL_HASH, POINT_COL_TIME, POINT_COL_LAT, POINT_COL_LON, POINT_COL_NAME, POINT_COL_TYPE, POINT_COL_ICON_NAME, POINT_COL_TYPE_NAME, POINT_COL_FROM_NAVIGATION, POINT_COL_OBJECT_TYPE, POINT_COL_CITY_TYPE, POINT_COL_DISPLAY_NAME, POINT_COL_POI_CATEGORY_KEY, POINT_COL_POI_SUBTYPE_KEY, POINT_COL_ADDRESS, POINT_COL_RELATED_OBJECT_NAME, POINT_COL_OPENING_HOURS, POINT_COL_ALTERNATE_NAME, POINT_COL_PHOTO_URL, POINT_COL_OSM_ID] componentsJoinedByString:@", "];
+    return [@[@"ROWID", POINT_COL_HASH, POINT_COL_TIME, POINT_COL_LAT, POINT_COL_LON, POINT_COL_NAME, POINT_COL_TYPE, POINT_COL_ICON_NAME, POINT_COL_TYPE_NAME, POINT_COL_FROM_NAVIGATION, kPointColObjectType, kPointColCityType, kPointColDisplayName, kPointColPoiCategoryKey, kPointColPoiSubtypeKey, kPointColAddress, kPointColRelatedObjectName, kPointColOpeningHours, kPointColAlternateName, kPointColPhotoUrl, kPointColOsmId] componentsJoinedByString:@", "];
 }
 
 - (OAHistoryItem *)readItem:(sqlite3_stmt *)statement
@@ -269,7 +270,7 @@
                 if (olderItem)
                     [metadata fillMissingMetadataFrom:olderItem];
                 
-                querySQL = [NSString stringWithFormat:@"INSERT OR REPLACE INTO %@(%@%@, %@, %@, %@, %@, %@, %@, %@, %@, %@, %@, %@, %@, %@, %@, %@, %@, %@, %@, %@) VALUES(%@?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", TABLE_NAME, hId > 0 ? @"ROWID, " : @"", POINT_COL_HASH, POINT_COL_TIME, POINT_COL_LAT, POINT_COL_LON, POINT_COL_NAME, POINT_COL_TYPE, POINT_COL_ICON_NAME, POINT_COL_TYPE_NAME, POINT_COL_FROM_NAVIGATION, POINT_COL_OBJECT_TYPE, POINT_COL_CITY_TYPE, POINT_COL_DISPLAY_NAME, POINT_COL_POI_CATEGORY_KEY, POINT_COL_POI_SUBTYPE_KEY, POINT_COL_ADDRESS, POINT_COL_RELATED_OBJECT_NAME, POINT_COL_OPENING_HOURS, POINT_COL_ALTERNATE_NAME, POINT_COL_PHOTO_URL, POINT_COL_OSM_ID, hId > 0 ? @"?, " : @""];
+                querySQL = [NSString stringWithFormat:@"INSERT OR REPLACE INTO %@(%@%@, %@, %@, %@, %@, %@, %@, %@, %@, %@, %@, %@, %@, %@, %@, %@, %@, %@, %@, %@) VALUES(%@?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", TABLE_NAME, hId > 0 ? @"ROWID, " : @"", POINT_COL_HASH, POINT_COL_TIME, POINT_COL_LAT, POINT_COL_LON, POINT_COL_NAME, POINT_COL_TYPE, POINT_COL_ICON_NAME, POINT_COL_TYPE_NAME, POINT_COL_FROM_NAVIGATION, kPointColObjectType, kPointColCityType, kPointColDisplayName, kPointColPoiCategoryKey, kPointColPoiSubtypeKey, kPointColAddress, kPointColRelatedObjectName, kPointColOpeningHours, kPointColAlternateName, kPointColPhotoUrl, kPointColOsmId, hId > 0 ? @"?, " : @""];
                 query_stmt = [querySQL UTF8String];
                 
                 sqlite3_prepare_v2(historyDB, query_stmt, -1, &statement, NULL);
@@ -325,7 +326,7 @@
 
 - (void)removeExcessHistoryPoints
 {
-    NSString *query = [NSString stringWithFormat:@"DELETE FROM %@ WHERE ROWID IN (SELECT ROWID FROM %@ WHERE %@ = 1 OR %@ NOT IN (%d, %d, %d) ORDER BY %@ DESC LIMIT -1 OFFSET %d)", TABLE_NAME, TABLE_NAME, POINT_COL_FROM_NAVIGATION, POINT_COL_TYPE, (int)OAHistoryTypeDirection, (int)OAHistoryTypeParking, (int)OAHistoryTypeRouteWpt, POINT_COL_TIME, HISTORY_LIMIT];
+    NSString *query = [NSString stringWithFormat:@"DELETE FROM %@ WHERE ROWID IN (SELECT ROWID FROM %@ WHERE %@ = 1 OR %@ NOT IN (%d, %d, %d) ORDER BY %@ DESC LIMIT -1 OFFSET %d)", TABLE_NAME, TABLE_NAME, POINT_COL_FROM_NAVIGATION, POINT_COL_TYPE, (int)OAHistoryTypeDirection, (int)OAHistoryTypeParking, (int)OAHistoryTypeRouteWpt, POINT_COL_TIME, kHistoryLimit];
     char *errMsg = NULL;
     if (sqlite3_exec(historyDB, query.UTF8String, NULL, NULL, &errMsg) != SQLITE_OK)
         OALog(@"Failed to remove excess history points: %@", errMsg ? [NSString stringWithUTF8String:errMsg] : @"");

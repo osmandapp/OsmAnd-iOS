@@ -113,7 +113,13 @@ private final class StarMapSearchSortFilterChipButton: UIButton {
         config.imagePadding = 6
         config.title = title
         config.titleLineBreakMode = .byTruncatingTail
-        let textColor: UIColor = !isEnabled ? .textColorTertiary : style == .toggleOn ? .filterChipTextActive : .buttonTextColorSecondary
+        let textColor: UIColor = if !isEnabled {
+            .textColorTertiary
+        } else if style == .toggleOn {
+            .filterChipTextActive
+        } else {
+            .buttonTextColorSecondary
+        }
         config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
             var outgoing = incoming
             outgoing.font = UIFont.preferredFont(forTextStyle: .subheadline)

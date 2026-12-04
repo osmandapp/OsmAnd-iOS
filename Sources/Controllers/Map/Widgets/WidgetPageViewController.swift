@@ -13,6 +13,7 @@ final class WidgetPageViewController: UIViewController {
     var widgetViews: [OABaseWidgetView] = []
     // At the moment, it's for the top panel and bottom panel
     var isMultipleWidgetsInRow = false
+    var isSpecial = false
     var simpleWidgetViews: [[OABaseWidgetView]] = []
     var isHiddenPageControl = true
     
@@ -112,7 +113,7 @@ final class WidgetPageViewController: UIViewController {
             // Regular top/bottom panel widths are determined by OAMapInfoController, not this measurement.
             let fittingSize = stackView.systemLayoutSizeFitting(
                 UIView.layoutFittingCompressedSize,
-                withHorizontalFittingPriority: UILayoutPriority(999),
+                withHorizontalFittingPriority: isSpecial ? .fittingSizeLevel : UILayoutPriority(999),
                 verticalFittingPriority: .fittingSizeLevel
             )
             width = fittingSize.width
@@ -120,10 +121,11 @@ final class WidgetPageViewController: UIViewController {
         } else {
             let lastVisibleWidget = widgetViews.last(where: { !$0.isHidden })
             let isCompactPanelsLayout = OAAppSettings.sharedManager().isCompactPanelsLayout()
+            let isPortrait = !ScreenOrientationHelper.sharedInstance.isLandscapeForWidgetLayout()
             let widgetsContainerWidth = OARootViewController.instance().mapPanel?.hudViewController?.widgetsView?.bounds.width ?? 0
             let availableWidth = widgetsContainerWidth > 0 ? widgetsContainerWidth : OAUtilities.calculateScreenWidth()
             let maxSidePanelWidth: CGFloat
-            if isCompactPanelsLayout && OAUtilities.isPortrait() && !OAUtilities.isiOSAppOnMac() {
+            if isCompactPanelsLayout && isPortrait && !OAUtilities.isiOSAppOnMac() {
                 maxSidePanelWidth = availableWidth * 0.35
             } else if isCompactPanelsLayout && OARootViewController.instance().mapPanel.hasTopWidget() {
                 maxSidePanelWidth = 120

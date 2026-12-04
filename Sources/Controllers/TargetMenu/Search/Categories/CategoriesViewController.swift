@@ -22,7 +22,6 @@ final class CategoriesViewController: UIViewController {
         case deleteFilters([OAPOIUIFilter])
     }
 
-    private static let cellIdentifier = "CategoryCell"
     private static let topContentInset: CGFloat = 16
     private static let iconSize = CGSize(width: 24, height: 24)
     private static let titleNumberOfLines = 2
@@ -33,67 +32,6 @@ final class CategoriesViewController: UIViewController {
     private var rows: [Row] = []
     private var loadingRequest = 0
     private var isLoadingSuspended = false
-
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        setupTableView()
-    }
-
-    override func viewWillAppear(_ animated: Bool) {
-        super.viewWillAppear(animated)
-        isLoadingSuspended = false
-        loadCategories()
-    }
-
-    override func viewDidDisappear(_ animated: Bool) {
-        super.viewDidDisappear(animated)
-        isLoadingSuspended = true
-        loadingRequest += 1
-    }
-
-    @objc func reloadData() {
-        guard !isLoadingSuspended else { return }
-        loadCategories()
-    }
-
-    private func setupTableView() {
-        view.backgroundColor = .viewBg
-        tableView.backgroundColor = .viewBg
-        tableView.separatorColor = SeparatorAppearance.color
-        tableView.dataSource = self
-        tableView.delegate = self
-        tableView.alwaysBounceVertical = true
-        tableView.contentInset.top = Self.topContentInset
-        tableView.sectionHeaderTopPadding = 0
-        tableView.tableHeaderView = UIView(frame: CGRect(x: 0, y: 0, width: 0, height: CGFloat.leastNonzeroMagnitude))
-        tableView.rowHeight = UITableView.automaticDimension
-        tableView.register(UITableViewCell.self, forCellReuseIdentifier: Self.cellIdentifier)
-        tableView.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(tableView)
-        NSLayoutConstraint.activate([
-            tableView.topAnchor.constraint(equalTo: view.topAnchor),
-            tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            tableView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
-        ])
-    }
-
-    private func loadCategories() {
-        loadingRequest += 1
-        let request = loadingRequest
-        OAQuickSearchHelper.instance().getCore().shallowSearchAsync(OASearchAmenityTypesAPI.self, text: "", matcher: nil) { [weak self] results in
-            DispatchQueue.main.async {
-                guard let self, request == self.loadingRequest else { return }
-                let rows = Self.buildRows(from: results)
-                let keepsScrollPosition = Self.hasSameFirstRow(rows, as: self.rows)
-                self.rows = rows
-                self.tableView.reloadData()
-                if self.isViewLoaded && !keepsScrollPosition && !rows.isEmpty {
-                    self.tableView.scrollToRow(at: IndexPath(row: 0, section: 0), at: .top, animated: false)
-                }
-            }
-        }
-    }
 
     private static func hasSameFirstRow(_ rows: [Row], as oldRows: [Row]) -> Bool {
         guard rows.count == oldRows.count,
@@ -141,6 +79,67 @@ final class CategoriesViewController: UIViewController {
         }
     }
 
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        setupTableView()
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        isLoadingSuspended = false
+        loadCategories()
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        isLoadingSuspended = true
+        loadingRequest += 1
+    }
+
+    @objc func reloadData() {
+        guard !isLoadingSuspended else { return }
+        loadCategories()
+    }
+
+    private func setupTableView() {
+        view.backgroundColor = .viewBg
+        tableView.backgroundColor = .viewBg
+        tableView.separatorColor = SeparatorAppearance.color
+        tableView.dataSource = self
+        tableView.delegate = self
+        tableView.alwaysBounceVertical = true
+        tableView.contentInset.top = Self.topContentInset
+        tableView.sectionHeaderTopPadding = 0
+        tableView.tableHeaderView = UIView(frame: CGRect(x: 0, y: 0, width: 0, height: CGFloat.leastNonzeroMagnitude))
+        tableView.rowHeight = UITableView.automaticDimension
+        tableView.register(UITableViewCell.self, forCellReuseIdentifier: UITableViewCell.reuseIdentifier)
+        tableView.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(tableView)
+        NSLayoutConstraint.activate([
+            tableView.topAnchor.constraint(equalTo: view.topAnchor),
+            tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            tableView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
+    }
+
+    private func loadCategories() {
+        loadingRequest += 1
+        let request = loadingRequest
+        OAQuickSearchHelper.instance().getCore().shallowSearchAsync(OASearchAmenityTypesAPI.self, text: "", matcher: nil) { [weak self] results in
+            DispatchQueue.main.async {
+                guard let self, request == self.loadingRequest else { return }
+                let rows = Self.buildRows(from: results)
+                let keepsScrollPosition = Self.hasSameFirstRow(rows, as: self.rows)
+                self.rows = rows
+                self.tableView.reloadData()
+                if self.isViewLoaded && !keepsScrollPosition && !rows.isEmpty {
+                    self.tableView.scrollToRow(at: IndexPath(row: 0, section: 0), at: .top, animated: false)
+                }
+            }
+        }
+    }
+
     private func contentConfiguration(for row: Row) -> UIListContentConfiguration {
         var content = UIListContentConfiguration.cell()
         content.textProperties.numberOfLines = Self.titleNumberOfLines
@@ -165,7 +164,7 @@ extension CategoriesViewController: UITableViewDataSource, UITableViewDelegate {
     }
 
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        let cell = tableView.dequeueReusableCell(withIdentifier: Self.cellIdentifier, for: indexPath)
+        let cell = tableView.dequeueReusableCell(withIdentifier: UITableViewCell.reuseIdentifier, for: indexPath)
         let row = rows[indexPath.row]
         cell.contentConfiguration = contentConfiguration(for: row)
         PointContentConfiguration.applyHighlightableBackground(to: cell)

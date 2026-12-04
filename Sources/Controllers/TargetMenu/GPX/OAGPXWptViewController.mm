@@ -270,7 +270,7 @@ static const NSInteger kOrderWptPointLinkRow = 2;
 
 - (NSDate *) getTimestamp
 {
-    long timestamp = self.wpt.point.time;
+    long timestamp = [self.wpt.point getCreationTime];
     if (timestamp > 0)
         return [NSDate dateWithTimeIntervalSince1970:timestamp / 1000.0];
     else

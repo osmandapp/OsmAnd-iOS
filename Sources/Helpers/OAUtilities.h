@@ -45,6 +45,9 @@ static inline UIColor * colorFromARGB(NSInteger rgbValue)
     return UIColorFromARGB(rgbValue);
 }
 
+static NSString * const kLTRMark = @"\u200e"; // left-to-right mark
+static NSString * const kRTLMark = @"\u200f"; // right-to-left mark
+
 static inline BOOL NSStringIsEmpty(NSString * _Nullable string)
 {
     return !string || string.length == 0;
@@ -92,17 +95,6 @@ static inline double normalizeDouble(double v)
     }
     return v;
 }
-
-@interface UIBezierPath (util)
-
-- (void) cubicToX:(float)x1 y1:(float)y1 x2:(float)x2 y2:(float)y2 x3:(float)x3 y3:(float)y3;
-- (void) arcTo:(CGRect)oval startAngle:(float)startAngle sweepAngle:(float)sweepAngle;
-- (void) addArc:(CGRect)oval startAngle:(float)startAngle sweepAngle:(float)sweepAngle;
-- (void) moveToX:(CGFloat)x y:(CGFloat)y;
-- (void) lineToX:(CGFloat)x y:(CGFloat)y;
-- (void) rLineToX:(CGFloat)x y:(CGFloat)y;
-
-@end
 
 @interface NSMutableArray (util)
 

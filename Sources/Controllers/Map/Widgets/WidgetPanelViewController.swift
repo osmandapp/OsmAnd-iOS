@@ -182,6 +182,7 @@ final class WidgetPanelViewController: UIViewController, OAWidgetListener {
             let vc = WidgetPageViewController()
             vc.simpleWidgetViews = widgetPages
             vc.isMultipleWidgetsInRow = true
+            vc.isSpecial = isSpecial
             pages.append(vc)
         } else {
             let isHiddenPageControl = widgetPages.count <= 1

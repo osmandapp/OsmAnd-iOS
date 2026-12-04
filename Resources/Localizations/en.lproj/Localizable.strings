@@ -5117,6 +5117,7 @@
 "history_is_turned_off" = "History is turned off";
 "search_and_navigation_history_disabled_descr" = "Search and navigation history are disabled. Enable them in settings to see recent activity here.";
 "open_history_settings" = "Open History settings";
+"last_week" = "Last week";
 
 "free_region_not_chosen_descr" = "The region of your first downloaded map becomes your free region.";
 "free_region_banner_descr" = "All maps of %@ are free.";

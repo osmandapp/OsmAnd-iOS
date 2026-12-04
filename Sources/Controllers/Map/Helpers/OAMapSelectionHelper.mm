@@ -56,6 +56,14 @@ static int AMENITY_SEARCH_RADIUS = 50;
 static int AMENITY_SEARCH_RADIUS_FOR_RELATION = 500;
 static int TILE_SIZE = 256;
 
+struct OsmRouteFilter
+{
+    NSSet<NSString *> *routeTypeNames;
+    std::shared_ptr<const OsmAnd::MapPresentationEnvironment> environment;
+    std::unique_ptr<OsmAnd::MapStyleEvaluator> evaluator;
+    OsmAnd::MapStyleEvaluationResult evaluationResult;
+};
+
 @implementation OAMapSelectionHelper
 {
     NSArray<OAMapLayer *> *_pointLayers;
@@ -143,6 +151,7 @@ static int TILE_SIZE = 256;
         const auto& symbols = [rendererView getSymbolsIn:area strict:NO];
         OAAmenitySearcher *amenitySearcher = [[OAAmenitySearcher alloc] init];
         BOOL onlyPoints = excludeUntouchableObjects || [mapVc.mapLayers.routePlanningLayer isInMeasurementMode];
+        std::unique_ptr<OsmRouteFilter> routeFilter;
 
         for (const auto symbolInfo : symbols)
         {
@@ -225,7 +234,9 @@ static int TILE_SIZE = 256;
 
                         if (isNewOsmRoute || isOldOsmRoute)
                         {
-                            [self addFilteredOsmRoutes:result location:objectLatLon];
+                            if (!routeFilter)
+                                routeFilter = [self createRouteFilter];
+                            [self addFilteredOsmRoutes:result location:objectLatLon routeFilter:*routeFilter];
                         }
 
                         if (isClickableWay)
@@ -385,16 +396,37 @@ static int TILE_SIZE = 256;
         NSLog(@"addTravelGpx() searchTravelGpx() travelGpx is null");
 }
 
+- (std::unique_ptr<OsmRouteFilter>)createRouteFilter
+{
+    auto filter = std::make_unique<OsmRouteFilter>();
+    filter->routeTypeNames = [self createRouteTypesFilter];
+    if (filter->routeTypeNames.count == 0)
+        return filter;
+
+    OAMapViewController *mapVc = OARootViewController.instance.mapPanel.mapViewController;
+    const auto env = mapVc.mapRendererEnv.mapPresentationEnvironment;
+    filter->environment = env;
+    if (env)
+    {
+        filter->evaluator = std::make_unique<OsmAnd::MapStyleEvaluator>(env->mapStyle, env->displayDensityFactor * env->mapScaleFactor);
+        env->applyTo(*filter->evaluator);
+        filter->evaluationResult.reserve(env->mapStyle->getValueDefinitionsCount());
+    }
+    return filter;
+}
+
 /// The OSM routes drawn under the tap, of the types the style has switched on. A route answers by
 /// its own amenity in the poi section, so there is nothing left to assemble from relations here.
-- (void)addFilteredOsmRoutes:(MapSelectionResult *)result location:(CLLocation *)location
+- (void)addFilteredOsmRoutes:(MapSelectionResult *)result location:(CLLocation *)location routeFilter:(OsmRouteFilter&)routeFilter
 {
-    NSSet<NSString *> *routeTypeNames = [self createRouteTypesFilter];
-    if (routeTypeNames.count == 0)
+    if (routeFilter.routeTypeNames.count == 0)
         return;
 
-    NSArray<OATravelGpx *> *found = [OATravelObfHelper.shared searchTravelGpxWithLocation:location osmRouteTypeNames:routeTypeNames];
-    NSSet<NSString *> *drawnRouteIds = [self getDrawnRouteIds:location];
+    NSArray<OATravelGpx *> *found = [OATravelObfHelper.shared searchTravelGpxWithLocation:location osmRouteTypeNames:routeFilter.routeTypeNames];
+    if (found.count == 0)
+        return;
+
+    NSSet<NSString *> *drawnRouteIds = [self getDrawnRouteIds:location routeFilter:routeFilter];
     for (OATravelGpx *travelGpx in found)
     {
         if (!drawnRouteIds || [drawnRouteIds containsObject:travelGpx.routeId])
@@ -405,13 +437,14 @@ static int TILE_SIZE = 256;
 // Only the routes the map draws are listed: the style decides it by route type, network level and color mode.
 // The objects are read as the route search reads them and checked against the style at the current map zoom.
 // nil - no style to judge by: keep the filter by route type only
-- (nullable NSSet<NSString *> *)getDrawnRouteIds:(CLLocation *)location
+- (nullable NSSet<NSString *> *)getDrawnRouteIds:(CLLocation *)location routeFilter:(OsmRouteFilter&)routeFilter
 {
-    OAMapViewController *mapVc = OARootViewController.instance.mapPanel.mapViewController;
-    const auto env = mapVc.mapRendererEnv.mapPresentationEnvironment;
+    const auto& env = routeFilter.environment;
     if (!env)
         return nil;
-    const auto zoom = mapVc.mapView.zoomLevel;
+    const auto zoom = OARootViewController.instance.mapPanel.mapViewController.mapView.zoomLevel;
+    routeFilter.evaluator->setIntegerValue(env->styleBuiltinValueDefs->id_INPUT_MINZOOM, zoom);
+    routeFilter.evaluator->setIntegerValue(env->styleBuiltinValueDefs->id_INPUT_MAXZOOM, zoom);
     const auto point31 = OsmAnd::Utilities::convertLatLonTo31(OsmAnd::LatLon(location.coordinate.latitude, location.coordinate.longitude));
     const auto bbox31 = (OsmAnd::AreaI)OsmAnd::Utilities::boundingBox31FromAreaInMeters(kRoutesOnLineRadiusMeters, point31);
     const auto dataInterface = [OsmAndApp instance].resourcesManager->obfsCollection->obtainDataInterface(
@@ -420,26 +453,20 @@ static int TILE_SIZE = 256;
     QList<std::shared_ptr<const OsmAnd::BinaryMapObject>> mapObjects;
     dataInterface->loadBinaryMapObjects(&mapObjects, nullptr, env, kRoutesOnLineZoom, &bbox31);
 
-    OsmAnd::MapStyleEvaluator evaluator(env->mapStyle, env->displayDensityFactor * env->mapScaleFactor);
-    env->applyTo(evaluator);
-    evaluator.setIntegerValue(env->styleBuiltinValueDefs->id_INPUT_MINZOOM, zoom);
-    evaluator.setIntegerValue(env->styleBuiltinValueDefs->id_INPUT_MAXZOOM, zoom);
-
-    OsmAnd::MapStyleEvaluationResult evaluationResult(env->mapStyle->getValueDefinitionsCount());
     const auto routeIdTag = QString::fromNSString(ROUTE_ID);
     NSMutableSet<NSString *> *drawnRouteIds = [NSMutableSet set];
     for (const auto& mapObject : mapObjects)
     {
         // route_id is a text field of the object, not one of its tags
         const auto routeId = mapObject->getResolvedAttributes().value(routeIdTag);
-        if (!routeId.isEmpty() && isLineDrawn(mapObject, evaluator, evaluationResult, env))
+        if (!routeId.isEmpty() && isLineDrawn(mapObject, *routeFilter.evaluator, routeFilter.evaluationResult, env))
             [drawnRouteIds addObject:routeId.toNSString()];
     }
     return drawnRouteIds;
 }
 
-// The same check as the renderer's polyline: a line rule is found and gives the line a width and a color
-// (without a color the line is transparent, e.g. a route whose network class is switched off)
+// A matching rule may lack width or color.
+// Disabled network classes may leave no color.
 static bool isLineDrawn(const std::shared_ptr<const OsmAnd::BinaryMapObject>& mapObject,
                         OsmAnd::MapStyleEvaluator& evaluator,
                         OsmAnd::MapStyleEvaluationResult& evaluationResult,
@@ -455,8 +482,9 @@ static bool isLineDrawn(const std::shared_ptr<const OsmAnd::BinaryMapObject>& ma
 
         evaluationResult.clear();
         float strokeWidth = 0.0f;
+        unsigned int color = 0;
         if (evaluator.evaluate(mapObject, OsmAnd::MapStyleRulesetType::Polyline, &evaluationResult)
-            && evaluationResult.contains(valueDefs->id_OUTPUT_COLOR)
+            && evaluationResult.getIntegerValue(valueDefs->id_OUTPUT_COLOR, color) && color != 0
             && evaluationResult.getFloatValue(valueDefs->id_OUTPUT_STROKE_WIDTH, strokeWidth) && strokeWidth > 0.0f)
         {
             return true;

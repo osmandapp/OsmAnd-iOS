@@ -871,6 +871,27 @@ static const NSArray<NSString *> *DEL = @[UDF_CAR_AID, UDF_FOR_TOURISTS, UDF_FOO
     _overwrittenPoiFilters = nil;
 }
 
+- (OAPOIUIFilter *)replacedPoiFilterById:(NSString *)filterId
+{
+    for (OAPOIUIFilter *filter in _overwrittenPoiFilters)
+    {
+        if ([filter.filterId isEqualToString:filterId])
+            return filter;
+    }
+    return nil;
+}
+
+- (void)removeReplacedPoiFilter:(OAPOIUIFilter *)filter
+{
+    OAPOIUIFilter *replacedFilter = [self replacedPoiFilterById:filter.filterId];
+    if (!replacedFilter)
+        return;
+
+    NSMutableSet<OAPOIUIFilter *> *filters = [_overwrittenPoiFilters mutableCopy];
+    [filters removeObject:replacedFilter];
+    _overwrittenPoiFilters = [filters copy];
+}
+
 - (NSSet<OAPOIUIFilter *> *) getSelectedPoiFilters:(NSArray<OAPOIUIFilter *> *)filtersToExclude
 {
     NSSet<OAPOIUIFilter *> *selectedPoiFilters = [self getSelectedPoiFilters];
@@ -965,6 +986,12 @@ static const NSArray<NSString *> *DEL = @[UDF_CAR_AID, UDF_FOR_TOURISTS, UDF_FOO
     }
     [self saveSelectedPoiFilters:selectedPoiFilters];
     [_selectedPoiFilters setSet:selectedPoiFilters];
+}
+
+- (void)clearGeneralSelectedPoiFilters
+{
+    OAPOIUIFilter *wikiFilter = [self getTopWikiPoiFilter];
+    [self clearSelectedPoiFilters:wikiFilter ? @[wikiFilter] : nil];
 }
 
 - (NSString *) getFiltersName:(NSSet<OAPOIUIFilter *> *)filters

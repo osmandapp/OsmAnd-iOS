@@ -155,6 +155,7 @@ typedef BOOL(^OASearchFinishedCallback)(OASearchPhrase *phrase);
     ExploreViewController *_exploreViewController;
 
     OASearchToolbarViewController *_searchToolbarViewController;
+    BOOL _clearsPoiFiltersOnToolbarClose;
 
     BarActionType _barActionType;
 
@@ -750,6 +751,12 @@ typedef BOOL(^OASearchFinishedCallback)(OASearchPhrase *phrase);
 
 - (void)showToolbar:(OAPOIUIFilter *)filter
 {
+    [self showToolbar:filter clearsPoiFiltersOnClose:NO];
+}
+
+- (void)showToolbar:(OAPOIUIFilter *)filter clearsPoiFiltersOnClose:(BOOL)clearsPoiFiltersOnClose
+{
+    _clearsPoiFiltersOnToolbarClose = clearsPoiFiltersOnClose;
     if (!_searchToolbarViewController)
     {
         _searchToolbarViewController = [[OASearchToolbarViewController alloc] initWithNibName:@"OASearchToolbarViewController" bundle:nil];
@@ -2200,19 +2207,17 @@ typedef BOOL(^OASearchFinishedCallback)(OASearchPhrase *phrase);
     [_tableController showOnMap:searchResult searchType:self.searchType delegate:self];
 }
 
-- (void)exploreDidRequestAllPopularPlaces
+- (void)exploreDidRequestShowPopularPlacesOnMap
 {
     OAPOIUIFilter *filter = [[OAPOIFiltersHelper sharedInstance] getTopWikiPoiFilter];
     if (!filter)
         return;
 
-    OASearchResult *searchResult = [[OASearchResult alloc] initWithPhrase:[self.searchUICore getPhrase]];
-    searchResult.localeName = filter.name;
-    searchResult.object = filter;
-    searchResult.priority = SEARCH_AMENITY_TYPE_PRIORITY;
-    searchResult.priorityDistance = 0;
-    searchResult.objectType = EOAObjectTypePoiType;
-    [self completeQueryWithObject:searchResult];
+    [[OAPOIFiltersHelper sharedInstance] replaceSelectedPoiFilters:filter];
+    [[OARootViewController instance].mapPanel.mapViewController updatePoiLayer];
+    [self showToolbar:filter];
+    _searchToolbarViewController.toolbarTitle = OALocalizedString(@"popular_places");
+    [self dismissViewControllerAnimated:YES completion:nil];
 }
 
 #pragma mark - UIGestureRecognizerDelegate
@@ -2315,7 +2320,11 @@ typedef BOOL(^OASearchFinishedCallback)(OASearchPhrase *phrase);
 - (void)searchToolbarClose
 {
     [self resetSearch];
-    [[OAPOIFiltersHelper sharedInstance] clearSelectedPoiFilters];
+    OAPOIFiltersHelper *filtersHelper = [OAPOIFiltersHelper sharedInstance];
+    if (_clearsPoiFiltersOnToolbarClose)
+        [filtersHelper clearGeneralSelectedPoiFilters];
+    else
+        [filtersHelper hidePoiFilters];
     [[OARootViewController instance].mapPanel.mapViewController updatePoiLayer];
     [[OARootViewController instance].mapPanel hideToolbar:_searchToolbarViewController];
 }

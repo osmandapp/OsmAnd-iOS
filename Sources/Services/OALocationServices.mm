@@ -583,6 +583,23 @@
     [self updateRequestedAccuracy];
 }
 
+- (void)resumeForCarPlayIfSuspended
+{
+    if (self.status == OALocationServicesStatusSuspended)
+        [self resume];
+}
+
+- (void)suspendAfterCarPlayDisconnectIfIdle
+{
+    UIScene *phoneScene = UIApplication.sharedApplication.mainScene;
+    if (phoneScene && (phoneScene.activationState == UISceneActivationStateForegroundActive
+                       || phoneScene.activationState == UISceneActivationStateForegroundInactive))
+        return;
+
+    if (![self shouldBeRunningInBackground])
+        [self suspend];
+}
+
 - (void) onApplicationDidEnterBackground
 {
     OALocationServicesStatus status = self.status;

@@ -318,8 +318,8 @@ private final class PointRowContentView: UIView, UIContentView, PrimaryTextLayou
         loadedImageURL = url
         guard let url else { return }
         let size = CGSize(width: PointContentConfiguration.plateSize, height: PointContentConfiguration.plateSize)
-        platePhotoView.setPlacePhoto(with: url, size: size) { [weak self] in
-            guard let self, self.loadedImageURL == url else { return }
+        platePhotoView.setPlacePhoto(with: url, size: size) { [weak self] succeeded in
+            guard succeeded, let self, self.loadedImageURL == url else { return }
             self.platePhotoView.isHidden = false
             self.plateIconView.isHidden = true
         }

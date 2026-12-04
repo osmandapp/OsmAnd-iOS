@@ -40,6 +40,7 @@
 #import "OAQuickActionListViewController.h"
 #import "OAKeyboardHintBar.h"
 #import "OAFavoritesHelper.h"
+#import "OAColorCollectionHandler.h"
 #import "OsmAnd_Maps-Swift.h"
 #import "GeneratedAssetSymbols.h"
 
@@ -488,7 +489,7 @@
                 cell.leftIconView.image = [OAFavoritesHelper getCompositeIcon:item[kAppearanceIcon] backgroundIcon:item[kAppearanceBackground] color:UIColorFromARGB([item[@"color"] intValue])];
                 NSString *iconName = item[kAppearanceIcon] ?: DEFAULT_ICON_NAME_KEY;
                 NSString *backgroundIconName = item[kAppearanceBackground] ?: DEFAULT_ICON_SHAPE_KEY;
-                cell.accessibilityValue = [NSString stringWithFormat:@"%@, %@, %@", UIColorFromARGB([item[@"color"] intValue]).accessibilityName, [PoiIconCollectionHandler iconAccessibilityLabel:iconName], OALocalizedString([@"shared_string_" stringByAppendingString:backgroundIconName])];
+                cell.accessibilityValue = [NSString stringWithFormat:@"%@, %@, %@", [OAColorCollectionHandler accessibilityLabelForColorInt:[item[@"color"] intValue]],[PoiIconCollectionHandler iconAccessibilityLabel:iconName], OALocalizedString([@"shared_string_" stringByAppendingString:backgroundIconName])];
             }
             cell.valueLabel.text = item[@"value"];
             cell.valueLabel.textColor = [UIColor colorNamed:ACColorNameTextColorSecondary];

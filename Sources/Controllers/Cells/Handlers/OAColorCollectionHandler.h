@@ -32,6 +32,8 @@
 
 - (instancetype)initWithData:(NSArray<NSArray<OASPaletteItemSolid *> *> *)data isFavoriteList:(BOOL)isFavoriteList;
 
++ (NSString *)accessibilityLabelForColorInt:(NSInteger)colorInt;
+
 - (void)setupDefaultCategory;
 - (BOOL)isOriginalSelected;
 - (void)addColor:(NSIndexPath *)indexPath newItem:(OASPaletteItemSolid *)newItem;
@@ -46,5 +48,6 @@
 
 - (void)openColorPickerWithColor:(OASPaletteItemSolid *)colorItem sourceView:(UIView *)sourceView newColorAdding:(BOOL)newColorAdding;
 - (void)openAllColorsScreen;
+- (void)moveAccessibilityFocusToColorItem:(OASPaletteItemSolid *)colorItem afterDismissingViewController:(UIViewController *)viewController NS_SWIFT_NAME(moveAccessibilityFocus(to:afterDismissing:));
 
 @end

@@ -75,6 +75,7 @@ final class ItemsCollectionViewController: OABaseNavbarViewController {
     private var selectedColorItem: PaletteItemSolid?
     private var editColorIndexPath: IndexPath?
     private var isStartedNewColorAdding = false
+    private var addedColorItem: PaletteItemSolid?
     private var colorCollectionHandler: OAColorCollectionHandler?
     private var paletteCategory: GradientPaletteCategory? {
         selectedPaletteItem?.properties.fileType.category ?? paletteItems?.asArray().compactMap { ($0 as? PaletteItemGradient)?.properties.fileType.category }.first
@@ -584,6 +585,7 @@ final class ItemsCollectionViewController: OABaseNavbarViewController {
     // MARK: - Additions
     
     private func openColorPicker(with colorItem: PaletteItemSolid) {
+        addedColorItem = nil
         let colorPicker = OAColorPickerViewController()
         colorPicker.delegate = self
         colorPicker.closingDelegete = self
@@ -910,6 +912,7 @@ extension ItemsCollectionViewController: UIColorPickerViewControllerDelegate {
             let newColorItem = delegate.addAndGetNewColorItem(viewController.selectedColor)
             colorItems.insert(newColorItem, at: 0)
             selectedColorItem = newColorItem
+            addedColorItem = newColorItem
             colorCollectionHandler?.addAndSelectColor(IndexPath(row: 0, section: 0), newItem: newColorItem)
             delegate.selectColorItem(newColorItem)
         } else {
@@ -941,6 +944,9 @@ extension ItemsCollectionViewController: OAColorPickerViewControllerDelegate {
     func onColorPickerDisappear(_ colorPicker: OAColorPickerViewController) {
         isStartedNewColorAdding = false
         editColorIndexPath = nil
+        if let addedColorItem {
+            colorCollectionHandler?.moveAccessibilityFocus(to: addedColorItem, afterDismissing: colorPicker)
+        }
     }
 }
 

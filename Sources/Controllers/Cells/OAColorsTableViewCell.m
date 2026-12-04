@@ -8,6 +8,7 @@
 
 #import "OAColorsTableViewCell.h"
 #import "OAColorsCollectionViewCell.h"
+#import "OAColorCollectionHandler.h"
 #import "OAColors.h"
 #import "OsmAnd_Maps-Swift.h"
 #import "GeneratedAssetSymbols.h"
@@ -84,7 +85,8 @@
         cell.backgroundImageView.image = [UIImage templateImageNamed:ACImageNameBgColorChessboardPattern];
         cell.backgroundImageView.tintColor = UIColorFromRGB(color);
 
-        if (indexPath.row == _currentColor)
+        BOOL isSelected = indexPath.row == _currentColor;
+        if (isSelected)
         {
             cell.selectionView.layer.borderWidth = 2;
             cell.selectionView.layer.borderColor = [UIColor colorNamed:ACColorNameButtonBgColorTertiary].CGColor;
@@ -94,6 +96,12 @@
             cell.selectionView.layer.borderWidth = 0;
             cell.selectionView.layer.borderColor = [UIColor clearColor].CGColor;
         }
+
+        cell.isAccessibilityElement = YES;
+        cell.accessibilityLabel = indexPath.row < _colorAccessibilityLabels.count
+            ? _colorAccessibilityLabels[indexPath.row]
+            : [OAColorCollectionHandler accessibilityLabelForColorInt:(color & 0xFFFFFF) | 0xFF000000];
+        cell.accessibilityTraits = isSelected ? UIAccessibilityTraitButton | UIAccessibilityTraitSelected : UIAccessibilityTraitButton;
     }
     
     return cell;

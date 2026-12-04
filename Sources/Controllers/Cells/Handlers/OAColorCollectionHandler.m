@@ -22,6 +22,11 @@
 static NSString * const kOriginalKey = @"original";
 static NSString * const kSolidColorKey = @"solid_color";
 
+static UIAccessibilityTraits ColorCellAccessibilityTraits(BOOL selected)
+{
+    return selected ? UIAccessibilityTraitButton | UIAccessibilityTraitSelected : UIAccessibilityTraitButton;
+}
+
 @interface OAColorCollectionHandler () <ColorCollectionViewControllerDelegate, OAColorPickerViewControllerDelegate, UIColorPickerViewControllerDelegate>
 
 @property(nonatomic) NSIndexPath *selectedIndexPath;
@@ -35,6 +40,7 @@ static NSString * const kSolidColorKey = @"solid_color";
     NSMutableDictionary<NSString *, OAColorsAppearanceCategory *> *_categoriesByKeyName;
     NSString *_selectedCategoryKey;
     NSIndexPath *_editColorIndexPath;
+    OASPaletteItemSolid *_addedColorItem;
     BOOL _isStartedNewColorAdding;
     BOOL _isFavoriteList;
 }
@@ -97,23 +103,33 @@ static NSString * const kSolidColorKey = @"solid_color";
 
 - (UIMenu *)getMenuForItem:(NSIndexPath *)indexPath collectionView:(UICollectionView *)collectionView
 {
+    if (_data.count <= indexPath.section || _data[indexPath.section].count <= indexPath.row)
+        return nil;
+
     NSMutableArray<UIMenuElement *> *menuElements = [NSMutableArray array];
     __weak __typeof(self) weakSelf = self;
+    OASPaletteItemSolid *colorItem = _data[indexPath.section][indexPath.row];
 
     UIAction *editAction = [UIAction actionWithTitle:OALocalizedString(@"shared_string_edit") image:[[UIImage systemImageNamed:@"pencil"] resizedMenuImage] identifier:nil handler:^(__kindof UIAction * _Nonnull action) {
-        [weakSelf onContextMenuItemEdit:indexPath];
+        NSIndexPath *currentIndexPath = [weakSelf indexForColorItem:colorItem];
+        if (currentIndexPath)
+            [weakSelf onContextMenuItemEdit:currentIndexPath];
     }];
     editAction.accessibilityLabel = OALocalizedString(@"shared_string_edit_color");
     [menuElements addObject:editAction];
 
     UIAction *duplicateAction = [UIAction actionWithTitle:OALocalizedString(@"shared_string_duplicate") image:[[UIImage systemImageNamed:@"doc.on.doc"] resizedMenuImage] identifier:nil handler:^(__kindof UIAction * _Nonnull action) {
-        [weakSelf duplicateItemFromContextMenu:indexPath];
+        NSIndexPath *currentIndexPath = [weakSelf indexForColorItem:colorItem];
+        if (currentIndexPath)
+            [weakSelf duplicateItemFromContextMenu:currentIndexPath];
     }];
     duplicateAction.accessibilityLabel = OALocalizedString(@"shared_string_duplicate_color");
     [menuElements addObject:duplicateAction];
 
     UIAction *deleteAction = [UIAction actionWithTitle:OALocalizedString(@"shared_string_delete") image:[[UIImage systemImageNamed:@"trash"] resizedMenuImage] identifier:nil handler:^(__kindof UIAction * _Nonnull action) {
-        [weakSelf deleteItemFromContextMenu:indexPath];
+        NSIndexPath *currentIndexPath = [weakSelf indexForColorItem:colorItem];
+        if (currentIndexPath)
+            [weakSelf deleteItemFromContextMenu:currentIndexPath];
     }];
     deleteAction.accessibilityLabel = OALocalizedString(@"shared_string_delete_color");
     deleteAction.attributes = UIMenuElementAttributesDestructive;
@@ -205,6 +221,7 @@ static NSString * const kSolidColorKey = @"solid_color";
 
             OAColorsPaletteCell *cell = (OAColorsPaletteCell *)self.hostCell;
             [cell.topButton setAttributedTitle:attributedString forState:UIControlStateNormal];
+            cell.topButton.accessibilityLabel = category.translatedName;
         }
     }
 }
@@ -412,13 +429,15 @@ static NSString * const kSolidColorKey = @"solid_color";
         BOOL isSelected = [self isColorItemSelected:_data[indexPath.section][indexPath.row]];
         cell.selectionView.layer.borderWidth = isSelected ? 2 : 0;
         cell.selectionView.layer.borderColor = isSelected ? [UIColor colorNamed:ACColorNameIconColorActive].CGColor : UIColor.clearColor.CGColor;
+        cell.accessibilityTraits = ColorCellAccessibilityTraits(isSelected);
     }
 }
 
 - (UICollectionViewCell *)getCollectionViewCell:(NSIndexPath *)indexPath
 {
     OAColorsCollectionViewCell *cell = [[self getCollectionView] dequeueReusableCellWithReuseIdentifier:[self getCellIdentifier] forIndexPath:indexPath];
-    NSInteger colorValue = _data[indexPath.section][indexPath.row].colorInt;
+    OASPaletteItemSolid *colorItem = _data[indexPath.section][indexPath.row];
+    NSInteger colorValue = colorItem.colorInt;
     if (colorValue == kWhiteColor)
     {
         cell.colorView.layer.borderWidth = 1;
@@ -434,7 +453,8 @@ static NSString * const kSolidColorKey = @"solid_color";
     cell.backgroundImageView.image = [UIImage templateImageNamed:ACImageNameBgColorChessboardPattern];
     cell.backgroundImageView.tintColor = UIColorFromRGB(colorValue);
 
-    if ([self isColorItemSelected:_data[indexPath.section][indexPath.row]])
+    BOOL isSelected = [self isColorItemSelected:colorItem];
+    if (isSelected)
     {
         cell.selectionView.layer.borderWidth = 2;
         cell.selectionView.layer.borderColor = [UIColor colorNamed:ACColorNameIconColorActive].CGColor;
@@ -444,7 +464,176 @@ static NSString * const kSolidColorKey = @"solid_color";
         cell.selectionView.layer.borderWidth = 0;
         cell.selectionView.layer.borderColor = UIColor.clearColor.CGColor;
     }
+    [self configureAccessibilityForCell:cell colorItem:colorItem selected:isSelected];
     return cell;
+}
+
+#pragma mark - Accessibility
+
++ (NSString *)accessibilityLabelForColorInt:(NSInteger)colorInt
+{
+    static NSDictionary<NSNumber *, NSString *> *predefinedColorNameKeys;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        predefinedColorNameKeys = @{
+            @(0xEECC22): @"rendering_value_darkyellow_name",
+            @(0xD00D0D): @"rendering_value_red_name",
+            @(0xFF5020): @"rendering_value_orange_name",
+            @(0xEEEE10): @"rendering_value_yellow_name",
+            @(0x88E030): @"rendering_value_lightgreen_name",
+            @(0x00842B): @"rendering_value_green_name",
+            @(0x10C0F0): @"rendering_value_lightblue_name",
+            @(0x1010A0): @"rendering_value_blue_name",
+            @(0xA71DE1): @"rendering_value_purple_name",
+            @(0xE044BB): @"rendering_value_pink_name",
+            @(0x8E2512): @"rendering_value_brown_name",
+            @(0x000001): @"rendering_value_black_name"
+        };
+    });
+
+    NSInteger rgb = colorInt & 0xFFFFFF;
+    NSString *nameKey = predefinedColorNameKeys[@(rgb)];
+    NSString *name = nameKey ? OALocalizedString(nameKey) : [OAUtilities capitalizeFirstLetter:UIColorFromRGB(rgb).accessibilityName];
+    NSInteger alpha = (colorInt >> 24) & 0xFF;
+    if (alpha == 0xFF)
+        return name;
+
+    NSInteger transparency = MAX(1, lround((0xFF - alpha) * 100. / 0xFF));
+    NSString *transparencyValue = [NSNumberFormatter localizedStringFromNumber:@(transparency / 100.) numberStyle:NSNumberFormatterPercentStyle];
+    NSString *transparencyDescription = [NSString stringWithFormat:OALocalizedString(@"ltr_or_rtl_combine_via_space"), OALocalizedString(@"shared_string_transparency"), transparencyValue];
+    return [NSString stringWithFormat:OALocalizedString(@"ltr_or_rtl_combine_via_comma"), name, transparencyDescription];
+}
+
++ (NSString *)hexStringForColorInt:(NSInteger)colorInt
+{
+    NSInteger alpha = (colorInt >> 24) & 0xFF;
+    if (alpha == 0xFF)
+        return [NSString stringWithFormat:@"#%06lX", (long)(colorInt & 0xFFFFFF)];
+    return [NSString stringWithFormat:@"#%08lX", (long)(colorInt & 0xFFFFFFFF)];
+}
+
+- (void)configureAccessibilityForCell:(OAColorsCollectionViewCell *)cell colorItem:(OASPaletteItemSolid *)colorItem selected:(BOOL)selected
+{
+    cell.isAccessibilityElement = YES;
+    cell.accessibilityLabel = [self.class accessibilityLabelForColorInt:colorItem.colorInt];
+    cell.accessibilityTraits = ColorCellAccessibilityTraits(selected);
+    cell.accessibilityCustomContent = @[[AXCustomContent customContentWithLabel:@"HEX" value:[self.class hexStringForColorInt:colorItem.colorInt]]];
+    cell.accessibilityCustomActions = [self accessibilityCustomActionsForColorItem:colorItem];
+}
+
+- (NSArray<UIAccessibilityCustomAction *> *)accessibilityCustomActionsForColorItem:(OASPaletteItemSolid *)colorItem
+{
+    NSMutableArray<UIAccessibilityCustomAction *> *actions = [NSMutableArray array];
+    __weak __typeof(self) weakSelf = self;
+
+    if (colorItem.isEditable)
+    {
+        [actions addObject:[[UIAccessibilityCustomAction alloc] initWithName:OALocalizedString(@"shared_string_edit_color") actionHandler:^BOOL(UIAccessibilityCustomAction * _Nonnull customAction) {
+            NSIndexPath *indexPath = [weakSelf indexForColorItem:colorItem];
+            if (!indexPath)
+                return NO;
+
+            [weakSelf onContextMenuItemEdit:indexPath];
+            return YES;
+        }]];
+    }
+
+    [actions addObject:[[UIAccessibilityCustomAction alloc] initWithName:OALocalizedString(@"shared_string_duplicate_color") actionHandler:^BOOL(UIAccessibilityCustomAction * _Nonnull customAction) {
+        OASPaletteItemSolid *actualColorItem = [weakSelf actualColorItem:colorItem];
+        if (!actualColorItem)
+            return NO;
+
+        OASPaletteItemSolid *duplicatedColorItem = [weakSelf duplicateColorItem:actualColorItem];
+        if (duplicatedColorItem && ![duplicatedColorItem.id isEqualToString:actualColorItem.id])
+            [weakSelf moveAccessibilityFocusToColorItem:duplicatedColorItem];
+        return YES;
+    }]];
+
+    if (colorItem.isEditable)
+    {
+        [actions addObject:[[UIAccessibilityCustomAction alloc] initWithName:OALocalizedString(@"shared_string_delete_color") actionHandler:^BOOL(UIAccessibilityCustomAction * _Nonnull customAction) {
+            NSIndexPath *indexPath = [weakSelf indexForColorItem:colorItem];
+            if (!indexPath)
+                return NO;
+
+            NSArray<OASPaletteItemSolid *> *items = [[weakSelf getData][indexPath.section] copy];
+            OASPaletteItemSolid *actualColorItem = items[indexPath.row];
+            OASPaletteItemSolid *nextFocusedColorItem = nil;
+            if (indexPath.row + 1 < items.count)
+                nextFocusedColorItem = items[indexPath.row + 1];
+            else if (indexPath.row > 0)
+                nextFocusedColorItem = items[indexPath.row - 1];
+
+            [weakSelf deleteColorItem:actualColorItem];
+            [weakSelf moveAccessibilityFocusToColorItem:nextFocusedColorItem];
+            return YES;
+        }]];
+    }
+
+    return actions;
+}
+
+- (OASPaletteItemSolid *)actualColorItem:(OASPaletteItemSolid *)colorItem
+{
+    NSIndexPath *indexPath = [self indexForColorItem:colorItem];
+    return indexPath ? _data[indexPath.section][indexPath.row] : nil;
+}
+
+- (void)moveAccessibilityFocusToColorItem:(OASPaletteItemSolid *)colorItem
+{
+    if (!UIAccessibilityIsVoiceOverRunning())
+        return;
+
+    __weak __typeof(self) weakSelf = self;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, [weakSelf accessibilityFocusTargetForColorItem:colorItem]);
+    });
+}
+
+- (void)moveAccessibilityFocusToColorItem:(OASPaletteItemSolid *)colorItem afterDismissingViewController:(UIViewController *)viewController
+{
+    if (!colorItem || !UIAccessibilityIsVoiceOverRunning())
+        return;
+
+    __weak __typeof(self) weakSelf = self;
+    id<UIViewControllerTransitionCoordinator> transitionCoordinator = viewController.transitionCoordinator;
+    if (transitionCoordinator)
+    {
+        [transitionCoordinator animateAlongsideTransition:nil completion:^(id<UIViewControllerTransitionCoordinatorContext> _Nonnull context) {
+            if (!context.isCancelled)
+                [weakSelf moveAccessibilityFocusToColorItem:colorItem];
+        }];
+    }
+    else
+    {
+        [self moveAccessibilityFocusToColorItem:colorItem];
+    }
+}
+
+- (UIView *)accessibilityFocusTargetForColorItem:(OASPaletteItemSolid *)colorItem
+{
+    UICollectionView *collectionView = [self getCollectionView];
+    NSIndexPath *indexPath = colorItem ? [self indexForColorItem:colorItem] : nil;
+    if (collectionView && indexPath)
+    {
+        UICollectionViewLayoutAttributes *attributes = [collectionView layoutAttributesForItemAtIndexPath:indexPath];
+        if (attributes && !CGRectContainsRect(collectionView.bounds, attributes.frame))
+        {
+            [collectionView scrollToItemAtIndexPath:indexPath
+                                   atScrollPosition:[self getScrollDirection] == UICollectionViewScrollDirectionHorizontal
+                                                        ? UICollectionViewScrollPositionCenteredHorizontally
+                                                        : UICollectionViewScrollPositionCenteredVertically
+                                           animated:NO];
+            [collectionView layoutIfNeeded];
+        }
+        UICollectionViewCell *cell = [collectionView cellForItemAtIndexPath:indexPath];
+        if (cell)
+            return cell;
+    }
+
+    if (self.hostCell && !self.hostCell.rightActionButton.hidden)
+        return self.hostCell.rightActionButton;
+    return nil;
 }
 
 - (NSInteger)sectionsCount
@@ -457,6 +646,7 @@ static NSString * const kSolidColorKey = @"solid_color";
     if (_hostVC)
     {
         _isStartedNewColorAdding = newColorAdding;
+        _addedColorItem = nil;
         OAColorPickerViewController *colorViewController = [[OAColorPickerViewController alloc] init];
         colorViewController.delegate = self;
         colorViewController.closingDelegete = self;
@@ -503,7 +693,7 @@ static NSString * const kSolidColorKey = @"solid_color";
     if (_isStartedNewColorAdding)
     {
         _isStartedNewColorAdding = NO;
-        [self addAndGetNewColorItem:viewController.selectedColor];
+        _addedColorItem = [self addAndGetNewColorItem:viewController.selectedColor];
     }
     else
     {
@@ -525,6 +715,9 @@ static NSString * const kSolidColorKey = @"solid_color";
 {
     _isStartedNewColorAdding = NO;
     _editColorIndexPath = nil;
+
+    if (_addedColorItem)
+        [self moveAccessibilityFocusToColorItem:_addedColorItem afterDismissingViewController:colorPicker];
 }
 
 - (void)selectColorItem:(OASPaletteItemSolid *)colorItem

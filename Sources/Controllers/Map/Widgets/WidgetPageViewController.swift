@@ -121,10 +121,11 @@ final class WidgetPageViewController: UIViewController {
         } else {
             let lastVisibleWidget = widgetViews.last(where: { !$0.isHidden })
             let isCompactPanelsLayout = OAAppSettings.sharedManager().isCompactPanelsLayout()
+            let isPortrait = !ScreenOrientationHelper.sharedInstance.isLandscapeForWidgetLayout()
             let widgetsContainerWidth = OARootViewController.instance().mapPanel?.hudViewController?.widgetsView?.bounds.width ?? 0
             let availableWidth = widgetsContainerWidth > 0 ? widgetsContainerWidth : OAUtilities.calculateScreenWidth()
             let maxSidePanelWidth: CGFloat
-            if isCompactPanelsLayout && OAUtilities.isPortrait() && !OAUtilities.isiOSAppOnMac() {
+            if isCompactPanelsLayout && isPortrait && !OAUtilities.isiOSAppOnMac() {
                 maxSidePanelWidth = availableWidth * 0.35
             } else if isCompactPanelsLayout && OARootViewController.instance().mapPanel.hasTopWidget() {
                 maxSidePanelWidth = 120

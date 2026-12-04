@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30" fill="none">
+  <title>Unfolded screen</title>
+  <path d="M6 5H12C13.1 5 14.15 5.45 15 6.2C15.85 5.45 16.9 5 18 5H24C25.657 5 27 6.343 27 8V22C27 23.657 25.657 25 24 25H18C16.9 25 15.85 24.55 15 23.8C14.15 24.55 13.1 25 12 25H6C4.343 25 3 23.657 3 22V8C3 6.343 4.343 5 6 5Z" stroke="#FF8800" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M15 9V11M15 14V16M15 19V21" stroke="#FF8800" stroke-width="1.5" stroke-linecap="round"/>
+  <circle cx="22.5" cy="9.5" r="1" fill="#FF8800"/>
+</svg>

@@ -42,11 +42,46 @@
                                             </imageView>
                                         </subviews>
                                     </stackView>
+                                    <label hidden="YES" opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" textAlignment="center" lineBreakMode="wordWrap" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontForContentSizeCategory="YES" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="aNp-vQ-Lc1" userLabel="leftCaptionLabel">
+                                        <rect key="frame" x="16" y="153" width="348" height="0.0"/>
+                                        <fontDescription key="fontDescription" style="UICTFontTextStyleFootnote"/>
+                                        <color key="textColor" name="textColorSecondary"/>
+                                        <nil key="highlightedColor"/>
+                                    </label>
+                                    <view hidden="YES" clipsSubviews="YES" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="fBd-vW-Cap" userLabel="leftBadgeView">
+                                        <rect key="frame" x="140" y="157" width="100" height="24"/>
+                                        <subviews>
+                                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" textAlignment="center" lineBreakMode="wordWrap" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontForContentSizeCategory="YES" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="fBd-lB-Cap" userLabel="leftBadgeLabel">
+                                                <rect key="frame" x="10" y="4" width="80" height="16"/>
+                                                <fontDescription key="fontDescription" style="UICTFontTextStyleCaption1"/>
+                                                <nil key="highlightedColor"/>
+                                            </label>
+                                        </subviews>
+                                        <constraints>
+                                            <constraint firstItem="fBd-lB-Cap" firstAttribute="leading" secondItem="fBd-vW-Cap" secondAttribute="leading" constant="10" id="fBd-hL-Cap"/>
+                                            <constraint firstAttribute="trailing" secondItem="fBd-lB-Cap" secondAttribute="trailing" constant="10" id="fBd-hR-Cap"/>
+                                            <constraint firstItem="fBd-lB-Cap" firstAttribute="top" secondItem="fBd-vW-Cap" secondAttribute="top" constant="4" id="fBd-vT-Cap"/>
+                                            <constraint firstAttribute="bottom" secondItem="fBd-lB-Cap" secondAttribute="bottom" constant="4" id="fBd-vB-Cap"/>
+                                        </constraints>
+                                        <userDefinedRuntimeAttributes>
+                                            <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
+                                                <integer key="value" value="11"/>
+                                            </userDefinedRuntimeAttribute>
+                                        </userDefinedRuntimeAttributes>
+                                    </view>
                                 </subviews>
                                 <color key="backgroundColor" name="groupBg"/>
                                 <constraints>
                                     <constraint firstItem="4Jq-jC-i9a" firstAttribute="centerX" secondItem="buh-fe-XP7" secondAttribute="centerX" id="An4-gS-Lwi"/>
-                                    <constraint firstItem="4Jq-jC-i9a" firstAttribute="centerY" secondItem="buh-fe-XP7" secondAttribute="centerY" id="cjj-bm-eRA"/>
+                                    <constraint firstItem="4Jq-jC-i9a" firstAttribute="centerY" secondItem="buh-fe-XP7" secondAttribute="centerY" priority="250" id="cjj-bm-eRA"/>
+                                    <constraint firstItem="4Jq-jC-i9a" firstAttribute="top" secondItem="buh-fe-XP7" secondAttribute="top" constant="24" id="fIm-vT-Cap"/>
+                                    <constraint firstItem="aNp-vQ-Lc1" firstAttribute="top" secondItem="4Jq-jC-i9a" secondAttribute="bottom" constant="8" id="fCl-vT-Sa1"/>
+                                    <constraint firstItem="aNp-vQ-Lc1" firstAttribute="centerX" secondItem="buh-fe-XP7" secondAttribute="centerX" id="fCl-hC-Sa1"/>
+                                    <constraint firstItem="aNp-vQ-Lc1" firstAttribute="width" secondItem="buh-fe-XP7" secondAttribute="width" constant="-32" priority="999" id="fCl-hW-Sa1"/>
+                                    <constraint firstItem="fBd-vW-Cap" firstAttribute="top" secondItem="aNp-vQ-Lc1" secondAttribute="bottom" constant="4" id="fBd-tP-Cap"/>
+                                    <constraint firstItem="fBd-vW-Cap" firstAttribute="centerX" secondItem="buh-fe-XP7" secondAttribute="centerX" id="fBd-hC-Cap"/>
+                                    <constraint firstItem="fBd-vW-Cap" firstAttribute="width" relation="lessThanOrEqual" secondItem="buh-fe-XP7" secondAttribute="width" constant="-32" priority="999" id="fBd-hW-Cap"/>
+                                    <constraint firstAttribute="bottom" relation="greaterThanOrEqual" secondItem="fBd-vW-Cap" secondAttribute="bottom" constant="22" priority="999" id="fCl-vB-Sa1"/>
                                 </constraints>
                             </view>
                             <view hidden="YES" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="hW9-Rv-BDm">
@@ -59,17 +94,53 @@
                                             <constraint firstAttribute="width" constant="100" id="XbI-Wt-R10"/>
                                         </constraints>
                                     </imageView>
+                                    <label hidden="YES" opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" textAlignment="center" lineBreakMode="wordWrap" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontForContentSizeCategory="YES" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="bNp-vQ-Lc2" userLabel="rightCaptionLabel">
+                                        <rect key="frame" x="0.0" y="153" width="0.0" height="0.0"/>
+                                        <fontDescription key="fontDescription" style="UICTFontTextStyleFootnote"/>
+                                        <color key="textColor" name="textColorSecondary"/>
+                                        <nil key="highlightedColor"/>
+                                    </label>
+                                    <view hidden="YES" clipsSubviews="YES" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="sBd-vW-Cap" userLabel="rightBadgeView">
+                                        <rect key="frame" x="0.0" y="157" width="100" height="24"/>
+                                        <subviews>
+                                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" textAlignment="center" lineBreakMode="wordWrap" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontForContentSizeCategory="YES" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="sBd-lB-Cap" userLabel="rightBadgeLabel">
+                                                <rect key="frame" x="10" y="4" width="80" height="16"/>
+                                                <fontDescription key="fontDescription" style="UICTFontTextStyleCaption1"/>
+                                                <nil key="highlightedColor"/>
+                                            </label>
+                                        </subviews>
+                                        <constraints>
+                                            <constraint firstItem="sBd-lB-Cap" firstAttribute="leading" secondItem="sBd-vW-Cap" secondAttribute="leading" constant="10" id="sBd-hL-Cap"/>
+                                            <constraint firstAttribute="trailing" secondItem="sBd-lB-Cap" secondAttribute="trailing" constant="10" id="sBd-hR-Cap"/>
+                                            <constraint firstItem="sBd-lB-Cap" firstAttribute="top" secondItem="sBd-vW-Cap" secondAttribute="top" constant="4" id="sBd-vT-Cap"/>
+                                            <constraint firstAttribute="bottom" secondItem="sBd-lB-Cap" secondAttribute="bottom" constant="4" id="sBd-vB-Cap"/>
+                                        </constraints>
+                                        <userDefinedRuntimeAttributes>
+                                            <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
+                                                <integer key="value" value="11"/>
+                                            </userDefinedRuntimeAttribute>
+                                        </userDefinedRuntimeAttributes>
+                                    </view>
                                 </subviews>
                                 <color key="backgroundColor" name="groupBg"/>
                                 <constraints>
                                     <constraint firstItem="7cs-BR-adU" firstAttribute="centerX" secondItem="hW9-Rv-BDm" secondAttribute="centerX" id="d4X-LC-o9H"/>
-                                    <constraint firstItem="7cs-BR-adU" firstAttribute="centerY" secondItem="hW9-Rv-BDm" secondAttribute="centerY" id="sIn-28-8x6"/>
+                                    <constraint firstItem="7cs-BR-adU" firstAttribute="centerY" secondItem="hW9-Rv-BDm" secondAttribute="centerY" priority="250" id="sIn-28-8x6"/>
+                                    <constraint firstItem="7cs-BR-adU" firstAttribute="top" secondItem="hW9-Rv-BDm" secondAttribute="top" constant="24" id="sIm-vT-Cap"/>
+                                    <constraint firstItem="bNp-vQ-Lc2" firstAttribute="top" secondItem="7cs-BR-adU" secondAttribute="bottom" constant="8" id="sCl-vT-Sa2"/>
+                                    <constraint firstItem="bNp-vQ-Lc2" firstAttribute="centerX" secondItem="hW9-Rv-BDm" secondAttribute="centerX" id="sCl-hC-Sa2"/>
+                                    <constraint firstItem="bNp-vQ-Lc2" firstAttribute="width" secondItem="hW9-Rv-BDm" secondAttribute="width" constant="-32" priority="999" id="sCl-hW-Sa2"/>
+                                    <constraint firstItem="sBd-vW-Cap" firstAttribute="top" secondItem="bNp-vQ-Lc2" secondAttribute="bottom" constant="4" id="sBd-tP-Cap"/>
+                                    <constraint firstItem="sBd-vW-Cap" firstAttribute="centerX" secondItem="hW9-Rv-BDm" secondAttribute="centerX" id="sBd-hC-Cap"/>
+                                    <constraint firstItem="sBd-vW-Cap" firstAttribute="width" relation="lessThanOrEqual" secondItem="hW9-Rv-BDm" secondAttribute="width" constant="-32" priority="999" id="sBd-hW-Cap"/>
+                                    <constraint firstAttribute="bottom" relation="greaterThanOrEqual" secondItem="sBd-vW-Cap" secondAttribute="bottom" constant="22" priority="999" id="sCl-vB-Sa2"/>
                                 </constraints>
                             </view>
                         </subviews>
                     </stackView>
                 </subviews>
                 <constraints>
+                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="180" priority="999" id="cpH-vM-180"/>
                     <constraint firstItem="h0w-3D-rh1" firstAttribute="leading" secondItem="H2p-sc-9uM" secondAttribute="leading" id="4kB-7A-pwf"/>
                     <constraint firstAttribute="trailing" secondItem="h0w-3D-rh1" secondAttribute="trailing" id="Reo-Kd-C1v"/>
                     <constraint firstAttribute="bottom" secondItem="h0w-3D-rh1" secondAttribute="bottom" id="r2T-6I-e0B"/>
@@ -77,11 +148,21 @@
                 </constraints>
             </tableViewCellContentView>
             <connections>
+                <outlet property="leftBadgeView" destination="fBd-vW-Cap" id="fBd-oV-Cap"/>
+                <outlet property="leftBadgeLabel" destination="fBd-lB-Cap" id="fBd-oL-Cap"/>
+                <outlet property="rightBadgeView" destination="sBd-vW-Cap" id="sBd-oV-Cap"/>
+                <outlet property="rightBadgeLabel" destination="sBd-lB-Cap" id="sBd-oL-Cap"/>
+                <outlet property="leftCaptionLabel" destination="aNp-vQ-Lc1" id="fcO-lB-Lb1"/>
                 <outlet property="firstBackgroundView" destination="buh-fe-XP7" id="rEC-Ni-SIL"/>
                 <outlet property="leftBackgroundImageView" destination="mD0-xY-ZJW" id="i79-dk-5b5"/>
                 <outlet property="rightBackgroundImageView" destination="t9m-9j-mUa" id="Ry7-hD-zaS"/>
                 <outlet property="secondBackgroundImageView" destination="7cs-BR-adU" id="Dbi-LE-VCx"/>
                 <outlet property="secondBackgroundView" destination="hW9-Rv-BDm" id="nsa-ka-5BF"/>
+                <outlet property="rightCaptionLabel" destination="bNp-vQ-Lc2" id="scO-lB-Lb2"/>
+                <outletCollection property="captionLayoutConstraints" destination="fIm-vT-Cap" collectionClass="NSMutableArray" id="fIm-cO-Cap"/>
+                <outletCollection property="captionLayoutConstraints" destination="sIm-vT-Cap" collectionClass="NSMutableArray" id="sIm-cO-Cap"/>
+                <outletCollection property="captionLayoutConstraints" destination="fCl-vB-Sa1" collectionClass="NSMutableArray" id="fBd-cB-Cap"/>
+                <outletCollection property="captionLayoutConstraints" destination="sCl-vB-Sa2" collectionClass="NSMutableArray" id="sBd-cB-Cap"/>
             </connections>
             <point key="canvasLocation" x="-99.236641221374043" y="107.04225352112677"/>
         </tableViewCell>
@@ -89,6 +170,9 @@
     <resources>
         <namedColor name="groupBg">
             <color red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="textColorSecondary">
+            <color red="0.49019607843137253" green="0.45098039215686275" blue="0.5490196078431373" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
         </namedColor>
     </resources>
 </document>

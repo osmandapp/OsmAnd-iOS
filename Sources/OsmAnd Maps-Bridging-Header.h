@@ -273,7 +273,6 @@
 #import "OAEditPointViewController.h"
 #import "OAAddTrackFolderViewController.h"
 #import "OAQuickSearchTableController.h"
-#import "OAAddressTableViewController.h"
 #import "OASearchToolbarViewController.h"
 #import "OAPOIFilterViewController.h"
 #import "OACustomPOIViewController.h"

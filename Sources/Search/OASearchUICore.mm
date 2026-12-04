@@ -998,6 +998,9 @@ const static NSArray<NSNumber *> *compareStepValues = @[@(EOATopVisible),
 
 - (BOOL) filterOneResult:(OASearchResult *)object phrase:(OASearchPhrase *)phrase
 {
+    if (![phrase isSearchTypeAllowed:object.objectType])
+        return NO;
+
     OANameStringMatcher *nameStringMatcher = [phrase getFirstUnknownNameStringMatcher];
     return [nameStringMatcher matches:object.localeName] || [nameStringMatcher matchesMap:object.otherNames];
 }

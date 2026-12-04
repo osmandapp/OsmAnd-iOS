@@ -20,10 +20,11 @@
 #define kFILTER_ID_KEY @"filterId"
 #define kACCEPTED_TYPES_KEY @"acceptedTypes"
 #define kFILTER_BY_NAME @"filterByName"
-#define kTOP_INDEX_TAG_KEY @"topIndexTag"
-#define kTOP_INDEX_VALUE_KEY @"topIndexValue"
 
 #define APPROXIMATE_POI_UI_FILTER_SIZE_BYTES 500
+
+static NSString * const kTopIndexTagKey = @"topIndexTag";
+static NSString * const kTopIndexValueKey = @"topIndexValue";
 
 @interface OAPoiUiFilterSettingsItem()
 
@@ -163,7 +164,7 @@
 
         OAPOIUIFilter *filter = [[OAPOIUIFilter alloc] initWithName:name filterId:filterId acceptedTypes:acceptedTypesDone];
         [filter setFilterByName:filterByName];
-        [filter setTopIndexFilterWithTag:object[kTOP_INDEX_TAG_KEY] value:object[kTOP_INDEX_VALUE_KEY]];
+        [filter setTopIndexFilterWithTag:object[kTopIndexTagKey] value:object[kTopIndexValueKey]];
         [self.items addObject:filter];
     }
 }
@@ -200,8 +201,8 @@
             OATopIndexFilter *topIndexFilter = filter.additionalFilter;
             if (topIndexFilter)
             {
-                jsonObject[kTOP_INDEX_TAG_KEY] = [topIndexFilter getTag];
-                jsonObject[kTOP_INDEX_VALUE_KEY] = [topIndexFilter getValue];
+                jsonObject[kTopIndexTagKey] = [topIndexFilter getTag];
+                jsonObject[kTopIndexValueKey] = [topIndexFilter getValue];
             }
             [jsonArray addObject:jsonObject];
         }

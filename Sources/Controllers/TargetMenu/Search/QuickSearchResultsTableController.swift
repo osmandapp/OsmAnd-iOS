@@ -20,7 +20,11 @@ final class QuickSearchResultsTableController: OAQuickSearchTableController {
     private static let addressObjectTypes: [EOAObjectType] = [.city, .village, .postcode, .street, .house, .streetIntersection, .boundary]
     private static let pointObjectTypes: [EOAObjectType] = [.favorite, .wpt, .recentObj, .partialLocation]
 
-    override init!(tableView: UITableView!) {
+    private var locationReference: SearchLocationReference {
+        SearchLocationReference(searchNearMapCenter: searchNearMapCenter, searchLocation: mapCenterCoordinate)
+    }
+
+    override init(tableView: UITableView) {
         super.init(tableView: tableView)
         tableView.register(PoiContentTableViewCell.self, forCellReuseIdentifier: PoiContentTableViewCell.reuseIdentifier)
         tableView.register(PointContentTableViewCell.self, forCellReuseIdentifier: PointContentTableViewCell.reuseIdentifier)
@@ -28,8 +32,73 @@ final class QuickSearchResultsTableController: OAQuickSearchTableController {
         downloadingCellResourceHelper.showsIconOnPlate = true
     }
 
-    override func updateData(_ data: [[OAQuickSearchListItem]]!, append: Bool) {
-        let groups = (data ?? []).flatMap(Self.groupedItems)
+    private static func groupedItems(_ items: [OAQuickSearchListItem]) -> [[OAQuickSearchListItem]] {
+        let isSuggestion: (OAQuickSearchListItem) -> Bool = { $0.getSearchResult()?.objectType == .suggestion }
+        let suggestions = items.filter(isSuggestion)
+        if !suggestions.isEmpty {
+            return [suggestions] + groupedItems(items.filter { !isSuggestion($0) })
+        }
+        let isMapToDownload: (OAQuickSearchListItem) -> Bool = { $0.getSearchResult()?.objectType == .indexItem }
+        let maps = items.filter(isMapToDownload)
+        if !maps.isEmpty {
+            var groups = groupedItems(items.filter { !isMapToDownload($0) })
+            if let specialItems = groups.first, !specialItems.isEmpty, specialItems.allSatisfy({ $0.getSearchResult()?.objectType == .poiType }) {
+                groups[0] += maps
+            } else {
+                groups.insert(maps, at: 0)
+            }
+            return groups
+        }
+        guard let firstType = items.first?.getSearchResult()?.objectType,
+              separatedObjectTypes.contains(firstType),
+              let splitIndex = items.indices.dropFirst().first(where: { items[$0].getSearchResult()?.objectType != firstType }),
+              items[splitIndex].getSearchResult() != nil else { return [items] }
+        return [Array(items[..<splitIndex]), Array(items[splitIndex...])]
+    }
+
+    static func trackStatistics(for dataItem: GpxDataItem) -> PoiRouteStatistics? {
+        guard let analysis = dataItem.getAnalysis() else { return nil }
+        return routeStatistics(length: analysis.totalDistance,
+                               uphill: Float(analysis.diffElevationUp),
+                               downhill: Float(analysis.diffElevationDown))
+    }
+
+    private static func categoryIcon(for result: OASearchResult) -> UIImage? {
+        switch result.object {
+        case let poiType as OAPOIBaseType:
+            return poiType.icon()
+        case let filter as OAPOIUIFilter:
+            return filter.searchIcon
+        case let filter as OACustomSearchPoiFilter:
+            if let iconName = filter.getIconResource() as? String {
+                return OAUtilities.getMxIcon(iconName)
+            }
+            return nil
+        case let topIndexFilter as OATopIndexFilter:
+            return UIImage(named: topIndexFilter.getIconResource())
+        default:
+            return icon(for: result)
+        }
+    }
+
+    private static func routeStatistics(length: Float, uphill: Float, downhill: Float) -> PoiRouteStatistics? {
+        guard length > 0, let formattedLength = formattedDistance(length) else { return nil }
+        return PoiRouteStatistics(length: formattedLength,
+                                  uphill: isSlopeVisible(uphill, length: length) ? formattedDistance(uphill) : nil,
+                                  downhill: isSlopeVisible(downhill, length: length) ? formattedDistance(downhill) : nil)
+    }
+
+    private static func isSlopeVisible(_ value: Float, length: Float) -> Bool {
+        value >= AmenityExtensionsHelper.minUphillDownhillFixedToShow
+            && value / length * 100 > AmenityExtensionsHelper.minUphillDownhillPercentToShow
+    }
+
+    private static func formattedDistance(_ meters: Float) -> String? {
+        OAOsmAndFormatter.getFormattedDistance(meters, with: OsmAndFormatterParams.noTrailingZeros)
+    }
+
+    override func updateData(_ data: [[OAQuickSearchListItem]], append: Bool) {
+        let groups = data.flatMap(Self.groupedItems)
         super.updateData(groups.isEmpty ? [[]] : groups, append: append)
     }
 
@@ -62,34 +131,6 @@ final class QuickSearchResultsTableController: OAQuickSearchTableController {
         (cell as? PointContentTableViewCell)?.alignsSeparatorWithTrailingMargin = true
         PointContentConfiguration.applyHighlightableBackground(to: cell)
         return cell
-    }
-
-    private static func groupedItems(_ items: [OAQuickSearchListItem]) -> [[OAQuickSearchListItem]] {
-        let isSuggestion: (OAQuickSearchListItem) -> Bool = { $0.getSearchResult()?.objectType == .suggestion }
-        let suggestions = items.filter(isSuggestion)
-        if !suggestions.isEmpty {
-            return [suggestions] + groupedItems(items.filter { !isSuggestion($0) })
-        }
-        let isMapToDownload: (OAQuickSearchListItem) -> Bool = { $0.getSearchResult()?.objectType == .indexItem }
-        let maps = items.filter(isMapToDownload)
-        if !maps.isEmpty {
-            var groups = groupedItems(items.filter { !isMapToDownload($0) })
-            if let specialItems = groups.first, !specialItems.isEmpty, specialItems.allSatisfy({ $0.getSearchResult()?.objectType == .poiType }) {
-                groups[0] += maps
-            } else {
-                groups.insert(maps, at: 0)
-            }
-            return groups
-        }
-        guard let firstType = items.first?.getSearchResult()?.objectType,
-              separatedObjectTypes.contains(firstType),
-              let splitIndex = items.indices.dropFirst().first(where: { items[$0].getSearchResult()?.objectType != firstType }),
-              items[splitIndex].getSearchResult() != nil else { return [items] }
-        return [Array(items[..<splitIndex]), Array(items[splitIndex...])]
-    }
-
-    private var locationReference: SearchLocationReference {
-        SearchLocationReference(searchNearMapCenter: searchNearMapCenter, searchLocation: mapCenterCoordinate)
     }
 
     private func contentConfiguration(for item: OAQuickSearchListItem, result: OASearchResult) -> UIContentConfiguration? {
@@ -184,13 +225,6 @@ final class QuickSearchResultsTableController: OAQuickSearchTableController {
                                        routeStatistics: Self.trackStatistics(for: dataItem))
     }
 
-    static func trackStatistics(for dataItem: GpxDataItem) -> PoiRouteStatistics? {
-        guard let analysis = dataItem.getAnalysis() else { return nil }
-        return routeStatistics(length: analysis.totalDistance,
-                               uphill: Float(analysis.diffElevationUp),
-                               downhill: Float(analysis.diffElevationDown))
-    }
-
     private func categoryConfiguration(for item: OAQuickSearchListItem, result: OASearchResult) -> PointContentConfiguration {
         let text: String?
         if let reference = result.spatialCategoryReference {
@@ -238,39 +272,5 @@ final class QuickSearchResultsTableController: OAQuickSearchTableController {
                                                   longitude: location.coordinate.longitude,
                                                   address: text,
                                                   trailingText: trailingText)
-    }
-
-    private static func categoryIcon(for result: OASearchResult) -> UIImage? {
-        switch result.object {
-        case let poiType as OAPOIBaseType:
-            return poiType.icon()
-        case let filter as OAPOIUIFilter:
-            return filter.searchIcon
-        case let filter as OACustomSearchPoiFilter:
-            if let iconName = filter.getIconResource() as? String {
-                return OAUtilities.getMxIcon(iconName)
-            }
-            return nil
-        case let topIndexFilter as OATopIndexFilter:
-            return UIImage(named: topIndexFilter.getIconResource())
-        default:
-            return icon(for: result)
-        }
-    }
-
-    private static func routeStatistics(length: Float, uphill: Float, downhill: Float) -> PoiRouteStatistics? {
-        guard length > 0, let formattedLength = formattedDistance(length) else { return nil }
-        return PoiRouteStatistics(length: formattedLength,
-                                  uphill: isSlopeVisible(uphill, length: length) ? formattedDistance(uphill) : nil,
-                                  downhill: isSlopeVisible(downhill, length: length) ? formattedDistance(downhill) : nil)
-    }
-
-    private static func isSlopeVisible(_ value: Float, length: Float) -> Bool {
-        value >= AmenityExtensionsHelper.minUphillDownhillFixedToShow
-            && value / length * 100 > AmenityExtensionsHelper.minUphillDownhillPercentToShow
-    }
-
-    private static func formattedDistance(_ meters: Float) -> String? {
-        OAOsmAndFormatter.getFormattedDistance(meters, with: OsmAndFormatterParams.noTrailingZeros)
     }
 }

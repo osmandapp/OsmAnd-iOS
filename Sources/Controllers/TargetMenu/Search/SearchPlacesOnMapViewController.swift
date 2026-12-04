@@ -8,17 +8,6 @@
 import UIKit
 
 final class SearchPlacesOnMapViewController: OABaseScrollableHudViewController {
-    private static let peekHeight: CGFloat = 300
-    private static let estimatedRowHeight: CGFloat = 48
-    private static let emptyPeekHeight: CGFloat = 72
-    private static let headerHeight: CGFloat = 4
-    private static let emptyRowHeight: CGFloat = 56
-    private static let contentPadding: CGFloat = 16
-    private static let sectionHorizontalInset: CGFloat = 16
-    private static let minZoom: Int32 = 5
-    private static let updateDelay: TimeInterval = 1
-    private static let distanceUpdateInterval: TimeInterval = 1
-
     private final class SearchToken {
         private let lock = NSLock()
         private var cancelled = false
@@ -36,11 +25,22 @@ final class SearchPlacesOnMapViewController: OABaseScrollableHudViewController {
         }
     }
 
+    private static let peekHeight: CGFloat = 300
+    private static let estimatedRowHeight: CGFloat = 48
+    private static let emptyPeekHeight: CGFloat = 72
+    private static let headerHeight: CGFloat = 4
+    private static let emptyRowHeight: CGFloat = 56
+    private static let contentPadding: CGFloat = 16
+    private static let sectionHorizontalInset: CGFloat = 16
+    private static let minZoom: Int32 = 5
+    private static let updateDelay: TimeInterval = 1
+    private static let distanceUpdateInterval: TimeInterval = 1
+    private static let searchQueue = DispatchQueue(label: "net.osmand.searchPlacesOnMap", qos: .userInitiated)
+
     private let filter: OAPOIUIFilter?
     private let searchResults: [OASearchResult]?
     private weak var toolbar: OAToolbarViewController?
     private let mapPanel: OAMapPanelViewController = OARootViewController.instance().mapPanel
-    private static let searchQueue = DispatchQueue(label: "net.osmand.searchPlacesOnMap", qos: .userInitiated)
 
     private var tableController: QuickSearchResultsTableController?
     private var emptyView: UIView?
@@ -58,6 +58,10 @@ final class SearchPlacesOnMapViewController: OABaseScrollableHudViewController {
         filter != nil && searchResults == nil
     }
 
+    private var topOffset: CGFloat {
+        toolbar?.viewIfLoaded?.frame.maxY ?? OAUtilities.getStatusBarHeight()
+    }
+
     override var initialMenuHeight: CGFloat {
         (hasItems ? Self.peekHeight : Self.emptyPeekHeight) + OAUtilities.getBottomMargin()
     }
@@ -66,13 +70,11 @@ final class SearchPlacesOnMapViewController: OABaseScrollableHudViewController {
         OAUtilities.calculateScreenHeight() - topOffset
     }
 
-    private var topOffset: CGFloat {
-        toolbar?.viewIfLoaded?.frame.maxY ?? OAUtilities.getStatusBarHeight()
-    }
-
     override var supportsFullScreen: Bool {
         false
     }
+
+    // MARK: - Init
 
     init(filter: OAPOIUIFilter?, searchResults: [OASearchResult]?, toolbar: OAToolbarViewController?) {
         self.filter = filter
@@ -85,11 +87,7 @@ final class SearchPlacesOnMapViewController: OABaseScrollableHudViewController {
         fatalError("init(coder:) has not been implemented")
     }
 
-    deinit {
-        pendingUpdate?.cancel()
-        searchToken?.cancel()
-        detachObservers()
-    }
+    // MARK: - Life Cycle
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -100,7 +98,7 @@ final class SearchPlacesOnMapViewController: OABaseScrollableHudViewController {
         tableView.backgroundView = emptyView
         self.emptyView = emptyView
         let tableController = QuickSearchResultsTableController(tableView: tableView)
-        tableController?.delegate = self
+        tableController.delegate = self
         self.tableController = tableController
         if let searchResults {
             showItems(searchResults.map { OAQuickSearchListItem(searchResult: $0) })
@@ -129,15 +127,17 @@ final class SearchPlacesOnMapViewController: OABaseScrollableHudViewController {
         detachObservers()
     }
 
-    override func getToolbarHeight() -> CGFloat {
-        0
-    }
+    // MARK: - Layout
 
     override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
-        coordinator.animate(alongsideTransition: { [weak self] _ in
-            self?.toolbar?.updateFrame(false)
+        coordinator.animate(alongsideTransition: { _ in
+            self.toolbar?.updateFrame(false)
         })
         super.viewWillTransition(to: size, with: coordinator)
+    }
+
+    override func getToolbarHeight() -> CGFloat {
+        0
     }
 
     override func getNavbarHeight() -> CGFloat {
@@ -152,6 +152,8 @@ final class SearchPlacesOnMapViewController: OABaseScrollableHudViewController {
         super.doAdditionalLayout()
         mapPanel.hudViewController?.updateBottomContolMarginsForHeight()
     }
+
+    // MARK: - Setup
 
     private func replaceTableView() {
         let nibTableView: UITableView = tableView
@@ -203,6 +205,8 @@ final class SearchPlacesOnMapViewController: OABaseScrollableHudViewController {
         return container
     }
 
+    // MARK: - Data
+
     private func showItems(_ items: [OAQuickSearchListItem]) {
         let hadItems = hasItems
         hasItems = !items.isEmpty
@@ -211,46 +215,6 @@ final class SearchPlacesOnMapViewController: OABaseScrollableHudViewController {
         if hadItems != hasItems && isListVisible && currentState == .initial {
             updateView(true)
         }
-    }
-
-    private func attachObservers() {
-        guard observers.isEmpty else { return }
-        let app: OsmAndAppProtocol = OsmAndApp.swiftInstance()
-        let distanceSelector = #selector(onLocationServicesUpdate)
-        observers.append(OAAutoObserverProxy(self, withHandler: distanceSelector, andObserve: app.locationServices.updateLocationObserver))
-        observers.append(OAAutoObserverProxy(self, withHandler: distanceSelector, andObserve: app.locationServices.updateHeadingObserver))
-        guard updatesFromMap else { return }
-        let mapViewController = mapPanel.mapViewController
-        let mapSelector = #selector(onMapChanged)
-        observers.append(OAAutoObserverProxy(self, withHandler: mapSelector, andObserve: mapViewController.mapObservable))
-        observers.append(OAAutoObserverProxy(self, withHandler: mapSelector, andObserve: mapViewController.zoomObservable))
-        observers.append(OAAutoObserverProxy(self, withHandler: mapSelector, andObserve: mapViewController.azimuthObservable))
-        observers.append(OAAutoObserverProxy(self, withHandler: mapSelector, andObserve: mapViewController.elevationAngleObservable))
-    }
-
-    private func detachObservers() {
-        observers.forEach { $0.detach() }
-        observers.removeAll()
-    }
-
-    @objc private func onLocationServicesUpdate() {
-        DispatchQueue.main.async { [weak self] in
-            self?.updateDistanceAndDirection()
-        }
-    }
-
-    @objc private func onMapChanged() {
-        DispatchQueue.main.async { [weak self] in
-            self?.scheduleUpdate()
-        }
-    }
-
-    private func updateDistanceAndDirection() {
-        let now = Date().timeIntervalSince1970
-        guard isListVisible, hasItems, now - lastDistanceUpdate >= Self.distanceUpdateInterval,
-              !tableView.isDragging, !tableView.isDecelerating else { return }
-        lastDistanceUpdate = now
-        tableController?.updateDistanceAndDirection()
     }
 
     private func scheduleUpdate() {
@@ -300,7 +264,59 @@ final class SearchPlacesOnMapViewController: OABaseScrollableHudViewController {
             }
         }
     }
+
+    private func updateDistanceAndDirection() {
+        let now = Date().timeIntervalSince1970
+        guard isListVisible, hasItems, now - lastDistanceUpdate >= Self.distanceUpdateInterval,
+              !tableView.isDragging, !tableView.isDecelerating else { return }
+        lastDistanceUpdate = now
+        tableController?.updateDistanceAndDirection()
+    }
+
+    // MARK: - Observers
+
+    private func attachObservers() {
+        guard observers.isEmpty else { return }
+        let app: OsmAndAppProtocol = OsmAndApp.swiftInstance()
+        let distanceSelector = #selector(onLocationServicesUpdate)
+        observers.append(OAAutoObserverProxy(self, withHandler: distanceSelector, andObserve: app.locationServices.updateLocationObserver))
+        observers.append(OAAutoObserverProxy(self, withHandler: distanceSelector, andObserve: app.locationServices.updateHeadingObserver))
+        guard updatesFromMap else { return }
+        let mapViewController = mapPanel.mapViewController
+        let mapSelector = #selector(onMapChanged)
+        observers.append(OAAutoObserverProxy(self, withHandler: mapSelector, andObserve: mapViewController.mapObservable))
+        observers.append(OAAutoObserverProxy(self, withHandler: mapSelector, andObserve: mapViewController.zoomObservable))
+        observers.append(OAAutoObserverProxy(self, withHandler: mapSelector, andObserve: mapViewController.azimuthObservable))
+        observers.append(OAAutoObserverProxy(self, withHandler: mapSelector, andObserve: mapViewController.elevationAngleObservable))
+    }
+
+    private func detachObservers() {
+        observers.forEach { $0.detach() }
+        observers.removeAll()
+    }
+
+    @objc private func onLocationServicesUpdate() {
+        DispatchQueue.main.async { [weak self] in
+            self?.updateDistanceAndDirection()
+        }
+    }
+
+    @objc private func onMapChanged() {
+        DispatchQueue.main.async { [weak self] in
+            self?.scheduleUpdate()
+        }
+    }
+
+    // MARK: - Deinit
+
+    deinit {
+        pendingUpdate?.cancel()
+        searchToken?.cancel()
+        detachObservers()
+    }
 }
+
+// MARK: - OAQuickSearchTableDelegate
 
 extension SearchPlacesOnMapViewController: OAQuickSearchTableDelegate {
     func didSelect(_ result: OASearchResult) {

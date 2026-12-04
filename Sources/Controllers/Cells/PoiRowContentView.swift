@@ -137,6 +137,8 @@ private final class PoiRowContentView: UIView, UIContentView, PrimaryTextLayoutG
     private static let imageCornerRadius: CGFloat = 10
     private static let detailsSpacing: CGFloat = 2
     private static let descriptionSpacing: CGFloat = 8
+    private static let imageRetryInterval: TimeInterval = 30
+
     var configuration: UIContentConfiguration {
         get { appliedConfiguration }
         set {
@@ -168,6 +170,8 @@ private final class PoiRowContentView: UIView, UIContentView, PrimaryTextLayoutG
     private var iconSizeConstraints: [NSLayoutConstraint] = []
     private var appliedConfiguration: PoiContentConfiguration
     private var loadedImageURL: URL?
+    private var imageRequestID = 0
+    private var imageRetryDate: Date?
 
     init(configuration: PoiContentConfiguration) {
         appliedConfiguration = configuration
@@ -407,24 +411,33 @@ private final class PoiRowContentView: UIView, UIContentView, PrimaryTextLayoutG
     }
 
     private func applyImage(_ url: URL?, style: PoiContentConfiguration.Style) {
-        guard url != loadedImageURL else { return }
+        if url == loadedImageURL {
+            guard let imageRetryDate, Date() >= imageRetryDate else { return }
+        }
         photoView.kf.cancelDownloadTask()
         photoView.image = nil
         photoView.isHidden = true
         iconView.isHidden = false
         loadedImageURL = url
+        imageRetryDate = nil
+        imageRequestID += 1
+        let requestID = imageRequestID
         guard let url else { return }
 
-        photoView.setPlacePhoto(with: url, size: CGSize(width: style.imageSize, height: style.imageSize)) { [weak self] in
-            guard let self, self.loadedImageURL == url else { return }
-            self.photoView.isHidden = false
-            self.iconView.isHidden = true
+        photoView.setPlacePhoto(with: url, size: CGSize(width: style.imageSize, height: style.imageSize)) { [weak self] succeeded in
+            guard let self, self.imageRequestID == requestID else { return }
+            if succeeded {
+                self.photoView.isHidden = false
+                self.iconView.isHidden = true
+            } else {
+                self.imageRetryDate = Date().addingTimeInterval(Self.imageRetryInterval)
+            }
         }
     }
 }
 
 extension UIImageView {
-    func setPlacePhoto(with url: URL, size: CGSize, onSuccess: @escaping () -> Void) {
+    func setPlacePhoto(with url: URL, size: CGSize, completion: @escaping (Bool) -> Void) {
         kf.setImage(
             with: url,
             options: [
@@ -434,8 +447,11 @@ extension UIImageView {
                 .scaleFactor(UIScreen.main.scale),
                 .cacheOriginalImage
             ]) { result in
-                guard case .success = result else { return }
-                onSuccess()
+                if case .success = result {
+                    completion(true)
+                } else {
+                    completion(false)
+                }
             }
     }
 }

@@ -48,8 +48,6 @@ static const NSArray<NSString *> *DEL = @[UDF_CAR_AID, UDF_FOR_TOURISTS, UDF_FOO
 #define FILTER_COL_NAME @"name"
 #define FILTER_COL_ID @"id"
 #define FILTER_COL_FILTERBYNAME @"filterbyname"
-#define FILTER_COL_TOP_INDEX_TAG @"top_index_tag"
-#define FILTER_COL_TOP_INDEX_VALUE @"top_index_value"
 #define FILTER_TABLE_CREATE @"CREATE TABLE poi_filters (name, id, filterbyname, top_index_tag, top_index_value);"
 
 #define CATEGORIES_NAME @"categories"
@@ -59,6 +57,9 @@ static const NSArray<NSString *> *DEL = @[UDF_CAR_AID, UDF_FOR_TOURISTS, UDF_FOO
 #define CATEGORIES_TABLE_CREATE @"CREATE TABLE categories (filter_id, category, subcategory);"
 
 #define FILTERS_LAST_MODIFIED_NAME @"poi_filters"
+
+static NSString * const kFilterColTopIndexTag = @"top_index_tag";
+static NSString * const kFilterColTopIndexValue = @"top_index_value";
 
 @interface OAPOIFilterDbHelper : NSObject
 
@@ -150,7 +151,7 @@ static const NSArray<NSString *> *DEL = @[UDF_CAR_AID, UDF_FOR_TOURISTS, UDF_FOO
         sqlite3_finalize(statement);
     }
 
-    for (NSString *column in @[FILTER_COL_TOP_INDEX_TAG, FILTER_COL_TOP_INDEX_VALUE])
+    for (NSString *column in @[kFilterColTopIndexTag, kFilterColTopIndexValue])
     {
         if ([existingColumns containsObject:column])
             continue;
@@ -174,7 +175,7 @@ static const NSArray<NSString *> *DEL = @[UDF_CAR_AID, UDF_FOR_TOURISTS, UDF_FOO
         {
             if (!addOnlyCategories)
             {
-                NSString *query = [NSString stringWithFormat:@"INSERT INTO %@ (%@, %@, %@, %@, %@) VALUES (?, ?, ?, ?, ?)", FILTER_NAME, FILTER_COL_NAME, FILTER_COL_ID, FILTER_COL_FILTERBYNAME, FILTER_COL_TOP_INDEX_TAG, FILTER_COL_TOP_INDEX_VALUE];
+                NSString *query = [NSString stringWithFormat:@"INSERT INTO %@ (%@, %@, %@, %@, %@) VALUES (?, ?, ?, ?, ?)", FILTER_NAME, FILTER_COL_NAME, FILTER_COL_ID, FILTER_COL_FILTERBYNAME, kFilterColTopIndexTag, kFilterColTopIndexValue];
                 const char *update_stmt = [query UTF8String];
                 OATopIndexFilter *topIndexFilter = p.additionalFilter;
 
@@ -277,7 +278,7 @@ static const NSArray<NSString *> *DEL = @[UDF_CAR_AID, UDF_FOR_TOURISTS, UDF_FOO
                 sqlite3_finalize(statement);
             }
             
-            querySQL = [NSString stringWithFormat:@"SELECT %@, %@, %@, %@, %@ FROM %@", FILTER_COL_ID, FILTER_COL_NAME, FILTER_COL_FILTERBYNAME, FILTER_COL_TOP_INDEX_TAG, FILTER_COL_TOP_INDEX_VALUE, FILTER_NAME];
+            querySQL = [NSString stringWithFormat:@"SELECT %@, %@, %@, %@, %@ FROM %@", FILTER_COL_ID, FILTER_COL_NAME, FILTER_COL_FILTERBYNAME, kFilterColTopIndexTag, kFilterColTopIndexValue, FILTER_NAME];
             
             query_stmt = [querySQL UTF8String];
             if (sqlite3_prepare_v2(filtersDB, query_stmt, -1, &statement, NULL) == SQLITE_OK)

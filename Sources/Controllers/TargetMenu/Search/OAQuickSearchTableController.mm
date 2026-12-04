@@ -809,10 +809,20 @@
     if (resourceId.length == 0)
         return nil;
     static NSCache<NSString *, NSString *> *regionNames;
+    static __weak OAWorldRegion *cachedWorldRegion;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         regionNames = [[NSCache alloc] init];
     });
+    OAWorldRegion *worldRegion = [OsmAndApp instance].worldRegion;
+    @synchronized (regionNames)
+    {
+        if (cachedWorldRegion != worldRegion)
+        {
+            [regionNames removeAllObjects];
+            cachedWorldRegion = worldRegion;
+        }
+    }
     NSString *cachedName = [regionNames objectForKey:resourceId];
     if (cachedName)
         return cachedName.length > 0 ? cachedName : nil;
@@ -826,7 +836,7 @@
         downloadName = [downloadName substringToIndex:version.location];
 
     NSMutableArray<NSString *> *names = [NSMutableArray array];
-    OAWorldRegion *region = [[OsmAndApp instance].worldRegion getRegionDataByDownloadName:downloadName];
+    OAWorldRegion *region = [worldRegion getRegionDataByDownloadName:downloadName];
     for (; region.superregion && ![region isContinent]; region = region.superregion)
     {
         if (region.localizedName.length > 0)

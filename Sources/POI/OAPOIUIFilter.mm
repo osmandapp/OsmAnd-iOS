@@ -620,7 +620,7 @@ static NSMapTable<OAPOICategory *, NSMutableSet<NSString *> *> *OACopyAcceptedTy
     }];
     if (amenity.name.length > 0)
         [names addObject:amenity.name];
-    return names;
+    return [names copy];
 }
 
 - (OAAmenityExtendedNameFilter *) getNameAmenityFilter:(NSString *)filter

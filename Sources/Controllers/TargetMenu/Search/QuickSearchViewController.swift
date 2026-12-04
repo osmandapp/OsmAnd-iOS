@@ -12,6 +12,17 @@ import OsmAndShared
     case none
     case showOnMap
     case selectTarget
+
+    static func available(searchText: String,
+                          targetSearch: Bool,
+                          lastSelectedWord: OASearchWord?,
+                          hasShowOnMapContent: @autoclosure () -> Bool) -> QuickSearchBarAction {
+        guard !searchText.isEmpty else { return .none }
+        guard targetSearch else { return hasShowOnMapContent() ? .showOnMap : .none }
+        guard let word = lastSelectedWord, word.result != nil else { return .none }
+        let type = word.getType()
+        return type == .poiType || type == .favoriteGroup ? .none : .selectTarget
+    }
 }
 
 protocol QuickSearchPageContent: AnyObject {
@@ -22,6 +33,23 @@ final class QuickSearchViewController: OASuperViewController {
     private typealias SearchStartedCallback = (OASearchPhrase?) -> Void
     private typealias PublishCallback = (OASearchResultCollection?, Bool) -> Void
     private typealias SearchFinishedCallback = (OASearchPhrase?) -> Bool
+
+    private enum Tab: Int, CaseIterable {
+        case explore
+        case categories
+        case address
+
+        var title: String {
+            switch self {
+            case .explore:
+                localizedString("shared_string_explore")
+            case .categories:
+                localizedString("search_categories")
+            case .address:
+                localizedString("shared_string_address")
+            }
+        }
+    }
 
     private enum SearchAroundOption {
         case myLocation
@@ -148,9 +176,7 @@ final class QuickSearchViewController: OASuperViewController {
     private let searchController = UISearchController(searchResultsController: nil)
     private let headerStackView = UIStackView()
     private let tabsContainerView = UIView()
-    private let tabsControl = UISegmentedControl(items: [localizedString("shared_string_explore"),
-                                                         localizedString("search_categories"),
-                                                         localizedString("shared_string_address")])
+    private let tabsControl = UISegmentedControl(items: Tab.allCases.map(\.title))
     private let chipsContainerView = UIView()
     private let chipsStackView = UIStackView()
     private let chipsView = StarMapSearchSortFilterChipsView()
@@ -159,7 +185,7 @@ final class QuickSearchViewController: OASuperViewController {
     private let tableView = UITableView(frame: .zero, style: .insetGrouped)
     private let clearButton = UIButton(type: .system)
     private let activityIndicatorView = UIActivityIndicatorView(style: .medium)
-    private let presentationDelegate = QuickSearchTransitioningDelegate()
+    private let searchTransitioning = QuickSearchTransitioningDelegate()
     private var searchIconView: UIView?
     private var processedSearchText = ""
     private var pendingPresentation: (() -> Void)?
@@ -203,6 +229,10 @@ final class QuickSearchViewController: OASuperViewController {
         Self.targetSearchTypes.contains(searchType)
     }
 
+    private var selectedTab: Tab? {
+        Tab(rawValue: tabsControl.selectedSegmentIndex)
+    }
+
     private var tabsVisible: Bool {
         pageController?.parent != nil
     }
@@ -232,14 +262,6 @@ final class QuickSearchViewController: OASuperViewController {
         return myLocation.distance(from: mapCenter)
     }
 
-    @objc static func isMapCenterAtMyLocation(_ mapCenter: CLLocation) -> Bool {
-        guard let myLocation = OsmAndApp.swiftInstance().locationServices?.lastKnownLocation else { return false }
-        if OAMapViewTrackingUtilities.instance()?.isMapLinkedToLocation() == true {
-            return true
-        }
-        return myLocation.distance(from: mapCenter) < myLocationThreshold
-    }
-
     private var isMapCenterSearchAroundAvailable: Bool {
         guard let distance = mapCenterDistanceFromMyLocation else { return false }
         return openedNearMapCenter || distance >= Self.searchAroundDistanceThreshold
@@ -259,7 +281,7 @@ final class QuickSearchViewController: OASuperViewController {
 
     @objc init() {
         super.init(nibName: nil, bundle: nil)
-        presentationDelegate.onOutsideTouch = { [weak self] in
+        searchTransitioning.onOutsideTouch = { [weak self] in
             self?.dismissSearch(animated: false)
         }
     }
@@ -268,8 +290,124 @@ final class QuickSearchViewController: OASuperViewController {
         super.init(coder: coder)
     }
 
+    @objc static func isMapCenterAtMyLocation(_ mapCenter: CLLocation) -> Bool {
+        guard let myLocation = OsmAndApp.swiftInstance().locationServices?.lastKnownLocation else { return false }
+        if OAMapViewTrackingUtilities.instance()?.isMapLinkedToLocation() == true {
+            return true
+        }
+        return myLocation.distance(from: mapCenter) < myLocationThreshold
+    }
+
+    private static func setLocation(_ location: CLLocation, of result: OASearchResult?) {
+        guard let result else { return }
+        result.location = location
+        result.sharedResult?.location = KLatLon(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude)
+    }
+
+    private static func isShownOnMap(_ result: OASearchResult) -> Bool {
+        result.object is OAPOI || result.object is OAAddress
+    }
+
+    private static func objectTypes(_ types: [EOAObjectType]) -> [OAObjectType] {
+        types.map { OAObjectType.withType($0) }
+    }
+
+    private static func searchFilterId(for word: OASearchWord?) -> String? {
+        guard let word, word.getType() == .poiType else { return nil }
+        switch word.result?.object {
+        case let filter as OACustomSearchPoiFilter:
+            return filter.getId()
+        case let filter as OATopIndexFilter:
+            return filter.getId()
+        case let poiType as OAPOIBaseType:
+            return STD_PREFIX + poiType.name
+        default:
+            return nil
+        }
+    }
+
+    private static func isNearestPoiSearch(_ word: OASearchWord?) -> Bool {
+        guard let word, word.getType() == .poiType, let filter = word.result?.object as? OACustomSearchPoiFilter else { return false }
+        return filter.getDefaultSearchType() == .onlyByDistance
+    }
+
+    private static func poiTypeNames(for results: [OASearchResult]) -> [String] {
+        var names: [String] = []
+        var counts: [String: Int] = [:]
+        for result in results {
+            guard let name = OAQuickSearchTableController.poiTypeName(for: result), !name.isEmpty else { continue }
+            if counts[name] == nil {
+                names.append(name)
+            }
+            counts[name, default: 0] += 1
+        }
+        return names.indices.sorted { lhs, rhs in
+            let lhsCount = counts[names[lhs], default: 0]
+            let rhsCount = counts[names[rhs], default: 0]
+            return lhsCount != rhsCount ? lhsCount > rhsCount : lhs < rhs
+        }.map { names[$0] }
+    }
+
     override func loadView() {
         view = UIView()
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .viewBg
+        setupNavigationItem()
+        setupSearchController()
+        setupHeader()
+        setupContent()
+        setupGestureRecognizers()
+        setupTableController()
+        setupPageController()
+        applyTabIndex()
+        setupSearch()
+        updateHint()
+
+        showSearchIcon()
+        showTabs()
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        paused = false
+        setupView()
+        registerForKeyboardNotifications()
+        super.viewWillAppear(animated)
+        navigationController?.setNavigationBarHidden(false, animated: animated)
+        restoreSearchResults()
+        chipsState = nil
+        toolbarState = nil
+        updateHeader()
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        updatePageSafeAreaInsets()
+        updateChipsHeaderSize()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        showSearchIcon()
+        focusSearchField()
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        paused = true
+        interruptedSearch = searching
+        searching = false
+        cancelResultPreparation()
+        unregisterKeyboardNotifications()
+        if let navigationController, let topViewController = navigationController.topViewController, topViewController !== self {
+            navigationController.setToolbarHidden(true, animated: animated)
+            if !topViewController.isNavbarVisible() {
+                navigationController.setNavigationBarHidden(true, animated: animated)
+            }
+        }
+        OARootViewController.instance().keyCommandUpdateObserver.handleObservedEvent(from: nil, withKey: kCommandSearchScreenClose)
     }
 
     override func registerObservers() {
@@ -303,123 +441,9 @@ final class QuickSearchViewController: OASuperViewController {
         true
     }
 
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        view.backgroundColor = .viewBg
-        setupNavigationItem()
-        setupSearchController()
-        setupHeader()
-        setupContent()
-
-        let dismissEditingTap = UITapGestureRecognizer(target: self, action: #selector(dismissTextEditing))
-        dismissEditingTap.cancelsTouchesInView = false
-        dismissEditingTap.delegate = self
-        view.addGestureRecognizer(dismissEditingTap)
-        self.dismissEditingTap = dismissEditingTap
-
-        let tableController = QuickSearchResultsTableController(tableView: tableView)
-        tableController?.delegate = self
-        tableController?.searchType = searchType
-        if searchNearMapCenter {
-            tableController?.setMapCenter(searchLocation)
-        } else {
-            tableController?.resetMapCenterSearch()
-        }
-        self.tableController = tableController
-
-        let pageController = UIPageViewController(transitionStyle: .scroll, navigationOrientation: .horizontal)
-        pageController.dataSource = self
-        pageController.delegate = self
-        self.pageController = pageController
-
-        let addressViewController = AddressViewController()
-        addressViewController.delegate = self
-        addressViewController.searchLocation = searchLocation
-        addressViewController.searchNearMapCenter = searchNearMapCenter
-        self.addressViewController = addressViewController
-
-        let categoriesViewController = CategoriesViewController()
-        categoriesViewController.delegate = self
-        self.categoriesViewController = categoriesViewController
-
-        let exploreViewController = ExploreViewController()
-        exploreViewController.delegate = self
-        exploreViewController.searchLocation = searchLocation
-        exploreViewController.searchNearMapCenter = searchNearMapCenter
-        exploreViewController.hidesTracksInHistory = searchType != .REGULAR
-        self.exploreViewController = exploreViewController
-
-        pageController.setViewControllers([exploreViewController], direction: .forward, animated: false)
-
-        let tblMove = UIPanGestureRecognizer(target: self, action: #selector(moveGestureDetected))
-        tblMove.delegate = self
-        self.tblMove = tblMove
-
-        applyTabIndex()
-        setupSearch()
-        updateHint()
-
-        showSearchIcon()
-        showTabs()
-    }
-
-    override func viewWillAppear(_ animated: Bool) {
-        paused = false
-        setupView()
-        registerForKeyboardNotifications()
-        super.viewWillAppear(animated)
-        navigationController?.setNavigationBarHidden(false, animated: animated)
-
-        if let resultCollection = currentResultCollection() {
-            updateSearchResult(resultCollection, append: false)
-            if !interruptedSearch && !tabsVisible && isResultEmpty() {
-                addEmptyResult()
-            } else if interruptedSearch || isSearchMoreAvailable(searchUICore?.getPhrase()) {
-                addMoreButton()
-            }
-        }
-        if !searchQuery.isEmpty {
-            updateTextField(searchQuery)
-        }
-        if mapsWithoutSpatialSearchChanged {
-            rerunSearchForUpdatedMaps()
-        }
-        chipsState = nil
-        toolbarState = nil
-        updateHeader()
-    }
-
-    override func viewDidLayoutSubviews() {
-        super.viewDidLayoutSubviews()
-        updatePageSafeAreaInsets()
-        updateChipsHeaderSize()
-    }
-
     override func viewSafeAreaInsetsDidChange() {
         super.viewSafeAreaInsetsDidChange()
         view.layoutIfNeeded()
-    }
-
-    override func viewDidAppear(_ animated: Bool) {
-        super.viewDidAppear(animated)
-        showSearchIcon()
-        focusSearchField()
-    }
-
-    override func viewWillDisappear(_ animated: Bool) {
-        super.viewWillDisappear(animated)
-        paused = true
-        interruptedSearch = searching
-        searching = false
-        cancelResultPreparation()
-        unregisterKeyboardNotifications()
-        if let navigationController, let topViewController = navigationController.topViewController, topViewController !== self {
-            navigationController.setToolbarHidden(true, animated: animated)
-            if !topViewController.isNavbarVisible() {
-                navigationController.setNavigationBarHidden(true, animated: animated)
-            }
-        }
-        OARootViewController.instance().keyCommandUpdateObserver.handleObservedEvent(from: nil, withKey: kCommandSearchScreenClose)
     }
 
     @objc func makeNavigationController() -> UINavigationController {
@@ -430,13 +454,12 @@ final class QuickSearchViewController: OASuperViewController {
             viewControllersToRestore.removeAll()
         }
         navigationController.modalPresentationStyle = .custom
-        navigationController.transitioningDelegate = presentationDelegate
+        navigationController.transitioningDelegate = searchTransitioning
         navigationController.modalPresentationCapturesStatusBarAppearance = true
         return navigationController
     }
 
-    @objc(dismissSearchAnimated:completion:)
-    func dismissSearch(animated: Bool, completion: (() -> Void)? = nil) {
+    @objc(dismissSearchAnimated:completion:) func dismissSearch(animated: Bool, completion: (() -> Void)? = nil) {
         guard let presentingViewController = (navigationController ?? self).presentingViewController else {
             completion?()
             return
@@ -487,6 +510,72 @@ final class QuickSearchViewController: OASuperViewController {
             toolbar.toolbarTitle = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         }
         OARootViewController.instance().mapPanel.showToolbar(toolbar)
+    }
+
+    private func setupGestureRecognizers() {
+        let dismissEditingTap = UITapGestureRecognizer(target: self, action: #selector(dismissTextEditing))
+        dismissEditingTap.cancelsTouchesInView = false
+        dismissEditingTap.delegate = self
+        view.addGestureRecognizer(dismissEditingTap)
+        self.dismissEditingTap = dismissEditingTap
+
+        let tblMove = UIPanGestureRecognizer(target: self, action: #selector(moveGestureDetected))
+        tblMove.delegate = self
+        self.tblMove = tblMove
+    }
+
+    private func setupTableController() {
+        let tableController = QuickSearchResultsTableController(tableView: tableView)
+        tableController.delegate = self
+        tableController.searchType = searchType
+        if searchNearMapCenter {
+            tableController.setMapCenter(searchLocation)
+        } else {
+            tableController.resetMapCenterSearch()
+        }
+        self.tableController = tableController
+    }
+
+    private func setupPageController() {
+        let addressViewController = AddressViewController()
+        addressViewController.delegate = self
+        addressViewController.searchLocation = searchLocation
+        addressViewController.searchNearMapCenter = searchNearMapCenter
+        self.addressViewController = addressViewController
+
+        let categoriesViewController = CategoriesViewController()
+        categoriesViewController.delegate = self
+        self.categoriesViewController = categoriesViewController
+
+        let exploreViewController = ExploreViewController()
+        exploreViewController.delegate = self
+        exploreViewController.searchLocation = searchLocation
+        exploreViewController.searchNearMapCenter = searchNearMapCenter
+        exploreViewController.hidesTracksInHistory = searchType != .REGULAR
+        self.exploreViewController = exploreViewController
+
+        let pageController = UIPageViewController(transitionStyle: .scroll, navigationOrientation: .horizontal)
+        pageController.dataSource = self
+        pageController.delegate = self
+        self.pageController = pageController
+        pageController.setViewControllers([exploreViewController], direction: .forward, animated: false)
+    }
+
+    private func restoreSearchResults() {
+        if let resultCollection = currentResultCollection() {
+            updateSearchResult(resultCollection, append: false)
+            if !interruptedSearch && !tabsVisible && isResultEmpty() {
+                addEmptyResult()
+            } else if interruptedSearch || isSearchMoreAvailable(searchUICore?.getPhrase()) {
+                addMoreButton()
+            }
+        }
+        if !searchQuery.isEmpty {
+            updateTextField(searchQuery)
+        }
+        if mapsWithoutSpatialSearchChanged {
+            rerunSearchForUpdatedMaps()
+        }
     }
 
     private func setupNavigationItem() {
@@ -786,16 +875,16 @@ final class QuickSearchViewController: OASuperViewController {
             let completion: (Bool) -> Void = { [weak self] _ in
                 self?.updateContentScrollView()
             }
-            switch tabsControl.selectedSegmentIndex {
-            case 0:
+            switch selectedTab {
+            case .explore:
                 pageController.setViewControllers([exploreViewController], direction: .reverse, animated: true, completion: completion)
-            case 1:
+            case .categories:
                 searchHelper?.refreshCustomPoiFilters()
                 let direction: UIPageViewController.NavigationDirection = pageController.viewControllers?.first === exploreViewController ? .forward : .reverse
                 pageController.setViewControllers([categoriesViewController], direction: direction, animated: true, completion: completion)
-            case 2:
+            case .address:
                 pageController.setViewControllers([addressViewController], direction: .forward, animated: true, completion: completion)
-            default:
+            case nil:
                 break
             }
         }
@@ -803,7 +892,7 @@ final class QuickSearchViewController: OASuperViewController {
     }
 
     private func processTabChange() {
-        addressSearch = tabsControl.selectedSegmentIndex == 2
+        addressSearch = selectedTab == .address
         updateHint()
         if !(addressSearch && !citiesLoaded) {
             restoreSearch()
@@ -905,7 +994,7 @@ final class QuickSearchViewController: OASuperViewController {
         } else if let abstractPoiType = object as? OAPOIBaseType {
             guard let custom = OAPOIFiltersHelper.sharedInstance().getFilterById(STD_PREFIX + abstractPoiType.name) else { return }
             custom.clear()
-            custom.updateTypes(toAccept:abstractPoiType)
+            custom.updateTypes(toAccept: abstractPoiType)
             showFilterScreen(custom, filterByName: filterByName)
         } else if let topIndexFilter = object as? OATopIndexFilter {
             guard let custom = createPOIUIFilter(with: topIndexFilter) else { return }
@@ -1018,12 +1107,6 @@ final class QuickSearchViewController: OASuperViewController {
         completeQuery(with: searchResult)
     }
 
-    private static func setLocation(_ location: CLLocation, of result: OASearchResult?) {
-        guard let result else { return }
-        result.location = location
-        result.sharedResult?.location = KLatLon(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude)
-    }
-
     private func appliedFiltersCount() -> Int {
         guard let filter = lastSelectedWord?.result?.object as? OAPOIUIFilter else { return 0 }
         var params = filter.filterByName.split(whereSeparator: \.isWhitespace).map(String.init)
@@ -1127,10 +1210,6 @@ final class QuickSearchViewController: OASuperViewController {
         return visibleResults().contains(where: Self.isShownOnMap)
     }
 
-    private static func isShownOnMap(_ result: OASearchResult) -> Bool {
-        result.object is OAPOI || result.object is OAAddress
-    }
-
     private func showSpatialResultsOnMap(_ results: [OASearchResult]) {
         showsSpatialResultsOnMap = true
         OARootViewController.instance().mapPanel.mapViewController.getMapPoiLayer().setCustomSearchResults(results)
@@ -1201,21 +1280,10 @@ final class QuickSearchViewController: OASuperViewController {
     }
 
     private func updateBarActionView() {
-        var barActionButtonVisible = !searchText.isEmpty
-        if isTargetSearchType {
-            let word = lastSelectedWord
-            barActionButtonVisible = barActionButtonVisible
-                && word?.result != nil
-                && word?.getType() != .poiType
-                && word?.getType() != .favoriteGroup
-        } else {
-            barActionButtonVisible = barActionButtonVisible && hasShowOnMapContent()
-        }
-        if barActionButtonVisible {
-            setupBarActionView(isTargetSearchType ? .selectTarget : .showOnMap)
-        } else {
-            setupBarActionView(.none)
-        }
+        setupBarActionView(.available(searchText: searchText,
+                                      targetSearch: isTargetSearchType,
+                                      lastSelectedWord: lastSelectedWord,
+                                      hasShowOnMapContent: hasShowOnMapContent()))
     }
 
     private func setBottomViewVisible(_ visible: Bool) {
@@ -1397,13 +1465,11 @@ final class QuickSearchViewController: OASuperViewController {
     }
 
     @objc private func updateDistanceAndDirection() {
-        objc_sync_enter(self)
-        defer { objc_sync_exit(self) }
-        if paused || cancelPrev || Date().timeIntervalSince1970 - lastUpdate < Self.distanceUpdateInterval {
-            return
-        }
-        DispatchQueue.main.async {
-            self.lastUpdate = Date().timeIntervalSince1970
+        DispatchQueue.main.async { [weak self] in
+            guard let self, !self.paused, !self.cancelPrev else { return }
+            let now = Date().timeIntervalSince1970
+            guard now - self.lastUpdate >= Self.distanceUpdateInterval else { return }
+            self.lastUpdate = now
             if self.tableController?.searchNearMapCenter == false {
                 self.tableController?.updateDistanceAndDirection()
             }
@@ -1438,10 +1504,6 @@ final class QuickSearchViewController: OASuperViewController {
             self.storedOriginalLocation = nil
         }
         restoreInputLayout()
-    }
-
-    private static func objectTypes(_ types: [EOAObjectType]) -> [OAObjectType] {
-        types.map { OAObjectType.withType($0) }
     }
 
     private func startAddressSearch() {
@@ -1805,10 +1867,10 @@ final class QuickSearchViewController: OASuperViewController {
     }
 
     @objc private func showApiResults(_ apiResults: [OASearchResult],
-                                phrase: OASearchPhrase?,
-                                api: NSObject?,
-                                hasRegionCollection: Bool,
-                                onPublish: PublishCallback?) {
+                                      phrase: OASearchPhrase?,
+                                      api: NSObject?,
+                                      hasRegionCollection: Bool,
+                                      onPublish: PublishCallback?) {
         showApiResults(apiResults, phrase: phrase, api: api, hasRegionCollection: hasRegionCollection, requestNumber: searchRequestNumber, onPublish: onPublish)
     }
 
@@ -1856,7 +1918,7 @@ final class QuickSearchViewController: OASuperViewController {
            let parent = additional.parentType,
            let custom = OAPOIFiltersHelper.sharedInstance().getFilterById(STD_PREFIX + parent.name) {
             custom.clear()
-            custom.updateTypes(toAccept:parent)
+            custom.updateTypes(toAccept: parent)
             custom.filterByName = additional.name.replacingOccurrences(of: "_", with: ":").lowercased(with: .current)
 
             result = OASearchResult(phrase: searchUICore?.getPhrase())
@@ -1892,13 +1954,14 @@ final class QuickSearchViewController: OASuperViewController {
     }
 
     private func replaceQuery(with filter: OAPOIUIFilter, nameFilter: String?) {
-        guard let searchPhrase = searchUICore?.getPhrase(), searchPhrase.isLastWord(.poiType) else { return }
+        guard let searchPhrase = searchUICore?.getPhrase(),
+              searchPhrase.isLastWord(.poiType),
+              let result = searchPhrase.getLastSelectedWord()?.result else { return }
         poiFilterApplied = true
         currentCategoryFilterParams = filter.filterByName
-        let result = searchPhrase.getLastSelectedWord()?.result
-        result?.object = filter
-        result?.localeName = filter.getName()
-        searchUICore?.getPhrase()?.syncWordsWithResults()
+        result.object = filter
+        result.localeName = filter.getName()
+        searchPhrase.syncWordsWithResults()
         var text = filter.getName() + " "
         if let nameFilter, !nameFilter.isEmpty, filter.isStandardFilter {
             text += nameFilter
@@ -2092,42 +2155,6 @@ final class QuickSearchViewController: OASuperViewController {
         }
     }
 
-    private static func searchFilterId(for word: OASearchWord?) -> String? {
-        guard let word, word.getType() == .poiType else { return nil }
-        switch word.result?.object {
-        case let filter as OACustomSearchPoiFilter:
-            return filter.getId()
-        case let filter as OATopIndexFilter:
-            return filter.getId()
-        case let poiType as OAPOIBaseType:
-            return STD_PREFIX + poiType.name
-        default:
-            return nil
-        }
-    }
-
-    private static func isNearestPoiSearch(_ word: OASearchWord?) -> Bool {
-        guard let word, word.getType() == .poiType, let filter = word.result?.object as? OACustomSearchPoiFilter else { return false }
-        return filter.getDefaultSearchType() == .onlyByDistance
-    }
-
-    private static func poiTypeNames(for results: [OASearchResult]) -> [String] {
-        var names: [String] = []
-        var counts: [String: Int] = [:]
-        for result in results {
-            guard let name = OAQuickSearchTableController.poiTypeName(for: result), !name.isEmpty else { continue }
-            if counts[name] == nil {
-                names.append(name)
-            }
-            counts[name, default: 0] += 1
-        }
-        return names.indices.sorted { lhs, rhs in
-            let lhsCount = counts[names[lhs], default: 0]
-            let rhsCount = counts[names[rhs], default: 0]
-            return lhsCount != rhsCount ? lhsCount > rhsCount : lhs < rhs
-        }.map { names[$0] }
-    }
-
     @objc private func updateSearchResult(_ resultCollection: OASearchResultCollection?, append: Bool) {
         cancelResultPreparation()
         guard !paused else { return }
@@ -2203,6 +2230,14 @@ extension QuickSearchViewController: UISearchControllerDelegate, UISearchResults
 }
 
 extension QuickSearchViewController: StarMapSearchSortFilterChipsDataSource, StarMapSearchSortFilterChipsDelegate {
+    private static func chipImage(_ image: UIImage?) -> UIImage? {
+        guard let image else { return nil }
+        if image.isSymbolImage {
+            return image.applyingSymbolConfiguration(UIImage.SymbolConfiguration(textStyle: .subheadline))
+        }
+        return image.resizedTemplateImage(with: chipIconSize)
+    }
+
     func chipGroups(for chipsView: StarMapSearchSortFilterChipsView) -> [SearchSortFilterChipGroup] {
         if chipsView === poiTypeChipsView {
             return poiTypeChipGroups()
@@ -2316,14 +2351,6 @@ extension QuickSearchViewController: StarMapSearchSortFilterChipsDataSource, Sta
                                          selectionMode: .single,
                                          sections: [StarMapSearchSortFilterChipSection(options: options)])
     }
-
-    private static func chipImage(_ image: UIImage?) -> UIImage? {
-        guard let image else { return nil }
-        if image.isSymbolImage {
-            return image.applyingSymbolConfiguration(UIImage.SymbolConfiguration(textStyle: .subheadline))
-        }
-        return image.resizedTemplateImage(with: chipIconSize)
-    }
 }
 
 extension QuickSearchViewController: UIPageViewControllerDataSource, UIPageViewControllerDelegate {
@@ -2351,16 +2378,18 @@ extension QuickSearchViewController: UIPageViewControllerDataSource, UIPageViewC
                             didFinishAnimating finished: Bool,
                             previousViewControllers: [UIViewController],
                             transitionCompleted completed: Bool) {
-        let prevTabIndex = tabsControl.selectedSegmentIndex
+        let previousTab = selectedTab
         let currentViewController = pageViewController.viewControllers?.first
+        let tab: Tab
         if currentViewController === exploreViewController {
-            tabsControl.selectedSegmentIndex = 0
+            tab = .explore
         } else if currentViewController === categoriesViewController {
-            tabsControl.selectedSegmentIndex = 1
+            tab = .categories
         } else {
-            tabsControl.selectedSegmentIndex = 2
+            tab = .address
         }
-        if prevTabIndex != tabsControl.selectedSegmentIndex {
+        tabsControl.selectedSegmentIndex = tab.rawValue
+        if previousTab != tab {
             processTabChange()
         }
         if completed {
@@ -2376,9 +2405,15 @@ extension QuickSearchViewController: OAQuickSearchTableDelegate {
             replaceQuery(withText: query + " ")
         } else if result.spatialCategoryReference != nil {
             completeSpatialCategoryQuery(with: result)
+        } else if isCityResultWithMenu(result) {
+            tableController?.show(onMap: result, searchType: searchType, delegate: self)
         } else {
             completeQuery(with: result)
         }
+    }
+
+    private func isCityResultWithMenu(_ result: OASearchResult) -> Bool {
+        [.city, .village, .boundary].contains(result.objectType) && result.location != nil && !addressSearch
     }
 
     func didShow(onMap result: OASearchResult) {

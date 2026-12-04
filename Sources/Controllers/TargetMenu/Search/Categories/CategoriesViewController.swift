@@ -84,10 +84,22 @@ final class CategoriesViewController: UIViewController {
         OAQuickSearchHelper.instance().getCore().shallowSearchAsync(OASearchAmenityTypesAPI.self, text: "", matcher: nil) { [weak self] results in
             DispatchQueue.main.async {
                 guard let self, request == self.loadingRequest else { return }
-                self.rows = Self.buildRows(from: results)
+                let rows = Self.buildRows(from: results)
+                let keepsScrollPosition = Self.hasSameFirstRow(rows, as: self.rows)
+                self.rows = rows
                 self.tableView.reloadData()
+                if self.isViewLoaded && !keepsScrollPosition && !rows.isEmpty {
+                    self.tableView.scrollToRow(at: IndexPath(row: 0, section: 0), at: .top, animated: false)
+                }
             }
         }
+    }
+
+    private static func hasSameFirstRow(_ rows: [Row], as oldRows: [Row]) -> Bool {
+        guard rows.count == oldRows.count,
+              case .category(let first)? = rows.first,
+              case .category(let oldFirst)? = oldRows.first else { return false }
+        return first.localeName == oldFirst.localeName
     }
 
     private static func buildRows(from results: OASearchResultCollection?) -> [Row] {

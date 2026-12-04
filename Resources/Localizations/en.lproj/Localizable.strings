@@ -5111,6 +5111,8 @@
 "maps_could_not_be_downloaded" = "This map could not be downloaded";
 "download_complete" = "Download complete";
 "download_complete_with_errors" = "Download complete with errors";
+"popular_places_nearby" = "Popular places nearby";
+"no_places_available" = "No places in visible region";
 
 "free_region_not_chosen_descr" = "The region of your first downloaded map becomes your free region.";
 "free_region_banner_descr" = "All maps of %@ are free.";

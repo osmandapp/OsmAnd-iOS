@@ -14,7 +14,7 @@
 @interface OAHistoryDB : NSObject
 
 - (void)addPoint:(OAHistoryItem *)item;
-- (void)importBackupPoints:(NSArray<OAHistoryItem *> *)items;
+- (void)importBackupPoints:(NSArray<OAHistoryItem *> *)items keepNewerEntries:(BOOL)keepNewerEntries;
 - (void)deletePoint:(OAHistoryItem *)item;
 - (void)deletePoints:(NSArray<OAHistoryItem *> *)items;
 

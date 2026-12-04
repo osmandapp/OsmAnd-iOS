@@ -30,8 +30,6 @@ final class AddressViewController: UIViewController {
         case city(OASearchResult)
     }
     
-    private static let cellIdentifier = "AddressCell"
-    private static let headerIdentifier = "AddressHeader"
     private static let iconSize = CGSize(width: 30, height: 30)
     
     var searchLocation = kCLLocationCoordinate2DInvalid
@@ -110,9 +108,9 @@ final class AddressViewController: UIViewController {
         tableView.delegate = self
         tableView.alwaysBounceVertical = true
         tableView.rowHeight = UITableView.automaticDimension
-        tableView.register(UITableViewCell.self, forCellReuseIdentifier: Self.cellIdentifier)
+        tableView.register(UITableViewCell.self, forCellReuseIdentifier: UITableViewCell.reuseIdentifier)
         tableView.register(PoiContentTableViewCell.self, forCellReuseIdentifier: PoiContentTableViewCell.reuseIdentifier)
-        tableView.register(UITableViewHeaderFooterView.self, forHeaderFooterViewReuseIdentifier: Self.headerIdentifier)
+        tableView.register(UITableViewHeaderFooterView.self, forHeaderFooterViewReuseIdentifier: UITableViewHeaderFooterView.reuseIdentifier)
         tableView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(tableView)
         NSLayoutConstraint.activate([
@@ -197,7 +195,7 @@ extension AddressViewController: UITableViewDataSource, UITableViewDelegate {
         let cell: UITableViewCell
         switch rows[indexPath.section][indexPath.row] {
         case .action(let action):
-            cell = tableView.dequeueReusableCell(withIdentifier: Self.cellIdentifier, for: indexPath)
+            cell = tableView.dequeueReusableCell(withIdentifier: UITableViewCell.reuseIdentifier, for: indexPath)
             cell.contentConfiguration = contentConfiguration(for: action)
         case .city(let city):
             cell = tableView.dequeueReusableCell(withIdentifier: PoiContentTableViewCell.reuseIdentifier, for: indexPath)
@@ -210,7 +208,7 @@ extension AddressViewController: UITableViewDataSource, UITableViewDelegate {
     }
     
     func tableView(_ tableView: UITableView, viewForHeaderInSection section: Int) -> UIView? {
-        guard case .city? = rows[section].first, let header = tableView.dequeueReusableHeaderFooterView(withIdentifier: Self.headerIdentifier) else { return nil }
+        guard case .city? = rows[section].first, let header = tableView.dequeueReusableHeaderFooterView(withIdentifier: UITableViewHeaderFooterView.reuseIdentifier) else { return nil }
         var content = UIListContentConfiguration.groupedHeader()
         content.text = localizedString("nearest_cities")
         content.textProperties.font = .preferredFont(forTextStyle: .headline)

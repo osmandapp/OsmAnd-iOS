@@ -1153,6 +1153,10 @@ final class QuickSearchViewController: OASuperViewController {
             reloadCategories()
         }
         if searchQuery.localizedCaseInsensitiveCompare(newQueryText) != .orderedSame {
+            if addressSearch, let selectedAddress = searchUICore?.getPhrase()?.getText(false),
+               !newQueryText.utf16.starts(with: selectedAddress.utf16) {
+                needsFreshAddressResults = true
+            }
             resetSpatialSearchScope()
             resetAppliedPoiFilter()
             currentCategoryFilterParams = nil
@@ -1973,13 +1977,7 @@ final class QuickSearchViewController: OASuperViewController {
 
     private func clearLastWord() {
         guard !searchText.isEmpty else { return }
-        let phrase = searchUICore?.getPhrase()
-        let text = phrase?.getTextWithoutLastWord()
-        if addressSearch, text != phrase?.getText(false) {
-            needsFreshAddressResults = true
-        }
-
-        updateTextField(text)
+        updateTextField(searchUICore?.getPhrase()?.getTextWithoutLastWord())
     }
 
     @objc private func isSearchMoreAvailable(_ phrase: OASearchPhrase?) -> Bool {

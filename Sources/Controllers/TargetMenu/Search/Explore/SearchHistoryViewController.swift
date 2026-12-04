@@ -77,6 +77,7 @@ final class SearchHistoryViewController: OABaseNavbarViewController {
     private static let chipsSpacing: CGFloat = 8
     private static let chipsBottomInset: CGFloat = 16
     private static let distanceUpdateInterval: TimeInterval = 0.3
+    private static let historyChangeReloadDelay: TimeInterval = 0.3
     private static let lastWeekDays = 7
 
     var onSelectItem: ((OAHistoryItem) -> Void)?
@@ -106,6 +107,9 @@ final class SearchHistoryViewController: OABaseNavbarViewController {
     private var locationReference = SearchLocationReference(searchNearMapCenter: false, searchLocation: kCLLocationCoordinate2DInvalid)
     private var loadGeneration = 0
     private var isReloadingSource = false
+    private var isHistoryLoading = false
+    private var needsHistoryReload = false
+    private var scheduledReloadWorkItem: DispatchWorkItem?
     private var lastDistanceUpdate: TimeInterval = 0
 
     init() {
@@ -156,6 +160,11 @@ final class SearchHistoryViewController: OABaseNavbarViewController {
         let selector = #selector(onLocationServicesUpdate)
         addObserver(OAAutoObserverProxy(self, withHandler: selector, andObserve: app.locationServices.updateLocationObserver))
         addObserver(OAAutoObserverProxy(self, withHandler: selector, andObserve: app.locationServices.updateHeadingObserver))
+        let historyHelper: OAHistoryHelper = OAHistoryHelper.sharedInstance()
+        let historySelector = #selector(onHistoryChanged)
+        addObserver(OAAutoObserverProxy(self, withHandler: historySelector, andObserve: historyHelper.historyPointAddObservable))
+        addObserver(OAAutoObserverProxy(self, withHandler: historySelector, andObserve: historyHelper.historyPointRemoveObservable))
+        addObserver(OAAutoObserverProxy(self, withHandler: historySelector, andObserve: historyHelper.historyPointsRemoveObservable))
     }
 
     override func registerCells() {
@@ -313,27 +322,55 @@ final class SearchHistoryViewController: OABaseNavbarViewController {
     }
 
     private func reloadHistory() {
+        scheduledReloadWorkItem?.cancel()
+        scheduledReloadWorkItem = nil
         loadGeneration += 1
-        let generation = loadGeneration
         guard !isHistoryDisabled else {
+            needsHistoryReload = false
             isReloadingSource = false
             records = []
             updateDisplayedRecords()
             return
         }
+        guard !isHistoryLoading else {
+            needsHistoryReload = true
+            return
+        }
+        loadHistory()
+    }
 
+    private func loadHistory() {
+        isHistoryLoading = true
+        needsHistoryReload = false
+        let generation = loadGeneration
         let source = effectiveSource
         historyQueue.async { [weak self] in
             let items = OAHistoryHelper.sharedInstance().points(fromSearch: source != .navigation, fromNavigation: source != .search, limit: 0) ?? []
             let presenter = SearchHistoryItemPresenter()
             let records = items.map { presenter.record(for: $0) }
             DispatchQueue.main.async { [weak self] in
-                guard let self, generation == loadGeneration else { return }
-                isReloadingSource = false
-                self.records = records
-                updateDisplayedRecords()
+                guard let self else { return }
+                isHistoryLoading = false
+                if generation == loadGeneration {
+                    isReloadingSource = false
+                    self.records = records
+                    updateDisplayedRecords()
+                }
+                if needsHistoryReload {
+                    reloadHistory()
+                }
             }
         }
+    }
+
+    private func scheduleHistoryReload() {
+        loadGeneration += 1
+        scheduledReloadWorkItem?.cancel()
+        let workItem = DispatchWorkItem { [weak self] in
+            self?.reloadHistory()
+        }
+        scheduledReloadWorkItem = workItem
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.historyChangeReloadDelay, execute: workItem)
     }
 
     private func updateDisplayedRecords() {
@@ -458,6 +495,12 @@ final class SearchHistoryViewController: OABaseNavbarViewController {
               let record = record(at: indexPath),
               let controller = OAHistorySettingsViewController(settingsType: record.item.fromNavigation ? EOAHistorySettingsTypeNavigation : EOAHistorySettingsTypeSearch, editing: true) else { return }
         navigationController?.pushViewController(controller, animated: true)
+    }
+
+    @objc private func onHistoryChanged() {
+        DispatchQueue.main.async { [weak self] in
+            self?.scheduleHistoryReload()
+        }
     }
 
     @objc private func onLocationServicesUpdate() {

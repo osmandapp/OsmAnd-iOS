@@ -110,6 +110,7 @@ final class SearchHistoryViewController: OABaseNavbarViewController {
     private var isReloadingSource = false
     private var isHistoryLoading = false
     private var needsHistoryReload = false
+    private var removedHistoryIds: Set<Int64> = []
     private var scheduledReloadWorkItem: DispatchWorkItem?
     private var lastDistanceUpdate: TimeInterval = 0
     private var chipsBottomConstraint: NSLayoutConstraint?
@@ -163,10 +164,10 @@ final class SearchHistoryViewController: OABaseNavbarViewController {
         addObserver(OAAutoObserverProxy(self, withHandler: selector, andObserve: app.locationServices.updateLocationObserver))
         addObserver(OAAutoObserverProxy(self, withHandler: selector, andObserve: app.locationServices.updateHeadingObserver))
         let historyHelper: OAHistoryHelper = OAHistoryHelper.sharedInstance()
-        let historySelector = #selector(onHistoryChanged)
-        addObserver(OAAutoObserverProxy(self, withHandler: historySelector, andObserve: historyHelper.historyPointAddObservable))
-        addObserver(OAAutoObserverProxy(self, withHandler: historySelector, andObserve: historyHelper.historyPointRemoveObservable))
-        addObserver(OAAutoObserverProxy(self, withHandler: historySelector, andObserve: historyHelper.historyPointsRemoveObservable))
+        addObserver(OAAutoObserverProxy(self, withHandler: #selector(onHistoryChanged), andObserve: historyHelper.historyPointAddObservable))
+        let removeSelector = #selector(onHistoryPointsRemoved(_:withKey:))
+        addObserver(OAAutoObserverProxy(self, withHandler: removeSelector, andObserve: historyHelper.historyPointRemoveObservable))
+        addObserver(OAAutoObserverProxy(self, withHandler: removeSelector, andObserve: historyHelper.historyPointsRemoveObservable))
     }
 
     override func registerCells() {
@@ -241,7 +242,7 @@ final class SearchHistoryViewController: OABaseNavbarViewController {
     }
 
     override func onRowSelected(_ indexPath: IndexPath!) {
-        guard let record = record(at: indexPath) else { return }
+        guard let record = record(at: indexPath), !removedHistoryIds.contains(record.item.hId) else { return }
         onSelectItem?(record.item)
     }
 
@@ -331,6 +332,7 @@ final class SearchHistoryViewController: OABaseNavbarViewController {
         guard !isHistoryDisabled else {
             needsHistoryReload = false
             isReloadingSource = false
+            removedHistoryIds.removeAll()
             records = []
             updateDisplayedRecords()
             return
@@ -357,6 +359,7 @@ final class SearchHistoryViewController: OABaseNavbarViewController {
                 isHistoryLoading = false
                 if generation == loadGeneration {
                     isReloadingSource = false
+                    removedHistoryIds.removeAll()
                     self.records = records
                     updateDisplayedRecords()
                 }
@@ -505,6 +508,16 @@ final class SearchHistoryViewController: OABaseNavbarViewController {
     @objc private func onHistoryChanged() {
         DispatchQueue.main.async { [weak self] in
             self?.scheduleHistoryReload()
+        }
+    }
+
+    @objc private func onHistoryPointsRemoved(_ observer: OAObservableProtocol?, withKey key: Any?) {
+        let items = (key as? OAHistoryItem).map { [$0] } ?? (key as? [OAHistoryItem]) ?? []
+        let ids = items.map(\.hId)
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            removedHistoryIds.formUnion(ids)
+            scheduleHistoryReload()
         }
     }
 

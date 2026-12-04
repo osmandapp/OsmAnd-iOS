@@ -199,7 +199,7 @@ static const NSInteger kDBVersion = 1;
         
         if (sqlite3_open(dbpath, &backupFilesDB) == SQLITE_OK)
         {
-            NSString *deleteStmt = [NSString stringWithFormat:@"DELETE FROM %@ WHERE %@ = ? AND %@ = ?",
+            NSString *deleteStmt = [NSString stringWithFormat:@"DELETE FROM %@ WHERE %@ = ? AND %@ IN (?, ?)",
                                     UPLOADED_FILES_TABLE_NAME,
                                     UPLOADED_FILE_COL_TYPE,
                                     UPLOADED_FILE_COL_NAME];
@@ -208,7 +208,8 @@ static const NSInteger kDBVersion = 1;
             
             sqlite3_prepare_v2(backupFilesDB, delete_stmt, -1, &statement, NULL);
             sqlite3_bind_text(statement, 1, [info.type UTF8String], -1, SQLITE_TRANSIENT);
-            sqlite3_bind_text(statement, 2, [info.name UTF8String], -1, SQLITE_TRANSIENT);
+            sqlite3_bind_text(statement, 2, [info.name.precomposedStringWithCanonicalMapping UTF8String], -1, SQLITE_TRANSIENT);
+            sqlite3_bind_text(statement, 3, [info.name.decomposedStringWithCanonicalMapping UTF8String], -1, SQLITE_TRANSIENT);
             sqlite3_step(statement);
             sqlite3_finalize(statement);
             sqlite3_close(backupFilesDB);
@@ -325,7 +326,10 @@ static const NSInteger kDBVersion = 1;
                     long uploadTime = sqlite3_column_int64(statement, 2);
                     NSString *md5Digest = [[NSString alloc] initWithUTF8String:(const char *) sqlite3_column_text(statement, 3)];
                     OAUploadedFileInfo *info = [[OAUploadedFileInfo alloc] initWithType:type name:name uploadTime:uploadTime md5Digest:md5Digest];
-                    res[[NSString stringWithFormat:@"%@___%@", info.type, info.name]] = info;
+                    NSString *key = [OABackupDbHelper getUploadedFileInfoKey:info.type name:info.name];
+                    OAUploadedFileInfo *existing = res[key];
+                    if (!existing || info.uploadTime > existing.uploadTime)
+                        res[key] = info;
                 }
                 sqlite3_finalize(statement);
             }
@@ -373,6 +377,23 @@ static const NSInteger kDBVersion = 1;
         }
     });
     return info;
+}
+
+// the newer of the NFC and NFD rows, as getUploadedFileInfoMap picks, without reading the whole table
+- (OAUploadedFileInfo *) getUploadedFileInfoOfAnyForm:(NSString *)type name:(NSString *)name
+{
+    NSString *nfcName = name.precomposedStringWithCanonicalMapping;
+    NSString *nfdName = name.decomposedStringWithCanonicalMapping;
+    OAUploadedFileInfo *info = [self getUploadedFileInfo:type name:nfcName];
+    if ([nfdName isEqualToString:nfcName])
+        return info;
+    OAUploadedFileInfo *nfdInfo = [self getUploadedFileInfo:type name:nfdName];
+    return !info || (nfdInfo && nfdInfo.uploadTime > info.uploadTime) ? nfdInfo : info;
+}
+
++ (NSString *) getUploadedFileInfoKey:(NSString *)type name:(NSString *)name
+{
+    return [NSString stringWithFormat:@"%@___%@", type, name.precomposedStringWithCanonicalMapping];
 }
 
 - (void) updateFileUploadTime:(NSString *)type name:(NSString *)name updateTime:(long)updateTime

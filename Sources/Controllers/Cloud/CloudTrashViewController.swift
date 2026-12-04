@@ -124,19 +124,23 @@ final class CloudTrashViewController: OABaseNavbarViewController, OAOnPrepareBac
     }
 
     private func collectTrashItems() -> [TrashItem] {
-        var items: [TrashItem] = []
+        var items: [String: TrashItem] = [:]
         if let backup: OAPrepareBackupResult = backupHelper?.backup {
             let oldFiles: [String: OARemoteFile] = backup.getRemoteFiles(.old)
             let deletedFiles: [String: OARemoteFile] = backup.getRemoteFiles(.deleted)
             if !oldFiles.isEmpty && !deletedFiles.isEmpty {
                 for (key, file) in deletedFiles {
                     if let oldFile: OARemoteFile = oldFiles[key] {
-                        items.append(TrashItem(oldFile: oldFile, deletedFile: file))
+                        let normalizedKey = file.getNormalizedTypeNamePath()
+                        if let existing = items[normalizedKey], existing.deletedFile.updatetimems >= file.updatetimems {
+                            continue
+                        }
+                        items[normalizedKey] = TrashItem(oldFile: oldFile, deletedFile: file)
                     }
                 }
             }
         }
-        return items
+        return Array(items.values)
     }
 
     private func collectTrashGroups() -> [String: TrashGroup] {
@@ -361,7 +365,7 @@ final class CloudTrashViewController: OABaseNavbarViewController, OAOnPrepareBac
             resetSelectedIndexPath()
             return
         }
-        if backupHelper?.backup.localFiles[trashItem.oldFile.getTypeNamePath()] != nil {
+        if backupHelper?.backup.normalizedLocalFiles[trashItem.oldFile.getNormalizedTypeNamePath()] != nil {
             downloadItem(trashItem, shouldReplace: false) // TODO: - android uses FileExistBottomSheet here
         } else {
             downloadItem(trashItem, shouldReplace: true)

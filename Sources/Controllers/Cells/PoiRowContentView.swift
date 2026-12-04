@@ -79,6 +79,7 @@ private final class PoiRowContentView: UIView, UIContentView, PrimaryTextLayoutG
     private static let imageCornerRadius: CGFloat = 10
     private static let detailsSpacing: CGFloat = 2
     private static let descriptionSpacing: CGFloat = 8
+    private static let imageRetryInterval: TimeInterval = 30
 
     var configuration: UIContentConfiguration {
         get { appliedConfiguration }
@@ -111,6 +112,8 @@ private final class PoiRowContentView: UIView, UIContentView, PrimaryTextLayoutG
     private var iconSizeConstraints: [NSLayoutConstraint] = []
     private var appliedConfiguration: PoiContentConfiguration
     private var loadedImageURL: URL?
+    private var imageRequestID = 0
+    private var imageRetryDate: Date?
 
     init(configuration: PoiContentConfiguration) {
         appliedConfiguration = configuration
@@ -297,12 +300,17 @@ private final class PoiRowContentView: UIView, UIContentView, PrimaryTextLayoutG
     }
 
     private func applyImage(_ url: URL?, style: PoiContentConfiguration.Style) {
-        guard url != loadedImageURL else { return }
+        if url == loadedImageURL {
+            guard let imageRetryDate, Date() >= imageRetryDate else { return }
+        }
         photoView.kf.cancelDownloadTask()
         photoView.image = nil
         photoView.isHidden = true
         iconView.isHidden = false
         loadedImageURL = url
+        imageRetryDate = nil
+        imageRequestID += 1
+        let requestID = imageRequestID
         guard let url else { return }
 
         let size = CGSize(width: style.imageSize, height: style.imageSize)
@@ -315,9 +323,14 @@ private final class PoiRowContentView: UIView, UIContentView, PrimaryTextLayoutG
                 .scaleFactor(UIScreen.main.scale),
                 .cacheOriginalImage
             ]) { [weak self] result in
-                guard let self, self.loadedImageURL == url, case .success = result else { return }
-                self.photoView.isHidden = false
-                self.iconView.isHidden = true
+                guard let self, self.imageRequestID == requestID else { return }
+                switch result {
+                case .success:
+                    self.photoView.isHidden = false
+                    self.iconView.isHidden = true
+                case .failure:
+                    self.imageRetryDate = Date().addingTimeInterval(Self.imageRetryInterval)
+                }
             }
     }
 }

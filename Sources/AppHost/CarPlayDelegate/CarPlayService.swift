@@ -21,7 +21,7 @@ final class CarPlayService: NSObject {
     
     private var sessionConfiguration: CPSessionConfiguration?
     private var lastContentStyle: CPContentStyle?
-    private var isMapAppearanceConfigured = false
+    private var isMapConfigured = false
     /// Indicates whether Search Core resources have been prepared for CarPlay.
     private var isSearchUICorePrepared = false
     
@@ -34,10 +34,11 @@ final class CarPlayService: NSObject {
         reconnectOBDIfNeeded()
         navigationModeProvider.configureForCarPlay()
         initSessionConfiguration()
-        if !isMapAppearanceConfigured {
-            isMapAppearanceConfigured = true
+        if !isMapConfigured {
+            isMapConfigured = true
             applyCarPlayMapAppearance()
             reloadMapForRenderingContextChange()
+            centerOnMyLocation()
         }
         OARoutingHelper.sharedInstance().resumeNavigationAfterCarPlayReconnect()
     }
@@ -51,8 +52,8 @@ final class CarPlayService: NSObject {
         lastContentStyle = nil
         OARoutingHelper.sharedInstance().onCarPlayConnectionStateChanged()
         navigationModeProvider.restoreOnDisconnect()
-        if !UIApplication.shared.isAnyCarPlaySceneActive, isMapAppearanceConfigured {
-            isMapAppearanceConfigured = false
+        if !UIApplication.shared.isAnyCarPlaySceneActive, isMapConfigured {
+            isMapConfigured = false
             OADayNightHelper.instance().resetCarPlayMode()
             reloadMapForRenderingContextChange()
         }
@@ -91,8 +92,21 @@ final class CarPlayService: NSObject {
         OsmAndApp.swiftInstance().carPlayDayNightModeObservable.notifyEvent()
     }
 
+    private func centerOnMyLocation() {
+        guard OAIAPHelper.sharedInstance().isCarPlayAvailable(),
+              let app = OsmAndApp.swiftInstance(), let locationServices = app.locationServices,
+              !locationServices.denied else { return }
+        let routingHelper = OARoutingHelper.sharedInstance()
+        if !routingHelper.isRouteCalculated() || routingHelper.isFollowingMode() {
+            app.mapMode = .positionTrack
+        }
+        if locationServices.status == .suspended {
+            locationServices.resume()
+        }
+    }
+
     @objc private func onSceneDidActivate(_ notification: Notification) {
-        guard isMapAppearanceConfigured,
+        guard isMapConfigured,
               notification.object is CPTemplateApplicationScene || notification.object is CPTemplateApplicationDashboardScene else { return }
         OARootViewController.instance()?.mapPanel.mapViewController.reloadMapSourceIfNightModeChanged()
     }

@@ -41,9 +41,9 @@ final class DashboardCarPlaySceneDelegate: UIResponder {
             if let mapVC {
                 CarPlayService.shared.configure()
                 dashboardVC = OACarPlayMapDashboardViewController(carPlay: mapVC)
-                dashboardVC?.attachMapToWindow()
                 self.window?.rootViewController = dashboardVC
                 OARootViewController.instance()?.mapPanel.onCarPlayConnected()
+                dashboardVC?.attachMapToWindow()
                 updateMapViewport()
                 startObservingMapViewportSettings()
             }
@@ -121,6 +121,9 @@ extension DashboardCarPlaySceneDelegate: CPTemplateApplicationDashboardSceneDele
         NSLog("[CarPlay] DashboardCarPlaySceneDelegate didConnect")
         self.window = window
         dashboardController.shortcutButtons = createDashboardButtons(for: templateApplicationDashboardScene)
+        if isForegroundScene {
+            configureScene()
+        }
     }
     
     func templateApplicationDashboardScene(_ templateApplicationDashboardScene: CPTemplateApplicationDashboardScene, didDisconnect dashboardController: CPDashboardController, from window: UIWindow) {

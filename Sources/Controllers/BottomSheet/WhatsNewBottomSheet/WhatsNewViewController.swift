@@ -10,24 +10,19 @@ import UIKit
 
 @objcMembers
 final class WhatsNewViewController: OABaseButtonsViewController {
-    static var releaseNotes: String? {
-        let key = "ios_release_" + OAAppVersion.getWithSeparator("_")
-        let releaseNotes = localizedString(key)
-        return !releaseNotes.isEmpty && releaseNotes != key ? releaseNotes : nil
-    }
-
     private static let titleSeparator: Character = "•"
 
-    static func hasUnseenReleaseNotes() -> Bool {
-        guard let releaseNotes else { return false }
-        return HashHelper.md5Hex(releaseNotes) != OAAppSettings.sharedManager().lastShownReleaseNotes
-    }
+    private let releaseNotes = ReleaseNotes.currentText
 
     override func viewDidLoad() {
         super.viewDidLoad()
         tableView.separatorStyle = .none
-        if let releaseNotes = Self.releaseNotes {
-            OAAppSettings.sharedManager().lastShownReleaseNotes = HashHelper.md5Hex(releaseNotes)
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        if let releaseNotes {
+            ReleaseNotes.markAsShown(releaseNotes)
         }
     }
 
@@ -66,7 +61,7 @@ final class WhatsNewViewController: OABaseButtonsViewController {
 
     override func generateData() {
         tableData.clearAllData()
-        guard let releaseNotes = Self.releaseNotes else { return }
+        guard let releaseNotes else { return }
         let section = tableData.createNewSection()
         for line in releaseNotes.components(separatedBy: .newlines) {
             let parts = line.split(separator: Self.titleSeparator, maxSplits: 1, omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) } .filter { !$0.isEmpty }

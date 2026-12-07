@@ -23,7 +23,7 @@ final class DeepLinkAppRouter: NSObject {
     }
     
     func openLastReleaseNotes() {
-        guard WhatsNewViewController.releaseNotes != nil else {
+        guard ReleaseNotes.currentText != nil else {
             openWhatsNew()
             return
         }

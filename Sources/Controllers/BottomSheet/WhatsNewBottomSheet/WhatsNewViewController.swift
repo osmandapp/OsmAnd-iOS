@@ -10,12 +10,13 @@ import UIKit
 
 @objcMembers
 final class WhatsNewViewController: OABaseButtonsViewController {
-    private static let titleSeparator: Character = "•"
-    private static var releaseNotes: String? {
+    static var releaseNotes: String? {
         let key = "ios_release_" + OAAppVersion.getWithSeparator("_")
         let releaseNotes = localizedString(key)
         return !releaseNotes.isEmpty && releaseNotes != key ? releaseNotes : nil
     }
+
+    private static let titleSeparator: Character = "•"
 
     static func hasUnseenReleaseNotes() -> Bool {
         guard let releaseNotes else { return false }

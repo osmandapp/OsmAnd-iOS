@@ -23,6 +23,11 @@ final class DeepLinkAppRouter: NSObject {
     }
     
     func openLastReleaseNotes() {
+        guard WhatsNewViewController.releaseNotes != nil else {
+            openWhatsNew()
+            return
+        }
+
         guard !((root.presentedViewController as? UINavigationController)?.viewControllers.first is WhatsNewViewController) else { return }
         root.showMediumToLargeSheetViewController(WhatsNewViewController())
     }

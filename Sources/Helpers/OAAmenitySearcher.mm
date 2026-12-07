@@ -897,7 +897,10 @@ static std::shared_ptr<const OsmAnd::Amenity> OAGetAmenityFromSearchResult(const
     poi.subType = amenity->subType.toNSString();
 
     if (poi.name.length == 0)
+    {
         poi.name = type.nameLocalized;
+        poi.nameFromType = names.count == 0;
+    }
     if (poi.nameLocalized.length == 0)
         poi.nameLocalized = type.nameLocalized;
     if (poi.enName.length == 0)
@@ -1008,7 +1011,10 @@ static std::shared_ptr<const OsmAnd::Amenity> OAGetAmenityFromSearchResult(const
     poi.subType = [amenity getSubType];
 
     if (poi.name.length == 0)
+    {
         poi.name = type.nameLocalized ?: @"";
+        poi.nameFromType = names.count == 0;
+    }
     if (poi.nameLocalized.length == 0)
         poi.nameLocalized = type.nameLocalized ?: @"";
     if (poi.enName.length == 0)
@@ -1872,7 +1878,11 @@ static std::shared_ptr<const OsmAnd::Amenity> OAGetAmenityFromSearchResult(const
     {
         searchCriteria->bbox31 = bbox31;
     }
-    
+    if (additionalFilter)
+    {
+        searchCriteria->poiAdditionalFilter = QPair<QString, QString>(QString::fromNSString(additionalFilter.poiSubType), QString::fromNSString(additionalFilter.value));
+    }
+
     BOOL isEmpty = !filter || [filter isEmpty];
     
     if (isEmpty && additionalFilter)

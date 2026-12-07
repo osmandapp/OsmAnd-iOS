@@ -80,6 +80,7 @@ static NSString * const kShowMinorTurnsRowKey = @"show_minor_turns";
     UIFont *_boldFont;
 
     NSNumber *_pendingShowMinorTurns;
+    CGSize _contentSize;
 }
 
 - (instancetype) init
@@ -337,6 +338,16 @@ static NSString * const kShowMinorTurnsRowKey = @"show_minor_turns";
     CGFloat minWidth = MAX(kMinWidth, [OAUtilities calculateTextBounds:_textView.text width:1000 font:_textFont].width) + 10;
     CGSize newSize = CGSizeMake(MAX(minWidth, _lanesDrawable.width) + kBorder * 2, _lanesDrawable.height + kBorder * 2 + (hasText ? kTextViewHeight : 0));
     self.frame = (CGRect) { parentFrame.size.width / 2 - newSize.width / 2, self.frame.origin.y, newSize };
+    if (!CGSizeEqualToSize(_contentSize, newSize))
+    {
+        _contentSize = newSize;
+        [self invalidateIntrinsicContentSize];
+    }
+}
+
+- (CGSize) intrinsicContentSize
+{
+    return CGSizeEqualToSize(_contentSize, CGSizeZero) ? [super intrinsicContentSize] : _contentSize;
 }
 
 - (BOOL) distChanged:(int)oldDist dist:(int)dist

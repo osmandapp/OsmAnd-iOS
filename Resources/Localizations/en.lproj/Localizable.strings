@@ -1641,6 +1641,15 @@
 "copy_from_portrait_layout" = "Copy from Portrait layout";
 "copy_from_landscape_layout" = "Copy from Landscape layout";
 "panels_layout" = "Panels layout";
+"portrait_layout" = "Portrait layout";
+"landscape_layout" = "Landscape layout";
+"unfolded_screen" = "Unfolded screen";
+"unfolded_screen_held_upright" = "Held upright";
+"unfolded_screen_held_sideways" = "Held sideways";
+"unfolded_screen_never_descr" = "Always use the Portrait layout on the unfolded screen, regardless of how you hold the device.";
+"unfolded_screen_held_upright_descr" = "Use the Landscape layout when held upright and the Portrait layout when held sideways.";
+"unfolded_screen_held_sideways_descr" = "Use the Portrait layout when held upright and the Landscape layout when held sideways.";
+"unfolded_screen_always_descr" = "Always use the Landscape layout on the unfolded screen, regardless of how you hold the device. This is the default behavior.";
 "panels_layout_wide" = "Wide";
 "panels_layout_compact" = "Compact";
 "panels_layout_wide_descr" = "Top and bottom panels span the full screen width.";
@@ -5104,9 +5113,16 @@
 "unlock_custom_colors" = "Unlock Custom Colors";
 
 "carplay_trip_via_point" = "Via %@";
+"route_calculation" = "Route calculation";
 "opening_hours_public_holiday" = "Public holidays";
 "opening_hours_school_holiday" = "School holidays";
 "opening_hours_easter" = "Easter";
+
+// Live Activity settings. Reuse Apple's system terminology when localizing the label.
+"live_activity" = "Live Activity";
+"recording_live_activity_description" = "Shows the recording status on the Lock Screen and in the Dynamic Island.";
+"navigation_live_activity_description" = "Shows the next turn, distance and arrival time on the Lock Screen and in the Dynamic Island.";
+"live_activity_system_disabled" = "Live Activities are turned off for OsmAnd in iOS Settings.";
 
 "select_layer" = "Select layer";
 "maps_could_not_be_downloaded" = "This map could not be downloaded";

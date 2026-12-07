@@ -2,7 +2,6 @@ import CarPlay
 
 final class DashboardCarPlaySceneDelegate: UIResponder {
     
-    private let pendingRoute = CarPlayConnectionRoute()
     private var dashboardVC: OACarPlayMapDashboardViewController?
     private var mapVC: OAMapViewController?
     private var window: UIWindow?
@@ -28,14 +27,14 @@ final class DashboardCarPlaySceneDelegate: UIResponder {
         NSLog("[CarPlay] DashboardCarPlaySceneDelegate sceneWillResignActive")
         NotificationCenter.default.removeObserver(self)
         stopObservingMapViewportSettings()
-        pendingRoute.cancel()
+        CarPlaySceneLifecycleCoordinator.shared.releaseMap(owner: self)
         isForegroundScene = false
     }
 
     private func configureScene() {
         NotificationCenter.default.removeObserver(self)
         stopObservingMapViewportSettings()
-        pendingRoute.cancel()
+        CarPlaySceneLifecycleCoordinator.shared.releaseMap(owner: self)
         guard let window else { return }
         guard let appDelegate = UIApplication.shared.delegate as? OAAppDelegate else { return }
         appDelegate.initialize()
@@ -57,7 +56,7 @@ final class DashboardCarPlaySceneDelegate: UIResponder {
                 OARootViewController.instance()?.mapPanel.onCarPlayConnected()
                 dashboardVC?.attachMapToWindow()
                 updateMapViewport()
-                CarPlaySceneLifecycleCoordinator.shared.centerOnMyLocationIfNeeded(pendingRoute: pendingRoute, ownsMap: { [weak self] in
+                CarPlaySceneLifecycleCoordinator.shared.centerOnMyLocationIfNeeded(owner: self, ownsMap: { [weak self] in
                     self?.ownsCarPlayMap == true
                 }, showRouteOverview: { [weak self] in
                     self?.centerMapOnRoute()
@@ -105,11 +104,11 @@ final class DashboardCarPlaySceneDelegate: UIResponder {
     }
 
     private func centerMapOnRoute() {
-        guard pendingRoute.isPending else { return }
+        let coordinator = CarPlaySceneLifecycleCoordinator.shared
+        guard coordinator.isRouteOverviewPending(owner: self), ownsCarPlayMap else { return }
         let routingHelper = OARoutingHelper.sharedInstance()
-        guard ownsCarPlayMap,
-              !routingHelper.isFollowingMode() else {
-            pendingRoute.cancel()
+        guard !routingHelper.isFollowingMode() else {
+            coordinator.finishRouteOverview(owner: self)
             return
         }
         guard let dashboardVC,
@@ -126,11 +125,11 @@ final class DashboardCarPlaySceneDelegate: UIResponder {
                              topInset: 0,
                              changeElevationAngle: true) { [weak self, weak dashboardVC] in
             guard let self, let dashboardVC,
-                  pendingRoute.isPending,
-                  self.dashboardVC === dashboardVC else { return false }
-            guard ownsCarPlayMap,
-                  !routingHelper.isFollowingMode() else {
-                pendingRoute.cancel()
+                  self.dashboardVC === dashboardVC,
+                  coordinator.isRouteOverviewPending(owner: self),
+                  ownsCarPlayMap else { return false }
+            guard !routingHelper.isFollowingMode() else {
+                coordinator.finishRouteOverview(owner: self)
                 return false
             }
             guard routingHelper.isRouteCalculated() else { return false }
@@ -139,7 +138,7 @@ final class DashboardCarPlaySceneDelegate: UIResponder {
                   currentBounds.left == bounds.left,
                   currentBounds.bottom == bounds.bottom,
                   currentBounds.right == bounds.right else { return false }
-            pendingRoute.cancel()
+            coordinator.finishRouteOverview(owner: self)
             return true
         }
     }
@@ -189,7 +188,7 @@ extension DashboardCarPlaySceneDelegate: CPTemplateApplicationDashboardSceneDele
         CarPlaySceneLifecycleCoordinator.shared.sceneDidDisconnect(templateApplicationDashboardScene)
         CarPlayService.shared.disconnectScene(.dashboard)
         stopObservingMapViewportSettings()
-        pendingRoute.cancel()
+        CarPlaySceneLifecycleCoordinator.shared.releaseMap(owner: self)
         dashboardVC?.detachFromCarPlayWindow()
         dashboardVC = nil
         mapVC = nil

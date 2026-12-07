@@ -244,6 +244,13 @@
                     _lastRouteCalcErrorShort = [newTask.routeCalcErrorShort copy];
                     _lastTimeEvaluatedRoute = [[NSDate date] timeIntervalSince1970];
                 }
+                if (!updateProgress)
+                {
+                    dispatch_async(dispatch_get_main_queue(), ^{
+                        if (params.calculationProgressCallback || ![weakSelf isNavigationRouteBeingCalculated])
+                            [weakSelf finishProgress:params];
+                    });
+                }
                 if (newTask.routeCalcError.length > 0)
                     [weakSelf.routingHelper routeCalculationFailed];
                 if (newTask.routeCalcErrorShort.length > 0)

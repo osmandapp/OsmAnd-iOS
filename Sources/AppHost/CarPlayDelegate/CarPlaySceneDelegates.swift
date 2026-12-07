@@ -8,7 +8,6 @@ protocol CarPlayActionDelegate: NSObjectProtocol {
 
 final class CarPlaySceneDelegate: UIResponder {
     
-    private let pendingRoute = CarPlayConnectionRoute()
     private var carPlayMapController: OACarPlayMapViewController?
     private var carPlayDashboardController: OACarPlayDashboardInterfaceController?
     private var windowToAttach: CPWindow?
@@ -35,7 +34,7 @@ final class CarPlaySceneDelegate: UIResponder {
         NotificationCenter.default.removeObserver(self)
         removeListeners()
         carPlayMapController?.onMapAttached = nil
-        pendingRoute.cancel()
+        CarPlaySceneLifecycleCoordinator.shared.releaseMap(owner: self)
         isForegroundScene = false
     }
     
@@ -89,7 +88,7 @@ final class CarPlaySceneDelegate: UIResponder {
     private func centerOnMyLocationWhenAttached() {
         guard ownsCarPlayMap else { return }
         carPlayMapController?.onMapAttached = nil
-        CarPlaySceneLifecycleCoordinator.shared.centerOnMyLocationIfNeeded(pendingRoute: pendingRoute, ownsMap: { [weak self] in
+        CarPlaySceneLifecycleCoordinator.shared.centerOnMyLocationIfNeeded(owner: self, ownsMap: { [weak self] in
             self?.ownsCarPlayMap == true
         })
     }
@@ -184,7 +183,7 @@ extension CarPlaySceneDelegate: CPTemplateApplicationSceneDelegate {
         NSLog("[CarPlay] CarPlaySceneDelegate didDisconnect")
         dismissListControllers()
         carPlayMapController?.onMapAttached = nil
-        pendingRoute.cancel()
+        CarPlaySceneLifecycleCoordinator.shared.releaseMap(owner: self)
         interfaceController.delegate = nil
         
         CarPlaySceneLifecycleCoordinator.shared.sceneDidDisconnect(templateApplicationScene)

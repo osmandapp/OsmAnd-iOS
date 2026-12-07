@@ -3,6 +3,7 @@ import CarPlay
 final class CarPlaySceneLifecycleCoordinator {
     static let shared = CarPlaySceneLifecycleCoordinator()
 
+    private let pendingRoute = CarPlayConnectionRoute()
     private var connectedScenes: Set<ObjectIdentifier> = []
     private var shouldCenterOnMyLocation = true
 
@@ -17,9 +18,16 @@ final class CarPlaySceneLifecycleCoordinator {
 
     func sceneDidDisconnect(_ scene: UIScene) {
         connectedScenes.remove(ObjectIdentifier(scene))
+        if connectedScenes.isEmpty {
+            pendingRoute.cancel()
+        }
     }
 
-    func centerOnMyLocationIfNeeded(pendingRoute: CarPlayConnectionRoute, ownsMap: @escaping () -> Bool, showRouteOverview: (() -> Void)? = nil) {
+    func centerOnMyLocationIfNeeded(owner: AnyObject, ownsMap: @escaping () -> Bool, showRouteOverview: (() -> Void)? = nil) {
+        if pendingRoute.isPending {
+            pendingRoute.attach(owner: owner, ownsMap: ownsMap, showRouteOverview: showRouteOverview)
+            return
+        }
         guard shouldCenterOnMyLocation,
               let app = OsmAndApp.swiftInstance(),
               let locationServices = app.locationServices else { return }
@@ -27,7 +35,7 @@ final class CarPlaySceneLifecycleCoordinator {
 
         let routingHelper = OARoutingHelper.sharedInstance()
         if (routingHelper.isRouteCalculated() || routingHelper.isNavigationRouteBeingCalculated()) && !routingHelper.isFollowingMode() {
-            pendingRoute.observe(ownsMap: ownsMap, showRouteOverview: showRouteOverview)
+            pendingRoute.observe(owner: owner, ownsMap: ownsMap, showRouteOverview: showRouteOverview)
         } else if !locationServices.denied {
             app.mapMode = .positionTrack
         }
@@ -35,30 +43,91 @@ final class CarPlaySceneLifecycleCoordinator {
             locationServices.resume()
         }
     }
+
+    func releaseMap(owner: AnyObject) {
+        pendingRoute.detach(owner: owner)
+    }
+
+    func isRouteOverviewPending(owner: AnyObject) -> Bool {
+        pendingRoute.isOwned(by: owner)
+    }
+
+    func finishRouteOverview(owner: AnyObject) {
+        guard pendingRoute.isOwned(by: owner) else { return }
+        pendingRoute.cancel()
+    }
 }
 
-final class CarPlayConnectionRoute: NSObject, OARouteInformationListener {
+final class CarPlayConnectionRoute: NSObject {
+    private(set) var isPending = false
+    private weak var owner: AnyObject?
     private var ownsMap: (() -> Bool)?
     private var showRouteOverview: (() -> Void)?
 
-    var isPending: Bool {
-        ownsMap != nil
+    func observe(owner: AnyObject, ownsMap: @escaping () -> Bool, showRouteOverview: (() -> Void)?) {
+        isPending = true
+        OARoutingHelper.sharedInstance().add(self)
+        attach(owner: owner, ownsMap: ownsMap, showRouteOverview: showRouteOverview)
     }
 
-    func observe(ownsMap: @escaping () -> Bool, showRouteOverview: (() -> Void)?) {
+    func attach(owner: AnyObject, ownsMap: @escaping () -> Bool, showRouteOverview: (() -> Void)?) {
+        self.owner = owner
         self.ownsMap = ownsMap
         self.showRouteOverview = showRouteOverview
-        OARoutingHelper.sharedInstance().add(self)
-        showOverviewIfCalculated()
+        let routingHelper = OARoutingHelper.sharedInstance()
+        if routingHelper.isRouteCalculated() {
+            showOverviewIfCalculated()
+        } else if !routingHelper.isNavigationRouteBeingCalculated() {
+            followLocationIfNeeded()
+        }
+    }
+
+    func detach(owner: AnyObject) {
+        guard isOwned(by: owner) else { return }
+        clearOwner()
+    }
+
+    func isOwned(by owner: AnyObject) -> Bool {
+        isPending && self.owner === owner
     }
 
     func cancel() {
         guard isPending else { return }
-        ownsMap = nil
-        showRouteOverview = nil
+        isPending = false
         OARoutingHelper.sharedInstance().remove(self)
+        clearOwner()
     }
 
+    private func clearOwner() {
+        owner = nil
+        ownsMap = nil
+        showRouteOverview = nil
+    }
+
+    private func showOverviewIfCalculated() {
+        let routingHelper = OARoutingHelper.sharedInstance()
+        guard isPending, ownsMap?() == true, routingHelper.isRouteCalculated() else { return }
+        guard let showRouteOverview, !routingHelper.isFollowingMode() else {
+            cancel()
+            return
+        }
+        showRouteOverview()
+    }
+
+    private func followLocationIfNeeded() {
+        guard isPending, ownsMap?() == true else { return }
+        cancel()
+        guard !OARoutingHelper.sharedInstance().isFollowingMode(),
+              let app = OsmAndApp.swiftInstance(), let locationServices = app.locationServices,
+              !locationServices.denied else { return }
+        app.mapMode = .positionTrack
+        if locationServices.status == .suspended {
+            locationServices.resume()
+        }
+    }
+}
+
+extension CarPlayConnectionRoute: OARouteInformationListener {
     func newRouteIsCalculated(_ newRoute: Bool) {
         showOverviewIfCalculated()
     }
@@ -66,9 +135,8 @@ final class CarPlayConnectionRoute: NSObject, OARouteInformationListener {
     func routeWasUpdated() {}
 
     func routeWasCancelled() {
-        if OARoutingHelper.sharedInstance().getFinalLocation() == nil {
-            followLocationIfNeeded()
-        }
+        guard OARoutingHelper.sharedInstance().getFinalLocation() == nil else { return }
+        followLocationIfNeeded()
     }
 
     func routeWasFinished() {
@@ -82,28 +150,6 @@ final class CarPlayConnectionRoute: NSObject, OARouteInformationListener {
             showOverviewIfCalculated()
         } else {
             followLocationIfNeeded()
-        }
-    }
-
-    private func showOverviewIfCalculated() {
-        let routingHelper = OARoutingHelper.sharedInstance()
-        guard routingHelper.isRouteCalculated() else { return }
-        guard let showRouteOverview, !routingHelper.isFollowingMode() else {
-            cancel()
-            return
-        }
-        showRouteOverview()
-    }
-
-    private func followLocationIfNeeded() {
-        let ownsMap = ownsMap
-        cancel()
-        guard ownsMap?() == true, !OARoutingHelper.sharedInstance().isFollowingMode(),
-              let app = OsmAndApp.swiftInstance(), let locationServices = app.locationServices,
-              !locationServices.denied else { return }
-        app.mapMode = .positionTrack
-        if locationServices.status == .suspended {
-            locationServices.resume()
         }
     }
 }

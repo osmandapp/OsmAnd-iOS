@@ -1168,6 +1168,12 @@ static NSMapTable<OASSearchResult *, OASearchResult *> *appResultsTable()
     return shared ? [_shared getNextSearchRadiusPhrase:shared] : INT_MAX;
 }
 
+- (BOOL)isSpatialSearchRadius:(OASearchPhrase *)phrase
+{
+    OASSearchPhrase *shared = [phrase isKindOfClass:OASharedSearchPhrase.class] ? ((OASharedSearchPhrase *) phrase).shared : nil;
+    return shared && [_shared isSpatialSearchRadiusPhrase:shared];
+}
+
 - (OAPOIBaseType *)getUnselectedPoiType
 {
     return [OASharedSearchObjects appObjectFor:[_shared getUnselectedPoiType]];

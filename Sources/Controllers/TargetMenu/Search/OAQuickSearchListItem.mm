@@ -206,7 +206,8 @@
         }
         case EOAObjectTypeFavoriteGroup:
         {
-            return ACImageNameIcCustomFavorites;
+            OAFavoriteGroup *group = (OAFavoriteGroup *) searchResult.object;
+            return group.isPinned ? ACImageNameIcCustomFolderPin : ACImageNameIcCustomFolder;
         }
         case EOAObjectTypeRegion:
         {

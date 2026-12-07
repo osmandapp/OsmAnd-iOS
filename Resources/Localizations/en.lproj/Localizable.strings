@@ -5164,3 +5164,5 @@
 "free_region_other_regions_need_maps_plus" = "Other regions need Maps+: %@";
 "free_version_title" = "Free version";
 "get_unlimited_downloads" = "Get unlimited downloads";
+"increase_search_radius" = "Increase search radius";
+"increase_search_radius_to" = "Extend search radius to %@";

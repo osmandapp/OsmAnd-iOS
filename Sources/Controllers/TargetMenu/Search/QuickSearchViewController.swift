@@ -121,6 +121,7 @@ final class QuickSearchViewController: OASuperViewController {
     private static let myLocationThreshold: CLLocationDistance = 50
     private static let targetSearchTypes: [OAQuickSearchType] = [.START_POINT, .DESTINATION, .INTERMEDIATE, .HOME, .WORK]
     private static let routeTargetSearchTypes: [OAQuickSearchType] = [.START_POINT, .DESTINATION, .INTERMEDIATE]
+    private static let spatialSearchRadiusStep: Float = 50
 
     @objc var searchNearMapCenter = false {
         didSet { applySearchNearMapCenter() }
@@ -324,6 +325,17 @@ final class QuickSearchViewController: OASuperViewController {
         default:
             return nil
         }
+    }
+
+    private static func roundedSpatialSearchRadius(_ radius: Int32) -> Float {
+        let metricSystem: EOAMetricsConstant = OAAppSettings.sharedManager().metricSystem.get()
+        if metricSystem == .KILOMETERS_AND_METERS {
+            return Float(radius)
+        }
+        let nauticalMiles = metricSystem == .NAUTICAL_MILES_AND_METERS || metricSystem == .NAUTICAL_MILES_AND_FEET
+        let mainUnitInMeters = Float(nauticalMiles ? METERS_IN_ONE_NAUTICALMILE : METERS_IN_ONE_MILE)
+        let mainUnits = (Float(radius) / mainUnitInMeters / spatialSearchRadiusStep).rounded() * spatialSearchRadiusStep
+        return max(spatialSearchRadiusStep, mainUnits) * mainUnitInMeters
     }
 
     private static func isNearestPoiSearch(_ word: OASearchWord?) -> Bool {
@@ -551,7 +563,6 @@ final class QuickSearchViewController: OASuperViewController {
         exploreViewController.delegate = self
         exploreViewController.searchLocation = searchLocation
         exploreViewController.searchNearMapCenter = searchNearMapCenter
-        exploreViewController.hidesTracksInHistory = searchType != .REGULAR
         self.exploreViewController = exploreViewController
 
         let pageController = UIPageViewController(transitionStyle: .scroll, navigationOrientation: .horizontal)
@@ -804,7 +815,6 @@ final class QuickSearchViewController: OASuperViewController {
 
     private func applySearchType() {
         tableController?.searchType = searchType
-        exploreViewController?.hidesTracksInHistory = searchType != .REGULAR
         updateBarActionView()
     }
 
@@ -1097,9 +1107,11 @@ final class QuickSearchViewController: OASuperViewController {
     }
 
     private func completeSpatialCategoryQuery(with searchResult: OASearchResult) {
-        if let reference = searchResult.spatialCategoryReference, let latLon = reference.getLocation() {
+        if let reference = searchResult.spatialCategoryReference,
+           let referenceName = searchResult.spatialCategoryReferenceName,
+           let latLon = reference.getLocation() {
             let location = CLLocation(latitude: latLon.latitude, longitude: latLon.longitude)
-            spatialSearchScope = SpatialSearchScope(name: reference.getName(), location: location)
+            spatialSearchScope = SpatialSearchScope(name: referenceName, location: location)
             useSpatialSearchLocation = true
             Self.setLocation(location, of: searchResult)
             applySpatialSearchLocation(location)
@@ -2010,13 +2022,14 @@ final class QuickSearchViewController: OASuperViewController {
             return
         }
         guard interruptedSearch || !isResultEmpty() else { return }
-        let name = localizedString(currentResultCollection()?.hasMoreSpatialSearchResults() == true ? "show_more" : "search_POI_level_btn")
+        let name = currentResultCollection()?.hasMoreSpatialSearchResults() == true ? localizedString("show_more") : increaseSearchButtonTitle()
         let moreListItem = OAQuickSearchMoreListItem(name: name) { [weak self] _ in
             self?.increaseSearchRadius()
         }
         if !paused && !cancelPrev, let moreListItem {
             tableController?.appendItem(moreListItem)
             tableController?.reloadData()
+            interruptedSearch = false
         }
     }
 
@@ -2029,8 +2042,7 @@ final class QuickSearchViewController: OASuperViewController {
         let minimalSearchRadius = searchUICore?.getMinimalSearchRadius(phrase) ?? 0
         var radius: String?
         if searchUICore?.isSearchMoreAvailable(phrase) == true && minimalSearchRadius != Int32.max {
-            let roundedDistance = OAOsmAndFormatter.calculateRoundedDist(Double(minimalSearchRadius))
-            radius = OAOsmAndFormatter.getFormattedDistance(Float(roundedDistance), with: OsmAndFormatterParams.noTrailingZeros)
+            radius = formattedSearchRadius(minimalSearchRadius, phrase: phrase)
         }
         let item = QuickSearchEmptyStateListItem(query: searchText.trimmingCharacters(in: .whitespacesAndNewlines),
                                                  radius: radius,
@@ -2040,6 +2052,27 @@ final class QuickSearchViewController: OASuperViewController {
             tableController?.appendItem(item)
             tableController?.reloadData()
         }
+    }
+
+    private func increaseSearchButtonTitle() -> String {
+        let phrase = searchUICore?.getPhrase()
+        guard phrase?.getLastSelectedWord()?.getType() == .poiType,
+              let radius = searchUICore?.getNextSearchRadius(phrase), radius != Int32.max,
+              let formattedRadius = formattedSearchRadius(radius, phrase: phrase) else {
+            return localizedString("increase_search_radius")
+        }
+        return String(format: localizedString("increase_search_radius_to"), formattedRadius)
+    }
+
+    private func formattedSearchRadius(_ radius: Int32, phrase: OASearchPhrase?) -> String? {
+        if searchUICore?.isSpatialSearchRadius(phrase) == true {
+            let params = OsmAndFormatterParams()
+            params.updateForcePreciseValue(true)
+            params.updateExtraDecimalPrecision(0)
+            return OAOsmAndFormatter.getFormattedDistance(Self.roundedSpatialSearchRadius(radius), with: params)
+        }
+        let roundedDistance = OAOsmAndFormatter.calculateRoundedDist(Double(radius))
+        return OAOsmAndFormatter.getFormattedDistance(Float(roundedDistance), with: OsmAndFormatterParams.noTrailingZeros)
     }
 
     private func cancelResultPreparation() {
@@ -2417,7 +2450,15 @@ extension QuickSearchViewController: OAQuickSearchTableDelegate {
     func didShow(onMap result: OASearchResult) {
         hideToolbar()
         addHistoryItem(result)
-        dismissSearch(animated: true)
+        guard isTargetSearchType, result.objectType == .gpxTrack, let dataItem = result.relatedObject as? GpxDataItem else {
+            dismissSearch(animated: true)
+            return
+        }
+        let trackItem = TrackItem(file: dataItem.file)
+        trackItem.dataItem = dataItem
+        dismissSearch(animated: true) {
+            OARootViewController.instance().mapPanel.selectRouteTrack(trackItem)
+        }
     }
 
     func closeSearch() {

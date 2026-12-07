@@ -81,7 +81,6 @@ final class SearchHistoryViewController: OABaseNavbarViewController {
     private static let lastWeekDays = 7
 
     var onSelectItem: ((OAHistoryItem) -> Void)?
-    var hidesTracks = false
 
     private let settings: OAAppSettings = OAAppSettings.sharedManager()
     private let historyQueue = DispatchQueue(label: "net.osmand.search.history", qos: .userInitiated)
@@ -349,11 +348,10 @@ final class SearchHistoryViewController: OABaseNavbarViewController {
         needsHistoryReload = false
         let generation = loadGeneration
         let source = effectiveSource
-        let hidesTracks = self.hidesTracks
         historyQueue.async { [weak self] in
             let items = OAHistoryHelper.sharedInstance().points(fromSearch: source != .navigation, fromNavigation: source != .search, limit: 0) ?? []
             let presenter = SearchHistoryItemPresenter()
-            let records = items.compactMap { !hidesTracks || $0.hType != .gpxFile ? presenter.record(for: $0) : nil }
+            let records = items.compactMap { presenter.record(for: $0) }
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
                 isHistoryLoading = false

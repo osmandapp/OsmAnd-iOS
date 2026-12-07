@@ -1429,6 +1429,13 @@ typedef enum
     }
 }
 
+- (void)selectRouteTrack:(OASTrackItem *)trackItem
+{
+    OASGpxFile *gpxFile = [self.mapActions getGpxFileByTrackItem:trackItem];
+    if (gpxFile)
+        [self.routeInfoView selectTrack:gpxFile];
+}
+
 - (void) processNoSymbolFound:(CLLocationCoordinate2D)coord forceHide:(BOOL)forceHide
 {
     if (forceHide)

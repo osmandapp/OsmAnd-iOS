@@ -53,6 +53,7 @@ typedef BOOL(^OAAmenityNameFilterAccept)(OAPOI * poi);
 @property (nonatomic, readonly) NSArray<OAPOI *> *currentSearchResult;
 @property (nonatomic, readonly) OAPOIBaseType *baseType;
 @property (nonatomic, readonly) NSArray<NSNumber *> *distanceToSearchValues;
+@property (nonatomic, readonly, nullable) OATopIndexFilter *additionalFilter;
 
 - (instancetype) initWithBasePoiType:(nullable OAPOIBaseType *)type idSuffix:(NSString *)idSuffix;
 - (instancetype) initWithName:(NSString *)nm filterId:(nullable NSString *)fId acceptedTypes:(nullable NSMapTable<OAPOICategory *, NSMutableSet<NSString *> *> *)accTypes;
@@ -88,6 +89,7 @@ typedef BOOL(^OAAmenityNameFilterAccept)(OAPOI * poi);
 - (void) clearCurrentResults;
 - (NSArray<OAPOI *> *) initializeNewSearch:(double)lat lon:(double)lon firstTimeLimit:(int)firstTimeLimit  matcher:(OAResultMatcher<OAPOI *> *)matcher;
 - (OAAmenityNameFilter *) getNameFilter:(NSString *)filter;
+- (OAAmenityNameFilter *)nameTextFilter:(nullable NSString *)text;
 - (OAAmenityExtendedNameFilter *) getNameAmenityFilter:(NSString *)filter;
 - (NSString *) getNameToken24H;
 - (NSString *) getNameTokenOpen;
@@ -109,8 +111,10 @@ typedef BOOL(^OAAmenityNameFilterAccept)(OAPOI * poi);
 - (void) selectSubTypesToAccept:(OAPOICategory *)t accept:(NSMutableSet<NSString *> *)accept;
 - (void) setTypeToAccept:(OAPOICategory *)poiCategory b:(BOOL)b;
 - (NSDictionary<NSString *, OAPOIType *> *) getPoiAdditionals;
+- (BOOL)hasPoiAdditional:(NSString *)key;
 - (NSString *) getIconId;
 - (BOOL) accept:(OAPOICategory *)type subcategory:(NSString *)subcategory;
+- (OASearchPoiTypeFilter *)typeFilterSnapshot;
 - (BOOL) isEmpty;
 - (NSArray<OAPOI *> *) searchAmenitiesOnThePath:(NSArray<CLLocation *> *)locs poiSearchDeviationRadius:(int)poiSearchDeviationRadius;
 - (void) removeUnsavedFilterByName;
@@ -119,6 +123,7 @@ typedef BOOL(^OAAmenityNameFilterAccept)(OAPOI * poi);
 - (BOOL)isTopImagesFilter;
 - (void) updateAcceptedTypeOrigins;
 - (void) setFilterByKey:(NSString *)key;
+- (void)setTopIndexFilterWithTag:(nullable NSString *)tag value:(nullable NSString *)value;
 - (NSArray<OAPOI *> *)getCurrentSearchResult:(BOOL)filterUnique;
 @end
 

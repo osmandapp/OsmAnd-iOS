@@ -679,6 +679,14 @@
     }
 }
 
+- (NSArray<id<OARouteInformationListener>> *)currentListeners
+{
+    @synchronized (_listeners)
+    {
+        return [_listeners copy];
+    }
+}
+
 - (void) recalculateRouteDueToSettingsChange
 {
     [self clearCurrentRoute:_endLocation];
@@ -840,7 +848,7 @@
         if (res.size() > 0)
              [self setCurrentRoute:0];
 
-        for (id<OARouteInformationListener> listener in _listeners)
+        for (id<OARouteInformationListener> listener in [self currentListeners])
         {
             [listener newRouteIsCalculated:YES];
         }
@@ -871,7 +879,7 @@
         if (OARoutingHelper.sharedInstance.isPublicTransportMode)
         {
             dispatch_async(dispatch_get_main_queue(), ^{
-                for (id<OARouteInformationListener> listener in _listeners)
+                for (id<OARouteInformationListener> listener in [self currentListeners])
                 {
                     [listener routeWasCancelled];
                 }

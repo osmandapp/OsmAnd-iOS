@@ -72,6 +72,7 @@ struct GpxRouteApproximation;
 - (BOOL)isOnRoute;
 - (BOOL) isRouteCalculated;
 - (BOOL) isRouteBeingCalculated;
+- (BOOL)isNavigationRouteBeingCalculated;
 - (OAVoiceRouter *) getVoiceRouter;
 + (BOOL) isDeviatedFromRoute;
 - (double) getRouteDeviation;

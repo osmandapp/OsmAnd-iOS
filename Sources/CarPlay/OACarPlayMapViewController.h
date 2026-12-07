@@ -24,6 +24,7 @@
 @interface OACarPlayMapViewController : UIViewController <OACarPlayDashboardDelegate>
 
 @property (nonatomic, weak) id<OACarPlayMapViewDelegate> delegate;
+@property (nonatomic, copy, nullable) void (^onMapAttached)(void);
 
 - (instancetype)initWithCarPlayWindow:(CPWindow *)window mapViewController:(OAMapViewController *)mapVC;
 

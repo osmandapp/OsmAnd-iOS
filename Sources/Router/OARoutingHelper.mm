@@ -291,6 +291,11 @@ static BOOL _isDeviatedFromRoute = false;
     return _recalcHelper.isRouteBeingCalculated;
 }
 
+- (BOOL)isNavigationRouteBeingCalculated
+{
+    return [_recalcHelper isNavigationRouteBeingCalculated];
+}
+
 - (void) addListener:(id<OARouteInformationListener>)l
 {
     @synchronized (_listeners)

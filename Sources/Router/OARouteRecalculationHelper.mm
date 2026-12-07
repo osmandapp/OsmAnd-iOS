@@ -129,6 +129,20 @@
     }
 }
 
+- (BOOL)isNavigationRouteBeingCalculated
+{
+    @synchronized (self)
+    {
+        for (OARouteRecalculationTask *task in _tasks)
+        {
+            if (!task.finished && !task.cancelled && !task.params.resultListener
+                && !task.params.inSnapToRoadMode && !task.params.inPublicTransportMode)
+                return YES;
+        }
+        return NO;
+    }
+}
+
 - (void) resetEvalWaitInterval
 {
     _evalWaitInterval = 0;

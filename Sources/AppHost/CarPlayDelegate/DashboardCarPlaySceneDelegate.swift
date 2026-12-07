@@ -2,12 +2,17 @@ import CarPlay
 
 final class DashboardCarPlaySceneDelegate: UIResponder {
     
+    private let pendingRoute = CarPlayConnectionRoute()
     private var dashboardVC: OACarPlayMapDashboardViewController?
     private var mapVC: OAMapViewController?
     private var window: UIWindow?
     private var isForegroundScene = false
     private var applicationModeChangedObserver: OAAutoObserverProxy?
-    private var isRouteOverviewPending = false
+
+    private var ownsCarPlayMap: Bool {
+        guard let dashboardVC else { return false }
+        return isForegroundScene && mapVC?.parent === dashboardVC && window?.rootViewController === dashboardVC
+    }
 
     func sceneWillEnterForeground(_ scene: UIScene) {
         NSLog("[CarPlay] DashboardCarPlaySceneDelegate sceneWillEnterForeground")
@@ -23,14 +28,14 @@ final class DashboardCarPlaySceneDelegate: UIResponder {
         NSLog("[CarPlay] DashboardCarPlaySceneDelegate sceneWillResignActive")
         NotificationCenter.default.removeObserver(self)
         stopObservingMapViewportSettings()
-        cancelPendingRouteOverview()
+        pendingRoute.cancel()
         isForegroundScene = false
     }
 
     private func configureScene() {
         NotificationCenter.default.removeObserver(self)
         stopObservingMapViewportSettings()
-        cancelPendingRouteOverview()
+        pendingRoute.cancel()
         guard let window else { return }
         guard let appDelegate = UIApplication.shared.delegate as? OAAppDelegate else { return }
         appDelegate.initialize()
@@ -52,7 +57,11 @@ final class DashboardCarPlaySceneDelegate: UIResponder {
                 OARootViewController.instance()?.mapPanel.onCarPlayConnected()
                 dashboardVC?.attachMapToWindow()
                 updateMapViewport()
-                CarPlaySceneLifecycleCoordinator.shared.centerOnMyLocationIfNeeded(showRouteOverview: requestRouteOverview)
+                CarPlaySceneLifecycleCoordinator.shared.centerOnMyLocationIfNeeded(pendingRoute: pendingRoute, ownsMap: { [weak self] in
+                    self?.ownsCarPlayMap == true
+                }, showRouteOverview: { [weak self] in
+                    self?.centerMapOnRoute()
+                })
                 startObservingMapViewportSettings()
             }
         } else {
@@ -95,25 +104,12 @@ final class DashboardCarPlaySceneDelegate: UIResponder {
         return 2.0 - (bottomMargin / (screenHeight / 2.0))
     }
 
-    private func requestRouteOverview() {
-        isRouteOverviewPending = true
-        OARoutingHelper.sharedInstance().add(self)
-        centerMapOnRoute()
-    }
-
-    private func cancelPendingRouteOverview() {
-        guard isRouteOverviewPending else { return }
-        isRouteOverviewPending = false
-        OARoutingHelper.sharedInstance().remove(self)
-    }
-
     private func centerMapOnRoute() {
-        guard isRouteOverviewPending else { return }
+        guard pendingRoute.isPending else { return }
         let routingHelper = OARoutingHelper.sharedInstance()
-        guard isForegroundScene,
-              mapVC?.parent === dashboardVC,
+        guard ownsCarPlayMap,
               !routingHelper.isFollowingMode() else {
-            cancelPendingRouteOverview()
+            pendingRoute.cancel()
             return
         }
         guard let dashboardVC,
@@ -130,13 +126,11 @@ final class DashboardCarPlaySceneDelegate: UIResponder {
                              topInset: 0,
                              changeElevationAngle: true) { [weak self, weak dashboardVC] in
             guard let self, let dashboardVC,
-                  isRouteOverviewPending,
+                  pendingRoute.isPending,
                   self.dashboardVC === dashboardVC else { return false }
-            guard isForegroundScene,
-                  mapVC?.parent === dashboardVC,
-                  window?.rootViewController === dashboardVC,
+            guard ownsCarPlayMap,
                   !routingHelper.isFollowingMode() else {
-                cancelPendingRouteOverview()
+                pendingRoute.cancel()
                 return false
             }
             guard routingHelper.isRouteCalculated() else { return false }
@@ -145,7 +139,7 @@ final class DashboardCarPlaySceneDelegate: UIResponder {
                   currentBounds.left == bounds.left,
                   currentBounds.bottom == bounds.bottom,
                   currentBounds.right == bounds.right else { return false }
-            cancelPendingRouteOverview()
+            pendingRoute.cancel()
             return true
         }
     }
@@ -195,7 +189,7 @@ extension DashboardCarPlaySceneDelegate: CPTemplateApplicationDashboardSceneDele
         CarPlaySceneLifecycleCoordinator.shared.sceneDidDisconnect(templateApplicationDashboardScene)
         CarPlayService.shared.disconnectScene(.dashboard)
         stopObservingMapViewportSettings()
-        cancelPendingRouteOverview()
+        pendingRoute.cancel()
         dashboardVC?.detachFromCarPlayWindow()
         dashboardVC = nil
         mapVC = nil
@@ -230,48 +224,6 @@ extension DashboardCarPlaySceneDelegate: CPTemplateApplicationDashboardSceneDele
                         NSLog("[CarPlay] Failed to open URL: \(url)")
                     }
                 }
-            }
-        }
-    }
-}
-
-extension DashboardCarPlaySceneDelegate: OARouteInformationListener {
-    func newRouteIsCalculated(_ newRoute: Bool) {
-        centerMapOnRoute()
-    }
-
-    func routeWasUpdated() {}
-
-    func routeWasCancelled() {
-        if OARoutingHelper.sharedInstance().getFinalLocation() == nil {
-            cancelPendingRouteOverview()
-        }
-    }
-
-    func routeWasFinished() {
-        cancelPendingRouteOverview()
-    }
-    func routeCalculationFailed() {
-        DispatchQueue.main.async { [weak self] in
-            guard let self, isRouteOverviewPending else { return }
-            let routingHelper = OARoutingHelper.sharedInstance()
-            guard !routingHelper.isRouteBeingCalculated() else { return }
-            if routingHelper.isRouteCalculated() {
-                centerMapOnRoute()
-                return
-            }
-            cancelPendingRouteOverview()
-            guard let dashboardVC,
-                  isForegroundScene,
-                  mapVC?.parent === dashboardVC,
-                  window?.rootViewController === dashboardVC,
-                  !routingHelper.isFollowingMode(),
-                  let app = OsmAndApp.swiftInstance(),
-                  let locationServices = app.locationServices,
-                  !locationServices.denied else { return }
-            app.mapMode = .positionTrack
-            if locationServices.status == .suspended {
-                locationServices.resume()
             }
         }
     }

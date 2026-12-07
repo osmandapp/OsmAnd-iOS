@@ -100,6 +100,8 @@
     
     if (self.delegate)
         [self.delegate onMapViewAttached];
+    if (self.onMapAttached)
+        self.onMapAttached();
 }
 
 - (void)viewWillDisappear:(BOOL)animated

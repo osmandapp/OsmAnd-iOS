@@ -8,6 +8,7 @@ protocol CarPlayActionDelegate: NSObjectProtocol {
 
 final class CarPlaySceneDelegate: UIResponder {
     
+    private let pendingRoute = CarPlayConnectionRoute()
     private var carPlayMapController: OACarPlayMapViewController?
     private var carPlayDashboardController: OACarPlayDashboardInterfaceController?
     private var windowToAttach: CPWindow?
@@ -17,6 +18,12 @@ final class CarPlaySceneDelegate: UIResponder {
     /// Starting with iOS 18.5 (CarPlay simulator), a change in behavior was observed: sceneWillEnterForeground is now called before didConnect, whereas previously it was the other way around. To handle this, a variable isWaitingForConfiguration was introduced.
     private var isWaitingForConfiguration = false
     
+    private var ownsCarPlayMap: Bool {
+        guard let carPlayMapController else { return false }
+        return isForegroundScene && windowToAttach?.rootViewController === carPlayMapController
+            && OARootViewController.instance()?.mapPanel.mapViewController.parent === carPlayMapController
+    }
+
     func sceneWillEnterForeground(_ scene: UIScene) {
         NSLog("[CarPlay] CarPlaySceneDelegate sceneWillEnterForeground")
         isForegroundScene = true
@@ -27,6 +34,8 @@ final class CarPlaySceneDelegate: UIResponder {
         NSLog("[CarPlay] CarPlaySceneDelegate sceneWillResignActive")
         NotificationCenter.default.removeObserver(self)
         removeListeners()
+        carPlayMapController?.onMapAttached = nil
+        pendingRoute.cancel()
         isForegroundScene = false
     }
     
@@ -65,8 +74,11 @@ final class CarPlaySceneDelegate: UIResponder {
             }
             presentInCarPlay(interfaceController: carPlayInterfaceController, window: windowToAttach)
             CarPlayService.shared.configure()
-            if OAIAPHelper.sharedInstance().isCarPlayAvailable() {
-                CarPlaySceneLifecycleCoordinator.shared.centerOnMyLocationIfNeeded()
+            if let carPlayMapController, windowToAttach.rootViewController === carPlayMapController {
+                carPlayMapController.onMapAttached = { [weak self] in
+                    self?.centerOnMyLocationWhenAttached()
+                }
+                centerOnMyLocationWhenAttached()
             }
         } else {
             // if the scene becomes active (sceneWillEnterForeground) before setting the root view controller
@@ -74,6 +86,14 @@ final class CarPlaySceneDelegate: UIResponder {
         }
     }
     
+    private func centerOnMyLocationWhenAttached() {
+        guard ownsCarPlayMap else { return }
+        carPlayMapController?.onMapAttached = nil
+        CarPlaySceneLifecycleCoordinator.shared.centerOnMyLocationIfNeeded(pendingRoute: pendingRoute, ownsMap: { [weak self] in
+            self?.ownsCarPlayMap == true
+        })
+    }
+
     private func presentInCarPlay(interfaceController: CPInterfaceController, window: CPWindow) {
         if OAIAPHelper.sharedInstance().isCarPlayAvailable() {
             var mapVc = OARootViewController.instance()?.mapPanel.mapViewController
@@ -163,6 +183,8 @@ extension CarPlaySceneDelegate: CPTemplateApplicationSceneDelegate {
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene, didDisconnect interfaceController: CPInterfaceController, from window: CPWindow) {
         NSLog("[CarPlay] CarPlaySceneDelegate didDisconnect")
         dismissListControllers()
+        carPlayMapController?.onMapAttached = nil
+        pendingRoute.cancel()
         interfaceController.delegate = nil
         
         CarPlaySceneLifecycleCoordinator.shared.sceneDidDisconnect(templateApplicationScene)

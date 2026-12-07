@@ -26,7 +26,7 @@
 @property (nonatomic, weak) id<OACarPlayMapViewDelegate> delegate;
 @property (nonatomic, copy, nullable) void (^onMapAttached)(void);
 
-- (instancetype)initWithCarPlayWindow:(CPWindow *)window mapViewController:(OAMapViewController *)mapVC;
+- (null_unspecified instancetype)initWithCarPlayWindow:(null_unspecified CPWindow *)window mapViewController:(null_unspecified OAMapViewController *)mapVC;
 
 - (void)detachFromCarPlayWindow;
 - (void)configureSpeedometer;

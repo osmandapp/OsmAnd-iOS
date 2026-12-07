@@ -145,7 +145,8 @@
     NSMutableOrderedSet<OAMapWidgetInfo *> *enabledWidgets = [widgetRegistry widgetsForPanel:appMode
                                                                                  filterModes:kWidgetModeEnabled
                                                                                       panels:@[WidgetsPanel.topPanel, WidgetsPanel.bottomPanel]
-                                                                                  layoutMode:layoutMode];
+                                                                                  layoutMode:layoutMode
+                                                                            screenLayoutMode:[ScreenLayoutModeWrapper currentForAppMode:appMode]];
     for (OAMapWidgetInfo *widgetInfo in enabledWidgets)
     {
         if ([widgetInfo.key hasPrefix:OAWidgetType.markersTopBar.id])

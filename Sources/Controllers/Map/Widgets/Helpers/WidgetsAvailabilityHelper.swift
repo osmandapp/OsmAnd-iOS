@@ -16,6 +16,7 @@ class WidgetsAvailabilityHelper: NSObject {
     
     private static var widgetsVisibilityMap = [String: Set<OAApplicationMode>]()
     private static var widgetsAvailabilityMap = [String: Set<OAApplicationMode>]()
+    private static var phoneLandscapeVisibilityMap = [String: Set<OAApplicationMode>]()
     
     // Installs before this date got the old route widgets (distance/time to destination and intermediate) by default
     static func hadLegacyRouteWidgets() -> Bool {
@@ -31,16 +32,38 @@ class WidgetsAvailabilityHelper: NSObject {
         return availableForModes == nil || availableForModes!.contains(appMode)
     }
     
-    static func isWidgetVisibleByDefault(widgetId: String, appMode: OAApplicationMode) -> Bool {
+    static func isWidgetVisibleByDefault(widgetId: String,
+                                         appMode: OAApplicationMode,
+                                         screenLayoutMode: ScreenLayoutMode) -> Bool {
 //        if app.getAppCustomization().areWidgetsCustomized() {
 //            return app.getAppCustomization().isWidgetVisible(widgetId: widgetId, appMode: appMode)
 //        }
-        let widgetsVisibility = widgetsVisibilityMap[widgetId]
+        let widgetsVisibility = isPhoneLandscape(screenLayoutMode) && isVisibleByDefaultDependsOnOrientation(widgetId)
+            ? phoneLandscapeVisibilityMap[widgetId]
+            : widgetsVisibilityMap[widgetId]
         return widgetsVisibility != nil && widgetsVisibility!.contains(appMode)
+    }
+
+    static func isVisibleByDefaultDependsOnOrientation(_ widgetId: String) -> Bool {
+        phoneLandscapeVisibilityMap[widgetId] != nil
     }
     
     static func initRegVisibility() {
         let exceptDefault: [OAApplicationMode] = [.car(), .bicycle(), .pedestrian(), .public_TRANSPORT(), .boat(), .aircraft(), .ski(), .truck(), .motorcycle(), .horse(), .moped(), .train()]
+        let legacyRouteWidgets: [WidgetType] = [.intermediateDestination, .distanceToDestination,
+                                               .timeToIntermediate, .timeToDestination]
+        phoneLandscapeVisibilityMap.removeAll()
+        if hadLegacyRouteWidgets() {
+            regWidgetVisibility(widgetType: .routeInfo, appModes: [])
+            legacyRouteWidgets.forEach { regWidgetVisibility(widgetType: $0) }
+        } else {
+            regWidgetVisibility(widgetType: .routeInfo, appModes: exceptDefault)
+            registerWidget(widgetId: WidgetType.routeInfo.id, map: &phoneLandscapeVisibilityMap, appModes: [])
+            for widget in legacyRouteWidgets {
+                regWidgetVisibility(widgetType: widget, appModes: [])
+                registerWidget(widgetId: widget.id, map: &phoneLandscapeVisibilityMap, appModes: exceptDefault)
+            }
+        }
         
         // left
         let navigationSet1: [OAApplicationMode] = [.car(), .bicycle(), .boat(), .ski(), .truck(), .motorcycle(), .horse(), .moped()]
@@ -55,8 +78,6 @@ class WidgetsAvailabilityHelper: NSObject {
         regWidgetAvailability(widgetType: .secondNextTurn, appModes: exceptDefault)
         
         // right
-        regWidgetVisibility(widgetType: .routeInfo, appModes: exceptDefault)
-        
         regWidgetVisibility(widgetType: .currentSpeed, appModes: [.bicycle(), .boat(), .ski(), .public_TRANSPORT(), .aircraft(), .horse(), .train()])
         regWidgetVisibility(widgetType: .maxSpeed, appModes: [])
         regWidgetVisibility(widgetType: .altitudeMapCenter, appModes: [.pedestrian(), .bicycle()])
@@ -109,6 +130,10 @@ class WidgetsAvailabilityHelper: NSObject {
     
     static func regWidgetAvailability(widgetId: String, appModes: [OAApplicationMode]? = nil) {
         registerWidget(widgetId: widgetId, map: &widgetsAvailabilityMap, appModes: appModes)
+    }
+    
+    private static func isPhoneLandscape(_ screenLayoutMode: ScreenLayoutMode) -> Bool {
+        screenLayoutMode == .landscape && !OAUtilities.isIPad()
     }
     
     private static func registerWidget(widgetId: String,

@@ -149,7 +149,8 @@ static BOOL ResourceMatchesRegion(BOOL isTravelRegion,
 
     NSString *_lastSearchString;
     NSInteger _lastSearchScope;
-    NSArray *_searchResults;
+    NSArray<NSArray *> *_searchSections;
+    NSArray<NSString *> *_searchSectionTitles;
     
     UIBarButtonItem *_updateButton;
     UIBarButtonItem *_doneButton;
@@ -251,7 +252,8 @@ static NSString * const kResourceGroupsRebuiltNotification = @"OAResourceGroupsR
 
         _lastSearchString = @"";
         _lastSearchScope = 0;
-        _searchResults = nil;
+        _searchSections = nil;
+        _searchSectionTitles = nil;
         
         _viewAppeared = NO;
     }
@@ -1664,10 +1666,45 @@ static NSString * const kResourceGroupsRebuiltNotification = @"OAResourceGroupsR
                         andSearchScope:_lastSearchScope];
 }
 
+- (void)setSearchRows:(NSArray *)rows
+{
+    NSMutableArray *regions = [NSMutableArray array];
+    NSMutableArray *maps = [NSMutableArray array];
+    for (id row in rows)
+        [([row isKindOfClass:OAWorldRegion.class] ? regions : maps) addObject:row];
+    NSMutableArray<NSArray *> *sections = [NSMutableArray array];
+    NSMutableArray<NSString *> *titles = [NSMutableArray array];
+    if (regions.count > 0)
+    {
+        [sections addObject:regions];
+        [titles addObject:OALocalizedString(@"regions")];
+    }
+    if (maps.count > 0)
+    {
+        [sections addObject:maps];
+        [titles addObject:OALocalizedString(@"shared_string_maps")];
+    }
+    _searchSections = sections;
+    _searchSectionTitles = titles;
+}
+
+- (nullable NSString *)countryNameOfRegion:(OAWorldRegion *)region unlessTitle:(NSString *)title
+{
+    NSString *country = region.countryRegion.name;
+    return country.length > 0 && ![country isEqualToString:title] ? country : nil;
+}
+
+- (nullable id)searchResultAtIndexPath:(NSIndexPath *)indexPath
+{
+    if (indexPath.section >= _searchSections.count || indexPath.row >= _searchSections[indexPath.section].count)
+        return nil;
+    return _searchSections[indexPath.section][indexPath.row];
+}
+
 - (void)cancelSearch
 {
     [[OAQuickSearchHelper instance] cancelSearchCities];
-    _searchResults = @[];
+    [self setSearchRows:@[]];
     dispatch_async(dispatch_get_main_queue(), ^{
         [self.tableView reloadData];
         [self.view removeSpinner];
@@ -1734,7 +1771,7 @@ static NSString * const kResourceGroupsRebuiltNotification = @"OAResourceGroupsR
         // Assemble all regions all together
         NSArray *regions = [regionsStartsWith arrayByAddingObjectsFromArray:regionsOnlyContains];
         NSArray *resultByContains = [self createSearchResult:regions byMapRegion:NO];
-        _searchResults = resultByContains;
+        [self setSearchRows:resultByContains];
         [_tableView reloadData];
         
         if (searchString.length < 3)
@@ -1750,7 +1787,7 @@ static NSString * const kResourceGroupsRebuiltNotification = @"OAResourceGroupsR
             NSArray *regionsByCity = [self citySearchRows:searchResults excludingRows:resultByContains];
             if (regionsByCity.count > 0)
             {
-                _searchResults = [resultByContains arrayByAddingObjectsFromArray:regionsByCity];
+                [self setSearchRows:[resultByContains arrayByAddingObjectsFromArray:regionsByCity]];
                 [_tableView reloadData];
             }
             [self.view removeSpinner];
@@ -1775,8 +1812,12 @@ static NSString * const kResourceGroupsRebuiltNotification = @"OAResourceGroupsR
                 [shownRows addObject:resource->id.toNSString()];
         }
     }
+    NSArray<OASearchResult *> *citiesByCloseness = [cities sortedArrayWithOptions:NSSortStable usingComparator:^NSComparisonResult(OASearchResult *city1, OASearchResult *city2) {
+        return [@(city1.localeName.length) compare:@(city2.localeName.length)];
+    }];
     NSMutableArray *regionsByCity = [NSMutableArray array];
-    for (OASearchResult *amenity in cities)
+    NSMutableDictionary<NSString *, NSNumber *> *singlePlaceRows = [NSMutableDictionary dictionary];
+    for (OASearchResult *amenity in citiesByCloseness)
     {
         OAWorldRegion *region = [_app.worldRegion findAtLat:amenity.location.coordinate.latitude lon:amenity.location.coordinate.longitude];
         if (region)
@@ -1793,8 +1834,27 @@ static NSString * const kResourceGroupsRebuiltNotification = @"OAResourceGroupsR
                 if (!key || ![shownRows containsObject:key])
                 {
                     if (key)
+                    {
                         [shownRows addObject:key];
+                        if (row == amenity)
+                            singlePlaceRows[key] = @(regionsByCity.count);
+                    }
                     [regionsByCity addObject:row];
+                }
+                else if (row == amenity)
+                {
+                    NSNumber *index = singlePlaceRows[key];
+                    OASearchResult *firstCity = index ? regionsByCity[index.unsignedIntegerValue] : nil;
+                    if (firstCity && ![firstCity.localeName isEqualToString:amenity.localeName])
+                    {
+                        OASearchResult *places = [[OASearchResult alloc] initWithPhrase:nil];
+                        places.object = firstCity.object;
+                        places.location = firstCity.location;
+                        places.relatedObject = firstCity.relatedObject;
+                        places.localeName = [NSString stringWithFormat:OALocalizedString(@"ltr_or_rtl_combine_via_comma"), firstCity.localeName, amenity.localeName];
+                        regionsByCity[index.unsignedIntegerValue] = places;
+                        [singlePlaceRows removeObjectForKey:key];
+                    }
                 }
             }
         }
@@ -1862,6 +1922,36 @@ static NSString * const kResourceGroupsRebuiltNotification = @"OAResourceGroupsR
         return ((OARepositoryResourceItem *)relatedObject).title ?: @"";
     }
     return @"";
+}
+
+- (NSAttributedString *)highlightedSearchTerms:(NSString *)places
+{
+    NSMutableAttributedString *text = [[NSMutableAttributedString alloc] initWithString:places
+                                                                             attributes:@{ NSFontAttributeName : [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote],
+                                                                                           NSForegroundColorAttributeName : [UIColor colorNamed:ACColorNameTextColorSecondary] }];
+    NSLocale *locale = [NSLocale localeWithLocaleIdentifier:@"en_US"];
+    NSString *lowercased = [places lowercaseStringWithLocale:locale];
+    if (lowercased.length != places.length)
+        return text;
+    UIColor *activeColor = [UIColor colorNamed:ACColorNameTextColorActive];
+    for (NSString *condition in [_lastSearchString componentsSeparatedByString:@","])
+    {
+        for (NSString *word in [condition componentsSeparatedByCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet])
+        {
+            NSString *term = [word lowercaseStringWithLocale:locale];
+            if (term.length == 0)
+                continue;
+            NSRange range = [lowercased rangeOfString:term options:NSLiteralSearch];
+            while (range.location != NSNotFound)
+            {
+                if (range.location == 0 || ![NSCharacterSet.alphanumericCharacterSet characterIsMember:[lowercased characterAtIndex:range.location - 1]])
+                    [text addAttribute:NSForegroundColorAttributeName value:activeColor range:range];
+                NSUInteger next = NSMaxRange(range);
+                range = [lowercased rangeOfString:term options:NSLiteralSearch range:NSMakeRange(next, lowercased.length - next)];
+            }
+        }
+    }
+    return text;
 }
 
 - (OAResourceItem *)createResourceItemResult:(std::shared_ptr<const OsmAnd::ResourcesManager::Resource>)resource_
@@ -2193,7 +2283,10 @@ static NSString * const kResourceGroupsRebuiltNotification = @"OAResourceGroupsR
 
 - (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section
 {
-    if ([self isFiltering] || (_downloadDescriptionInfo && section == _downloadDescriptionSection) || section == _freeMapsBannerSection)
+    if ([self isFiltering])
+        return section < _searchSectionTitles.count ? (section == 0 ? 56.0 : 40.0) : 0.0;
+
+    if ((_downloadDescriptionInfo && section == _downloadDescriptionSection) || section == _freeMapsBannerSection)
         return 0.0;
 
     if (section == _subscriptionBannerSection)
@@ -2211,7 +2304,7 @@ static NSString * const kResourceGroupsRebuiltNotification = @"OAResourceGroupsR
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView
 {
     if ([self isFiltering])
-        return 1;
+        return MAX((NSInteger) _searchSections.count, 1);
 
     if (_currentScope == kLocalResourcesScope)
         return ([_localResourceItems count] > 0 ? 1 : 0) + ([_localRegionMapItems count] > 0 ? 1 : 0) + (_localSqliteItems.count > 0 ? 1 : 0) + (_localOnlineTileSources.count > 0 ? 1 : 0) + (_localTravelItems.count > 0 ? 1 : 0) + (_localAstronomyItems.count > 0 ? 1 : 0) + (_localTerrainMapSources.count > 0 ? 1 : 0) + 1;
@@ -2249,7 +2342,7 @@ static NSString * const kResourceGroupsRebuiltNotification = @"OAResourceGroupsR
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section
 {
     if ([self isFiltering])
-        return [_searchResults count];
+        return section < _searchSections.count ? _searchSections[section].count : 0;
 
     if (section == _subscriptionBannerSection)
         return 0;
@@ -2292,7 +2385,7 @@ static NSString * const kResourceGroupsRebuiltNotification = @"OAResourceGroupsR
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section
 {
     if ([self isFiltering])
-        return nil;
+        return section < _searchSectionTitles.count ? _searchSectionTitles[section] : nil;
 
     if (self.region.superregion == nil)
     {
@@ -2378,6 +2471,7 @@ static NSString * const kResourceGroupsRebuiltNotification = @"OAResourceGroupsR
     NSString *cellTypeId = nil;
     NSString *title = nil;
     NSString *subtitle = nil;
+    NSString *overline = nil;
     BOOL disabled = NO;
 
     OAResourceItem *downloadingMultipleItem = nil;
@@ -2386,7 +2480,7 @@ static NSString * const kResourceGroupsRebuiltNotification = @"OAResourceGroupsR
     OALocalResourceItem *localItem = nil;
     if ([self isFiltering])
     {
-        item_ = _searchResults[indexPath.row];
+        item_ = [self searchResultAtIndexPath:indexPath];
 
         if ([item_ isKindOfClass:[OAWorldRegion class]])
         {
@@ -2394,8 +2488,7 @@ static NSString * const kResourceGroupsRebuiltNotification = @"OAResourceGroupsR
 
             cellTypeId = subregionCell;
             title = item.name;
-            if (item.superregion != nil)
-                subtitle = item.superregion.name;
+            subtitle = [self countryNameOfRegion:item unlessTitle:title];
         }
         else if ([item_ isKindOfClass:[OAResourceItem class]] || [item_ isKindOfClass:[OASearchResult class]])
         {
@@ -2432,14 +2525,13 @@ static NSString * const kResourceGroupsRebuiltNotification = @"OAResourceGroupsR
                 cellTypeId = repositoryResourceCell;
             }
 
-            BOOL isSearchResult = [item_ isKindOfClass:[OASearchResult class]];
-            title = isSearchResult ? ((OASearchResult *) item_).localeName : item.title;
-            if (isSearchResult)
-                subtitle = item.title;
-            else if (item.worldRegion.superregion)
-                subtitle = item.worldRegion.superregion.name;
-            else
-                subtitle = item.worldRegion.name;
+            title = item.title;
+            subtitle = [self countryNameOfRegion:item.worldRegion unlessTitle:title];
+            if ([item_ isKindOfClass:[OASearchResult class]])
+            {
+                NSString *places = ((OASearchResult *) item_).localeName;
+                overline = places.length > 0 && ![places isEqualToString:title] ? places : nil;
+            }
         }
     }
     else
@@ -3003,8 +3095,10 @@ static NSString * const kResourceGroupsRebuiltNotification = @"OAResourceGroupsR
         OAMultipleResourceSwiftItem *mapItem = [[OAMultipleResourceSwiftItem alloc] initWithItem:item];
         
         [_downloadingCellMultipleResourceHelper configureWithResourceItem:mapItem cell:downloadingCell];
-        
+
         downloadingCell.titleLabel.text = title;
+        if ([self isFiltering])
+            [downloadingCell descriptionVisibility:subtitle.length > 0];
         downloadingCell.descriptionLabel.text = subtitle;
         return downloadingCell;
     }
@@ -3016,7 +3110,20 @@ static NSString * const kResourceGroupsRebuiltNotification = @"OAResourceGroupsR
      
         [_downloadingCellResourceHelper configureWithResourceItem:mapItem cell:downloadingCell];
 
-        downloadingCell.titleLabel.text = title;
+        if (overline)
+        {
+            NSMutableAttributedString *titleWithOverline = [[self highlightedSearchTerms:overline] mutableCopy];
+            [titleWithOverline appendAttributedString:[[NSAttributedString alloc] initWithString:[@"\n" stringByAppendingString:title]
+                                                                                     attributes:@{ NSFontAttributeName : downloadingCell.titleLabel.font,
+                                                                                                   NSForegroundColorAttributeName : downloadingCell.titleLabel.textColor }]];
+            downloadingCell.titleLabel.attributedText = titleWithOverline;
+        }
+        else
+        {
+            downloadingCell.titleLabel.text = title;
+        }
+        if ([self isFiltering])
+            [downloadingCell descriptionVisibility:subtitle.length > 0];
         downloadingCell.descriptionLabel.text = subtitle;
         return downloadingCell;
     }
@@ -3166,8 +3273,7 @@ static NSString * const kResourceGroupsRebuiltNotification = @"OAResourceGroupsR
     id item = nil;
     if ([self isFiltering])
     {
-        if (_searchResults.count > 0)
-            item = _searchResults[indexPath.row];
+        item = [self searchResultAtIndexPath:indexPath];
     }
     else if (indexPath.section == _freeMemorySection)
     {
@@ -3227,7 +3333,7 @@ static NSString * const kResourceGroupsRebuiltNotification = @"OAResourceGroupsR
 {
     id item = nil;
     if ([self isFiltering])
-        item = _searchResults[indexPath.row];
+        item = [self searchResultAtIndexPath:indexPath];
     else
         item = [self getItemByIndexPath:indexPath];
 
@@ -3244,7 +3350,7 @@ static NSString * const kResourceGroupsRebuiltNotification = @"OAResourceGroupsR
 {
     id item = nil;
     if ([self isFiltering])
-        item = _searchResults[indexPath.row];
+        item = [self searchResultAtIndexPath:indexPath];
     else
         item = [self getItemByIndexPath:indexPath];
 
@@ -3261,7 +3367,7 @@ static NSString * const kResourceGroupsRebuiltNotification = @"OAResourceGroupsR
 {
     id item = nil;
     if ([self isFiltering])
-        item = _searchResults[indexPath.row];
+        item = [self searchResultAtIndexPath:indexPath];
     else
         item = [self getItemByIndexPath:indexPath];
 
@@ -3342,7 +3448,7 @@ static NSString * const kResourceGroupsRebuiltNotification = @"OAResourceGroupsR
         {
             OAWorldRegion *subregion = nil;
             if ([self isFiltering])
-                subregion = _searchResults[cellPath.row];
+                subregion = [self searchResultAtIndexPath:cellPath];
             else if ([self.region isKindOfClass:OACustomRegion.class])
                 subregion = _customRegions[cellPath.row];
             else if (tableView == _tableView)
@@ -3419,7 +3525,7 @@ static NSString * const kResourceGroupsRebuiltNotification = @"OAResourceGroupsR
         
         OAWorldRegion *subregion = nil;
         if ([self isFiltering])
-            subregion = _searchResults[cellPath.row];
+            subregion = [self searchResultAtIndexPath:cellPath];
         else if (cellPath.section == _otherMapsSection)
             subregion = [_app.worldRegion getSubregion:_otherRegionId];
         else if (cellPath.section == _nauticalMapsSection)
@@ -3460,7 +3566,7 @@ static NSString * const kResourceGroupsRebuiltNotification = @"OAResourceGroupsR
         OALocalResourceItem *item = nil;
         if ([self isFiltering])
         {
-            id searchResult = _searchResults[cellPath.row];
+            id searchResult = [self searchResultAtIndexPath:cellPath];
             item = (OALocalResourceItem *) ([searchResult isKindOfClass:OASearchResult.class] ? ((OASearchResult *) searchResult).relatedObject : searchResult);
         }
         else

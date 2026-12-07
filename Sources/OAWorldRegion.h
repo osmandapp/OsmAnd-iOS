@@ -86,6 +86,7 @@
 - (BOOL)containsRegion:(OAWorldRegion *)another;
 
 - (BOOL)isContinent;
+- (OAWorldRegion *)countryRegion;
 - (BOOL)containsPoint:(CLLocation *)location;
 
 @end

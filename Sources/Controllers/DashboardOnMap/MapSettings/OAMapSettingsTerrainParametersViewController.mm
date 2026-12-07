@@ -622,7 +622,7 @@ static const NSInteger kElevationMaxMeters = 2000;
         if (idx != NSNotFound)
         {
             NSIndexPath *path = [NSIndexPath indexPathForRow:(NSInteger)idx inSection:0];
-            [handler onItemSelected:path collectionView:colorCell.collectionView];
+            [handler onItemSelected:path collectionView:colorCell.collectionView shouldMoveAccessibilityFocus:NO];
         }
     }
 

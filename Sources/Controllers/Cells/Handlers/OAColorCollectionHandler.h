@@ -45,6 +45,7 @@
 - (NSMutableArray<NSMutableArray<OASPaletteItemSolid *> *> *)getData;
 - (OASPaletteItemSolid *)getSelectedItem;
 - (void)setSelectionItem:(OASPaletteItemSolid *)item;
+- (void)onItemSelected:(NSIndexPath *)indexPath collectionView:(UICollectionView *)collectionView shouldMoveAccessibilityFocus:(BOOL)shouldMoveAccessibilityFocus;
 
 - (void)openColorPickerWithColor:(OASPaletteItemSolid *)colorItem sourceView:(UIView *)sourceView newColorAdding:(BOOL)newColorAdding;
 - (void)openAllColorsScreen;

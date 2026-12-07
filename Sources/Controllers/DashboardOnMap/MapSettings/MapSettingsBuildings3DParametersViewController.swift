@@ -344,7 +344,7 @@ final class MapSettingsBuildings3DParametersViewController: OABaseScrollableHudV
             let row = appearanceCollection.index(ofColorItem: currentColorItem, items: sortedColorItems)
             if row != NSNotFound {
                 let indexPath = IndexPath(row: row, section: 0)
-                colorHandler.onItemSelected(indexPath, collectionView: colorCell.collectionView)
+                colorHandler.onItemSelected(indexPath, collectionView: colorCell.collectionView, shouldMoveAccessibilityFocus: false)
             }
         }
         

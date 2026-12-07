@@ -528,10 +528,16 @@ final class WidgetPanelColorViewController: OABaseScrollableHudViewController {
               let handler = cell.getCollectionHandler() as? OAColorCollectionHandler,
               let currentColorItem else { return }
         let index = appearanceCollection.index(ofColorItem: currentColorItem, items: sortedColorItems)
-        if index != NSNotFound {
-            handler.setSelectedIndexPath(IndexPath(row: index, section: 0))
+        let selectedIndexPath = IndexPath(row: index, section: 0)
+        if index != NSNotFound, handler.getSelectedIndexPath() != selectedIndexPath {
+            handler.setSelectedIndexPath(selectedIndexPath)
             cell.collectionView.reloadData()
         }
+    }
+
+    private var paletteColorHandler: OAColorCollectionHandler? {
+        let cell = tableView.cellForRow(at: IndexPath(row: Row.palette.rawValue, section: 0)) as? OACollectionSingleLineTableViewCell
+        return cell?.getCollectionHandler() as? OAColorCollectionHandler
     }
 
     private func setSelectedColorItem(_ colorItem: PaletteItemSolid) {
@@ -751,8 +757,11 @@ extension WidgetPanelColorViewController: ColorCollectionViewControllerDelegate 
             return appearanceCollection.defaultLineColorItem()
         }
         sortedColorItems.insert(item, at: 0)
-        setSelectedColorItem(item)
-        tableView.reloadRows(at: [IndexPath(row: Row.palette.rawValue, section: 0)], with: .none)
+        if let handler = paletteColorHandler {
+            handler.addAndSelectColor(IndexPath(row: 0, section: 0), newItem: item)
+        } else {
+            setSelectedColorItem(item)
+        }
         return item
     }
 
@@ -777,7 +786,11 @@ extension WidgetPanelColorViewController: ColorCollectionViewControllerDelegate 
         guard index != NSNotFound else { return }
         appearanceCollection.deleteColor(colorItem)
         sortedColorItems.remove(at: index)
-        tableView.reloadRows(at: [IndexPath(row: Row.palette.rawValue, section: 0)], with: .none)
+        guard let handler = paletteColorHandler else { return }
+        if appearanceCollection.isSameColorItem(handler.getSelectedItem(), secondItem: colorItem) {
+            handler.setSelectedIndexPath(nil)
+        }
+        handler.removeColor(IndexPath(row: index, section: 0))
     }
 }
 

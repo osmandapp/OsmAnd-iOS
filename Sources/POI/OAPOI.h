@@ -104,6 +104,7 @@ static int DEFAULT_ELO = 900;
 @property (nonatomic, nullable) NSString *openingHours;
 @property (nonatomic) NSString *desc;
 @property (nonatomic) BOOL isPlace;
+@property (nonatomic) BOOL nameFromType;
 @property (nonatomic) NSString *buildingNumber;
 
 @property (nonatomic, assign) double distanceMeters;

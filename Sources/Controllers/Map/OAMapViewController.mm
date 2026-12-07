@@ -624,10 +624,10 @@ static char kMapSourceUpdateQueueKey;
 
     if ([OAAppSettings sharedManager].shouldShowWhatsNewScreen && !UIApplication.sharedApplication.isAnyCarPlaySceneActive)
     {
-        if ([ReleaseNotes hasUnseenReleaseNotes])
+        if (![ReleaseNotes hasUnseenReleaseNotes])
+            [OAAppSettings sharedManager].shouldShowWhatsNewScreen = NO;
+        else if (!self.presentedViewController)
             [self showMediumToLargeSheetViewController:[[WhatsNewViewController alloc] init]];
-
-        [OAAppSettings sharedManager].shouldShowWhatsNewScreen = NO;
     }
 }
 

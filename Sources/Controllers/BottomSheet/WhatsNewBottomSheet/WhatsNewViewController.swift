@@ -23,6 +23,7 @@ final class WhatsNewViewController: OABaseButtonsViewController {
         super.viewDidAppear(animated)
         if let releaseNotes {
             ReleaseNotes.markAsShown(releaseNotes)
+            OAAppSettings.sharedManager().shouldShowWhatsNewScreen = false
         }
     }
 

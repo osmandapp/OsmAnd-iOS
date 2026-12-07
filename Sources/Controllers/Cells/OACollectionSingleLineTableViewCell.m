@@ -164,6 +164,34 @@
     self.bottomMarginStackView.spacing = bottom;
 }
 
+#pragma mark - Accessibility
+
+- (BOOL)isAccessibilityElement
+{
+    return NO;
+}
+
+- (NSArray *)accessibilityElements
+{
+    NSMutableArray *elements = [NSMutableArray array];
+    [self collectAccessibilityElementsFromView:self.contentView into:elements];
+    return elements;
+}
+
+- (void)collectAccessibilityElementsFromView:(UIView *)view into:(NSMutableArray *)elements
+{
+    for (UIView *subview in view.subviews)
+    {
+        if (subview.hidden || subview.accessibilityElementsHidden)
+            continue;
+
+        if (subview == self.collectionView || subview.isAccessibilityElement)
+            [elements addObject:subview];
+        else
+            [self collectAccessibilityElementsFromView:subview into:elements];
+    }
+}
+
 #pragma mark - UIView
 
 - (CGSize)systemLayoutSizeFittingSize:(CGSize)targetSize

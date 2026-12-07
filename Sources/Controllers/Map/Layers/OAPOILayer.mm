@@ -36,6 +36,10 @@
 #import "OAMapTopPlace.h"
 #import "OANativeUtilities.h"
 #import "OAPOILayerTopPlacesProvider.h"
+#import "OASearchResult.h"
+#import "OAAddress.h"
+#import "OAQuickSearchListItem.h"
+#import "OAQuickSearchTableController.h"
 #import "OsmAnd_Maps-Swift.h"
 
 #include "OACoreResourcesAmenityIconProvider.h"
@@ -69,6 +73,52 @@ static char kTopPlacesCacheQueueKey;
 
 const QString TAG_POI_LAT_LON = QStringLiteral("osmand_poi_lat_lon");
 
+static BOOL OAAcceptTopIndexFiltersForType(NSArray<OAPOIUIFilter *> *topIndexFilters,
+                                           NSArray<OAPOIUIFilter *> *otherFilters,
+                                           OAPOIType *type,
+                                           const QHash<QString, QString> &values)
+{
+    OAPOICategory *category = type.category;
+    NSString *subcategory = type.name;
+    for (OAPOIUIFilter *filter in otherFilters)
+    {
+        if ([filter accept:category subcategory:subcategory])
+            return YES;
+    }
+    for (OAPOIUIFilter *filter in topIndexFilters)
+    {
+        OATopIndexFilter *topIndexFilter = filter.additionalFilter;
+        const QString value = values.value(QString::fromNSString(topIndexFilter.poiSubType));
+        if ([filter accept:category subcategory:subcategory]
+            && value.compare(QString::fromNSString([topIndexFilter getValue]), Qt::CaseInsensitive) == 0)
+            return YES;
+    }
+    return NO;
+}
+
+static BOOL OAAcceptTopIndexFilters(NSArray<OAPOIUIFilter *> *topIndexFilters,
+                                    NSArray<OAPOIUIFilter *> *otherFilters,
+                                    OAPOIType *type,
+                                    const std::shared_ptr<const OsmAnd::Amenity> &amenity,
+                                    const QHash<QString, QString> &values)
+{
+    if (OAAcceptTopIndexFiltersForType(topIndexFilters, otherFilters, type, values))
+        return YES;
+
+    OAPOIHelper *helper = [OAPOIHelper sharedInstance];
+    const auto categories = amenity->getDecodedCategories();
+    for (int i = 1; i < categories.size(); i++)
+    {
+        NSString *category = categories[i].category.toNSString();
+        NSString *subcategory = categories[i].subcategory.toNSString();
+        OAPOIType *otherType = [helper getPoiTypeByCategory:category name:subcategory]
+                ?: [[OAPOIType alloc] initWithName:subcategory category:[[OAPOICategory alloc] initWithName:category]];
+        if (OAAcceptTopIndexFiltersForType(topIndexFilters, otherFilters, otherType, values))
+            return YES;
+    }
+    return NO;
+}
+
 static BOOL OABoundsContainCoordinate(QuadRect *bounds, CLLocationCoordinate2D coordinate)
 {
     if (!bounds || !CLLocationCoordinate2DIsValid(coordinate))
@@ -95,19 +145,47 @@ static uint32_t OACalculatePoiCacheSize(CGSize viewSize, uint32_t rasterTileSize
     return std::max(kMinPoiCacheSize, cacheSize);
 }
 
-static uint64_t OAResolveSyntheticAmenityId(OAPOI *poi)
+static uint64_t OAResolveSyntheticObjectId(uint64_t rawId, double latitude, double longitude, NSString *name, uint64_t salt)
 {
-    const uint64_t rawId = poi.obfId;
     const uint64_t invalidId = [OAMapObject getInvalidObfId];
     if (rawId != 0 && rawId != invalidId)
         return rawId;
 
-    const uint64_t latHash = static_cast<uint64_t>(llround((poi.latitude + 90.0) * 1000000.0));
-    const uint64_t lonHash = static_cast<uint64_t>(llround((poi.longitude + 180.0) * 1000000.0));
-    const uint64_t nameHash = static_cast<uint64_t>(qHash(QString::fromNSString(poi.name ?: @"")));
-    uint64_t syntheticId = (latHash << 21) ^ lonHash ^ nameHash ^ static_cast<uint64_t>([poi getTravelEloNumber]);
+    const uint64_t latHash = static_cast<uint64_t>(llround((latitude + 90.0) * 1000000.0));
+    const uint64_t lonHash = static_cast<uint64_t>(llround((longitude + 180.0) * 1000000.0));
+    const uint64_t nameHash = static_cast<uint64_t>(qHash(QString::fromNSString(name ?: @"")));
+    uint64_t syntheticId = (latHash << 21) ^ lonHash ^ nameHash ^ salt;
     syntheticId &= static_cast<uint64_t>(std::numeric_limits<int64_t>::max());
     return syntheticId != 0 ? syntheticId : 1;
+}
+
+static uint64_t OAResolveSyntheticAmenityId(OAPOI *poi)
+{
+    return OAResolveSyntheticObjectId(poi.obfId, poi.latitude, poi.longitude, poi.name, static_cast<uint64_t>([poi getTravelEloNumber]));
+}
+
+static CLLocationCoordinate2D OAAddressResultCoordinate(OASearchResult *result)
+{
+    if (result.location)
+        return result.location.coordinate;
+    OAAddress *address = (OAAddress *)result.object;
+    return CLLocationCoordinate2DMake(address.latitude, address.longitude);
+}
+
+static OASearchResult *OAAddressSearchResultFromObject(id object)
+{
+    if ([object isKindOfClass:SelectedMapObject.class])
+        object = ((SelectedMapObject *)object).object;
+    if ([object isKindOfClass:OASearchResult.class] && [((OASearchResult *)object).object isKindOfClass:OAAddress.class])
+        return object;
+    return nil;
+}
+
+static uint64_t OAResolveSyntheticAddressId(OASearchResult *result)
+{
+    OAAddress *address = (OAAddress *)result.object;
+    const CLLocationCoordinate2D coordinate = OAAddressResultCoordinate(result);
+    return OAResolveSyntheticObjectId(address.addrId, coordinate.latitude, coordinate.longitude, address.name, 0);
 }
 
 static OsmAnd::AreaI OATileBoundsForVisibleBBox31(const OsmAnd::AreaI& visibleBBox31,
@@ -225,6 +303,21 @@ static std::shared_ptr<const OsmAnd::Amenity> OASyntheticAmenityFromPoi(OAPOI *p
     if (poi.type && !NSStringIsEmpty(poi.type.name))
         amenity->decodedValuesOverride.insert(QStringLiteral("osmand_poi_key"), QString::fromNSString(poi.type.name));
 
+    return amenity;
+}
+
+static std::shared_ptr<const OsmAnd::Amenity> OASyntheticAmenityFromAddressResult(OASearchResult *result)
+{
+    const CLLocationCoordinate2D coordinate = OAAddressResultCoordinate(result);
+    NSString *iconName = [OAQuickSearchListItem getIconName:result];
+    if (!CLLocationCoordinate2DIsValid(coordinate) || NSStringIsEmpty(iconName))
+        return nullptr;
+
+    auto amenity = std::make_shared<OsmAnd::Amenity>(std::shared_ptr<const OsmAnd::ObfPoiSectionInfo>());
+    amenity->id.id = OAResolveSyntheticAddressId(result);
+    amenity->position31 = OsmAnd::Utilities::convertLatLonTo31(OsmAnd::LatLon(coordinate.latitude, coordinate.longitude));
+    amenity->nativeName = QString::fromNSString([OAQuickSearchTableController addressTitleForSearchResult:result] ?: @"");
+    amenity->decodedValuesOverride.insert(QString::fromNSString(GPX_ICON), QString::fromNSString(iconName));
     return amenity;
 }
 
@@ -767,6 +860,7 @@ static QuadRect *OAExpandedVisibleQuadRect(const OsmAnd::AreaI& visibleBBox31, c
     BOOL _showWikiOnMap;
 
     OAPOIUIFilter *_poiUiFilter;
+    NSArray<OAPOIUIFilter *> *_poiUiFilters;
     OAPOIUIFilter *_wikiUiFilter;
     NSString *_poiNameFilterQuery;
     OAAmenityExtendedNameFilter *_poiUiNameFilter;
@@ -776,7 +870,10 @@ static QuadRect *OAExpandedVisibleQuadRect(const OsmAnd::AreaI& visibleBBox31, c
     NSString *_poiTypeName;
     NSString *_poiKeyword;
     NSString *_prefLang;
-    
+    NSArray<OASearchResult *> *_customSearchResults;
+    NSDictionary<NSNumber *, OASearchResult *> *_customAddressResults;
+    NSDictionary<NSNumber *, OAPOI *> *_customPois;
+
     OAPOIFiltersHelper *_filtersHelper;
     OAPOILayerTopPlacesProvider *_topPlacesProvider;
     
@@ -984,14 +1081,16 @@ static QuadRect *OAExpandedVisibleQuadRect(const OsmAnd::AreaI& visibleBBox31, c
         [self invalidateWikiOnlineAmenitiesController];
     }
 
-    OAPOIUIFilter *wikiFilter = [_filtersHelper getTopWikiPoiFilter];
+    NSString *wikiFilterId = [OAPOIFiltersHelper getTopWikiPoiFilterId];
+    OAPOIUIFilter *replacedWikiFilter = [_filtersHelper replacedPoiFilterById:wikiFilterId];
+    OAPOIUIFilter *wikiFilter = replacedWikiFilter ?: [_filtersHelper getTopWikiPoiFilter];
     NSMutableArray<OAPOIUIFilter *> *filtersToExclude = [NSMutableArray array];
     if (wikiFilter)
         [filtersToExclude addObject:wikiFilter];
 
     BOOL isWikiEnabled = [[OAPluginsHelper getPlugin:OAWikipediaPlugin.class] isEnabled];
     NSMutableSet<OAPOIUIFilter *> *filters = [NSMutableSet setWithSet:[_filtersHelper getSelectedPoiFilters:filtersToExclude]];
-    if (wikiFilter && (!isWikiEnabled || ![_filtersHelper isPoiFilterSelectedByFilterId:[OAPOIFiltersHelper getTopWikiPoiFilterId]]))
+    if (!replacedWikiFilter && wikiFilter && (!isWikiEnabled || ![_filtersHelper isPoiFilterSelectedByFilterId:wikiFilterId]))
     {
         [filters removeObject:wikiFilter];
         wikiFilter = nil;
@@ -999,8 +1098,11 @@ static QuadRect *OAExpandedVisibleQuadRect(const OsmAnd::AreaI& visibleBBox31, c
     [OAPOIUIFilter combineStandardPoiFilters:filters];
 
     dispatch_async(dispatch_get_main_queue(), ^{
-        [self showPoiOnMap:filters wikiOnMap:wikiFilter];
-        [self syncTopPlacesProviderStateWithWikiFilter:wikiFilter];
+        OAPOIUIFilter *visibleWikiFilter = _customSearchResults ? nil : wikiFilter;
+        if (_customSearchResults)
+            [filters removeAllObjects];
+        [self showPoiOnMap:filters wikiOnMap:visibleWikiFilter];
+        [self syncTopPlacesProviderStateWithWikiFilter:visibleWikiFilter];
     });
 }
 
@@ -1037,12 +1139,100 @@ static QuadRect *OAExpandedVisibleQuadRect(const OsmAnd::AreaI& visibleBBox31, c
     }
 
     _poiUiFilter = noValidByName ? nil : [_filtersHelper combineSelectedFilters:filters];
+    _poiUiFilters = noValidByName ? nil : filters.allObjects;
     if (noValidByName)
         [_filtersHelper removeSelectedPoiFilter:filters.allObjects.firstObject];
 
+    NSArray<OASearchResult *> *customSearchResults = _customSearchResults;
     dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-        [self doShowPoiUiFilterOnMap];
+        if (customSearchResults)
+            [self doShowCustomSearchResultsOnMap:customSearchResults];
+        else
+            [self doShowPoiUiFilterOnMap];
     });
+}
+
+- (void)setCustomSearchResults:(NSArray<OASearchResult *> *)results
+{
+    _customSearchResults = [results copy];
+    NSMutableDictionary<NSNumber *, OASearchResult *> *addressResults = [NSMutableDictionary dictionary];
+    NSMutableDictionary<NSNumber *, OAPOI *> *pois = [NSMutableDictionary dictionary];
+    for (OASearchResult *result in _customSearchResults)
+    {
+        if ([result.object isKindOfClass:OAAddress.class])
+            addressResults[@(OAResolveSyntheticAddressId(result))] = result;
+        else if ([result.object isKindOfClass:OAPOI.class])
+            pois[@(OAResolveSyntheticAmenityId((OAPOI *)result.object))] = (OAPOI *)result.object;
+    }
+    _customAddressResults = addressResults;
+    _customPois = pois;
+    [self updateVisiblePoiFilter];
+}
+
+- (OASearchResult *)customAddressResultWithAmenityId:(uint64_t)amenityId
+{
+    return _customAddressResults[@(amenityId)];
+}
+
+- (OAPOI *)customPoiWithAmenityId:(uint64_t)amenityId
+{
+    return _customPois[@(amenityId)];
+}
+
+- (void)doShowCustomSearchResultsOnMap:(NSArray<OASearchResult *> *)results
+{
+    __block CGFloat displayDensityFactor = UIScreen.mainScreen.scale;
+    __block unsigned int rasterTileSize = 0;
+    [self.mapViewController runWithRenderSync:^{
+        displayDensityFactor = self.mapViewController.displayDensityFactor;
+        rasterTileSize = self.mapViewController.referenceTileSizeRasterOrigInPixels;
+    }];
+    if (rasterTileSize == 0)
+        return;
+
+    QList<std::shared_ptr<const OsmAnd::Amenity>> amenities;
+    for (OASearchResult *result in results)
+    {
+        std::shared_ptr<const OsmAnd::Amenity> amenity;
+        if ([result.object isKindOfClass:OAPOI.class])
+            amenity = OASyntheticAmenityFromPoi((OAPOI *)result.object);
+        else if ([result.object isKindOfClass:OAAddress.class])
+            amenity = OASyntheticAmenityFromAddressResult(result);
+        if (amenity)
+            amenities.push_back(amenity);
+    }
+    OsmAnd::AmenitySymbolsProvider::ExternalAmenitiesProvider externalAmenitiesProvider =
+        [amenities]
+        (const OsmAnd::TileId tileId,
+         const OsmAnd::ZoomLevel tileZoom,
+         const std::function<bool()>& isCancelled,
+         OsmAnd::AmenitySymbolsProvider::ExternalAmenitiesResponse& outResponse) -> bool
+        {
+            outResponse.amenities = amenities;
+            return true;
+        };
+
+    OAAppSettings *settings = OAAppSettings.sharedManager;
+    const auto iconProvider = std::make_shared<OACoreResourcesAmenityIconProvider>(OsmAnd::getCoreResourcesProvider(), displayDensityFactor, 1.0, settings.textSize.get, settings.isCurrentMapNightMode, settings.mapSettingShowPoiLabel.get, QString::fromNSString(settings.settingPrefMapLanguage.get), settings.settingMapLanguageTranslit.get);
+    const auto categoriesFilter = QHash<QString, QStringList>();
+    std::shared_ptr<OsmAnd::AmenitySymbolsProvider> symbolsProvider(new OsmAnd::AmenitySymbolsProvider(self.app.resourcesManager->obfsCollection, displayDensityFactor, rasterTileSize, &categoriesFilter, nullptr, iconProvider, self.pointsOrder, OACalculatePoiCacheSize(_screenSize, rasterTileSize), externalAmenitiesProvider));
+
+    [self.mapViewController runWithRenderSync:^{
+        if (_customSearchResults != results)
+            return;
+
+        if (_amenitySymbolsProvider)
+            [self.mapView removeTiledSymbolsProvider:_amenitySymbolsProvider];
+        if (_wikiSymbolsProvider)
+        {
+            [self.mapView removeTiledSymbolsProvider:_wikiSymbolsProvider];
+            _wikiSymbolsProvider.reset();
+        }
+        _poiUiNameFilter = nil;
+        _wikiUiNameFilter = nil;
+        _amenitySymbolsProvider = symbolsProvider;
+        [self.mapView addTiledSymbolsProvider:kPOISymbolSection provider:_amenitySymbolsProvider];
+    }];
 }
 
 - (void) doShowPoiUiFilterOnMap
@@ -1051,6 +1241,7 @@ static QuadRect *OAExpandedVisibleQuadRect(const OsmAnd::AreaI& visibleBBox31, c
         return;
 
     OAPOIUIFilter *poiUiFilter = _poiUiFilter;
+    NSArray<OAPOIUIFilter *> *poiUiFilters = _poiUiFilters;
     OAPOIUIFilter *wikiUiFilter = _wikiUiFilter;
     NSString *poiNameFilterQuery = _poiNameFilterQuery;
     __block CGFloat displayDensityFactorSnapshot = UIScreen.mainScreen.scale;
@@ -1090,6 +1281,15 @@ static QuadRect *OAExpandedVisibleQuadRect(const OsmAnd::AreaI& visibleBBox31, c
             preparedWikiUiNameFilter = nameFilter;
         else
             preparedPoiUiNameFilter = nameFilter;
+        NSMutableArray<OAPOIUIFilter *> *topIndexFilters = [NSMutableArray array];
+        NSMutableArray<OAPOIUIFilter *> *otherFilters = [NSMutableArray array];
+        if (!isWiki)
+        {
+            for (OAPOIUIFilter *selectedFilter in poiUiFilters)
+                [(selectedFilter.additionalFilter ? topIndexFilters : otherFilters) addObject:selectedFilter];
+        }
+        NSArray<OAPOIUIFilter *> *brandFilters = topIndexFilters.count > 0 ? [topIndexFilters copy] : nil;
+        NSArray<OAPOIUIFilter *> *typeFilters = [otherFilters copy];
 
         __weak OAAmenityExtendedNameFilter *weakWikiUiNameFilter = preparedWikiUiNameFilter;
         __weak OAPOIUIFilter *weakWikiUiFilter = wikiUiFilter;
@@ -1116,6 +1316,9 @@ static QuadRect *OAExpandedVisibleQuadRect(const OsmAnd::AreaI& visibleBBox31, c
                                 }
                                 return decodedValues;
                             };
+
+                    if (brandFilters && !OAAcceptTopIndexFilters(brandFilters, typeFilters, type, amenity, obtainDecodedValues()))
+                        return false;
 
                     BOOL check = !wikiUiNameFilter && !wikiUiFilter && poiUiNameFilter
                             && poiUiFilter && poiUiFilter.filterByName && poiUiFilter.filterByName.length > 0;
@@ -1476,7 +1679,24 @@ static QuadRect *OAExpandedVisibleQuadRect(const OsmAnd::AreaI& visibleBBox31, c
         return [self getTargetPoint:nil renderedObject:obj placeDetailsObject:nil];
     else if ([obj isKindOfClass:BaseDetailsObject.class])
         return [self getTargetPoint:nil renderedObject:nil placeDetailsObject:obj];
-    return nil;
+    OASearchResult *addressResult = OAAddressSearchResultFromObject(obj);
+    return addressResult ? [self addressTargetPoint:addressResult] : nil;
+}
+
++ (OATargetPoint *)addressTargetPoint:(OASearchResult *)result
+{
+    OAAddress *address = (OAAddress *)result.object;
+    NSString *typeName = [OAQuickSearchListItem getTypeName:result];
+    OATargetPoint *targetPoint = [[OATargetPoint alloc] init];
+    targetPoint.type = OATargetAddress;
+    targetPoint.location = OAAddressResultCoordinate(result);
+    targetPoint.title = [OAQuickSearchTableController addressTitleForSearchResult:result];
+    targetPoint.titleAddress = typeName.length > 0 ? typeName : [address getAddressTypeName];
+    targetPoint.addressFound = YES;
+    targetPoint.icon = [UIImage templateImageNamed:[OAQuickSearchListItem getIconName:result]];
+    targetPoint.targetObj = address;
+    targetPoint.sortIndex = (NSInteger)targetPoint.type;
+    return targetPoint;
 }
 
 + (OATargetPoint *) getTargetPoint:(OAPOI *)poi renderedObject:(OARenderedObject *)renderedObject placeDetailsObject:(BaseDetailsObject *)placeDetailsObject
@@ -1730,12 +1950,21 @@ static QuadRect *OAExpandedVisibleQuadRect(const OsmAnd::AreaI& visibleBBox31, c
 
 - (CLLocation *) getObjectLocation:(id)obj
 {
+    OASearchResult *addressResult = OAAddressSearchResultFromObject(obj);
+    if (addressResult)
+    {
+        const CLLocationCoordinate2D coordinate = OAAddressResultCoordinate(addressResult);
+        return [[CLLocation alloc] initWithLatitude:coordinate.latitude longitude:coordinate.longitude];
+    }
     OAPOI *amenity = [self getAmenity:obj];
     return amenity ? [amenity getLocation] : nil;
 }
 
 - (OAPointDescription *) getObjectName:(id)obj
 {
+    OASearchResult *addressResult = OAAddressSearchResultFromObject(obj);
+    if (addressResult)
+        return [[OAPointDescription alloc] initWithType:POINT_TYPE_ADDRESS name:[OAQuickSearchTableController addressTitleForSearchResult:addressResult]];
     OAPOI *amenity = [self getAmenity:obj];
     if (amenity)
         return [[OAPointDescription alloc] initWithType:POINT_TYPE_POI name:[self getAmenityName:amenity]];

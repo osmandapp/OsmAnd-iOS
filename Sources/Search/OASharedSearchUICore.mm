@@ -361,6 +361,12 @@
     return [_shared getRadiusLevel];
 }
 
+- (QuadRect *)getRadiusBBox31ToSearch:(int)radius
+{
+    OASKQuadRect *r = [_shared getRadiusBBoxToSearchRadius:radius];
+    return r ? [[QuadRect alloc] initWithLeft:r.left top:r.top right:r.right bottom:r.bottom] : nil;
+}
+
 - (BOOL)isNoSelectedType
 {
     return [_shared isNoSelectedType];
@@ -434,6 +440,22 @@
         }
         return _appObject;
     }
+}
+
+- (void)setObject:(NSObject *)object
+{
+    @synchronized (self)
+    {
+        _sharedObject = [OASharedSearchObjects sharedObjectFor:object];
+        _appObject = object;
+        self.sharedResult.object = _sharedObject;
+    }
+}
+
+- (void)setLocaleName:(NSString *)localeName
+{
+    [super setLocaleName:localeName];
+    self.sharedResult.localeName = localeName;
 }
 
 - (NSObject *)relatedObject

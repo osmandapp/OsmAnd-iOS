@@ -9,6 +9,7 @@
 #import "OAOsmBugsRemoteUtil.h"
 #import "OAOsmNotePoint.h"
 #import "OAOsmBugResult.h"
+#import "OAAppVersion.h"
 #import "OAOsmBugsDBHelper.h"
 #import "Localization.h"
 #import "OsmAnd_Maps-Swift.h"
@@ -77,7 +78,11 @@ static NSString * const USERS_API_BASE_URL = @"https://api.openstreetmap.org/api
     {
         NSMutableCharacterSet *allowed = [NSCharacterSet.URLQueryAllowedCharacterSet mutableCopy];
         [allowed removeCharactersInString:@"&=+#"];
-        result = [NSString stringWithFormat:@"%@?lat=%f&lon=%f&text=%@", NOTES_API_BASE_URL, [point getLatitude], [point getLongitude], [text stringByAddingPercentEncodingWithAllowedCharacters:allowed]];
+        // Hashtag with app and version lets mappers filter notes by source, e.g. "#OsmAnd 5.5.3"
+        NSString *version = [OAAppVersion getVersion];
+        NSString *appTag = version.length > 0 ? [NSString stringWithFormat:@"#OsmAnd %@", version] : @"#OsmAnd";
+        NSString *noteText = [NSString stringWithFormat:@"%@\n\n%@", text, appTag];
+        result = [NSString stringWithFormat:@"%@?lat=%f&lon=%f&text=%@", NOTES_API_BASE_URL, [point getLatitude], [point getLongitude], [noteText stringByAddingPercentEncodingWithAllowedCharacters:allowed]];
         msg = @"creating bug";
 
     }

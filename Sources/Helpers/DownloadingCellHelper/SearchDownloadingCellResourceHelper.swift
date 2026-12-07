@@ -8,6 +8,8 @@
 
 @objcMembers
 final class SearchDownloadingCellResourceHelper: DownloadingCellResourceHelper {
+    var showsIconOnPlate = false
+
     override func setupCell(_ resourceId: String) -> DownloadingCell? {
         if let resourceItem = getResource(resourceId) {
             resourceItem.refreshDownloadTask()
@@ -40,5 +42,14 @@ final class SearchDownloadingCellResourceHelper: DownloadingCellResourceHelper {
             return cell
         }
         return nil
+    }
+
+    override func getLeftIconName(_ resourceId: String) -> String? {
+        showsIconOnPlate ? nil : super.getLeftIconName(resourceId)
+    }
+
+    override func setupRightIconForIdleCell(cell: DownloadingCell, rightIconName: String?, resourceId: String) {
+        super.setupRightIconForIdleCell(cell: cell, rightIconName: rightIconName, resourceId: resourceId)
+        cell.rightIconPlateVisibility(show: showsIconOnPlate)
     }
 }

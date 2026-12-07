@@ -81,6 +81,7 @@ final class SearchHistoryViewController: OABaseNavbarViewController {
     private static let lastWeekDays = 7
 
     var onSelectItem: ((OAHistoryItem) -> Void)?
+    var hidesTracks = false
 
     private let settings: OAAppSettings = OAAppSettings.sharedManager()
     private let historyQueue = DispatchQueue(label: "net.osmand.search.history", qos: .userInitiated)
@@ -112,6 +113,7 @@ final class SearchHistoryViewController: OABaseNavbarViewController {
     private var removedHistoryIds: Set<Int64> = []
     private var scheduledReloadWorkItem: DispatchWorkItem?
     private var lastDistanceUpdate: TimeInterval = 0
+    private var chipsBottomConstraint: NSLayoutConstraint?
 
     init() {
         super.init(nibName: "OABaseNavbarViewController", bundle: nil)
@@ -232,11 +234,10 @@ final class SearchHistoryViewController: OABaseNavbarViewController {
         }
 
         let cell = tableView.dequeueReusableCell(withIdentifier: PointContentTableViewCell.reuseIdentifier, for: indexPath)
-        cell.contentConfiguration = PointContentConfiguration(icon: SearchHistoryItemPresenter.icon(for: record.item, traitCollection: traitCollection),
-                                                              title: record.item.name ?? "",
-                                                              iconStyle: .plate,
-                                                              secondaryContent: secondaryContent(for: record))
-        cell.backgroundConfiguration = PointContentConfiguration.backgroundConfiguration()
+        cell.contentConfiguration = SearchHistoryItemPresenter.contentConfiguration(for: record,
+                                                                                    secondaryContent: secondaryContent(for: record),
+                                                                                    traitCollection: traitCollection)
+        PointContentConfiguration.applyHighlightableBackground(to: cell)
         return cell
     }
 
@@ -301,11 +302,13 @@ final class SearchHistoryViewController: OABaseNavbarViewController {
         chipsStackView.addArrangedSubview(categoryChipsView)
         chipsHeaderView.preservesSuperviewLayoutMargins = true
         chipsHeaderView.addSubview(chipsStackView)
+        let bottomConstraint = chipsStackView.bottomAnchor.constraint(equalTo: chipsHeaderView.bottomAnchor, constant: -Self.chipsBottomInset)
+        chipsBottomConstraint = bottomConstraint
         NSLayoutConstraint.activate([
             chipsStackView.topAnchor.constraint(equalTo: chipsHeaderView.topAnchor, constant: Self.chipsTopInset),
             chipsStackView.leadingAnchor.constraint(equalTo: chipsHeaderView.layoutMarginsGuide.leadingAnchor),
             chipsStackView.trailingAnchor.constraint(equalTo: chipsHeaderView.layoutMarginsGuide.trailingAnchor),
-            chipsStackView.bottomAnchor.constraint(equalTo: chipsHeaderView.bottomAnchor, constant: -Self.chipsBottomInset)
+            bottomConstraint
         ])
         filterChipsView.reloadData()
         tableView.tableHeaderView = chipsHeaderView
@@ -346,10 +349,11 @@ final class SearchHistoryViewController: OABaseNavbarViewController {
         needsHistoryReload = false
         let generation = loadGeneration
         let source = effectiveSource
+        let hidesTracks = self.hidesTracks
         historyQueue.async { [weak self] in
             let items = OAHistoryHelper.sharedInstance().points(fromSearch: source != .navigation, fromNavigation: source != .search, limit: 0) ?? []
             let presenter = SearchHistoryItemPresenter()
-            let records = items.map { presenter.record(for: $0) }
+            let records = items.compactMap { !hidesTracks || $0.hType != .gpxFile ? presenter.record(for: $0) : nil }
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
                 isHistoryLoading = false
@@ -387,6 +391,7 @@ final class SearchHistoryViewController: OABaseNavbarViewController {
         let filteredRecords = selectedCategoryNames.isEmpty ? matchingRecords : matchingRecords.filter { selectedCategoryNames.contains($0.categoryName) }
         locationReference = makeLocationReference()
         sections = makeSections(for: sortedRecords(filteredRecords))
+        chipsBottomConstraint?.constant = sections.first?.title == nil ? -Self.chipsBottomInset : 0
         filterChipsView.reloadData()
         categoryChipsView.reloadData()
         categoryChipsView.isHidden = categoryNames.isEmpty
@@ -395,7 +400,7 @@ final class SearchHistoryViewController: OABaseNavbarViewController {
     }
 
     private func matches(_ record: SearchHistoryRecord, query: String) -> Bool {
-        [record.item.name, record.item.typeName, record.typeText, record.categoryName].contains { $0?.localizedCaseInsensitiveContains(query) == true }
+        [record.title, record.item.typeName, record.typeText, record.categoryName].contains { $0?.localizedCaseInsensitiveContains(query) == true }
     }
 
     private func updateCategories(for records: [SearchHistoryRecord]) {
@@ -431,7 +436,7 @@ final class SearchHistoryViewController: OABaseNavbarViewController {
         }
         guard let origin = locationReference.location else { return records }
         return records
-            .map { ($0, origin.distance(from: CLLocation(latitude: $0.item.latitude, longitude: $0.item.longitude))) }
+            .map { record in (record, record.coordinate.map { origin.distance(from: CLLocation(latitude: $0.latitude, longitude: $0.longitude)) } ?? .greatestFiniteMagnitude) }
             .sorted { $0.1 < $1.1 }
             .map(\.0)
     }

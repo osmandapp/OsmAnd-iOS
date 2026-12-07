@@ -37,6 +37,7 @@
 - (NSArray<OAHistoryItem *> *)pointsFromSearch:(BOOL)fromSearch fromNavigation:(BOOL)fromNavigation limit:(int)limit NS_SWIFT_NAME(points(fromSearch:fromNavigation:limit:));
 - (OAHistoryItem *)getPointByName:(NSString *)name fromNavigation:(BOOL)fromNavigation;
 - (void)importBackupPoints:(NSArray<OAHistoryItem *> *)items;
+- (void)importBackupPoints:(NSArray<OAHistoryItem *> *)items keepNewerEntries:(BOOL)keepNewerEntries;
 
 - (long)getMarkersHistoryLastModifiedTime;
 - (void)setMarkersHistoryLastModifiedTime:(long)lastModified;

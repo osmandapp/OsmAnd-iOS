@@ -10,7 +10,7 @@ import UIKit
 @objc protocol ExploreViewControllerDelegate: AnyObject {
     func exploreDidSelectHistoryItem(_ item: OAHistoryItem)
     func exploreDidSelectPopularPlace(_ poi: OAPOI)
-    func exploreDidRequestShowPopularPlacesOnMap()
+    func exploreDidRequestShowPopularPlacesOnMap(_ pois: [OAPOI])
 }
 
 final class ExploreViewController: UIViewController {
@@ -33,7 +33,7 @@ final class ExploreViewController: UIViewController {
     }
 
     private static let popularPlacesCount = 3
-    private static let historyItemsLimit: Int32 = 25
+    private static let historyItemsLimit = 25
     private static let topContentInset: CGFloat = 16
 
     @objc weak var delegate: ExploreViewControllerDelegate?
@@ -50,6 +50,17 @@ final class ExploreViewController: UIViewController {
         didSet {
             guard oldValue.latitude != searchLocation.latitude || oldValue.longitude != searchLocation.longitude else { return }
             updateDistanceAndDirection()
+        }
+    }
+
+    @objc var hidesTracksInHistory = false {
+        didSet {
+            guard oldValue != hidesTracksInHistory, isViewLoaded else { return }
+            if hidesTracksInHistory {
+                historyRecords.removeAll { $0.item.hType == .gpxFile }
+                reload(.history)
+            }
+            reloadHistory()
         }
     }
 
@@ -115,6 +126,7 @@ final class ExploreViewController: UIViewController {
     private func setupTableView() {
         view.backgroundColor = .viewBg
         tableView.backgroundColor = .viewBg
+        tableView.separatorColor = SeparatorAppearance.color
         tableView.dataSource = self
         tableView.delegate = self
         tableView.alwaysBounceVertical = true
@@ -244,10 +256,11 @@ final class ExploreViewController: UIViewController {
 
         let searchHistoryEnabled = settings.searchHistory.get()
         let navigationHistoryEnabled = settings.navigationHistory.get()
+        let hidesTracks = hidesTracksInHistory
         historyQueue.async { [weak self] in
-            let items = OAHistoryHelper.sharedInstance().points(fromSearch: searchHistoryEnabled, fromNavigation: navigationHistoryEnabled, limit: Self.historyItemsLimit) ?? []
+            let items = OAHistoryHelper.sharedInstance().points(fromSearch: searchHistoryEnabled, fromNavigation: navigationHistoryEnabled, limit: 0) ?? []
             let presenter = SearchHistoryItemPresenter()
-            let records = items.map { presenter.record(for: $0) }
+            let records = Array(items.lazy.compactMap { !hidesTracks || $0.hType != .gpxFile ? presenter.record(for: $0) : nil }.prefix(Self.historyItemsLimit))
             DispatchQueue.main.async { [weak self] in
                 guard let self, generation == historyGeneration else { return }
                 historyRecords = records
@@ -304,8 +317,7 @@ final class ExploreViewController: UIViewController {
 
     private func openHistorySettings() {
         guard let controller = OAGlobalSettingsViewController(settingsType: EOAHistory) else { return }
-        dismiss(animated: true)
-        OARootViewController.instance()?.navigationController?.pushViewController(controller, animated: true)
+        navigationController?.pushViewController(controller, animated: true)
     }
 
     private func openAllPopularPlaces() {
@@ -313,16 +325,15 @@ final class ExploreViewController: UIViewController {
         controller.onSelectPlace = { [weak self] poi in
             self?.delegate?.exploreDidSelectPopularPlace(poi)
         }
-        if OAPluginsHelper.isEnabled(OAWikipediaPlugin.self) {
-            controller.onShowOnMap = { [weak self] in
-                self?.delegate?.exploreDidRequestShowPopularPlacesOnMap()
-            }
+        controller.onShowOnMap = { [weak self] pois in
+            self?.delegate?.exploreDidRequestShowPopularPlacesOnMap(pois)
         }
         navigationController?.pushViewController(controller, animated: true)
     }
 
     private func openAllHistory() {
         let controller = SearchHistoryViewController()
+        controller.hidesTracks = hidesTracksInHistory
         controller.onSelectItem = { [weak self] item in
             self?.delegate?.exploreDidSelectHistoryItem(item)
         }
@@ -353,15 +364,14 @@ extension ExploreViewController: UITableViewDataSource {
         case .popularPlace(let place):
             let cell = tableView.dequeueReusableCell(withIdentifier: PoiContentTableViewCell.reuseIdentifier, for: indexPath)
             cell.contentConfiguration = place.contentConfiguration(style: .compact, secondaryContent: popularPlaceSecondaryContent(for: place))
-            cell.backgroundConfiguration = PointContentConfiguration.backgroundConfiguration()
+            PointContentConfiguration.applyHighlightableBackground(to: cell)
             return cell
         case .historyItem(let record):
             let cell = tableView.dequeueReusableCell(withIdentifier: PointContentTableViewCell.reuseIdentifier, for: indexPath)
-            cell.contentConfiguration = PointContentConfiguration(icon: SearchHistoryItemPresenter.icon(for: record.item, traitCollection: traitCollection),
-                                                                  title: record.item.name ?? "",
-                                                                  iconStyle: .plate,
-                                                                  secondaryContent: historySecondaryContent(for: record))
-            cell.backgroundConfiguration = PointContentConfiguration.backgroundConfiguration()
+            cell.contentConfiguration = SearchHistoryItemPresenter.contentConfiguration(for: record,
+                                                                                        secondaryContent: historySecondaryContent(for: record),
+                                                                                        traitCollection: traitCollection)
+            PointContentConfiguration.applyHighlightableBackground(to: cell)
             return cell
         case .showAllPopularPlaces:
             return actionCell(at: indexPath, title: localizedString("shared_string_show_all"))
@@ -456,5 +466,11 @@ extension ExploreViewController: DownloadingCellResourceHelperDelegate {
             startLoadingPopularPlaces()
             reload(.popularPlaces)
         }
+    }
+}
+
+extension ExploreViewController: QuickSearchPageContent {
+    var pageScrollView: UIScrollView {
+        tableView
     }
 }

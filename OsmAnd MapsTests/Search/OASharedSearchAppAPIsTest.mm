@@ -359,6 +359,23 @@
     XCTAssertEqual([self search:api text:@"r"].count, 2u);
 }
 
+- (void)testTracksMatchFolderPathAndShowItAsTitle
+{
+    OATestSharedGpxAPI *api = [[OATestSharedGpxAPI alloc] init];
+    OASGpxDataItem *walk = [self track:@"Walks/Plain.gpx"];
+    OASGpxDataItem *tempLike = [self track:@"TempWalks/Hill.gpx"];
+    api.items = @[walk, tempLike, [self track:@"Temp/Walks.gpx"], [self track:@"Other.gpx"]];
+    NSArray<OASSearchResult *> *results = [self search:api text:@"walks"];
+    XCTAssertEqual(results.count, 2u);
+    OASearchResult *walkResult = [self appResult:results.firstObject];
+    XCTAssertEqual(walkResult.relatedObject, walk);
+    XCTAssertEqualObjects(walkResult.localeName, @"Walks/Plain.gpx");
+    XCTAssertEqualObjects([OAQuickSearchListItem getName:walkResult], @"Walks • Plain");
+    XCTAssertEqual([self appResult:results.lastObject].relatedObject, tempLike);
+    OASearchResult *rootResult = [self appResult:[self search:api text:@"other"].firstObject];
+    XCTAssertEqualObjects([OAQuickSearchListItem getName:rootResult], @"Other");
+}
+
 - (void)testWaypointsKeepTheirFileAndRecordingTrackAndSkipEmptyNames
 {
     OATestSharedWptAPI *api = [[OATestSharedWptAPI alloc] init];

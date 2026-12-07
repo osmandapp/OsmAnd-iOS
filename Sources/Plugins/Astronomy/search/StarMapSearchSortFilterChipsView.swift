@@ -21,6 +21,8 @@ struct StarMapSearchSortFilterChipOption {
     let image: UIImage?
     let originalSizeImage: UIImage?
     let isSelected: Bool
+    var subtitle: String? = nil
+    var isEnabled = true
 }
 
 struct StarMapSearchSortFilterChipSection {
@@ -260,9 +262,11 @@ final class StarMapSearchSortFilterChipsView: UIView {
 
         let contentFittingWidth = contentView.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor)
         contentFittingWidth.priority = .defaultLow
+        let minimumHeight = heightAnchor.constraint(greaterThanOrEqualToConstant: Layout.barHeight)
+        minimumHeight.priority = .required - 1
 
         NSLayoutConstraint.activate([
-            heightAnchor.constraint(greaterThanOrEqualToConstant: Layout.barHeight),
+            minimumHeight,
 
             scrollView.leadingAnchor.constraint(equalTo: leadingAnchor),
             scrollView.trailingAnchor.constraint(equalTo: trailingAnchor),
@@ -362,7 +366,7 @@ final class StarMapSearchSortFilterChipsView: UIView {
     }
 
     private func makeMenuAction(option: StarMapSearchSortFilterChipOption, group: SearchSortFilterChipGroup) -> UIAction {
-        UIAction(
+        let action = UIAction(
             title: option.title,
             image: option.originalSizeImage,
             state: option.isSelected ? .on : .off
@@ -372,5 +376,12 @@ final class StarMapSearchSortFilterChipsView: UIView {
             }
             delegate?.chipsView(self, didSelectOption: option.id, inGroup: group.id)
         }
+        if #available(iOS 16.0, *) {
+            action.subtitle = option.subtitle
+        }
+        if !option.isEnabled {
+            action.attributes = .disabled
+        }
+        return action
     }
 }

@@ -7,6 +7,7 @@
 //
 
 import UIKit
+import Kingfisher
 
 struct PointSecondaryContent {
     let formattedDistance: String?
@@ -27,29 +28,30 @@ struct PointSecondaryContent {
         self.isDateFirst = isDateFirst
     }
     
-    func attributedText() -> NSAttributedString? {
+    func attributedText(separatorColor: UIColor = .textColorSecondary) -> NSAttributedString? {
         let font = UIFont.scaledSystemFont(ofSize: PointContentConfiguration.secondaryTextSize)
         let directionAttributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: directionColor ?? UIColor.textColorDirectionActive]
         let directionIconColor = directionColor ?? UIColor.iconColorDirectionActive
         let secondaryAttributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: UIColor.textColorSecondary]
+        let separatorAttributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: separatorColor]
         let result = NSMutableAttributedString()
         if isDateFirst {
-            append(date, to: result, attributes: secondaryAttributes)
-            appendDistance(to: result, font: font, directionAttributes: directionAttributes, directionIconColor: directionIconColor, separatorAttributes: secondaryAttributes)
-            append(address, to: result, attributes: secondaryAttributes)
+            append(date, to: result, attributes: secondaryAttributes, separatorAttributes: separatorAttributes)
+            appendDistance(to: result, font: font, directionAttributes: directionAttributes, directionIconColor: directionIconColor, separatorAttributes: separatorAttributes)
+            append(address, to: result, attributes: secondaryAttributes, separatorAttributes: separatorAttributes)
         } else {
-            appendDistance(to: result, font: font, directionAttributes: directionAttributes, directionIconColor: directionIconColor, separatorAttributes: secondaryAttributes)
-            append(address, to: result, attributes: secondaryAttributes)
-            append(date, to: result, attributes: secondaryAttributes)
+            appendDistance(to: result, font: font, directionAttributes: directionAttributes, directionIconColor: directionIconColor, separatorAttributes: separatorAttributes)
+            append(address, to: result, attributes: secondaryAttributes, separatorAttributes: separatorAttributes)
+            append(date, to: result, attributes: secondaryAttributes, separatorAttributes: separatorAttributes)
         }
 
-        append(trailingText, to: result, attributes: secondaryAttributes)
+        append(trailingText, to: result, attributes: secondaryAttributes, separatorAttributes: separatorAttributes)
         return result.length > 0 ? result : nil
     }
 
-    private func append(_ text: String?, to result: NSMutableAttributedString, attributes: [NSAttributedString.Key: Any]) {
+    private func append(_ text: String?, to result: NSMutableAttributedString, attributes: [NSAttributedString.Key: Any], separatorAttributes: [NSAttributedString.Key: Any]) {
         guard let text, !text.isEmpty else { return }
-        appendSeparatorIfNeeded(to: result, attributes: attributes)
+        appendSeparatorIfNeeded(to: result, attributes: separatorAttributes)
         result.append(NSAttributedString(string: text, attributes: attributes))
     }
 
@@ -100,15 +102,19 @@ struct PointContentConfiguration: UIContentConfiguration {
     let title: String
     let isVisible: Bool
     let iconStyle: IconStyle
+    let imageURL: URL?
 
     var secondaryContent: PointSecondaryContent?
+    var routeStatistics: PoiRouteStatistics?
+    var routeAddress: String?
     var primaryTextLayoutGuideHandler: ((UILayoutGuide?) -> Void)?
 
-    init(icon: UIImage?, title: String, isVisible: Bool = true, iconStyle: IconStyle = .plain, secondaryContent: PointSecondaryContent?) {
+    init(icon: UIImage?, title: String, isVisible: Bool = true, iconStyle: IconStyle = .plain, imageURL: URL? = nil, secondaryContent: PointSecondaryContent?) {
         self.icon = icon
         self.title = title
         self.isVisible = isVisible
         self.iconStyle = iconStyle
+        self.imageURL = imageURL
         self.secondaryContent = secondaryContent
     }
 
@@ -116,6 +122,21 @@ struct PointContentConfiguration: UIContentConfiguration {
         var configuration = UIBackgroundConfiguration.listGroupedCell()
         configuration.backgroundColor = .groupBg
         return configuration
+    }
+
+    static func backgroundConfiguration(for state: UICellConfigurationState) -> UIBackgroundConfiguration {
+        var configuration = UIBackgroundConfiguration.listGroupedCell().updated(for: state)
+        if !state.isHighlighted && !state.isSelected {
+            configuration.backgroundColor = .groupBg
+        }
+        return configuration
+    }
+
+    static func applyHighlightableBackground(to cell: UITableViewCell) {
+        cell.backgroundConfiguration = backgroundConfiguration()
+        cell.configurationUpdateHandler = { cell, state in
+            cell.backgroundConfiguration = Self.backgroundConfiguration(for: state)
+        }
     }
 
     func makeContentView() -> UIView & UIContentView {
@@ -135,7 +156,7 @@ private final class PointRowContentView: UIView, UIContentView, PrimaryTextLayou
             let shouldUpdateOnlySecondaryContent = hasSamePrimaryContent(as: configuration)
             appliedConfiguration = configuration
             if shouldUpdateOnlySecondaryContent {
-                applySecondaryContent(configuration.secondaryContent)
+                applySecondaryContent(configuration)
             } else {
                 apply(configuration)
             }
@@ -147,8 +168,10 @@ private final class PointRowContentView: UIView, UIContentView, PrimaryTextLayou
     private let rowContentView = UIListContentView(configuration: .cell())
     private let plateView = UIView()
     private let plateIconView = UIImageView()
+    private let platePhotoView = UIImageView()
 
     private var appliedConfiguration: PointContentConfiguration
+    private var loadedImageURL: URL?
     private var plainConstraints: [NSLayoutConstraint] = []
     private var plateConstraints: [NSLayoutConstraint] = []
 
@@ -179,6 +202,7 @@ private final class PointRowContentView: UIView, UIContentView, PrimaryTextLayou
         && appliedConfiguration.title == configuration.title
         && appliedConfiguration.isVisible == configuration.isVisible
         && appliedConfiguration.iconStyle == configuration.iconStyle
+        && appliedConfiguration.imageURL == configuration.imageURL
     }
 
     private func setupView() {
@@ -197,6 +221,12 @@ private final class PointRowContentView: UIView, UIContentView, PrimaryTextLayou
         plateIconView.tintColor = .iconColorSelected
         plateIconView.translatesAutoresizingMaskIntoConstraints = false
         plateView.addSubview(plateIconView)
+
+        platePhotoView.contentMode = .scaleAspectFill
+        platePhotoView.clipsToBounds = true
+        platePhotoView.isHidden = true
+        platePhotoView.translatesAutoresizingMaskIntoConstraints = false
+        plateView.addSubview(platePhotoView)
 
         plainConstraints = [
             rowContentView.leadingAnchor.constraint(equalTo: leadingAnchor)
@@ -217,7 +247,11 @@ private final class PointRowContentView: UIView, UIContentView, PrimaryTextLayou
             plateIconView.centerXAnchor.constraint(equalTo: plateView.centerXAnchor),
             plateIconView.centerYAnchor.constraint(equalTo: plateView.centerYAnchor),
             plateIconView.widthAnchor.constraint(equalToConstant: PointContentConfiguration.plateIconSize),
-            plateIconView.heightAnchor.constraint(equalToConstant: PointContentConfiguration.plateIconSize)
+            plateIconView.heightAnchor.constraint(equalToConstant: PointContentConfiguration.plateIconSize),
+            platePhotoView.leadingAnchor.constraint(equalTo: plateView.leadingAnchor),
+            platePhotoView.trailingAnchor.constraint(equalTo: plateView.trailingAnchor),
+            platePhotoView.topAnchor.constraint(equalTo: plateView.topAnchor),
+            platePhotoView.bottomAnchor.constraint(equalTo: plateView.bottomAnchor)
         ])
     }
 
@@ -236,23 +270,65 @@ private final class PointRowContentView: UIView, UIContentView, PrimaryTextLayou
         case .plain:
             content.image = configuration.icon.flatMap { OAUtilities.resize($0, newSize: CGSize(width: PointContentConfiguration.iconSize, height: PointContentConfiguration.iconSize)) }
             plateIconView.image = nil
+            applyImage(nil)
         case .plate:
             content.directionalLayoutMargins.leading = 0
             plateIconView.image = configuration.icon
+            applyImage(configuration.imageURL)
         }
         content.text = configuration.title
         content.textProperties.color = configuration.isVisible ? .textColorPrimary : .textColorSecondary
         content.textProperties.font = titleFont(isVisible: configuration.isVisible)
         content.textProperties.numberOfLines = 2
-        content.secondaryAttributedText = configuration.secondaryContent?.attributedText()
+        content.secondaryAttributedText = Self.secondaryText(for: configuration)
         content.secondaryTextProperties.color = .textColorSecondary
-        content.secondaryTextProperties.numberOfLines = 1
+        content.secondaryTextProperties.numberOfLines = Self.hasRouteDetails(configuration) ? 2 : 1
         rowContentView.configuration = content
     }
 
-    private func applySecondaryContent(_ secondaryContent: PointSecondaryContent?) {
+    private static func hasRouteDetails(_ configuration: PointContentConfiguration) -> Bool {
+        configuration.routeStatistics != nil || configuration.routeAddress?.isEmpty == false
+    }
+
+    private static func secondaryText(for configuration: PointContentConfiguration) -> NSAttributedString? {
+        let secondaryText = configuration.secondaryContent?.attributedText()
+        let attributes: [NSAttributedString.Key: Any] = [.font: UIFont.scaledSystemFont(ofSize: PointContentConfiguration.secondaryTextSize),
+                                                         .foregroundColor: UIColor.textColorSecondary]
+        guard let detailsText = PoiRouteStatistics.detailsText(statistics: configuration.routeStatistics,
+                                                               address: configuration.routeAddress,
+                                                               attributes: attributes) else { return secondaryText }
+        let text = NSMutableAttributedString()
+        if let secondaryText {
+            text.append(secondaryText)
+            text.append(NSAttributedString(string: "\n", attributes: attributes))
+        }
+        text.append(detailsText)
+        let paragraphStyle = NSMutableParagraphStyle()
+        paragraphStyle.lineBreakMode = .byTruncatingTail
+        text.addAttribute(.paragraphStyle, value: paragraphStyle, range: NSRange(location: 0, length: text.length))
+        return text
+    }
+
+    private func applyImage(_ url: URL?) {
+        guard url != loadedImageURL else { return }
+        platePhotoView.kf.cancelDownloadTask()
+        platePhotoView.image = nil
+        platePhotoView.isHidden = true
+        plateIconView.isHidden = false
+        loadedImageURL = url
+        guard let url else { return }
+        let size = CGSize(width: PointContentConfiguration.plateSize, height: PointContentConfiguration.plateSize)
+        platePhotoView.setPlacePhoto(with: url, size: size) { [weak self] succeeded in
+            guard succeeded, let self, self.loadedImageURL == url else { return }
+            self.platePhotoView.isHidden = false
+            self.plateIconView.isHidden = true
+        }
+    }
+
+    private func applySecondaryContent(_ configuration: PointContentConfiguration) {
         guard var content = rowContentView.configuration as? UIListContentConfiguration else { return }
-        content.secondaryAttributedText = secondaryContent?.attributedText()
+        content.secondaryAttributedText = Self.secondaryText(for: configuration)
+        content.secondaryTextProperties.numberOfLines = Self.hasRouteDetails(configuration) ? 2 : 1
         rowContentView.configuration = content
     }
 
@@ -267,9 +343,21 @@ protocol PrimaryTextLayoutGuideProviding: UIView {
 }
 
 class PointContentTableViewCell: UITableViewCell {
+    var alignsSeparatorWithTrailingMargin = false {
+        didSet { setNeedsLayout() }
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         alignSeparatorWithPrimaryText()
+        alignSeparatorWithTrailingMargin()
+    }
+
+    private func alignSeparatorWithTrailingMargin() {
+        guard alignsSeparatorWithTrailingMargin else { return }
+        let trailingInset = directionalLayoutMargins.trailing
+        guard abs(separatorInset.right - trailingInset) > 0.5 else { return }
+        separatorInset.right = trailingInset
     }
 
     private func alignSeparatorWithPrimaryText() {

@@ -283,7 +283,7 @@ static UIView *visibleDescendant(UIView *view, BOOL (^matches)(UIView *))
     moreIndex = [NSIndexPath indexPathForRow:2 inSection:0];
     more = [table itemAtIndexPath:moreIndex];
     XCTAssertTrue([more isKindOfClass:OAQuickSearchMoreListItem.class]);
-    XCTAssertEqualObjects(more.getName, OALocalizedString(@"search_POI_level_btn"));
+    XCTAssertEqualObjects(more.getName, OALocalizedString(@"increase_search_radius"));
     [table tableView:table.tableView didSelectRowAtIndexPath:moreIndex];
     XCTAssertEqual(self.core.searchCount, 1u);
     XCTAssertNil(helper.getResultCollection, @"a wider spatial search replaces the previous collection");

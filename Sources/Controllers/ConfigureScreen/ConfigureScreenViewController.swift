@@ -72,6 +72,8 @@ class ConfigureScreenViewController: OABaseNavbarSubviewViewController, AppModeS
 
     override func registerObservers() {
         addNotification(NSNotification.Name(kWidgetVisibilityChangedMotification), selector: #selector(onWidgetStateChanged))
+        addNotification(NSNotification.Name(ScreenOrientationHelper.screenOrientationChangedKey), selector: #selector(onScreenLayoutChanged))
+        addNotification(NSNotification.Name(ScreenOrientationHelper.unfoldedScreenChangedKey), selector: #selector(onScreenLayoutChanged))
     }
 
     // MARK: Base UI
@@ -87,9 +89,7 @@ class ConfigureScreenViewController: OABaseNavbarSubviewViewController, AppModeS
     override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
         super.viewWillTransition(to: size, with: coordinator)
         coordinator.animate(alongsideTransition: nil) { [weak self] _ in
-            guard let self, self.screenElementsMode == .shared,
-                  self.navigationController == nil || self.navigationController?.topViewController === self else { return }
-            self.reloadDataWith(animated: false, completion: nil)
+            self?.onScreenLayoutChanged()
         }
     }
 
@@ -337,6 +337,14 @@ class ConfigureScreenViewController: OABaseNavbarSubviewViewController, AppModeS
     func onNewProfilePressed() {
         let vc = OACreateProfileViewController()
         navigationController?.pushViewController(vc, animated: true)
+    }
+    
+    @objc private func onScreenLayoutChanged() {
+        guard !isUpdatingSettings, screenElementsMode == .shared,
+              viewIfLoaded?.window?.windowScene?.activationState == .foregroundActive,
+              navigationController == nil || navigationController?.topViewController === self,
+              lastMapLayoutMode != .current(forAppMode: appMode) else { return }
+        reloadDataWith(animated: false, completion: nil)
     }
     
     private func getLocationPositionIcon() -> UIImage? {

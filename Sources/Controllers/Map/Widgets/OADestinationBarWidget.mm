@@ -382,7 +382,7 @@
     CGFloat w = self.superview.bounds.size.width;
     if (w <= 0)
         w = _settings.isCompactPanelsLayout ? kInfoViewLandscapeWidthPad : [OAUtilities calculateScreenWidth];
-    BOOL isPortrait = !OAUtilities.isLandscape;
+    BOOL isPortrait = ![[OAScreenOrientationHelper sharedInstance] isLandscapeForWidgetLayout];
     BOOL isCompactPortrait = isPortrait && _settings.isCompactPanelsLayout && ![OAUtilities isiOSAppOnMac];
     BOOL useMultipleRows = isCompactPortrait
         ? _destinationCells.count > 1
@@ -440,7 +440,7 @@
         {
             CGRect frame = CGRectMake(0.0, 0.0, width, 50.0);
             [_multiCell updateLayout:frame];
-            CGFloat cornerRadius = [OAUtilities isLandscape] || _settings.isCompactPanelsLayout ? 3 : 0;
+            CGFloat cornerRadius = [[OAScreenOrientationHelper sharedInstance] isLandscapeForWidgetLayout] || _settings.isCompactPanelsLayout ? 3 : 0;
             [OAUtilities setMaskTo:_multiCell.contentView byRoundingCorners:UIRectCornerBottomLeft|UIRectCornerBottomRight radius:cornerRadius];
 
             self.layer.shadowColor = [UIColor.blackColor colorWithAlphaComponent:0.7].CGColor;

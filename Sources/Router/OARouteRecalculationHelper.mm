@@ -24,6 +24,7 @@
 #import "OACurrentPositionHelper.h"
 #import "MissingMapsCalculator.h"
 #import "OsmAndSharedWrapper.h"
+#import "OsmAnd_Maps-Swift.h"
 #import "OAMemoryLog.h"
 #import <AFNetworking/AFNetworkReachabilityManager.h>
 
@@ -62,6 +63,7 @@
     NSOperationQueue *_executor;
     NSMutableArray<OARouteRecalculationTask *> *_tasks;
     OARouteRecalculationTask *_lastTask;
+    NSString *_lastRouteCalcErrorShort;
 
     NSMutableArray<id<OARouteCalculationProgressCallback>> *_calculationProgressCallbacks;
 
@@ -104,6 +106,14 @@
         NSMutableArray<id<OARouteCalculationProgressCallback>> *calculationProgressCallbacks = [NSMutableArray arrayWithArray:_calculationProgressCallbacks];
         [calculationProgressCallbacks removeObject:callback];
         _calculationProgressCallbacks = calculationProgressCallbacks;
+    }
+}
+
+- (NSString *)lastRouteCalcErrorShort
+{
+    @synchronized (self)
+    {
+        return _lastRouteCalcErrorShort;
     }
 }
 
@@ -217,12 +227,13 @@
                     [_tasks removeObject:newTask];
                     _evalWaitInterval = newTask.evalWaitInterval;
                     _lastRouteCalcError = newTask.routeCalcError;
-                    _lastRouteCalcErrorShort = newTask.routeCalcErrorShort;
+                    _lastRouteCalcErrorShort = [newTask.routeCalcErrorShort copy];
                     _lastTimeEvaluatedRoute = [[NSDate date] timeIntervalSince1970];
                 }
-                if (newTask.routeCalcError.length > 0 && !newTask.params.resultListener
-                    && !newTask.params.inSnapToRoadMode && !newTask.params.inPublicTransportMode)
+                if (newTask.routeCalcError.length > 0)
                     [weakSelf.routingHelper routeCalculationFailed];
+                if (newTask.routeCalcErrorShort.length > 0)
+                    [LiveActivityManager.shared refresh];
             }
         }];
         [_tasks addObject:newTask];

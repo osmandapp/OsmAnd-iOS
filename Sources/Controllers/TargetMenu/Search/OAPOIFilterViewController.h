@@ -29,7 +29,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 @end
 
-@interface OAPOIFilterViewController : OACompoundViewController
+@interface OAPOIFilterViewController : OACompoundViewController <UIAdaptivePresentationControllerDelegate>
 
 @property (weak, nonatomic, nullable) id<OAPOIFilterViewDelegate> delegate;
 

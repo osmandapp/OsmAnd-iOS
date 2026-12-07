@@ -88,6 +88,7 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
     BOOL _driveModeActive;
     BOOL _hudButtonsVisible;
     BOOL _safeAreaLayoutUpdateScheduled;
+    BOOL _isTransitioningWidgetLayout;
     
     OAAutoObserverProxy* _downloadTaskProgressObserver;
     OAAutoObserverProxy* _downloadTaskCompletedObserver;
@@ -199,6 +200,11 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
                                                                          andObserve:_app.locationServices.statusObservable];
 
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(onProfileSettingSet:) name:kNotificationSetProfileSetting object:nil];
+    if ([OAUtilities isPhoneDuo])
+    {
+        [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(requestWidgetScreenLayoutUpdate) name:OAScreenOrientationHelper.screenOrientationChangedKey object:nil];
+        [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(requestWidgetScreenLayoutUpdate) name:OAScreenOrientationHelper.unfoldedScreenChangedKey object:nil];
+    }
     
     _cachedLocationAvailableState = NO;
 }
@@ -385,12 +391,24 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
         _app.initialURLMapState = nil;
 }
 
+- (void)viewIsAppearing:(BOOL)animated
+{
+    [super viewIsAppearing:animated];
+
+    // Subscribe once the HUD has a window, outside its layout callbacks.
+    if ([OAUtilities isPhoneDuo] && self.view.window)
+        [[OAScreenOrientationHelper sharedInstance] observeUnfoldedScreenIn:self.view.window];
+}
+
 - (void) viewDidAppear:(BOOL)animated
 {
     [super viewDidAppear:animated];
     
     if (self.toolbarViewController)
         [self.toolbarViewController onViewDidAppear:self.mapHudType];
+
+    if ([OAUtilities isPhoneDuo])
+        [self requestWidgetScreenLayoutUpdate];
     
     LogStartup(@"viewDidAppear");
     MarkStartupFinished();
@@ -446,8 +464,17 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
     }
 }
 
+- (void)requestWidgetScreenLayoutUpdate
+{
+    if (_isTransitioningWidgetLayout || !self.viewIfLoaded.window)
+        return;
+
+    [_mapInfoController updateWidgetsForScreenLayout];
+}
+
 -(void) viewWillTransitionToSize:(CGSize)size withTransitionCoordinator:(id<UIViewControllerTransitionCoordinator>)coordinator
 {
+    _isTransitioningWidgetLayout = YES;
     [super viewWillTransitionToSize:size withTransitionCoordinator:coordinator];
     [coordinator animateAlongsideTransition:^(id<UIViewControllerTransitionCoordinatorContext> context) {
         self.statusBarViewHeightConstraint.constant = self.view.safeAreaInsets.top;
@@ -461,6 +488,9 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
         [self updateBottomBarConstraints];
         [self updateControlsLayout:YES];
         [self updateMapRulerData];
+        _isTransitioningWidgetLayout = NO;
+        if ([OAUtilities isPhoneDuo])
+            [self requestWidgetScreenLayoutUpdate];
     }];
 }
 
@@ -1038,6 +1068,7 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
     BOOL screenElementsModeChanged = [preferenceKeys intersectsSet:[self keysFromPreferences:@[
         _settings.useSeparateLayouts
     ]]];
+    BOOL unfoldedScreenModeChanged = [preferenceKeys containsObject:_settings.unfoldedScreenMode.key];
     
     BOOL quickActionChanged = [preferenceKeys intersectsSet:[self quickActionPropertyKeys:mapButtonsHelper]];
     BOOL map3DChanged = [preferenceKeys intersectsSet:[self buttonStateAppearanceKeysForVisibilityPref:map3DButtonState.visibilityPref buttonState:map3DButtonState]];
@@ -1049,7 +1080,7 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
     BOOL zoomInChanged = [preferenceKeys intersectsSet:[self buttonStateAppearanceKeysForVisibilityPref:zoomInButtonState.visibilityPref buttonState:zoomInButtonState]];
     BOOL zoomOutChanged = [preferenceKeys intersectsSet:[self buttonStateAppearanceKeysForVisibilityPref:zoomOutButtonState.visibilityPref buttonState:zoomOutButtonState]];
     
-    if (!compassChanged && !colorsChanged && !widgetPanelAppearanceChanged && !panelsLayoutModeChanged && !screenElementsModeChanged && !map3DChanged && !quickActionChanged
+    if (!compassChanged && !colorsChanged && !widgetPanelAppearanceChanged && !panelsLayoutModeChanged && !screenElementsModeChanged && !unfoldedScreenModeChanged && !map3DChanged && !quickActionChanged
         && !configureMapChanged && !searchChanged && !menuChanged && !navigationChanged
         && !myLocationChanged && !zoomInChanged && !zoomOutChanged)
         return;
@@ -1066,6 +1097,8 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
             [_mapInfoController recreateControls];
         else if (screenElementsModeChanged)
             [_mapInfoController updateLayout];
+        if (unfoldedScreenModeChanged)
+            [_mapInfoController updateWidgetsForScreenLayout];
         if (map3DChanged || quickActionChanged)
             [self updateDependentButtons];
         if (configureMapChanged)

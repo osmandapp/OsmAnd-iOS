@@ -94,6 +94,7 @@ static const CGFloat kCompactPortraitPanelWidthRatio = 0.5;
     int _themeId;
     BOOL _customWidgetBackgroundAvailable;
     BOOL _updateInfoPending;
+    ScreenLayoutMode _widgetsScreenLayoutMode;
 
     NSArray<OABaseWidgetView *> *_widgetsToUpdate;
     NSTimer *_framePreparedTimer;
@@ -556,8 +557,9 @@ static const CGFloat kCompactPortraitPanelWidthRatio = 0.5;
     CGSize bottomSize = hasBottomWidgets ? [_bottomPanelController calculateContentSize] : CGSizeZero;
 
     BOOL isCompactPanelsLayout = _settings.isCompactPanelsLayout;
+    BOOL isPortrait = ![[OAScreenOrientationHelper sharedInstance] isLandscapeForWidgetLayout];
     // Device orientation does not describe the window layout of an iPad app running on Mac.
-    BOOL isCompactPortrait = isCompactPanelsLayout && ![OAUtilities isLandscape] && ![OAUtilities isiOSAppOnMac];
+    BOOL isCompactPortrait = isCompactPanelsLayout && isPortrait && ![OAUtilities isiOSAppOnMac];
     UIEdgeInsets safeInsets = _mapHudViewController.view.safeAreaInsets;
     CGFloat availableWidth = MAX(0., CGRectGetWidth(_mapHudViewController.view.bounds) - safeInsets.left - safeInsets.right);
     if (availableWidth <= 0)
@@ -589,7 +591,7 @@ static const CGFloat kCompactPortraitPanelWidthRatio = 0.5;
     }
     else
     {
-        CGFloat horizontalPanelWidth = (isCompactPanelsLayout || [OAUtilities isLandscapeIpadAware])
+        CGFloat horizontalPanelWidth = isCompactPanelsLayout
             ? MIN(kInfoViewLandscapeWidthPad, availableWidth) : availableWidth;
         topPanelWidth = horizontalPanelWidth;
         bottomPanelWidth = horizontalPanelWidth;
@@ -836,12 +838,19 @@ static const CGFloat kCompactPortraitPanelWidthRatio = 0.5;
     [_mapWidgetRegistry updateWidgetsInfo:[[OAAppSettings sharedManager].applicationMode get]];
 }
 
+- (void)updateWidgetsForScreenLayout
+{
+    if (_widgetsScreenLayoutMode != [ScreenLayoutModeWrapper currentForAppMode:_settings.applicationMode.get])
+        [self recreateControls];
+}
+
 - (void) recreateControls:(BOOL)registerWidgets
 {
     if (registerWidgets)
         [_mapWidgetRegistry registerAllControls];
 
     OAApplicationMode *appMode = _settings.applicationMode.get;
+    _widgetsScreenLayoutMode = [ScreenLayoutModeWrapper currentForAppMode:appMode];
 
     [_mapHudViewController setDownloadMapWidget:_downloadMapWidget];
     [_mapHudViewController setWeatherToolbarMapWidget:_weatherToolbar navBar:_weatherNavigationBarView];

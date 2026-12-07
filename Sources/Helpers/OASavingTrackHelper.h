@@ -11,7 +11,7 @@
 
 #define kTrackNoHeading -1.0
 
-@class OASGpxFile, OASWptPt;
+@class OASGpxFile, OASGpxTrackAnalysis, OASTrkSegment, OASWptPt, TrackRecordingSnapshot;
 
 @interface OASavingTrackHelper : NSObject
 
@@ -19,7 +19,10 @@
 @property (nonatomic, readonly) int points;
 @property (nonatomic, readonly) float distance;
 @property (nonatomic, readonly) BOOL isRecording;
-@property (nonatomic, readonly) int currentTrackIndex;
+@property (atomic, readonly) int currentTrackIndex;
+@property (atomic, copy, readonly) NSString *currentTrackIdentifier;
+// Track points or waypoints, without querying the recording database.
+@property (nonatomic, readonly) BOOL hasRecordedData;
 
 @property (nonatomic, readonly) OASGpxFile *currentTrack;
 
@@ -31,10 +34,15 @@
 - (void) saveDataToGpxWithCompletionHandler:(void (^)(void))completionHandler;
 - (void) saveDataToGpx;
 - (void) startNewSegment;
+- (BOOL)removeSegment:(OASTrkSegment *)segment fromCurrentTrack:(OASGpxFile *)track;
 - (BOOL) saveCurrentTrack:(NSString *)fileName;
 - (BOOL) saveIfNeeded;
 - (void) updateLocation:(CLLocation *)location heading:(CLLocationDirection)heading;
 - (BOOL) getIsRecording;
+- (OASGpxTrackAnalysis *)getCurrentTrackAnalysis;
+
+// Copies recording values and calls completion on the recording queue.
+- (void)readTrackRecordingSnapshotWithCompletion:(void (^ _Nonnull)(TrackRecordingSnapshot * _Nonnull snapshot))completion;
 
 - (void) runSyncBlock:(void (^)(void))block;
 

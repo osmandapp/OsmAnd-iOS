@@ -1611,6 +1611,9 @@
 		6756331ED81083AD896E08E8 /* QuickSearchMapPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF05CD03CC3DC3BE5A21AA4A /* QuickSearchMapPresenter.swift */; };
 		657FBC91EE48BEDD4C67C125 /* QuickSearchResultsPreparer.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9AF17C8F245BC1E46C2B4A9 /* QuickSearchResultsPreparer.swift */; };
 		DB926ABC5FD6DB1521D9E070 /* QuickSearchRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4909880B19ABB28B0CF5FC79 /* QuickSearchRunner.swift */; };
+		B2F5EACCEE1FE861517D6EE5 /* QuickSearchAddressSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EE9F2E30CEA9E3F336AF4C9 /* QuickSearchAddressSearch.swift */; };
+		E7CF14267AE772718F10EC55 /* QuickSearchPoiFilters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09F5B05524E73B84873DB565 /* QuickSearchPoiFilters.swift */; };
+		2EC0F7D02D7BD057952FCBD6 /* QuickSearchAroundLocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38AA99DCEE8CD5903100575F /* QuickSearchAroundLocation.swift */; };
 		76494F44ABB82039A11537A4 /* QuickSearchEmptyStateCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 816D903650812F2B644BE2A6 /* QuickSearchEmptyStateCell.swift */; };
 		80973201263DE2A95FE126A6 /* QuickSearchPresentationController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A457B3AF96DD1BD716F8053E /* QuickSearchPresentationController.swift */; };
 		3471D4338BFC963ADB698A54 /* SearchPlacesOnMapViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1B4C5D6BB236CFAEAD8DE1B /* SearchPlacesOnMapViewController.swift */; };
@@ -4918,6 +4921,9 @@
 		EF05CD03CC3DC3BE5A21AA4A /* QuickSearchMapPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickSearchMapPresenter.swift; sourceTree = "<group>"; };
 		D9AF17C8F245BC1E46C2B4A9 /* QuickSearchResultsPreparer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickSearchResultsPreparer.swift; sourceTree = "<group>"; };
 		4909880B19ABB28B0CF5FC79 /* QuickSearchRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickSearchRunner.swift; sourceTree = "<group>"; };
+		2EE9F2E30CEA9E3F336AF4C9 /* QuickSearchAddressSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickSearchAddressSearch.swift; sourceTree = "<group>"; };
+		09F5B05524E73B84873DB565 /* QuickSearchPoiFilters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickSearchPoiFilters.swift; sourceTree = "<group>"; };
+		38AA99DCEE8CD5903100575F /* QuickSearchAroundLocation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickSearchAroundLocation.swift; sourceTree = "<group>"; };
 		816D903650812F2B644BE2A6 /* QuickSearchEmptyStateCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickSearchEmptyStateCell.swift; sourceTree = "<group>"; };
 		A457B3AF96DD1BD716F8053E /* QuickSearchPresentationController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickSearchPresentationController.swift; sourceTree = "<group>"; };
 		E1B4C5D6BB236CFAEAD8DE1B /* SearchPlacesOnMapViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchPlacesOnMapViewController.swift; sourceTree = "<group>"; };
@@ -9401,6 +9407,9 @@
 				EF05CD03CC3DC3BE5A21AA4A /* QuickSearchMapPresenter.swift */,
 				D9AF17C8F245BC1E46C2B4A9 /* QuickSearchResultsPreparer.swift */,
 				4909880B19ABB28B0CF5FC79 /* QuickSearchRunner.swift */,
+				2EE9F2E30CEA9E3F336AF4C9 /* QuickSearchAddressSearch.swift */,
+				09F5B05524E73B84873DB565 /* QuickSearchPoiFilters.swift */,
+				38AA99DCEE8CD5903100575F /* QuickSearchAroundLocation.swift */,
 				816D903650812F2B644BE2A6 /* QuickSearchEmptyStateCell.swift */,
 				A457B3AF96DD1BD716F8053E /* QuickSearchPresentationController.swift */,
 				E1B4C5D6BB236CFAEAD8DE1B /* SearchPlacesOnMapViewController.swift */,
@@ -13870,6 +13879,9 @@
 				6756331ED81083AD896E08E8 /* QuickSearchMapPresenter.swift in Sources */,
 				657FBC91EE48BEDD4C67C125 /* QuickSearchResultsPreparer.swift in Sources */,
 				DB926ABC5FD6DB1521D9E070 /* QuickSearchRunner.swift in Sources */,
+				B2F5EACCEE1FE861517D6EE5 /* QuickSearchAddressSearch.swift in Sources */,
+				E7CF14267AE772718F10EC55 /* QuickSearchPoiFilters.swift in Sources */,
+				2EC0F7D02D7BD057952FCBD6 /* QuickSearchAroundLocation.swift in Sources */,
 				76494F44ABB82039A11537A4 /* QuickSearchEmptyStateCell.swift in Sources */,
 				80973201263DE2A95FE126A6 /* QuickSearchPresentationController.swift in Sources */,
 				3471D4338BFC963ADB698A54 /* SearchPlacesOnMapViewController.swift in Sources */,

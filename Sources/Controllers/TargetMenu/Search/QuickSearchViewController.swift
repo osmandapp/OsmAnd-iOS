@@ -47,11 +47,6 @@ final class QuickSearchViewController: OASuperViewController {
         }
     }
 
-    private struct SpatialSearchScope {
-        let name: String
-        let location: CLLocation
-    }
-
     private struct ToolbarState: Equatable {
         let barActionTitle: String?
         let showsSave: Bool
@@ -63,9 +58,6 @@ final class QuickSearchViewController: OASuperViewController {
     private static let estimatedRowHeight: CGFloat = 48
     private static let collapsibleConstraintPriority = UILayoutPriority(999)
     private static let distanceUpdateInterval: TimeInterval = 0.3
-    private static let nearestCitiesLimit = 15
-    private static let searchAroundDistanceThreshold: CLLocationDistance = 70000
-    private static let myLocationThreshold: CLLocationDistance = 50
     private static let targetSearchTypes: [OAQuickSearchType] = [.START_POINT, .DESTINATION, .INTERMEDIATE, .HOME, .WORK]
     private static let routeTargetSearchTypes: [OAQuickSearchType] = [.START_POINT, .DESTINATION, .INTERMEDIATE]
     private static let spatialSearchRadiusStep: Float = 50
@@ -94,22 +86,15 @@ final class QuickSearchViewController: OASuperViewController {
     private var lastUpdate: TimeInterval = 0
     private var mapsWithoutSpatialSearchChanged = false
     private var runSearchFirstTime = true
-    private var poiFilterApplied = false
-    private var currentCategoryFilterParams: String?
-    private var addressSearch = false
-    private var needsFreshAddressResults = false
-    private var citiesLoaded = false
     private var modalInput = false
-    private var citySearchedRect: QuadRect?
-    private var storedOriginalLocation: CLLocation?
-    private var spatialSearchScope: SpatialSearchScope?
-    private var useSpatialSearchLocation = false
-    private var openedNearMapCenter = false
 
     private let chipsModel = QuickSearchChipsModel()
     private let mapPresenter = QuickSearchMapPresenter()
     private let resultsPreparer = QuickSearchResultsPreparer()
     private let searchRunner = QuickSearchRunner()
+    private let searchAround = QuickSearchAroundLocation()
+    private lazy var addressSearch = QuickSearchAddressSearch(searchRunner: searchRunner)
+    private lazy var poiFilters = QuickSearchPoiFilters(searchRunner: searchRunner)
 
     private let searchController = UISearchController(searchResultsController: nil)
     private let headerStackView = UIStackView()
@@ -177,22 +162,6 @@ final class QuickSearchViewController: OASuperViewController {
         barActionType == .showOnMap && lastSelectedWord?.getType() == .poiType
     }
 
-    private var selectedSearchAroundOption: QuickSearchChipsModel.SearchAroundOption {
-        if useSpatialSearchLocation, spatialSearchScope != nil {
-            return .spatialLocation
-        }
-        return searchNearMapCenter ? .mapCenter : .myLocation
-    }
-
-    private var isMapCenterSearchAroundAvailable: Bool {
-        guard let distance = QuickSearchChipsModel.mapCenterDistanceFromMyLocation else { return false }
-        return openedNearMapCenter || distance >= Self.searchAroundDistanceThreshold
-    }
-
-    private var showsSearchAroundChip: Bool {
-        spatialSearchScope != nil || isMapCenterSearchAroundAvailable
-    }
-
     private var isNearestPoiSearch: Bool {
         QuickSearchChipsModel.isNearestPoiSearch(lastSelectedWord)
     }
@@ -204,6 +173,7 @@ final class QuickSearchViewController: OASuperViewController {
     @objc init() {
         super.init(nibName: nil, bundle: nil)
         mapPresenter.delegate = self
+        searchAround.delegate = self
         searchTransitioning.onOutsideTouch = { [weak self] in
             self?.dismissSearch(animated: false)
         }
@@ -214,25 +184,11 @@ final class QuickSearchViewController: OASuperViewController {
     }
 
     @objc static func isMapCenterAtMyLocation(_ mapCenter: CLLocation) -> Bool {
-        guard let myLocation = OsmAndApp.swiftInstance().locationServices?.lastKnownLocation else { return false }
-        if OAMapViewTrackingUtilities.instance()?.isMapLinkedToLocation() == true {
-            return true
-        }
-        return myLocation.distance(from: mapCenter) < myLocationThreshold
-    }
-
-    private static func setLocation(_ location: CLLocation, of result: OASearchResult?) {
-        guard let result else { return }
-        result.location = location
-        result.sharedResult?.location = KLatLon(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude)
+        QuickSearchAroundLocation.isMapCenterAtMyLocation(mapCenter)
     }
 
     private static func isShownOnMap(_ result: OASearchResult) -> Bool {
         result.object is OAPOI || result.object is OAAddress
-    }
-
-    private static func objectTypes(_ types: [EOAObjectType]) -> [OAObjectType] {
-        types.map { OAObjectType.withType($0) }
     }
 
     private static func roundedSpatialSearchRadius(_ radius: Int32) -> Float {
@@ -345,7 +301,7 @@ final class QuickSearchViewController: OASuperViewController {
     }
 
     @objc func makeNavigationController() -> UINavigationController {
-        openedNearMapCenter = searchNearMapCenter
+        searchAround.openedNearMapCenter = searchNearMapCenter
         let navigationController = UINavigationController(rootViewController: self)
         let viewControllersToRestore = mapPresenter.takeViewControllersToRestore()
         if !viewControllersToRestore.isEmpty {
@@ -416,6 +372,8 @@ final class QuickSearchViewController: OASuperViewController {
         addressViewController.searchLocation = searchLocation
         addressViewController.searchNearMapCenter = searchNearMapCenter
         self.addressViewController = addressViewController
+        addressSearch.delegate = self
+        addressSearch.addressViewController = addressViewController
 
         let categoriesViewController = CategoriesViewController()
         categoriesViewController.delegate = self
@@ -594,8 +552,9 @@ final class QuickSearchViewController: OASuperViewController {
         let transliterate = appSettings.settingMapLanguageTranslit.get()
         searchRunner.delegate = self
         searchRunner.attach(OAQuickSearchHelper.instance())
+        poiFilters.delegate = self
 
-        stopAddressSearch()
+        addressSearch.stopAddressSearch()
         searchRunner.setResultCollection(nil)
         if searchQuery.isEmpty {
             searchUICore?.resetPhrase()
@@ -633,7 +592,7 @@ final class QuickSearchViewController: OASuperViewController {
     }
 
     private func updateResultsMapCenter(_ resultCollection: OASearchResultCollection?) {
-        guard !useSpatialSearchLocation, let tableController else { return }
+        guard !searchAround.useSpatialSearchLocation, let tableController else { return }
         let useMapCenter = searchNearMapCenter && isFoundFromSearchLocation(resultCollection)
         let changed = tableController.searchNearMapCenter != useMapCenter
         if useMapCenter {
@@ -749,15 +708,15 @@ final class QuickSearchViewController: OASuperViewController {
     }
 
     private func processTabChange() {
-        addressSearch = selectedTab == .address
+        addressSearch.isActive = selectedTab == .address
         updateHint()
-        if !(addressSearch && !citiesLoaded) {
-            restoreSearch()
+        if !(addressSearch.isActive && !addressSearch.citiesLoaded) {
+            addressSearch.restoreSearch()
         }
     }
 
     @objc private func onBackButtonPressed() {
-        if addressSearch && !tabsVisible && !searchText.isEmpty {
+        if addressSearch.isActive && !tabsVisible && !searchText.isEmpty {
             clearLastWord()
             return
         }
@@ -767,8 +726,8 @@ final class QuickSearchViewController: OASuperViewController {
         }
         restoreInputLayout()
         resetSearch()
-        if addressSearch && tabsVisible {
-            reloadCities()
+        if addressSearch.isActive && tabsVisible {
+            addressSearch.reloadCities()
         }
     }
 
@@ -802,7 +761,7 @@ final class QuickSearchViewController: OASuperViewController {
                     filter?.filterByName = unknownWord
                 }
             } else if let topIndexFilter = lastSelectedObject as? OATopIndexFilter {
-                guard let topIndexPoiFilter = createPOIUIFilter(with: topIndexFilter) else { return }
+                guard let topIndexPoiFilter = poiFilters.createPOIUIFilter(with: topIndexFilter) else { return }
                 topIndexPoiFilter.filterByName = topIndexFilter.getValue()
                 topIndexPoiFilter.filterByKey = topIndexFilter.getTag()
                 filter = topIndexPoiFilter
@@ -810,7 +769,7 @@ final class QuickSearchViewController: OASuperViewController {
                 filter = lastSelectedObject as? OAPOIUIFilter
             }
             mapPresenter.showOnMap(filter: filter, spatialResults: spatialResultsOnMap())
-            moveMapToSearchLocation()
+            searchAround.moveMapToSearchLocation()
         } else if searchPhrase.isLastWord(.favoriteGroup) {
             guard let group = searchPhrase.getLastSelectedWord()?.result?.object as? OAFavoriteGroup else { return }
             let points = OAFavoritesHelperBridge.shared().favoritePoints(forGroupName: group.name)
@@ -823,28 +782,8 @@ final class QuickSearchViewController: OASuperViewController {
     }
 
     private func openFilters() {
-        guard barActionType == .showOnMap,
-              let searchPhrase = searchUICore?.getPhrase(),
-              searchPhrase.isLastWord(.poiType) else { return }
-
-        let filterByName = searchPhrase.getUnknownSearchPhrase()?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let object = searchPhrase.getLastSelectedWord()?.result?.object
-        if let model = object as? OAPOIUIFilter {
-            if !model.savedFilterByName.isEmpty {
-                model.filterByName = model.savedFilterByName
-            }
-            showFilterScreen(model, filterByName: filterByName)
-        } else if let abstractPoiType = object as? OAPOIBaseType {
-            guard let custom = OAPOIFiltersHelper.sharedInstance().getFilterById(STD_PREFIX + abstractPoiType.name) else { return }
-            custom.clear()
-            custom.updateTypes(toAccept: abstractPoiType)
-            showFilterScreen(custom, filterByName: filterByName)
-        } else if let topIndexFilter = object as? OATopIndexFilter {
-            guard let custom = createPOIUIFilter(with: topIndexFilter) else { return }
-            custom.filterByKey = ""
-            custom.filterByName = ""
-            showFilterScreen(custom, filterByName: filterByName)
-        }
+        guard barActionType == .showOnMap, let filterToEdit = poiFilters.filterToEdit() else { return }
+        showFilterScreen(filterToEdit.filter, filterByName: filterToEdit.filterByName)
     }
 
     private func clearFilters() {
@@ -856,125 +795,7 @@ final class QuickSearchViewController: OASuperViewController {
 
     @objc private func onSaveFilterButtonPressed() {
         guard let customFilter = OAPOIFiltersHelper.sharedInstance().getCustomPOIFilter() else { return }
-        presentOverSearch(createSaveFilterDialog(customFilter, customSaveAction: false))
-    }
-
-    private func searchNearMyLocation() {
-        guard let myLocation = OsmAndApp.swiftInstance().locationServices?.lastKnownLocation else { return }
-        useSpatialSearchLocation = false
-        searchLocation = myLocation.coordinate
-        distanceFromMyLocation = 0
-        searchNearMapCenter = false
-        searchAroundLocationChanged(myLocation)
-    }
-
-    private func searchNearMapCenterLocation() {
-        guard let mapCenter = OARootViewController.instance()?.mapPanel?.mapViewController.getMapLocation() else { return }
-        if let myLocation = OsmAndApp.swiftInstance().locationServices?.lastKnownLocation {
-            distanceFromMyLocation = myLocation.distance(from: mapCenter)
-        }
-        useSpatialSearchLocation = false
-        searchLocation = mapCenter.coordinate
-        searchNearMapCenter = true
-        searchAroundLocationChanged(mapCenter)
-    }
-
-    private func searchNearSpatialLocation() {
-        guard selectedSearchAroundOption != .spatialLocation, let spatialSearchScope else { return }
-        useSpatialSearchLocation = true
-        applySpatialSearchLocation(spatialSearchScope.location)
-        searchAroundLocationChanged(spatialSearchScope.location)
-    }
-
-    private func searchAroundLocationChanged(_ location: CLLocation) {
-        if let word = lastSelectedWord, word.getType() == .poiType {
-            Self.setLocation(location, of: word.result)
-        }
-        if addressSearch && tabsVisible {
-            reloadCities()
-        }
-        if !searchQuery.isEmpty {
-            runSearch()
-        }
-    }
-
-    private func applySpatialSearchLocation(_ location: CLLocation) {
-        tableController?.setMapCenter(location.coordinate)
-        searchUICore?.update(searchUICore?.getSearchSettings()?.setOriginalLocation(location)?.setSearchBBox31(nil))
-        updateChips()
-    }
-
-    private func resetSpatialSearchScope() {
-        let wasUsingSpatialSearchLocation = useSpatialSearchLocation
-        spatialSearchScope = nil
-        useSpatialSearchLocation = false
-        guard wasUsingSpatialSearchLocation else { return }
-        restoreDefaultSearchLocation()
-    }
-
-    private func restoreDefaultSearchLocation() {
-        if let mapCenter = OARootViewController.instance()?.mapPanel?.mapViewController.getMapLocation(),
-           !Self.isMapCenterAtMyLocation(mapCenter) {
-            updateSearchAroundLocation(mapCenter, nearMapCenter: true)
-        } else if let myLocation = OsmAndApp.swiftInstance().locationServices?.lastKnownLocation {
-            updateSearchAroundLocation(myLocation, nearMapCenter: false)
-        } else {
-            updateSearchAroundLocation(CLLocation(latitude: searchLocation.latitude, longitude: searchLocation.longitude), nearMapCenter: searchNearMapCenter)
-        }
-    }
-
-    private func updateSearchAroundLocationAfterMapReturn() {
-        guard !useSpatialSearchLocation,
-              let mapCenter = OARootViewController.instance()?.mapPanel?.mapViewController.getMapLocation() else { return }
-        let nearMapCenter = !Self.isMapCenterAtMyLocation(mapCenter)
-        guard let location = nearMapCenter ? mapCenter : OsmAndApp.swiftInstance().locationServices?.lastKnownLocation else { return }
-        updateSearchAroundLocation(location, nearMapCenter: nearMapCenter)
-    }
-
-    private func updateSearchAroundLocation(_ location: CLLocation, nearMapCenter: Bool) {
-        searchLocation = location.coordinate
-        searchNearMapCenter = nearMapCenter
-        if let word = lastSelectedWord, word.getType() == .poiType {
-            Self.setLocation(location, of: word.result)
-        }
-    }
-
-    private func completeSpatialCategoryQuery(with searchResult: OASearchResult) {
-        if let reference = searchResult.spatialCategoryReference,
-           let referenceName = searchResult.spatialCategoryReferenceName,
-           let latLon = reference.getLocation() {
-            let location = CLLocation(latitude: latLon.latitude, longitude: latLon.longitude)
-            spatialSearchScope = SpatialSearchScope(name: referenceName, location: location)
-            useSpatialSearchLocation = true
-            Self.setLocation(location, of: searchResult)
-            applySpatialSearchLocation(location)
-        }
-        completeQuery(with: searchResult)
-    }
-
-    private func appliedFiltersCount() -> Int {
-        guard let filter = lastSelectedWord?.result?.object as? OAPOIUIFilter else { return 0 }
-        var params = filter.filterByName.split(whereSeparator: \.isWhitespace).map(String.init)
-        guard !params.isEmpty else { return 0 }
-        for savedParam in filter.savedFilterByName.split(whereSeparator: \.isWhitespace) {
-            if let index = params.firstIndex(of: String(savedParam)) {
-                params.remove(at: index)
-            }
-        }
-        let openingHoursParams = ["shared_string_is_open", "shared_string_is_open_24_7"].map {
-            localizedString($0).replacingOccurrences(of: " ", with: "_").lowercased()
-        }
-        var count = 0
-        var hasNameFilter = false
-        for param in params {
-            let key = param.replacingOccurrences(of: "_", with: ":").lowercased()
-            if filter.hasPoiAdditional(param) || filter.hasPoiAdditional(key) || openingHoursParams.contains(param) {
-                count += 1
-            } else {
-                hasNameFilter = true
-            }
-        }
-        return hasNameFilter ? count + 1 : count
+        presentOverSearch(poiFilters.createSaveFilterDialog(customFilter, customSaveAction: false))
     }
 
     private func searchTextChanged() {
@@ -990,25 +811,24 @@ final class QuickSearchViewController: OASuperViewController {
             bottomViewVisible = false
         }
         showSearchIcon()
-        if textEmpty && addressSearch {
-            startAddressSearch()
+        if textEmpty && addressSearch.isActive {
+            addressSearch.startAddressSearch()
         }
-        if textEmpty && poiFilterApplied {
-            poiFilterApplied = false
+        if textEmpty && poiFilters.poiFilterApplied {
+            poiFilters.poiFilterApplied = false
             reloadCategories()
         }
         if searchQuery.localizedCaseInsensitiveCompare(newQueryText) != .orderedSame {
-            if addressSearch, let selectedAddress = searchUICore?.getPhrase()?.getText(false),
+            if addressSearch.isActive, let selectedAddress = searchUICore?.getPhrase()?.getText(false),
                !newQueryText.utf16.starts(with: selectedAddress.utf16) {
-                needsFreshAddressResults = true
+                addressSearch.needsFreshResults = true
             }
-            resetSpatialSearchScope()
-            resetAppliedPoiFilter()
-            currentCategoryFilterParams = nil
+            searchAround.resetSpatialSearchScope()
+            poiFilters.resetAppliedFilter()
             resultsPreparer.cancel()
             searchQuery = newQueryText
             if searchQuery.isEmpty {
-                if addressSearch && needsFreshAddressResults {
+                if addressSearch.isActive && addressSearch.needsFreshResults {
                     searchRunner.invalidateRequest()
                     searchRunner.setResultCollection(nil)
                     updateData([], append: false)
@@ -1028,16 +848,9 @@ final class QuickSearchViewController: OASuperViewController {
         updateTabsVisibility(textEmpty)
     }
 
-    private func resetAppliedPoiFilter() {
-        guard let params = currentCategoryFilterParams,
-              !params.trimmingCharacters(in: .whitespaces).isEmpty,
-              let filter = lastSelectedWord?.result?.object as? OAPOIUIFilter else { return }
-        filter.removeUnsavedFilterByName()
-    }
-
     private func showFilterScreen(_ filter: OAPOIUIFilter, filterByName: String?) {
         guard let filterViewController = OAPOIFilterViewController(filter: filter, filterByName: filterByName) else { return }
-        filterViewController.delegate = self
+        filterViewController.delegate = poiFilters
         if (navigationController?.presentationController as? QuickSearchPresentationController)?.isSidePanel == true {
             navigationController?.pushViewController(filterViewController, animated: true)
             return
@@ -1059,20 +872,6 @@ final class QuickSearchViewController: OASuperViewController {
     private func hasShowOnMapContent() -> Bool {
         guard let phrase = searchUICore?.getPhrase(), phrase.isNoSelectedType() || phrase.isLastWord(.poiType) else { return true }
         return resultsPreparer.visibleResults().contains(where: Self.isShownOnMap)
-    }
-
-    private func moveMapToSearchLocation() {
-        let location: CLLocationCoordinate2D
-        if useSpatialSearchLocation, let spatialSearchScope {
-            location = spatialSearchScope.location.coordinate
-        } else if !searchNearMapCenter, let myLocation = OsmAndApp.swiftInstance().locationServices?.lastKnownLocation {
-            location = myLocation.coordinate
-        } else {
-            return
-        }
-        let position = Point31(x: KMapUtils.shared.get31TileNumberX(longitude: location.longitude),
-                               y: KMapUtils.shared.get31TileNumberY(latitude: location.latitude))
-        OARootViewController.instance().mapPanel.mapViewController.go(toPosition: position, animated: true)
     }
 
     @objc func hideToolbar() {
@@ -1114,13 +913,13 @@ final class QuickSearchViewController: OASuperViewController {
             return
         }
         let showsFilters = showsFiltersChip
-        let filtersCount = showsFilters ? appliedFiltersCount() : 0
+        let filtersCount = showsFilters ? poiFilters.appliedFiltersCount() : 0
         let state = QuickSearchChipsModel.ChipsState(sortOption: chipsModel.selectedSortOption,
                                                      nearestSortOnly: isNearestPoiSearch,
-                                                     searchAroundOption: selectedSearchAroundOption,
-                                                     showsSearchAround: showsSearchAroundChip,
-                                                     showsMapCenterOption: isMapCenterSearchAroundAvailable,
-                                                     spatialScopeName: spatialSearchScope?.name,
+                                                     searchAroundOption: searchAround.selectedOption,
+                                                     showsSearchAround: searchAround.showsChip,
+                                                     showsMapCenterOption: searchAround.isMapCenterOptionAvailable,
+                                                     spatialScopeName: searchAround.spatialSearchScope?.name,
                                                      showsFilters: showsFilters,
                                                      appliedFiltersCount: filtersCount,
                                                      filtersApplied: showsFilters && (filtersCount > 0 || bottomViewVisible))
@@ -1274,14 +1073,14 @@ final class QuickSearchViewController: OASuperViewController {
             if self.tableController?.searchNearMapCenter == false {
                 self.tableController?.updateDistanceAndDirection()
             }
-            guard !self.searchNearMapCenter && !self.useSpatialSearchLocation else { return }
+            guard !self.searchNearMapCenter && !self.searchAround.useSpatialSearchLocation else { return }
             self.exploreViewController?.updateDistanceAndDirection()
             self.addressViewController?.updateDistanceAndDirection()
         }
     }
 
     private func updateHint() {
-        searchController.searchBar.placeholder = localizedString(addressSearch ? "type_address" : "search_poi_category_hint")
+        searchController.searchBar.placeholder = localizedString(addressSearch.isActive ? "type_address" : "search_poi_category_hint")
     }
 
     private func enterModalInputLayout() {
@@ -1292,145 +1091,6 @@ final class QuickSearchViewController: OASuperViewController {
     private func restoreInputLayout() {
         modalInput = false
         updateHeader()
-    }
-
-    private func restoreSearch() {
-        if addressSearch {
-            startAddressSearch()
-        } else {
-            stopAddressSearch()
-        }
-        if let storedOriginalLocation {
-            searchUICore?.update(searchUICore?.getSearchSettings()?.setOriginalLocation(storedOriginalLocation))
-            self.storedOriginalLocation = nil
-        }
-        restoreInputLayout()
-    }
-
-    private func startAddressSearch() {
-        let searchTypes = Self.objectTypes([.city, .village, .postcode, .house, .streetIntersection, .street, .location, .partialLocation])
-        let settings = searchUICore?.getSearchSettings()?
-            .setEmptyQueryAllowed(true)?
-            .setAddressSearch(true)?
-            .setSortByName(false)?
-            .setSearch(searchTypes)?
-            .setRadiusLevel(1)
-        searchUICore?.update(settings)
-    }
-
-    private func startCitySearch() {
-        let settings = searchUICore?.getSearchSettings()?
-            .setEmptyQueryAllowed(true)?
-            .setAddressSearch(true)?
-            .setSortByName(true)?
-            .setSearch(Self.objectTypes([.city, .village]))?
-            .setRadiusLevel(1)
-        searchUICore?.update(settings)
-        enterModalInputLayout()
-    }
-
-    private func startNearestCitySearch() {
-        let settings = searchUICore?.getSearchSettings()?
-            .setEmptyQueryAllowed(true)?
-            .setAddressSearch(true)?
-            .setSortByName(false)?
-            .setSearch(Self.objectTypes([.city]))?
-            .setRadiusLevel(1)
-        searchUICore?.update(settings)
-    }
-
-    private func startLastCitySearch(_ latLon: CLLocation) {
-        let settings = searchUICore?.getSearchSettings()
-        storedOriginalLocation = settings?.getOriginalLocation()
-        let citySettings = settings?
-            .setEmptyQueryAllowed(true)?
-            .setAddressSearch(true)?
-            .setSortByName(false)?
-            .setSearch(Self.objectTypes([.city]))?
-            .setOriginalLocation(latLon)?
-            .setRadiusLevel(1)
-        searchUICore?.update(citySettings)
-    }
-
-    private func startPostcodeSearch() {
-        let settings = searchUICore?.getSearchSettings()?
-            .setSearch(Self.objectTypes([.postcode]))?
-            .setEmptyQueryAllowed(false)?
-            .setAddressSearch(true)?
-            .setSortByName(true)?
-            .setRadiusLevel(1)
-        searchUICore?.update(settings)
-        enterModalInputLayout()
-    }
-
-    private func stopAddressSearch() {
-        let settings = searchUICore?.getSearchSettings()?
-            .resetSearchTypes()?
-            .setEmptyQueryAllowed(false)?
-            .setSortByName(false)?
-            .setAddressSearch(false)?
-            .setRadiusLevel(1)
-        searchUICore?.update(settings)
-    }
-
-    private func reloadCities() {
-        if let citySearchedRect, let location = searchUICore?.getSearchSettings()?.getOriginalLocation() {
-            let x = Double(KMapUtils.shared.get31TileNumberX(longitude: location.coordinate.longitude))
-            let y = Double(KMapUtils.shared.get31TileNumberY(latitude: location.coordinate.latitude))
-            if citySearchedRect.contains(x, top: y, right: x, bottom: y) {
-                return
-            }
-        }
-        startNearestCitySearch()
-        searchRunner.search("", updateResult: false, searchMore: false, onSearchStarted: nil, onPublish: nil) { [weak self] phrase in
-            guard let self else { return true }
-            let resultCollection = self.searchRunner.currentResultCollection()
-            let appSettings = OAAppSettings.sharedManager()
-            self.citySearchedRect = phrase?.getRadiusBBox31(toSearch: 1000)
-
-            var lastCity: OASearchResult?
-            if let resultCollection {
-                let results = resultCollection.getCurrentSearchResults() ?? []
-                self.citiesLoaded = !results.isEmpty
-                let lastCityId = appSettings.lastSearchedCity
-                lastCity = results.first { $0.objectType == .city && ($0.object as? OAAddress)?.addrId == lastCityId }
-            }
-
-            let lastCityName = lastCity == nil ? appSettings.lastSearchedCityName : lastCity?.localeName
-            let nearestCities = resultCollection?.getCurrentSearchResults() ?? []
-            self.addressViewController?.setData(lastCity: lastCity, lastCityName: lastCityName, nearestCities: Array(nearestCities.prefix(Self.nearestCitiesLimit)))
-            return true
-        }
-        restoreSearch()
-    }
-
-    private func selectStreets(lastCity: OASearchResult?, lastCityName: String) {
-        if let lastCity {
-            completeQuery(with: lastCity)
-        } else {
-            let appSettings = OAAppSettings.sharedManager()
-            let lastCityId = appSettings.lastSearchedCity
-            if lastCityId != UInt64.max, let lastCityPoint = appSettings.lastSearchedPoint as CLLocation? {
-                startLastCitySearch(lastCityPoint)
-                var cityFound = false
-                searchRunner.search("", updateResult: false, searchMore: false, onSearchStarted: { _ in }, onPublish: { [weak self] resultCollection, _ in
-                    guard let result = resultCollection?.getCurrentSearchResults()?.first(where: {
-                        $0.objectType == .city && ($0.object as? OAAddress)?.addrId == lastCityId
-                    }) else { return }
-                    cityFound = true
-                    self?.completeQuery(with: result)
-                }, onSearchFinished: { [weak self] _ in
-                    if !cityFound {
-                        self?.replaceQuery(withText: lastCityName + " ")
-                    }
-                    return false
-                })
-                restoreSearch()
-            } else {
-                replaceQuery(withText: lastCityName + " ")
-            }
-        }
-        focusSearchField()
     }
 
     private func reloadCategories() {
@@ -1485,29 +1145,6 @@ final class QuickSearchViewController: OASuperViewController {
         OAHistoryHelper.sharedInstance().addPoint(item)
     }
 
-    private func createPOIUIFilter(with topIndexFilter: OATopIndexFilter) -> OAPOIUIFilter? {
-        let filtersHelper: OAPOIFiltersHelper = .sharedInstance()
-        if let filter = filtersHelper.getFilterById(topIndexFilter.getId()) {
-            return filter
-        }
-        guard let resultCollection = searchHelper?.getResultCollection() else { return nil }
-        let acceptedTypes = NSMapTable<OAPOICategory, NSMutableSet>.strongToStrongObjects()
-        for result in resultCollection.getCurrentSearchResults() ?? [] {
-            guard let poi = result.object as? OAPOI, let poiCategory = poi.type?.category else { continue }
-            let subtypes: NSMutableSet
-            if let existingSubtypes = acceptedTypes.object(forKey: poiCategory) {
-                subtypes = existingSubtypes
-            } else {
-                subtypes = NSMutableSet()
-                acceptedTypes.setObject(subtypes, forKey: poiCategory)
-            }
-            if let subType = poi.subType {
-                subtypes.add(subType)
-            }
-        }
-        return filtersHelper.getFilter(topIndexFilter, acceptedTypes: acceptedTypes)
-    }
-
     private func runSearch() {
         runSearch(searchQuery)
     }
@@ -1521,7 +1158,7 @@ final class QuickSearchViewController: OASuperViewController {
     private func runCoreSearch(_ text: String, updateResult: Bool, searchMore: Bool, preserveSelectedPoiTypeNames: Bool = false) {
         showWaitingIndicator()
         searchRunner.search(text,
-                            updateResult: updateResult && !(addressSearch && needsFreshAddressResults),
+                            updateResult: updateResult && !(addressSearch.isActive && addressSearch.needsFreshResults),
                             searchMore: searchMore,
                             preserveSelectedPoiTypeNames: preserveSelectedPoiTypeNames,
                             onSearchStarted: nil,
@@ -1555,7 +1192,7 @@ final class QuickSearchViewController: OASuperViewController {
     private func completeQuery(with searchResult: OASearchResult) {
         var result = searchResult
         if result.object is OAPOIBaseType || result.object is OAPOIUIFilter {
-            currentCategoryFilterParams = nil
+            poiFilters.currentCategoryFilterParams = nil
         }
         addCategoryHistoryItem(result)
         if let additional = result.object as? OAPOIType,
@@ -1574,15 +1211,9 @@ final class QuickSearchViewController: OASuperViewController {
             result.objectType = .poiType
         }
         searchUICore?.select(result)
-        if addressSearch {
-            startAddressSearch()
-            if result.objectType == .city, let city = result.object as? OAAddress {
-                let appSettings = OAAppSettings.sharedManager()
-                appSettings.lastSearchedCity = city.addrId
-                appSettings.lastSearchedCityName = result.localeName
-                appSettings.lastSearchedPoint = CLLocation(latitude: city.latitude, longitude: city.longitude)
-                addressViewController?.updateLastCity(result)
-            }
+        if addressSearch.isActive {
+            addressSearch.startAddressSearch()
+            addressSearch.saveLastCity(result)
         }
         let text = searchUICore?.getPhrase()?.getText(true) ?? ""
         searchQuery = text
@@ -1602,8 +1233,8 @@ final class QuickSearchViewController: OASuperViewController {
         guard let searchPhrase = searchUICore?.getPhrase(),
               searchPhrase.isLastWord(.poiType),
               let result = searchPhrase.getLastSelectedWord()?.result else { return }
-        poiFilterApplied = true
-        currentCategoryFilterParams = filter.filterByName
+        poiFilters.poiFilterApplied = true
+        poiFilters.currentCategoryFilterParams = filter.filterByName
         result.object = filter
         result.localeName = filter.getName()
         searchPhrase.syncWordsWithResults()
@@ -1674,7 +1305,7 @@ final class QuickSearchViewController: OASuperViewController {
         let item = QuickSearchEmptyStateListItem(query: searchText.trimmingCharacters(in: .whitespacesAndNewlines),
                                                  radius: radius,
                                                  onIncreaseRadius: isSearchMoreAvailable(phrase) ? { [weak self] in self?.increaseSearchRadius() } : nil,
-                                                 onClearFilters: showsFiltersChip && appliedFiltersCount() > 0 ? { [weak self] in self?.clearFilters() } : nil)
+                                                 onClearFilters: showsFiltersChip && poiFilters.appliedFiltersCount() > 0 ? { [weak self] in self?.clearFilters() } : nil)
         if !searchRunner.paused && !searchRunner.cancelPrev {
             tableController?.appendItem(item)
             tableController?.reloadData()
@@ -1786,22 +1417,6 @@ final class QuickSearchViewController: OASuperViewController {
         })
     }
 
-    private func createAndRefreshCustomFilter(_ newFilter: OAPOIUIFilter, newName: String?) {
-        guard let newName, !newName.isEmpty else { return }
-        let filterToSave = OAPOIUIFilter(name: newName, filterId: nil, acceptedTypes: newFilter.getAcceptedTypes())
-        if let topIndexFilter = newFilter.additionalFilter {
-            filterToSave.setTopIndexFilterWithTag(topIndexFilter.getTag(), value: topIndexFilter.getValue())
-        }
-        if !newFilter.filterByName.isEmpty {
-            filterToSave.savedFilterByName = newFilter.filterByName
-        }
-        guard OAPOIFiltersHelper.sharedInstance().createPoiFilter(filterToSave) else { return }
-        searchHelper?.refreshCustomPoiFilters()
-        replaceQuery(with: filterToSave, nameFilter: "")
-        reloadCategories()
-        navigationController?.popToRootViewController(animated: true)
-    }
-
     @objc private func isResultEmpty() -> Bool {
         (searchRunner.currentResultCollection()?.getVisibleSpatialSearchResults() ?? []).isEmpty
     }
@@ -1875,7 +1490,8 @@ extension QuickSearchViewController: OAQuickSearchTableDelegate {
             let query = result.localeName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             replaceQuery(withText: query + " ")
         } else if result.spatialCategoryReference != nil {
-            completeSpatialCategoryQuery(with: result)
+            searchAround.applySpatialSearchScope(of: result)
+            completeQuery(with: result)
         } else if isCityResultWithMenu(result) {
             tableController?.show(onMap: result, searchType: searchType, delegate: self)
         } else {
@@ -1884,7 +1500,7 @@ extension QuickSearchViewController: OAQuickSearchTableDelegate {
     }
 
     private func isCityResultWithMenu(_ result: OASearchResult) -> Bool {
-        [.city, .village, .boundary].contains(result.objectType) && result.location != nil && !addressSearch
+        [.city, .village, .boundary].contains(result.objectType) && result.location != nil && !addressSearch.isActive
     }
 
     func didShow(onMap result: OASearchResult) {
@@ -1909,16 +1525,17 @@ extension QuickSearchViewController: OAQuickSearchTableDelegate {
 
 extension QuickSearchViewController: AddressViewControllerDelegate {
     func addressDidRequestReload() {
-        reloadCities()
+        addressSearch.reloadCities()
     }
 
     func addressDidRequestStreetSearch(lastCity: OASearchResult?, cityName: String) {
-        selectStreets(lastCity: lastCity, lastCityName: cityName)
+        addressSearch.selectStreets(lastCity: lastCity, lastCityName: cityName)
+        focusSearchField()
     }
 
     func addressDidRequestCitySearch() {
         searchController.searchBar.placeholder = localizedString("type_city_town")
-        startCitySearch()
+        addressSearch.startCitySearch()
         updateTabsVisibility(false)
         runCoreSearch("", updateResult: false, searchMore: false)
         focusSearchField()
@@ -1926,7 +1543,7 @@ extension QuickSearchViewController: AddressViewControllerDelegate {
 
     func addressDidRequestPostcodeSearch() {
         searchController.searchBar.placeholder = localizedString("type_postcode")
-        startPostcodeSearch()
+        addressSearch.startPostcodeSearch()
         searchRunner.invalidateRequest()
         searchUICore?.cancelSearch(false)
         resultsPreparer.cancel()
@@ -1960,7 +1577,7 @@ extension QuickSearchViewController: CategoriesViewControllerDelegate {
         guard let filter = OAPOIFiltersHelper.sharedInstance().getCustomPOIFilter() else { return }
         filter.clear()
         let customPOIScreen = OACustomPOIViewController(filter: filter)
-        customPOIScreen.delegate = self
+        customPOIScreen.delegate = poiFilters
         navigationController?.pushViewController(customPOIScreen, animated: true)
     }
 
@@ -1971,7 +1588,7 @@ extension QuickSearchViewController: CategoriesViewControllerDelegate {
 
     func categoriesDidRequestDeleteFilters(_ filters: [OAPOIUIFilter]) {
         let removeFiltersScreen = OADeleteCustomFiltersViewController(filters: filters)
-        removeFiltersScreen.delegate = self
+        removeFiltersScreen.delegate = poiFilters
         navigationController?.pushViewController(removeFiltersScreen, animated: true)
     }
 }
@@ -2052,59 +1669,6 @@ extension QuickSearchViewController: UIGestureRecognizerDelegate {
     }
 }
 
-extension QuickSearchViewController: OAPOIFilterViewDelegate {
-    func update(_ filter: OAPOIUIFilter, nameFilter: String) -> Bool {
-        searchHelper?.refreshCustomPoiFilters()
-        replaceQuery(with: filter, nameFilter: nameFilter)
-        return true
-    }
-
-    func remove(_ filter: OAPOIUIFilter) -> Bool {
-        guard OAPOIFiltersHelper.sharedInstance().removePoiFilter(filter) else { return false }
-        searchHelper?.refreshCustomPoiFilters()
-        reloadCategories()
-        clearLastWord()
-        return true
-    }
-
-    func createSaveFilterDialog(_ filter: OAPOIUIFilter, customSaveAction: Bool) -> UIAlertController {
-        let saveDialog = UIAlertController(title: localizedString("access_hint_enter_name"),
-                                           message: localizedString("new_filter_desc"),
-                                           preferredStyle: .alert)
-        saveDialog.addAction(UIAlertAction(title: localizedString("shared_string_cancel"), style: .cancel))
-        if !customSaveAction {
-            saveDialog.addAction(UIAlertAction(title: localizedString("shared_string_save"), style: .default) { [weak self, weak saveDialog] _ in
-                self?.search(by: filter, newName: saveDialog?.textFields?.first?.text, willSaved: true)
-            })
-        }
-        saveDialog.addTextField { textField in
-            textField.text = filter.name
-        }
-        return saveDialog
-    }
-
-    func search(by filter: OAPOIUIFilter, newName: String?, willSaved: Bool) {
-        currentCategoryFilterParams = nil
-        let result: OASearchResult = OASearchResult(phrase: searchUICore?.getPhrase())
-        result.localeName = filter.getName()
-        result.object = filter
-        result.priority = 0
-        result.objectType = .poiType
-        searchUICore?.select(result)
-        setBottomViewVisible(!willSaved)
-
-        let text = filter.getName() + " "
-        searchQuery = text
-        updateTextField(text)
-        searchRunner.resetRadiusLevel(searchUICore?.getPhrase()?.getSettings())
-        runCoreSearch(text, updateResult: false, searchMore: false)
-
-        if willSaved {
-            createAndRefreshCustomFilter(filter, newName: newName)
-        }
-    }
-}
-
 extension QuickSearchViewController: QuickSearchChipsModelDelegate {
     func chipsModel(_ chipsModel: QuickSearchChipsModel, didSelectSortOption option: QuickSearchChipsModel.SortOption) {
         selectSortOption(option)
@@ -2113,11 +1677,11 @@ extension QuickSearchViewController: QuickSearchChipsModelDelegate {
     func chipsModel(_ chipsModel: QuickSearchChipsModel, didSelectSearchAroundOption option: QuickSearchChipsModel.SearchAroundOption) {
         switch option {
         case .myLocation:
-            searchNearMyLocation()
+            searchAround.searchNearMyLocation()
         case .mapCenter:
-            searchNearMapCenterLocation()
+            searchAround.searchNearMapCenter()
         case .spatialLocation:
-            searchNearSpatialLocation()
+            searchAround.searchNearSpatialLocation()
         }
     }
 
@@ -2141,7 +1705,7 @@ extension QuickSearchViewController: QuickSearchMapPresenterDelegate {
 
     func mapPresenterWillReturnToSearch() {
         hidePoi()
-        updateSearchAroundLocationAfterMapReturn()
+        searchAround.updateLocationAfterMapReturn()
     }
 
     func mapPresenterOpenSearch(with filter: OAPOIUIFilter) {
@@ -2171,7 +1735,7 @@ extension QuickSearchViewController: QuickSearchRunnerDelegate {
     }
 
     func searchRunnerWillFinishSearch(_ runner: QuickSearchRunner) {
-        needsFreshAddressResults = false
+        addressSearch.needsFreshResults = false
         finishResultPoiTypes()
     }
 
@@ -2197,15 +1761,93 @@ extension QuickSearchViewController: QuickSearchRunnerDelegate {
     }
 }
 
-extension QuickSearchViewController: OAPOIFiltersRemoveDelegate {
-    func remove(_ filters: [OAPOIUIFilter]) -> Bool {
-        let filtersHelper: OAPOIFiltersHelper = .sharedInstance()
-        var removed = true
-        for filter in filters where !filtersHelper.removePoiFilter(filter) {
-            removed = false
-        }
-        searchHelper?.refreshCustomPoiFilters()
+extension QuickSearchViewController: QuickSearchPoiFiltersDelegate {
+    func poiFilters(_ poiFilters: QuickSearchPoiFilters, didApply filter: OAPOIUIFilter, nameFilter: String?) {
+        replaceQuery(with: filter, nameFilter: nameFilter)
+    }
+
+    func poiFilters(_ poiFilters: QuickSearchPoiFilters, didSelect filter: OAPOIUIFilter, showsSave: Bool) {
+        let result: OASearchResult = OASearchResult(phrase: searchUICore?.getPhrase())
+        result.localeName = filter.getName()
+        result.object = filter
+        result.priority = 0
+        result.objectType = .poiType
+        searchUICore?.select(result)
+        setBottomViewVisible(showsSave)
+
+        let text = filter.getName() + " "
+        searchQuery = text
+        updateTextField(text)
+        searchRunner.resetRadiusLevel(searchUICore?.getPhrase()?.getSettings())
+        runCoreSearch(text, updateResult: false, searchMore: false)
+    }
+
+    func poiFiltersDidChangeCustomFilters(_ poiFilters: QuickSearchPoiFilters) {
         reloadCategories()
-        return removed
+    }
+
+    func poiFiltersDidRemoveSelectedFilter(_ poiFilters: QuickSearchPoiFilters) {
+        clearLastWord()
+    }
+
+    func poiFiltersDidSaveFilter(_ poiFilters: QuickSearchPoiFilters) {
+        navigationController?.popToRootViewController(animated: true)
+    }
+}
+
+extension QuickSearchViewController: QuickSearchAddressSearchDelegate {
+    func addressSearchDidEnterModalInput(_ addressSearch: QuickSearchAddressSearch) {
+        enterModalInputLayout()
+    }
+
+    func addressSearchDidRestoreInput(_ addressSearch: QuickSearchAddressSearch) {
+        restoreInputLayout()
+    }
+
+    func addressSearch(_ addressSearch: QuickSearchAddressSearch, didSelectCity city: OASearchResult) {
+        completeQuery(with: city)
+    }
+
+    func addressSearch(_ addressSearch: QuickSearchAddressSearch, didRequestQuery text: String) {
+        replaceQuery(withText: text)
+    }
+}
+
+extension QuickSearchViewController: QuickSearchAroundLocationDelegate {
+    var searchAroundLocation: CLLocation {
+        CLLocation(latitude: searchLocation.latitude, longitude: searchLocation.longitude)
+    }
+
+    var searchAroundNearMapCenter: Bool {
+        searchNearMapCenter
+    }
+
+    func searchAround(_ searchAround: QuickSearchAroundLocation, setLocation location: CLLocation, nearMapCenter: Bool, distanceFromMyLocation: Double?) {
+        searchLocation = location.coordinate
+        if let distanceFromMyLocation {
+            self.distanceFromMyLocation = distanceFromMyLocation
+        }
+        searchNearMapCenter = nearMapCenter
+    }
+
+    func searchAround(_ searchAround: QuickSearchAroundLocation, updatePoiTypeLocation location: CLLocation) {
+        if let word = lastSelectedWord, word.getType() == .poiType {
+            QuickSearchAroundLocation.setLocation(location, of: word.result)
+        }
+    }
+
+    func searchAround(_ searchAround: QuickSearchAroundLocation, applySpatialLocation location: CLLocation) {
+        tableController?.setMapCenter(location.coordinate)
+        searchUICore?.update(searchUICore?.getSearchSettings()?.setOriginalLocation(location)?.setSearchBBox31(nil))
+        updateChips()
+    }
+
+    func searchAround(_ searchAround: QuickSearchAroundLocation, didChangeLocation location: CLLocation) {
+        if addressSearch.isActive && tabsVisible {
+            addressSearch.reloadCities()
+        }
+        if !searchQuery.isEmpty {
+            runSearch()
+        }
     }
 }

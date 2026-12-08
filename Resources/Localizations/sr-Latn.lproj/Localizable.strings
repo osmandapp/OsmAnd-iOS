@@ -3202,7 +3202,7 @@
 "cloud_conflict_descr" = "Lokalna i verzija iz oblaka sadrže promene od poslednje sinhronizacije.";
 "cloud_no_online_backup_descr" = "Podesite automatsku rezervnu kopiju tako da ne morate da brinete o izgubljenim podacima.";
 "backup_conflicts_action_descr" = "Druge verzije ovih fajlova se nalaze na serveru. Trebate da odaberete akciju";
-"backup_conflicts_descr" = "Novije verzije ovih fajlova se nalaze na serveru. Trebate da odaberete akciju";
+"backup_conflicts_descr" = "Dodirnite stavku da biste odabrali verziju za nju ili koristite „Razreši sve“ da biste odabrali jednu verziju za sve stavke.";
 "compass_options_description" = "Tapnite po kompasu radi promene načina usmerenja karte";
 "weather_forecast_entire_world" = "Prognoza vremena za ceo svet";
 "with_offline_maps" = "Sa vanmrežnim mapama";

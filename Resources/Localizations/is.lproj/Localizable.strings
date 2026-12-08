@@ -2583,7 +2583,7 @@
 "backup_empty_data_from_category" = "OsmAnd Cloud-tölvuskýið inniheldur engin gögn úr þessum flokki.";
 "backup_delete_data_type_description" = "Þetta mun eyða öllum %@-gögnum af OsmAnd Cloud-tölvuskýinu. Það er ekki hægt að afturkalla við þessa aðgerð.";
 "cloud_all_changes_uploaded_descr" = "Allar breytingar sem gerðar hafa verið á þessu tæki eru samstilltar við OsmAnd Cloud-tölvuskýið.";
-"backup_conflicts_descr" = "Nýrri útgáfa þessara skráa er geymd á netþjóninum. Þú þarft að velja aðgerð";
+"backup_conflicts_descr" = "Ýttu á atriði til að velja útgáfu fyrir það, eða notaðu „Leysa allt“ til að velja eina útgáfu fyrir öll atriði.";
 "dowload_cloud_version" = "Sækja útgáfu af tölvuskýi";
 "weather_clear_online_cache" = "Þetta mun hreinsa öll skyndiminni fyrir nettengdar veðurflísar.";
 "animate_my_location_descr" = "Mýkt færsla á milli staða á korti á meðan leiðsögn stendur";

@@ -3766,11 +3766,11 @@
 "cloud_all_changes_downloaded" = "All changes downloaded";
 "cloud_all_changes_uploaded_descr" = "All changes made on this device are synchronized with OsmAnd Cloud.";
 "cloud_no_conflicts" = "There are no conflicts.";
-"backup_conflicts_descr" = "Newer version of these files is stored on the server. You need to select action";
+"backup_conflicts_descr" = "Tap an item to choose a version for it, or use Resolve all to choose one version for every item.";
 "backup_conflicts_action_descr" = "Another version of this file is stored on the server. You need to select action";
 "cloud_contains_newer_changes" = "OsmAnd Cloud version contains newer changes.";
 "upload_local_version" = "Upload local version";
-"dowload_cloud_version" = "Dowload cloud version";
+"dowload_cloud_version" = "Download cloud version";
 
 "copy_address" = "Copy address";
 "copy_poi_name" = "Copy POI name";
@@ -5165,3 +5165,11 @@
 "free_region_other_regions_need_maps_plus" = "Other regions need Maps+: %@";
 "free_version_title" = "Free version";
 "get_unlimited_downloads" = "Get unlimited downloads";
+
+"upload_local_versions" = "Upload local versions";
+"download_cloud_versions" = "Download cloud versions";
+"resolve_all" = "Resolve all…";
+"resolve_conflicts_count" = "Resolve %d conflicts";
+"resolve_conflicts_descr" = "Choose which version to keep for all items. The other version will be replaced.";
+"download_cloud_versions_descr" = "Local changes in %d items will be replaced by the versions from OsmAnd Cloud.";
+"upload_local_versions_descr" = "Cloud versions of %d items will be replaced by the versions from this device.";

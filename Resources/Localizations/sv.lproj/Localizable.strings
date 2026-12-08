@@ -2923,7 +2923,7 @@
 "backup_remove_old_versions_finished" = "Gamla versioner har raderats från OsmAnd Cloud.";
 "backup_delete_data_type_description" = "Detta kommer radera alla %@ data från OsmAnd Cloud. Åtgärden kan inte ångras.";
 "backup_empty_data_from_category" = "OsmAnd Cloud innehåller inga data från den här kategorin.";
-"backup_conflicts_descr" = "Nyare version av dessa filer finns på servern. Välj en åtgärd";
+"backup_conflicts_descr" = "Tryck på ett objekt för att välja en version för det, eller använd \"Lös alla\" för att välja en och samma version för alla objekt.";
 "dowload_cloud_version" = "Ladda ned Cloud-versionen";
 "purchases_feature_weather" = "24h timvisa prognoser 7 dagar framåt färglagt på kartan";
 "compass_options_description" = "Klicka på kompassen för att växla kartans orienteringsläge";

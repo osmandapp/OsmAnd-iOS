@@ -94,6 +94,7 @@ static NSString * const eligibleForIntroductoryPriceKey = @"eligibleForIntroduct
 static NSString * const eligibleForSubscriptionOfferKey = @"eligibleForSubscriptionOfferKey";
 static NSString * const shouldShowWhatsNewScreenKey = @"shouldShowWhatsNewScreenKey";
 static NSString * const shouldShowOutdatedMapsWarningKey = @"shouldShowOutdatedMapsWarningKey";
+static NSString * const lastShownReleaseNotesKey = @"lastShownReleaseNotesKey";
 
 static NSString * const mapSettingTrackRecordingKey = @"mapSettingTrackRecordingKey";
 
@@ -6377,6 +6378,7 @@ static NSString *kOfflineKey = @"OFFLINE";
         
         _shouldShowWhatsNewScreen = [[NSUserDefaults standardUserDefaults] objectForKey:shouldShowWhatsNewScreenKey] ? [[NSUserDefaults standardUserDefaults] boolForKey:shouldShowWhatsNewScreenKey] : YES;
         _shouldShowOutdatedMapsWarning = [[NSUserDefaults standardUserDefaults] boolForKey:shouldShowOutdatedMapsWarningKey];
+        _lastShownReleaseNotes = [[NSUserDefaults standardUserDefaults] stringForKey:lastShownReleaseNotesKey];
         
         // Widgets
         _leftWidgetPanelOrder = [OACommonListOfStringList withKey:leftWidgetPanelOrderKey defValue:@[[[WidgetsPanel leftPanel] originalOrder]]];
@@ -7916,6 +7918,12 @@ static NSString *kOfflineKey = @"OFFLINE";
 {
     _shouldShowOutdatedMapsWarning = shouldShowOutdatedMapsWarning;
     [[NSUserDefaults standardUserDefaults] setBool:_shouldShowOutdatedMapsWarning forKey:shouldShowOutdatedMapsWarningKey];
+}
+
+- (void)setLastShownReleaseNotes:(nullable NSString *)lastShownReleaseNotes
+{
+    _lastShownReleaseNotes = lastShownReleaseNotes;
+    [[NSUserDefaults standardUserDefaults] setObject:_lastShownReleaseNotes forKey:lastShownReleaseNotesKey];
 }
 
 // Map Settings

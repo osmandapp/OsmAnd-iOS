@@ -1036,6 +1036,7 @@ typedef NS_ENUM(NSInteger, EOAWikiDataSourceType)
 
 @property (assign, nonatomic) BOOL shouldShowWhatsNewScreen;
 @property (assign, nonatomic) BOOL shouldShowOutdatedMapsWarning;
+@property (nonatomic, nullable) NSString *lastShownReleaseNotes;
 
 @property (nonatomic, readonly) NSArray *trackIntervalArray;
 @property (nonatomic, readonly) NSArray *mapLanguages;

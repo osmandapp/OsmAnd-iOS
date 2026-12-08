@@ -2423,6 +2423,7 @@
 "help_legend_descr" = "The guide to map's symbols";
 "other_location" = "Other";
 "help_what_is_new" = "What\'s new";
+"whats_new" = "What\'s new in";
 "instalation_troubleshooting_item" = "Installation and troubleshooting";
 "techical_articles_item" = "Technical articles";
 "versions_item" = "Versions";

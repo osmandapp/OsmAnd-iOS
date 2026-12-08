@@ -68,7 +68,6 @@
 #import "OAPluginsHelper.h"
 #import "QuadRect.h"
 #import "OASubscriptionCancelViewController.h"
-#import "OAWhatsNewBottomSheetViewController.h"
 #import "OAApplicationMode.h"
 #import "OAAppVersion.h"
 #import "OALocationServices.h"
@@ -626,9 +625,10 @@ static char kMapSourceUpdateQueueKey;
 
     if ([OAAppSettings sharedManager].shouldShowWhatsNewScreen && !UIApplication.sharedApplication.isAnyCarPlaySceneActive)
     {
-        OAWhatsNewBottomSheetViewController *bottomSheet = [[OAWhatsNewBottomSheetViewController alloc] init];
-        [bottomSheet presentInViewController:self];
-        [OAAppSettings sharedManager].shouldShowWhatsNewScreen = NO;
+        if (![ReleaseNotes hasUnseenReleaseNotes])
+            [OAAppSettings sharedManager].shouldShowWhatsNewScreen = NO;
+        else if (!self.presentedViewController)
+            [self showMediumToLargeSheetViewController:[[WhatsNewViewController alloc] init]];
     }
 }
 

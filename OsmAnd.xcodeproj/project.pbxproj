@@ -1791,7 +1791,8 @@
 		DA5A84C126C563A900F274C7 /* OAProfileSelectionBottomSheetViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7FC026C563A500F274C7 /* OAProfileSelectionBottomSheetViewController.m */; };
 		DA5A84C226C563A900F274C7 /* OABaseBottomSheetViewController.xib in Resources */ = {isa = PBXBuildFile; fileRef = DA5A7FC226C563A500F274C7 /* OABaseBottomSheetViewController.xib */; };
 		DA5A84CB26C563A900F274C7 /* OACopyProfileBottomSheetViewControler.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7FD826C563A500F274C7 /* OACopyProfileBottomSheetViewControler.mm */; };
-		DA5A84CC26C563A900F274C7 /* OAWhatsNewBottomSheetViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7FDB26C563A500F274C7 /* OAWhatsNewBottomSheetViewController.m */; };
+		C5ADD38730C1453500CAD7B0 /* WhatsNewViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5ADD38630C1453500CAD7B0 /* WhatsNewViewController.swift */; };
+		C55A319C30C6D7A60008BBB3 /* ReleaseNotes.swift in Sources */ = {isa = PBXBuildFile; fileRef = C55A319B30C6D7A60008BBB3 /* ReleaseNotes.swift */; };
 		DA5A84CE26C563A900F274C7 /* OAQuickActionSelectionBottomSheetViewController.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7FE126C563A500F274C7 /* OAQuickActionSelectionBottomSheetViewController.mm */; };
 		DA5A84CF26C563A900F274C7 /* OABottomSheetViewController.xib in Resources */ = {isa = PBXBuildFile; fileRef = DA5A7FE326C563A500F274C7 /* OABottomSheetViewController.xib */; };
 		DA5A84D326C563A900F274C7 /* OAMapSettingsOverlayUnderlayScreen.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7FEF26C563A500F274C7 /* OAMapSettingsOverlayUnderlayScreen.mm */; };
@@ -5247,8 +5248,8 @@
 		DA5A7FD526C563A500F274C7 /* OACopyProfileBottomSheetViewControler.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OACopyProfileBottomSheetViewControler.h; sourceTree = "<group>"; };
 		DA5A7FD626C563A500F274C7 /* OACopyProfileBottomSheetViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OACopyProfileBottomSheetViewController.h; sourceTree = "<group>"; };
 		DA5A7FD826C563A500F274C7 /* OACopyProfileBottomSheetViewControler.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OACopyProfileBottomSheetViewControler.mm; sourceTree = "<group>"; };
-		DA5A7FDA26C563A500F274C7 /* OAWhatsNewBottomSheetViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAWhatsNewBottomSheetViewController.h; sourceTree = "<group>"; };
-		DA5A7FDB26C563A500F274C7 /* OAWhatsNewBottomSheetViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = OAWhatsNewBottomSheetViewController.m; sourceTree = "<group>"; };
+		C5ADD38630C1453500CAD7B0 /* WhatsNewViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsNewViewController.swift; sourceTree = "<group>"; };
+		C55A319B30C6D7A60008BBB3 /* ReleaseNotes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReleaseNotes.swift; sourceTree = "<group>"; };
 		DA5A7FDF26C563A500F274C7 /* OABottomSheetScreen.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OABottomSheetScreen.h; sourceTree = "<group>"; };
 		DA5A7FE126C563A500F274C7 /* OAQuickActionSelectionBottomSheetViewController.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OAQuickActionSelectionBottomSheetViewController.mm; sourceTree = "<group>"; };
 		DA5A7FE226C563A500F274C7 /* OAQuickActionSelectionBottomSheetViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAQuickActionSelectionBottomSheetViewController.h; sourceTree = "<group>"; };
@@ -10046,8 +10047,8 @@
 		DA5A7FD926C563A500F274C7 /* WhatsNewBottomSheet */ = {
 			isa = PBXGroup;
 			children = (
-				DA5A7FDA26C563A500F274C7 /* OAWhatsNewBottomSheetViewController.h */,
-				DA5A7FDB26C563A500F274C7 /* OAWhatsNewBottomSheetViewController.m */,
+				C5ADD38630C1453500CAD7B0 /* WhatsNewViewController.swift */,
+				C55A319B30C6D7A60008BBB3 /* ReleaseNotes.swift */,
 			);
 			path = WhatsNewBottomSheet;
 			sourceTree = "<group>";
@@ -12682,7 +12683,8 @@
 				FAC166252B21BEF900D63755 /* CBExtensions.swift in Sources */,
 				46E9AD9128DC869300CC55F9 /* OARightIconTableViewCell.m in Sources */,
 				DA5A815626C563A700F274C7 /* OAWikipediaPlugin.mm in Sources */,
-				DA5A84CC26C563A900F274C7 /* OAWhatsNewBottomSheetViewController.m in Sources */,
+				C5ADD38730C1453500CAD7B0 /* WhatsNewViewController.swift in Sources */,
+				C55A319C30C6D7A60008BBB3 /* ReleaseNotes.swift in Sources */,
 				FAA650592ADD42C50020DCEA /* BLETemperatureDevice.swift in Sources */,
 				DA5A81D426C563A700F274C7 /* OAAbstractCommandPlayer.mm in Sources */,
 				32F6225D29A7AE080069EE04 /* OAAmenityExtendedNameFilter.mm in Sources */,

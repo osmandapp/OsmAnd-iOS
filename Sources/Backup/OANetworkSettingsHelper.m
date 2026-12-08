@@ -198,6 +198,27 @@
     }
 }
 
+- (void)syncSettingsItems:(NSString *)key
+                    items:(NSArray<OASettingsItem *> *)items
+                operation:(EOABackupSyncOperationType)operation
+{
+    if (!_syncBackupTasks[key])
+    {
+        OASyncBackupTask *syncTask = [[OASyncBackupTask alloc] initWithKey:key operation:operation];
+        _syncBackupTasks[key] = syncTask;
+        if (operation == EOABackupSyncOperationUpload)
+            [syncTask uploadLocalItems:items];
+        else if (operation == EOABackupSyncOperationDownload)
+            [syncTask downloadItems:items];
+        else
+            [syncTask cancel];
+    }
+    else
+    {
+        @throw [NSException exceptionWithName:@"IllegalStateException" reason:[@"Already syncing " stringByAppendingString:key] userInfo:nil];
+    }
+}
+
 - (void) syncSettingsItems:(NSString *)key
                  localFile:(OALocalFile *)localFile
                 remoteFile:(OARemoteFile *)remoteFile

@@ -399,7 +399,7 @@
         _itemsSection = _data.sectionCount;
         [_data addSection:itemsSection];
     }
-    if (_tableType == EOARecentChangesConflicts && itemsSection.rowCount > 1)
+    if (_tableType == EOARecentChangesConflicts && info.filteredFilesToMerge.count > 0)
         itemsSection.footerText = OALocalizedString(@"backup_conflicts_descr");
 }
 

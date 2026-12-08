@@ -177,6 +177,8 @@
             return OALocalizedString(@"upload_all");
         case EOARecentChangesRemote:
             return OALocalizedString(@"download_all");
+        case EOARecentChangesConflicts:
+            return OALocalizedString(@"resolve_all");
         default:
             return @"";
     }
@@ -202,10 +204,49 @@
             [_settingsHelper syncSettingsItems:kSyncItemsKey operation:EOABackupSyncOperationUpload];
             break;
         }
+        case EOARecentChangesConflicts:
+        {
+            [self showResolveAllActionSheet:sender];
+            break;
+        }
         default:
             break;
     }
     [self setupBottomButtons];
+}
+
+- (void)showResolveAllActionSheet:(UIButton *)sender
+{
+    int count = (int) _backupHelper.backup.backupInfo.filteredFilesToMerge.count;
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:[NSString stringWithFormat:OALocalizedString(@"resolve_conflicts_count"), count] message:OALocalizedString(@"resolve_conflicts_descr") preferredStyle:UIAlertControllerStyleActionSheet];
+    alert.popoverPresentationController.sourceView = sender.titleLabel ?: sender;
+    
+    UIAlertAction *uploadAction = [UIAlertAction actionWithTitle:OALocalizedString(@"upload_local_versions") style:UIAlertActionStyleDefault handler:^(UIAlertAction * _Nonnull action) {
+        [self showResolveAllConfirmation:EOABackupSyncOperationUpload count:count];
+    }];
+    UIAlertAction *downloadAction = [UIAlertAction actionWithTitle:OALocalizedString(@"download_cloud_versions") style:UIAlertActionStyleDefault handler:^(UIAlertAction * _Nonnull action) {
+        [self showResolveAllConfirmation:EOABackupSyncOperationDownload count:count];
+    }];
+    UIAlertAction *cancelAction = [UIAlertAction actionWithTitle:OALocalizedString(@"shared_string_cancel") style:UIAlertActionStyleCancel handler:nil];
+    
+    [alert addAction:uploadAction];
+    [alert addAction:downloadAction];
+    [alert addAction:cancelAction];
+    [self presentViewController:alert animated:YES completion:nil];
+}
+
+- (void)showResolveAllConfirmation:(EOABackupSyncOperationType)operation count:(int)count
+{
+    BOOL isUpload = operation == EOABackupSyncOperationUpload;
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:OALocalizedString(isUpload ? @"upload_local_versions" : @"download_cloud_versions") message:[NSString stringWithFormat:OALocalizedString(isUpload ? @"upload_local_versions_descr" : @"download_cloud_versions_descr"), count] preferredStyle:UIAlertControllerStyleAlert];
+    
+    UIAlertAction *cancelAction = [UIAlertAction actionWithTitle:OALocalizedString(@"shared_string_cancel") style:UIAlertActionStyleCancel handler:nil];
+    UIAlertAction *resolveAction = [UIAlertAction actionWithTitle:OALocalizedString(isUpload ? @"shared_string_upload" : @"shared_string_download") style:UIAlertActionStyleDefault handler:nil];
+    
+    [alert addAction:cancelAction];
+    [alert addAction:resolveAction];
+    alert.preferredAction = resolveAction;
+    [self presentViewController:alert animated:YES completion:nil];
 }
 
 - (void)setRowIcon:(OATableRowData *)rowData item:(OASettingsItem *)item

@@ -16,6 +16,8 @@ final class CarPlaySceneDelegate: UIResponder {
     private var isForegroundScene = false
     /// Starting with iOS 18.5 (CarPlay simulator), a change in behavior was observed: sceneWillEnterForeground is now called before didConnect, whereas previously it was the other way around. To handle this, a variable isWaitingForConfiguration was introduced.
     private var isWaitingForConfiguration = false
+    /// Set on a new CarPlay connection only, so returning to OsmAnd from another CarPlay app keeps the map where the user left it.
+    private var shouldCenterOnMyLocation = false
     
     func sceneWillEnterForeground(_ scene: UIScene) {
         NSLog("[CarPlay] CarPlaySceneDelegate sceneWillEnterForeground")
@@ -77,6 +79,10 @@ final class CarPlaySceneDelegate: UIResponder {
             if mapVc == nil {
                 mapVc = OAMapViewController()
                 OARootViewController.instance()?.mapPanel.setMap(mapVc)
+            }
+            if shouldCenterOnMyLocation {
+                shouldCenterOnMyLocation = false
+                CarPlayService.shared.centerOnMyLocation(on: mapVc)
             }
             carPlayMapController = OACarPlayMapViewController(carPlay: window, mapViewController: mapVc)
             carPlayDashboardController = OACarPlayDashboardInterfaceController(interfaceController: interfaceController)
@@ -150,6 +156,7 @@ extension CarPlaySceneDelegate: CPTemplateApplicationSceneDelegate {
         windowToAttach = window
         carPlayInterfaceController = interfaceController
         interfaceController.delegate = self
+        shouldCenterOnMyLocation = true
         if isWaitingForConfiguration, isForegroundScene {
             isWaitingForConfiguration = false
             configureScene()

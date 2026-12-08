@@ -6,6 +6,7 @@ final class DashboardCarPlaySceneDelegate: UIResponder {
     private var mapVC: OAMapViewController?
     private var window: UIWindow?
     private var isForegroundScene = false
+    private var shouldCenterOnMyLocation = false
     private var applicationModeChangedObserver: OAAutoObserverProxy?
 
     func sceneWillEnterForeground(_ scene: UIScene) {
@@ -40,6 +41,10 @@ final class DashboardCarPlaySceneDelegate: UIResponder {
             }
             if let mapVC {
                 CarPlayService.shared.configure()
+                if shouldCenterOnMyLocation {
+                    shouldCenterOnMyLocation = false
+                    CarPlayService.shared.centerOnMyLocation(on: mapVC)
+                }
                 dashboardVC = OACarPlayMapDashboardViewController(carPlay: mapVC)
                 self.window?.rootViewController = dashboardVC
                 OARootViewController.instance()?.mapPanel.onCarPlayConnected()
@@ -120,10 +125,8 @@ extension DashboardCarPlaySceneDelegate: CPTemplateApplicationDashboardSceneDele
     func templateApplicationDashboardScene(_ templateApplicationDashboardScene: CPTemplateApplicationDashboardScene, didConnect dashboardController: CPDashboardController, to window: UIWindow) {
         NSLog("[CarPlay] DashboardCarPlaySceneDelegate didConnect")
         self.window = window
+        shouldCenterOnMyLocation = true
         dashboardController.shortcutButtons = createDashboardButtons(for: templateApplicationDashboardScene)
-        if isForegroundScene {
-            configureScene()
-        }
     }
     
     func templateApplicationDashboardScene(_ templateApplicationDashboardScene: CPTemplateApplicationDashboardScene, didDisconnect dashboardController: CPDashboardController, from window: UIWindow) {

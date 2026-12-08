@@ -21,7 +21,7 @@ final class CarPlayService: NSObject {
     
     private var sessionConfiguration: CPSessionConfiguration?
     private var lastContentStyle: CPContentStyle?
-    private var isMapConfigured = false
+    private var isMapAppearanceConfigured = false
     /// Indicates whether Search Core resources have been prepared for CarPlay.
     private var isSearchUICorePrepared = false
     
@@ -34,15 +34,20 @@ final class CarPlayService: NSObject {
         reconnectOBDIfNeeded()
         navigationModeProvider.configureForCarPlay()
         initSessionConfiguration()
-        if !isMapConfigured {
-            isMapConfigured = true
+        if !isMapAppearanceConfigured {
+            isMapAppearanceConfigured = true
             applyCarPlayMapAppearance()
             reloadMapForRenderingContextChange()
-            centerOnMyLocation()
         }
         OARoutingHelper.sharedInstance().resumeNavigationAfterCarPlayReconnect()
     }
     
+    func centerOnMyLocation(on mapViewController: OAMapViewController?) {
+        guard let mapViewController, !mapViewController.attachedToCarPlayWindow,
+              let app = OsmAndApp.swiftInstance(), app.locationServices?.denied != true else { return }
+        app.mapMode = .positionTrack
+    }
+
     func disconnectScene(_ sceneType: CarPlaySceneType) {
         guard OsmAndApp.swiftInstance().initialized else {
             return
@@ -52,8 +57,8 @@ final class CarPlayService: NSObject {
         lastContentStyle = nil
         OARoutingHelper.sharedInstance().onCarPlayConnectionStateChanged()
         navigationModeProvider.restoreOnDisconnect()
-        if !UIApplication.shared.isAnyCarPlaySceneActive, isMapConfigured {
-            isMapConfigured = false
+        if !UIApplication.shared.isAnyCarPlaySceneActive, isMapAppearanceConfigured {
+            isMapAppearanceConfigured = false
             OADayNightHelper.instance().resetCarPlayMode()
             reloadMapForRenderingContextChange()
         }
@@ -92,21 +97,8 @@ final class CarPlayService: NSObject {
         OsmAndApp.swiftInstance().carPlayDayNightModeObservable.notifyEvent()
     }
 
-    private func centerOnMyLocation() {
-        guard OAIAPHelper.sharedInstance().isCarPlayAvailable(),
-              let app = OsmAndApp.swiftInstance(), let locationServices = app.locationServices,
-              !locationServices.denied else { return }
-        let routingHelper = OARoutingHelper.sharedInstance()
-        if !routingHelper.isRouteCalculated() || routingHelper.isFollowingMode() {
-            app.mapMode = .positionTrack
-        }
-        if locationServices.status == .suspended {
-            locationServices.resume()
-        }
-    }
-
     @objc private func onSceneDidActivate(_ notification: Notification) {
-        guard isMapConfigured,
+        guard isMapAppearanceConfigured,
               notification.object is CPTemplateApplicationScene || notification.object is CPTemplateApplicationDashboardScene else { return }
         OARootViewController.instance()?.mapPanel.mapViewController.reloadMapSourceIfNightModeChanged()
     }

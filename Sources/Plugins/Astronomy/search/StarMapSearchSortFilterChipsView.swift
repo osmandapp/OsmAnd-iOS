@@ -21,6 +21,8 @@ struct StarMapSearchSortFilterChipOption {
     let image: UIImage?
     let originalSizeImage: UIImage?
     let isSelected: Bool
+    var subtitle: String? = nil
+    var isEnabled = true
 }
 
 struct StarMapSearchSortFilterChipSection {
@@ -34,19 +36,25 @@ struct SearchSortFilterChipGroup {
     let selectionMode: StarMapSearchSortFilterChipSelectionMode
     let sections: [StarMapSearchSortFilterChipSection]
     let isToggleOn: Bool
+    let menuTitle: String
+    let isEnabled: Bool
 
     init(id: String,
          chipTitle: String,
          chipImage: UIImage?,
          selectionMode: StarMapSearchSortFilterChipSelectionMode,
          sections: [StarMapSearchSortFilterChipSection] = [],
-         isToggleOn: Bool = false) {
+         isToggleOn: Bool = false,
+         menuTitle: String = "",
+         isEnabled: Bool = true) {
         self.id = id
         self.chipTitle = chipTitle
         self.chipImage = chipImage
         self.selectionMode = selectionMode
         self.sections = sections
         self.isToggleOn = isToggleOn
+        self.menuTitle = menuTitle
+        self.isEnabled = isEnabled
     }
 }
 
@@ -99,7 +107,7 @@ private final class StarMapSearchSortFilterChipButton: UIButton {
         addAction(action, for: .touchUpInside)
     }
 
-    func apply(title: String, image: UIImage?, style: StarMapSearchSortFilterChipStyle) {
+    func apply(title: String, image: UIImage?, style: StarMapSearchSortFilterChipStyle, isEnabled: Bool = true) {
         var config = UIButton.Configuration.filled()
         config.cornerStyle = .capsule
         config.image = image
@@ -107,10 +115,17 @@ private final class StarMapSearchSortFilterChipButton: UIButton {
         config.imagePadding = 6
         config.title = title
         config.titleLineBreakMode = .byTruncatingTail
+        let textColor: UIColor = if !isEnabled {
+            .textColorTertiary
+        } else if style == .toggleOn {
+            .filterChipTextActive
+        } else {
+            .buttonTextColorSecondary
+        }
         config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
             var outgoing = incoming
             outgoing.font = UIFont.preferredFont(forTextStyle: .subheadline)
-            outgoing.foregroundColor = style == .toggleOn ? .filterChipTextActive : .buttonTextColorSecondary
+            outgoing.foregroundColor = textColor
             return outgoing
         }
 
@@ -128,7 +143,15 @@ private final class StarMapSearchSortFilterChipButton: UIButton {
             config.baseForegroundColor = .filterChipIconActive
             config.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 10)
         }
+        if image == nil && style != .menu {
+            config.contentInsets.leading = config.contentInsets.trailing
+        }
+        if !isEnabled {
+            config.baseForegroundColor = .iconColorDisabled
+        }
         configuration = config
+        self.isEnabled = isEnabled
+        chevronView.tintColor = isEnabled ? .iconColorActive : .iconColorDisabled
     }
     
     private func setup() {
@@ -160,6 +183,26 @@ private final class StarMapSearchSortFilterChipButton: UIButton {
     }
 }
 
+// MARK: - Scroll view
+
+private final class StarMapSearchSortFilterChipsScrollView: UIScrollView {
+
+    private var lastMaxContentOffsetX: CGFloat = 0
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard effectiveUserInterfaceLayoutDirection == .rightToLeft else {
+            return
+        }
+        let maxContentOffsetX = max(0, contentSize.width - bounds.width)
+        guard maxContentOffsetX != lastMaxContentOffsetX else {
+            return
+        }
+        contentOffset.x = min(maxContentOffsetX, max(0, contentOffset.x + maxContentOffsetX - lastMaxContentOffsetX))
+        lastMaxContentOffsetX = maxContentOffsetX
+    }
+}
+
 // MARK: - Chips view
 
 final class StarMapSearchSortFilterChipsView: UIView {
@@ -173,7 +216,8 @@ final class StarMapSearchSortFilterChipsView: UIView {
     weak var dataSource: StarMapSearchSortFilterChipsDataSource?
     weak var delegate: StarMapSearchSortFilterChipsDelegate?
 
-    private let scrollView = UIScrollView()
+    private let scrollView = StarMapSearchSortFilterChipsScrollView()
+    private let contentView = UIView()
     private let stackView = UIStackView()
     private var chipButtons: [String: StarMapSearchSortFilterChipButton] = [:]
     private var chipGroups: [SearchSortFilterChipGroup] = []
@@ -210,22 +254,37 @@ final class StarMapSearchSortFilterChipsView: UIView {
         stackView.spacing = Layout.chipSpacing
         stackView.translatesAutoresizingMaskIntoConstraints = false
 
-        scrollView.addSubview(stackView)
+        contentView.translatesAutoresizingMaskIntoConstraints = false
+
+        contentView.addSubview(stackView)
+        scrollView.addSubview(contentView)
         addSubview(scrollView)
 
+        let contentFittingWidth = contentView.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor)
+        contentFittingWidth.priority = .defaultLow
+        let minimumHeight = heightAnchor.constraint(greaterThanOrEqualToConstant: Layout.barHeight)
+        minimumHeight.priority = .required - 1
+
         NSLayoutConstraint.activate([
-            heightAnchor.constraint(greaterThanOrEqualToConstant: Layout.barHeight),
+            minimumHeight,
 
             scrollView.leadingAnchor.constraint(equalTo: leadingAnchor),
             scrollView.trailingAnchor.constraint(equalTo: trailingAnchor),
             scrollView.topAnchor.constraint(equalTo: topAnchor),
             scrollView.bottomAnchor.constraint(equalTo: bottomAnchor),
 
-            stackView.leadingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.leadingAnchor),
-            stackView.trailingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.trailingAnchor),
-            stackView.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor),
-            stackView.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor),
-            stackView.heightAnchor.constraint(equalTo: scrollView.frameLayoutGuide.heightAnchor)
+            contentView.leadingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.leadingAnchor),
+            contentView.trailingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.trailingAnchor),
+            contentView.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor),
+            contentView.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor),
+            contentView.heightAnchor.constraint(equalTo: scrollView.frameLayoutGuide.heightAnchor),
+            contentView.widthAnchor.constraint(greaterThanOrEqualTo: scrollView.frameLayoutGuide.widthAnchor),
+            contentFittingWidth,
+
+            stackView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
+            stackView.trailingAnchor.constraint(lessThanOrEqualTo: contentView.trailingAnchor),
+            stackView.topAnchor.constraint(equalTo: contentView.topAnchor),
+            stackView.bottomAnchor.constraint(equalTo: contentView.bottomAnchor)
         ])
     }
 
@@ -265,12 +324,13 @@ final class StarMapSearchSortFilterChipsView: UIView {
             }
             switch group.selectionMode {
             case .single, .multiple:
-                button.apply(title: group.chipTitle, image: group.chipImage, style: .menu)
+                button.apply(title: group.chipTitle, image: group.chipImage, style: .menu, isEnabled: group.isEnabled)
             case .toggle:
                 button.apply(
                     title: group.chipTitle,
                     image: group.chipImage,
-                    style: group.isToggleOn ? .toggleOn : .toggleOff
+                    style: group.isToggleOn ? .toggleOn : .toggleOff,
+                    isEnabled: group.isEnabled
                 )
             }
         }
@@ -302,11 +362,11 @@ final class StarMapSearchSortFilterChipsView: UIView {
                 children.append(UIMenu(title: "", options: .displayInline, children: actions))
             }
         }
-        return UIMenu(children: children)
+        return UIMenu(title: group.menuTitle, children: children)
     }
 
     private func makeMenuAction(option: StarMapSearchSortFilterChipOption, group: SearchSortFilterChipGroup) -> UIAction {
-        UIAction(
+        let action = UIAction(
             title: option.title,
             image: option.originalSizeImage,
             state: option.isSelected ? .on : .off
@@ -316,5 +376,12 @@ final class StarMapSearchSortFilterChipsView: UIView {
             }
             delegate?.chipsView(self, didSelectOption: option.id, inGroup: group.id)
         }
+        if #available(iOS 16.0, *) {
+            action.subtitle = option.subtitle
+        }
+        if !option.isEnabled {
+            action.attributes = .disabled
+        }
+        return action
     }
 }

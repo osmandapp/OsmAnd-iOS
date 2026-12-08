@@ -972,6 +972,17 @@ typedef NS_ENUM(NSInteger, EOAWikiDataSourceType)
 
 @end
 
+@interface OACommonUnfoldedScreenMode : OACommonInteger
+
++ (instancetype)withKey:(NSString *)key defValue:(int)defValue;
+
+- (int)get;
+- (int)get:(OAApplicationMode *)mode;
+- (void)set:(int)unfoldedScreenMode;
+- (void)set:(int)unfoldedScreenMode mode:(OAApplicationMode *)mode;
+
+@end
+
 @interface OACommonWidgetDefaultView : OACommonInteger
 
 + (instancetype)withKey:(NSString *)key defValue:(int)defValue;
@@ -1279,6 +1290,7 @@ typedef NS_ENUM(NSInteger, EOAWikiDataSourceType)
 
 @property (nonatomic) OACommonBoolean *transparentMapTheme;
 @property (nonatomic) OACommonBoolean *useSeparateLayouts;
+@property (nonatomic) OACommonUnfoldedScreenMode *unfoldedScreenMode;
 @property (nonatomic) OACommonInteger *positionPlacementOnMap;
 @property (nonatomic) OACommonBoolean *showDistanceRuler;
 @property (nonatomic) OACommonBoolean *showElevationProfileWidget;
@@ -1481,6 +1493,8 @@ typedef NS_ENUM(NSInteger, EOAWikiDataSourceType)
 @property (nonatomic) OACommonBoolean *searchHistory;
 @property (nonatomic) OACommonBoolean *navigationHistory;
 @property (nonatomic) OACommonBoolean *mapMarkersHistory;
+@property (nonatomic) OACommonBoolean *exploreNearbyItemsCollapsed;
+@property (nonatomic) OACommonBoolean *exploreHistoryCollapsed;
 @property (nonatomic) OACommonString *lastUsedApplicationMode;
 @property (nonatomic) OACommonAppMode * lastRouteApplicationMode;
 

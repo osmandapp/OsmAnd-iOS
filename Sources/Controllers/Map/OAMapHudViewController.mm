@@ -88,6 +88,7 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
     BOOL _driveModeActive;
     BOOL _hudButtonsVisible;
     BOOL _safeAreaLayoutUpdateScheduled;
+    BOOL _isTransitioningWidgetLayout;
     
     OAAutoObserverProxy* _downloadTaskProgressObserver;
     OAAutoObserverProxy* _downloadTaskCompletedObserver;
@@ -199,6 +200,11 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
                                                                          andObserve:_app.locationServices.statusObservable];
 
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(onProfileSettingSet:) name:kNotificationSetProfileSetting object:nil];
+    if ([OAUtilities isPhoneDuo])
+    {
+        [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(requestWidgetScreenLayoutUpdate) name:OAScreenOrientationHelper.screenOrientationChangedKey object:nil];
+        [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(requestWidgetScreenLayoutUpdate) name:OAScreenOrientationHelper.unfoldedScreenChangedKey object:nil];
+    }
     
     _cachedLocationAvailableState = NO;
 }
@@ -385,12 +391,24 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
         _app.initialURLMapState = nil;
 }
 
+- (void)viewIsAppearing:(BOOL)animated
+{
+    [super viewIsAppearing:animated];
+
+    // Subscribe once the HUD has a window, outside its layout callbacks.
+    if ([OAUtilities isPhoneDuo] && self.view.window)
+        [[OAScreenOrientationHelper sharedInstance] observeUnfoldedScreenIn:self.view.window];
+}
+
 - (void) viewDidAppear:(BOOL)animated
 {
     [super viewDidAppear:animated];
     
     if (self.toolbarViewController)
         [self.toolbarViewController onViewDidAppear:self.mapHudType];
+
+    if ([OAUtilities isPhoneDuo])
+        [self requestWidgetScreenLayoutUpdate];
     
     LogStartup(@"viewDidAppear");
     MarkStartupFinished();
@@ -446,8 +464,17 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
     }
 }
 
+- (void)requestWidgetScreenLayoutUpdate
+{
+    if (_isTransitioningWidgetLayout || !self.viewIfLoaded.window)
+        return;
+
+    [_mapInfoController updateWidgetsForScreenLayout];
+}
+
 -(void) viewWillTransitionToSize:(CGSize)size withTransitionCoordinator:(id<UIViewControllerTransitionCoordinator>)coordinator
 {
+    _isTransitioningWidgetLayout = YES;
     [super viewWillTransitionToSize:size withTransitionCoordinator:coordinator];
     [coordinator animateAlongsideTransition:^(id<UIViewControllerTransitionCoordinatorContext> context) {
         self.statusBarViewHeightConstraint.constant = self.view.safeAreaInsets.top;
@@ -461,6 +488,9 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
         [self updateBottomBarConstraints];
         [self updateControlsLayout:YES];
         [self updateMapRulerData];
+        _isTransitioningWidgetLayout = NO;
+        if ([OAUtilities isPhoneDuo])
+            [self requestWidgetScreenLayoutUpdate];
     }];
 }
 
@@ -1038,6 +1068,7 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
     BOOL screenElementsModeChanged = [preferenceKeys intersectsSet:[self keysFromPreferences:@[
         _settings.useSeparateLayouts
     ]]];
+    BOOL unfoldedScreenModeChanged = [preferenceKeys containsObject:_settings.unfoldedScreenMode.key];
     
     BOOL quickActionChanged = [preferenceKeys intersectsSet:[self quickActionPropertyKeys:mapButtonsHelper]];
     BOOL map3DChanged = [preferenceKeys intersectsSet:[self buttonStateAppearanceKeysForVisibilityPref:map3DButtonState.visibilityPref buttonState:map3DButtonState]];
@@ -1049,7 +1080,7 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
     BOOL zoomInChanged = [preferenceKeys intersectsSet:[self buttonStateAppearanceKeysForVisibilityPref:zoomInButtonState.visibilityPref buttonState:zoomInButtonState]];
     BOOL zoomOutChanged = [preferenceKeys intersectsSet:[self buttonStateAppearanceKeysForVisibilityPref:zoomOutButtonState.visibilityPref buttonState:zoomOutButtonState]];
     
-    if (!compassChanged && !colorsChanged && !widgetPanelAppearanceChanged && !panelsLayoutModeChanged && !screenElementsModeChanged && !map3DChanged && !quickActionChanged
+    if (!compassChanged && !colorsChanged && !widgetPanelAppearanceChanged && !panelsLayoutModeChanged && !screenElementsModeChanged && !unfoldedScreenModeChanged && !map3DChanged && !quickActionChanged
         && !configureMapChanged && !searchChanged && !menuChanged && !navigationChanged
         && !myLocationChanged && !zoomInChanged && !zoomOutChanged)
         return;
@@ -1066,6 +1097,8 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
             [_mapInfoController recreateControls];
         else if (screenElementsModeChanged)
             [_mapInfoController updateLayout];
+        if (unfoldedScreenModeChanged)
+            [_mapInfoController updateWidgetsForScreenLayout];
         if (map3DChanged || quickActionChanged)
             [self updateDependentButtons];
         if (configureMapChanged)
@@ -1636,8 +1669,9 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
     CGFloat toolbarHeight = 0.0;
     if (hasScrollableHudVisible)
     {
-        viewHeight = [_mapPanelViewController.scrollableHudViewController getViewHeight];
-        toolbarHeight = [_mapPanelViewController.scrollableHudViewController getToolbarHeight];
+        OABaseScrollableHudViewController *scrollableHud = _mapPanelViewController.scrollableHudViewController;
+        viewHeight = [self isSearchPlacesListVisible] ? [scrollableHud getViewHeight:EOADraggableMenuStateInitial] : [scrollableHud getViewHeight];
+        toolbarHeight = [scrollableHud getToolbarHeight];
     }
     
     BOOL weatherVisible = _mapInfoController.weatherToolbarVisible;
@@ -1736,7 +1770,7 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
     UIColor *statusBarColor;
     if ([_mapPanelViewController isDashboardVisible])
         statusBarColor = UIColor.clearColor;
-    else if (self.contextMenuMode)
+    else if (self.contextMenuMode && ![self isSearchPlacesListVisible])
         statusBarColor = isNight ? UIColor.clearColor : [UIColor colorWithWhite:1.0 alpha:0.5];
     else if (_downloadMapWidget.isVisible)
         statusBarColor = isNight ? UIColorFromRGB(nav_bar_night) : UIColorFromRGB(color_primary_table_background);
@@ -1921,6 +1955,11 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
     });
 }
 
+- (BOOL)isSearchPlacesListVisible
+{
+    return [_mapPanelViewController.scrollableHudViewController isKindOfClass:SearchPlacesOnMapViewController.class];
+}
+
 - (BOOL)isTopControlsVisible
 {
     return _hudButtonsVisible && ![_mapPanelViewController isTargetBackButtonVisible];
@@ -1935,6 +1974,7 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
     BOOL isTopPanelVisible = _mapInfoController.topPanelController && [_mapInfoController.topPanelController hasWidgets];
     BOOL isLeftPanelVisible = [self hasLeftWidget];
     BOOL isRightPanelVisible = [self hasRightWidget];
+    BOOL contextMenuMode = self.contextMenuMode && ![self isSearchPlacesListVisible];
     BOOL isPlanRouteFullscreen = _mapPanelViewController.activeTargetType == OATargetRoutePlanning
         && _mapPanelViewController.scrollableHudViewController
         && _mapPanelViewController.scrollableHudViewController.currentState == EOADraggableMenuStateFullScreen;
@@ -1948,20 +1988,20 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
         || _mapPanelViewController.activeTargetType == OATargetProfileAppearanceIconSizeSettings
         || _mapPanelViewController.activeTargetType == OATargetWidgetPanelAppearanceSettings
         || isPlanRouteFullscreen;
-    BOOL isInContextMenuVisible = self.contextMenuMode && !isTargetToHideVisible;
+    BOOL isInContextMenuVisible = contextMenuMode && !isTargetToHideVisible;
     BOOL isTargetBackButtonVisible = [_mapPanelViewController isTargetBackButtonVisible];
-    BOOL isToolbarAllowed = !self.contextMenuMode && !isDashboardVisible && !isWeatherToolbarVisible;
+    BOOL isToolbarAllowed = !contextMenuMode && !isDashboardVisible && !isWeatherToolbarVisible;
     BOOL isToolbarVisible = isToolbarAllowed && _toolbarViewController && _toolbarViewController.view.superview;
     BOOL isAllowToolbarsVisible = (isToolbarVisible && ([_mapPanelViewController isTopToolbarSearchVisible] || [_mapPanelViewController isTopToolbarDiscountVisible]));
     BOOL isButtonsVisible = isToolbarVisible ? isAllowToolbarsVisible
         : (isInContextMenuVisible || (!isWeatherToolbarVisible && !isDashboardVisible && !isRouteInfoVisible && !isTargetToHideVisible));
-    BOOL isPanelAllowed = isButtonsVisible && !self.contextMenuMode && !isScrollableHudVisible && _mapPanelViewController.activeTargetType != OATargetChangePosition;
+    BOOL isPanelAllowed = isButtonsVisible && !contextMenuMode && !isScrollableHudVisible && _mapPanelViewController.activeTargetType != OATargetChangePosition;
     _hudButtonsVisible = isButtonsVisible;
-    if (isRouteInfoVisible || self.contextMenuMode)
+    if (isRouteInfoVisible || contextMenuMode)
         _statusBarView.alpha = 0.;
 
     void (^mainBlock)(void) = ^{
-        _statusBarView.alpha = !isRouteInfoVisible && !self.contextMenuMode && (isTopPanelVisible || isToolbarVisible) ? 1. : 0.;
+        _statusBarView.alpha = !isRouteInfoVisible && !contextMenuMode && (isTopPanelVisible || isToolbarVisible) ? 1. : 0.;
         _mapSettingsButton.alpha = [self shouldShowConfigureMap] && isButtonsVisible && !isTargetBackButtonVisible ? 1. : 0.;
         BOOL showCompassButton = [self shouldShowCompass] && isButtonsVisible;
         _compassButton.alpha = showCompassButton ? 1. : 0.;
@@ -1969,7 +2009,7 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
             _compassButton.hidden = NO;
 
         _searchButton.alpha = [self shouldShowSearch] && isButtonsVisible && !isTargetBackButtonVisible ? 1. : 0.;
-        _downloadView.alpha = isButtonsVisible && !self.contextMenuMode ? 1. : 0.;
+        _downloadView.alpha = isButtonsVisible && !contextMenuMode ? 1. : 0.;
         
         if (_toolbarViewController && _toolbarViewController.view.superview)
             _toolbarViewController.view.alpha = isToolbarAllowed ? 1. : 0.;

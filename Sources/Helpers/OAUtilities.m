@@ -2328,6 +2328,16 @@ static const double d180PI = 180.0 / M_PI_2;
     return [UIDevice currentDevice].userInterfaceIdiom == UIUserInterfaceIdiomPad;
 }
 
++ (BOOL)isPhoneDuo
+{
+#if TARGET_OS_SIMULATOR
+    NSString *modelIdentifier = NSProcessInfo.processInfo.environment[@"SIMULATOR_MODEL_IDENTIFIER"];
+#else
+    NSString *modelIdentifier = [UIDevice machine];
+#endif
+    return [modelIdentifier isEqualToString:@"iPhone19,4"];
+}
+
 + (BOOL) isColorBright:(UIColor *)color
 {
     CGFloat luminance = 0;

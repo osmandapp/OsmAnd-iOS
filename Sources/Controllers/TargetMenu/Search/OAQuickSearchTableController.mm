@@ -57,6 +57,10 @@
 #import "OAMapSelectionHelper.h"
 #import "OAAmenitySearcher.h"
 #import "OANetworkRouteDrawable.h"
+#import "OAPOIType.h"
+#import "OAPOICategory.h"
+#import "OAWorldRegion.h"
+#import "OAOsmAndFormatter.h"
 
 #include <OsmAndCore.h>
 #include <OsmAndCore/Utilities.h>
@@ -76,7 +80,6 @@
 @implementation OAQuickSearchTableController
 {
     NSMutableArray<NSMutableArray<OAQuickSearchListItem *> *> *_dataGroups;
-    SearchDownloadingCellResourceHelper *_downloadingCellResourceHelper;
     BOOL _decelerating;
     
     BOOL _showResult;
@@ -191,7 +194,15 @@
     BOOL originFound = NO;
     if (item.hType == OAHistoryTypePOI)
     {
-        OAPOI *poi = [OAAmenitySearcher findPOIByName:item.name lat:item.latitude lon:item.longitude];
+        OAPOI *poi = nil;
+        if (item.osmId)
+        {
+            OAPOI *storedPoi = [[OAPOI alloc] init];
+            storedPoi.obfId = item.osmId.unsignedLongLongValue;
+            poi = [OAAmenitySearcher findPOIByOsmId:[ObfConstants getOsmObjectId:storedPoi] lat:item.latitude lon:item.longitude];
+        }
+        if (!poi)
+            poi = [OAAmenitySearcher findPOIByName:item.name lat:item.latitude lon:item.longitude];
         if (poi)
         {
             [self.class goToPoint:poi preferredZoom:preferredZoom];
@@ -306,7 +317,9 @@
 - (void) updateData:(NSArray<NSArray<OAQuickSearchListItem *> *> *)data append:(BOOL)append
 {
     BOOL needUpdateScrollPosition = ![self isEqualFirstItemDataSource:data];
-    _dataGroups = [NSMutableArray arrayWithArray:data];
+    _dataGroups = [NSMutableArray arrayWithCapacity:data.count];
+    for (NSArray<OAQuickSearchListItem *> *items in data)
+        [_dataGroups addObject:[items mutableCopy]];
     if (self.searchNearMapCenter)
     {
         for (NSMutableArray<OAQuickSearchListItem *> *items in _dataGroups)
@@ -316,7 +329,7 @@
     _tableView.separatorInset = UIEdgeInsetsMake(0, 62, 0, 0);
     [_tableView reloadData];
     if (!append && _dataGroups.count > 0 && _dataGroups[0].count > 0 && needUpdateScrollPosition)
-        [self.tableView scrollToRowAtIndexPath:[NSIndexPath indexPathForRow:0 inSection:0] atScrollPosition:UITableViewScrollPositionTop animated:NO];
+        [self.tableView setContentOffset:CGPointMake(0, -self.tableView.adjustedContentInset.top) animated:NO];
 }
 
 - (void) addItem:(OAQuickSearchListItem *)item groupIndex:(NSInteger)groupIndex
@@ -336,6 +349,13 @@
         if (groupIndex < _dataGroups.count)
             [_dataGroups[groupIndex] addObject:item];
     }
+}
+
+- (OAQuickSearchListItem *)itemAtIndexPath:(NSIndexPath *)indexPath
+{
+    if (indexPath.section >= _dataGroups.count || indexPath.row >= _dataGroups[indexPath.section].count)
+        return nil;
+    return _dataGroups[indexPath.section][indexPath.row];
 }
 
 - (void) reloadData
@@ -615,6 +635,216 @@
         cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
     }
     return cell;
+}
+
++ (UIImage *)iconForSearchResult:(OASearchResult *)searchResult
+{
+    switch (searchResult.objectType)
+    {
+        case EOAObjectTypeFavorite:
+        {
+            auto favorite = std::const_pointer_cast<OsmAnd::IFavoriteLocation>(searchResult.favorite);
+            return favorite ? [[[OAFavoriteItem alloc] initWithFavorite:favorite] getCompositeIcon] : nil;
+        }
+        case EOAObjectTypeWpt:
+            return [[OAGpxWptItem withGpxWpt:(OASWptPt *)searchResult.object] getCompositeIcon];
+        case EOAObjectTypeCity:
+        case EOAObjectTypeVillage:
+        case EOAObjectTypePostcode:
+        case EOAObjectTypeStreet:
+        case EOAObjectTypeHouse:
+        case EOAObjectTypeBoundary:
+            return [(OAAddress *)searchResult.object icon];
+        case EOAObjectTypePoi:
+            return [(OAPOI *)searchResult.object icon];
+        case EOAObjectTypeRecentObj:
+            return [(OAHistoryItem *)searchResult.object icon];
+        case EOAObjectTypeLocation:
+        case EOAObjectTypePartialLocation:
+            return [UIImage templateImageNamed:ACImageNameIcActionWorldGlobe];
+        default:
+            return [UIImage templateImageNamed:[OAQuickSearchListItem getIconName:searchResult]];
+    }
+}
+
++ (UIImage *)routeShieldForSearchResult:(OASearchResult *)searchResult
+{
+    if (searchResult.objectType != EOAObjectTypePoi || ![searchResult.object isKindOfClass:OAPOI.class])
+        return nil;
+    OAPOI *poi = (OAPOI *)searchResult.object;
+    return [poi isRouteTrack] ? [OANetworkRouteDrawable getIconByAmenityShieldTags:poi textSize:18] : nil;
+}
+
++ (NSString *)poiTypeNameForSearchResult:(OASearchResult *)searchResult
+{
+    id object = searchResult.object;
+    if ([object isKindOfClass:OAPOI.class])
+        return [self poiTypeNameForPoi:(OAPOI *)object];
+    if ([object isKindOfClass:OAPOIType.class])
+        return [PoiAdditionalLabels getSearchName:(OAPOIType *)object];
+    if ([object isKindOfClass:OACity.class])
+        return [OACity getLocalizedTypeStr:((OACity *)object).type];
+    if ([object isKindOfClass:OAStreet.class])
+        return OALocalizedString(@"search_address_street");
+    if ([object isKindOfClass:OABuilding.class])
+        return OALocalizedString(@"search_address_building_option");
+    return nil;
+}
+
++ (NSString *)poiTypeNameForPoi:(OAPOI *)poi
+{
+    OAPOICategory *category = poi.type.category;
+    if (!category || poi.subType.length == 0)
+        return nil;
+    for (NSString *subType in [poi.subType componentsSeparatedByString:@";"])
+    {
+        OAPOIType *poiType = [category getPoiTypeByKeyName:subType];
+        if (poiType && ![poiType isAdditional])
+            return poiType.nameLocalized;
+    }
+    return nil;
+}
+
++ (NSString *)addressTitleForSearchResult:(OASearchResult *)searchResult
+{
+    NSString *title = [OAQuickSearchListItem getName:searchResult];
+    if (![searchResult.object isKindOfClass:OABuilding.class] || ![searchResult.relatedObject isKindOfClass:OAStreet.class])
+        return title;
+    NSString *streetName = [self nameWithoutCityPart:[self localizedNameOfAddress:(OAStreet *)searchResult.relatedObject searchResult:searchResult]];
+    if (streetName.length == 0)
+        return title;
+    return title.length > 0 ? [NSString stringWithFormat:@"%@, %@", title, streetName] : streetName;
+}
+
++ (NSString *)addressDescriptionForSearchResult:(OASearchResult *)searchResult
+{
+    id object = searchResult.object;
+    NSString *description = searchResult.addressName;
+    if ([object isKindOfClass:OACity.class])
+    {
+        NSString *regionName = [self regionNameForResourceId:searchResult.resourceId ?: searchResult.relatedResourceId];
+        if (regionName.length > 0)
+            description = regionName;
+    }
+    else if ([object isKindOfClass:OAStreet.class])
+    {
+        NSMutableArray<NSString *> *parts = [NSMutableArray array];
+        NSString *cityPart = [self cityPartOfName:searchResult.localeName];
+        if (cityPart.length > 0)
+            [parts addObject:cityPart];
+        NSString *cityName = [self localizedNameOfAddress:((OAStreet *)object).city searchResult:searchResult];
+        if (cityName.length > 0)
+            [parts addObject:cityName];
+        description = [parts componentsJoinedByString:@", "];
+    }
+    else if ([object isKindOfClass:OABuilding.class] && [searchResult.relatedObject isKindOfClass:OAStreet.class])
+    {
+        OAStreet *street = (OAStreet *)searchResult.relatedObject;
+        NSMutableArray<NSString *> *parts = [NSMutableArray array];
+        NSString *cityName = [self localizedNameOfAddress:street.city searchResult:searchResult];
+        if (cityName.length > 0)
+            [parts addObject:cityName];
+        NSString *cityPart = [self cityPartOfName:[self localizedNameOfAddress:street searchResult:searchResult]];
+        if (cityPart.length > 0)
+            [parts addObject:cityPart];
+        description = [parts componentsJoinedByString:@", "];
+    }
+    return description.length > 0 ? description : nil;
+}
+
++ (NSString *)distanceToCityForSearchResult:(OASearchResult *)searchResult
+{
+    if (searchResult.objectType != EOAObjectTypeVillage
+        || ![searchResult.object isKindOfClass:OACity.class]
+        || searchResult.localeRelatedObjectName.length == 0
+        || searchResult.distRelatedObjectName <= 0)
+        return nil;
+    EOACityType type = ((OACity *)searchResult.object).type;
+    if (type != CITY_TYPE_VILLAGE && type != CITY_TYPE_HAMLET)
+        return nil;
+    return [NSString stringWithFormat:@"%@ %@ %@",
+            [OAOsmAndFormatter getFormattedDistance:(float) searchResult.distRelatedObjectName],
+            OALocalizedString(@"shared_string_from"),
+            searchResult.localeRelatedObjectName];
+}
+
++ (NSString *)localizedNameOfAddress:(OAAddress *)address searchResult:(OASearchResult *)searchResult
+{
+    if (!address)
+        return nil;
+    OASearchSettings *settings = [searchResult.requiredSearchPhrase getSettings];
+    NSString *name = settings ? [address getName:[settings getLang] transliterate:[settings isTransliterate]] : address.name;
+    return name.length > 0 ? name : address.name;
+}
+
++ (NSRange)cityPartRangeOfName:(NSString *)name
+{
+    if (![name hasSuffix:@")"])
+        return NSMakeRange(NSNotFound, 0);
+    NSRange openingBracket = [name rangeOfString:@"("];
+    if (openingBracket.location == NSNotFound || openingBracket.location == 0)
+        return NSMakeRange(NSNotFound, 0);
+    return NSMakeRange(openingBracket.location, name.length - openingBracket.location);
+}
+
++ (NSString *)cityPartOfName:(NSString *)name
+{
+    NSRange range = [self cityPartRangeOfName:name];
+    if (range.location == NSNotFound)
+        return nil;
+    NSString *cityPart = [name substringWithRange:NSMakeRange(range.location + 1, range.length - 2)];
+    return [cityPart stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+}
+
++ (NSString *)nameWithoutCityPart:(NSString *)name
+{
+    NSRange range = [self cityPartRangeOfName:name];
+    if (range.location == NSNotFound)
+        return name;
+    return [[name substringToIndex:range.location] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+}
+
++ (NSString *)regionNameForResourceId:(NSString *)resourceId
+{
+    if (resourceId.length == 0)
+        return nil;
+    static NSCache<NSString *, NSString *> *regionNames;
+    static __weak OAWorldRegion *cachedWorldRegion;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        regionNames = [[NSCache alloc] init];
+    });
+    OAWorldRegion *worldRegion = [OsmAndApp instance].worldRegion;
+    @synchronized (regionNames)
+    {
+        if (cachedWorldRegion != worldRegion)
+        {
+            [regionNames removeAllObjects];
+            cachedWorldRegion = worldRegion;
+        }
+    }
+    NSString *cachedName = [regionNames objectForKey:resourceId];
+    if (cachedName)
+        return cachedName.length > 0 ? cachedName : nil;
+
+    NSString *downloadName = resourceId.lowercaseString;
+    NSRange extension = [downloadName rangeOfString:@"."];
+    if (extension.location != NSNotFound)
+        downloadName = [downloadName substringToIndex:extension.location];
+    NSRange version = [downloadName rangeOfString:@"_[0-9]+$" options:NSRegularExpressionSearch];
+    if (version.location != NSNotFound)
+        downloadName = [downloadName substringToIndex:version.location];
+
+    NSMutableArray<NSString *> *names = [NSMutableArray array];
+    OAWorldRegion *region = [worldRegion getRegionDataByDownloadName:downloadName];
+    for (; region.superregion && ![region isContinent]; region = region.superregion)
+    {
+        if (region.localizedName.length > 0)
+            [names addObject:region.localizedName];
+    }
+    NSString *regionName = [names componentsJoinedByString:@", "];
+    [regionNames setObject:regionName forKey:resourceId];
+    return regionName.length > 0 ? regionName : nil;
 }
 
 - (NSInteger) getPoiFiltersCount:(NSArray<OAQuickSearchListItem *> *)dataArray
@@ -899,6 +1129,8 @@
                 else if ([res.object isKindOfClass:[OATopIndexFilter class]])
                 {
                     NSString *name = [item getName];
+                    if (res.alternateName.length > 0 && ![res.alternateName isEqualToString:name])
+                        name = [NSString stringWithFormat:@"%@ (%@)", name, res.alternateName];
                     NSString *typeName = [((OATopIndexFilter *)res.object) getName];
                     UIImage *icon = [UIImage imageNamed:[((OATopIndexFilter *)res.object) getIconResource]];
                     OASimpleTableViewCell *cell = [OAQuickSearchTableController getIconTextDescCell:name tableView:self.tableView typeName:typeName icon:icon];

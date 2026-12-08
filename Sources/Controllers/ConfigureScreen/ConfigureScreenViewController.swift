@@ -169,14 +169,7 @@ class ConfigureScreenViewController: OABaseNavbarSubviewViewController, AppModeS
     // MARK: Table data
 
     override func generateData() {
-        let mapLayoutMode = ScreenLayoutMode.current(forAppMode: appMode)
-        if lastMapLayoutMode != mapLayoutMode {
-            lastMapLayoutMode = mapLayoutMode
-            if screenElementsMode == .shared {
-                screenLayoutMode = mapLayoutMode
-                updateSubview(true)
-            }
-        }
+        updateScreenLayoutModeIfNeeded()
         tableData.clearAllData()
 
         if isSharedInactiveLayout {
@@ -404,6 +397,17 @@ class ConfigureScreenViewController: OABaseNavbarSubviewViewController, AppModeS
         defer { isUpdatingSettings = false }
         widgetsSettingsHelper.setLayoutMode(widgetsScreenLayoutMode)
         update()
+    }
+
+    private func updateScreenLayoutModeIfNeeded() {
+        let mapLayoutMode = ScreenLayoutMode.current(forAppMode: appMode)
+        if lastMapLayoutMode != mapLayoutMode {
+            lastMapLayoutMode = mapLayoutMode
+            if screenElementsMode == .shared {
+                screenLayoutMode = mapLayoutMode
+                updateSubview(true)
+            }
+        }
     }
 
     private func updateScreenElementsMode() {

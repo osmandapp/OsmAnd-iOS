@@ -176,15 +176,28 @@ class OBDTextWidget: OASimpleWidget {
         plugin?.reconnectOBDIfNeeded()
     }
     
+    private var isVisibleOnScreen: Bool {
+        guard window != nil else { return false }
+        var view: UIView? = self
+        while let current = view {
+            if current.isHidden || current.alpha <= 0 {
+                return false
+            }
+            view = current.superview
+        }
+        return true
+    }
+    
     private func registerSensorDataObserver() {
         sensorDataUpdatedObserver = NotificationCenter.default.addObserver(forName: .deviceSensorDataUpdated,
                                                                            object: nil,
                                                                            queue: .main) { [weak self] notification in
-            guard let self, window != nil, notification.object is OBDVehicleMetricsDevice, !isSensorDataUpdateScheduled else { return }
+            guard let self, notification.object is OBDVehicleMetricsDevice, !isSensorDataUpdateScheduled, isVisibleOnScreen else { return }
             isSensorDataUpdateScheduled = true
             DispatchQueue.main.asyncAfter(deadline: .now() + Self.sensorDataUpdateInterval) { [weak self] in
                 guard let self else { return }
                 isSensorDataUpdateScheduled = false
+                guard isVisibleOnScreen else { return }
                 updateInfo()
             }
         }

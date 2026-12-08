@@ -320,11 +320,76 @@ static UIView *visibleDescendant(UIView *view, BOOL (^matches)(UIView *))
     OASearchResultCollection *collection = [[OASearchResultCollection alloc] initWithPhrase:self.phrase];
     [helper setResultCollection:collection];
     XCTAssertFalse(collection.isSkipSorting);
+    self.core.canExpandRadius = YES;
     [self.core updateSettings:[self.core.getSearchSettings setRadiusLevel:1]];
     [controller increaseSearchRadius];
     XCTAssertEqual(self.core.searchCount, 1u);
     XCTAssertEqual(helper.getResultCollection, collection);
     XCTAssertEqual([self.core.getSearchSettings getRadiusLevel], 2);
+}
+
+- (void)testRadiusLimitRepeatsTheSearchAtTheCurrentLevel
+{
+    OAQuickSearchHelper *helper;
+    QuickSearchViewController *controller = loadSearchScreen(self.core, &helper);
+    [helper setResultCollection:[[OASearchResultCollection alloc] initWithPhrase:self.phrase]];
+    [self.core updateSettings:[self.core.getSearchSettings setRadiusLevel:3]];
+    [controller increaseSearchRadius];
+    XCTAssertEqual(self.core.searchCount, 1u);
+    XCTAssertEqual([self.core.getSearchSettings getRadiusLevel], 3, @"the engine cannot expand past its last level");
+}
+
+- (void)testHomeAndWorkSearchLeaveTracksOut
+{
+    OASearchResult *place = [self result:@"place" level:0];
+    OASSearchResult *sharedTrack = [[OASSearchResult alloc] initWithSp:((OASharedSearchPhrase *)self.phrase).shared];
+    sharedTrack.localeName = @"track";
+    sharedTrack.objectType = OASObjectType.gpxTrack;
+    sharedTrack.location = [[OASKLatLon alloc] initWithLatitude:53.55 longitude:10.005];
+    OASearchResult *track = [OASearchResult resultOfShared:sharedTrack phrase:self.phrase];
+    XCTAssertEqual(track.objectType, EOAObjectTypeGpxTrack);
+
+    OAQuickSearchHelper *helper;
+    QuickSearchViewController *controller = loadSearchScreen(self.core, &helper);
+    OAQuickSearchTableController *table = controller.tableController;
+    transitionSearchScreen(controller, YES);
+    OASearchResultCollection *collection = [self spatialCollection:@[place, track]];
+    [helper setResultCollection:collection];
+    for (NSNumber *searchType in @[@(HOME), @(WORK)])
+    {
+        controller.searchType = DESTINATION;
+        [controller updateSearchResult:collection append:NO];
+        XCTAssertEqual(waitForSearchResults(table, collection.getVisibleSpatialSearchResults), XCTWaiterResultCompleted);
+        XCTAssertTrue([searchTableResults(table) containsObject:track]);
+
+        controller.searchType = (OAQuickSearchType)searchType.integerValue;
+        XCTAssertEqualObjects(searchTableResults(table), @[place], @"switching to Home or Work drops shown tracks at once");
+    }
+
+    controller.searchType = DESTINATION;
+    [helper setResultCollection:[self spatialCollection:@[track]]];
+    XCTAssertFalse(controller.isResultEmpty);
+    controller.searchType = HOME;
+    XCTAssertTrue(controller.isResultEmpty, @"tracks alone leave Home search empty");
+}
+
+- (void)testClearingTheQueryDropsShownResults
+{
+    OAQuickSearchHelper *helper;
+    QuickSearchViewController *controller = loadSearchScreen(self.core, &helper);
+    controller.searchQuery = @"restaurant ";
+    transitionSearchScreen(controller, YES);
+    OAQuickSearchTableController *table = controller.tableController;
+    OASearchResult *place = [self result:@"place" level:0];
+    OASearchResultCollection *collection = [self spatialCollection:@[place]];
+    [helper setResultCollection:collection];
+    [controller updateSearchResult:collection append:NO];
+    XCTAssertEqual(waitForSearchResults(table, @[place]), XCTWaiterResultCompleted);
+
+    UISearchController *searchController = controller.navigationItem.searchController;
+    searchController.searchBar.text = @"";
+    [(id<UISearchResultsUpdating>)controller updateSearchResultsForSearchController:searchController];
+    XCTAssertEqualObjects(searchTableResults(table), @[], @"a later search type must not reveal rows of a cleared query");
 }
 
 - (void)testApiPublicationKeepsLevelsWhenAppResultsArriveFirst

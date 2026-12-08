@@ -230,6 +230,14 @@ final class QuickSearchViewController: OASuperViewController {
         Self.targetSearchTypes.contains(searchType)
     }
 
+    private var isRouteTargetSearchType: Bool {
+        Self.routeTargetSearchTypes.contains(searchType)
+    }
+
+    private var hidesTracks: Bool {
+        isTargetSearchType && !isRouteTargetSearchType
+    }
+
     private var selectedTab: Tab? {
         Tab(rawValue: tabsControl.selectedSegmentIndex)
     }
@@ -563,6 +571,7 @@ final class QuickSearchViewController: OASuperViewController {
         exploreViewController.delegate = self
         exploreViewController.searchLocation = searchLocation
         exploreViewController.searchNearMapCenter = searchNearMapCenter
+        exploreViewController.hidesTracksInHistory = hidesTracks
         self.exploreViewController = exploreViewController
 
         let pageController = UIPageViewController(transitionStyle: .scroll, navigationOrientation: .horizontal)
@@ -815,6 +824,10 @@ final class QuickSearchViewController: OASuperViewController {
 
     private func applySearchType() {
         tableController?.searchType = searchType
+        exploreViewController?.hidesTracksInHistory = hidesTracks
+        if hidesTracks, unfilteredResults.contains(where: { $0.objectType == .gpxTrack }) {
+            renderResults(append: false)
+        }
         updateBarActionView()
     }
 
@@ -1178,6 +1191,8 @@ final class QuickSearchViewController: OASuperViewController {
                 if addressSearch && needsFreshAddressResults {
                     searchRequestNumber += 1
                     setResultCollection(nil)
+                }
+                if !addressSearch || needsFreshAddressResults {
                     updateData([], append: false)
                 }
                 restoreInputLayout()
@@ -2009,7 +2024,9 @@ final class QuickSearchViewController: OASuperViewController {
         if showMoreSpatialSearchResults() {
             return
         }
-        if !interruptedSearch, let settings = searchUICore?.getSearchSettings() {
+        if !interruptedSearch,
+           searchUICore?.isSearchMoreAvailable(searchUICore?.getPhrase()) == true,
+           let settings = searchUICore?.getSearchSettings() {
             searchUICore?.update(settings.setRadiusLevel(settings.getRadiusLevel() + 1))
         }
         let spatialResults = currentResultCollection()?.isSkipSorting() == true
@@ -2113,7 +2130,8 @@ final class QuickSearchViewController: OASuperViewController {
     }
 
     private func visibleResults(_ results: [OASearchResult]) -> [OASearchResult] {
-        selectedPoiTypeNames.isEmpty
+        let results = hidesTracks ? results.filter { $0.objectType != .gpxTrack } : results
+        return selectedPoiTypeNames.isEmpty
             ? results
             : results.filter { OAQuickSearchTableController.poiTypeName(for: $0).map(selectedPoiTypeNames.contains) ?? false }
     }
@@ -2239,7 +2257,8 @@ final class QuickSearchViewController: OASuperViewController {
     }
 
     @objc private func isResultEmpty() -> Bool {
-        (currentResultCollection()?.getVisibleSpatialSearchResults() ?? []).isEmpty
+        let results = currentResultCollection()?.getVisibleSpatialSearchResults() ?? []
+        return hidesTracks ? !results.contains { $0.objectType != .gpxTrack } : results.isEmpty
     }
 }
 
@@ -2450,7 +2469,7 @@ extension QuickSearchViewController: OAQuickSearchTableDelegate {
     func didShow(onMap result: OASearchResult) {
         hideToolbar()
         addHistoryItem(result)
-        guard isTargetSearchType, result.objectType == .gpxTrack, let dataItem = result.relatedObject as? GpxDataItem else {
+        guard isRouteTargetSearchType, result.objectType == .gpxTrack, let dataItem = result.relatedObject as? GpxDataItem else {
             dismissSearch(animated: true)
             return
         }
@@ -2561,7 +2580,7 @@ extension QuickSearchViewController: ExploreViewControllerDelegate {
         } else if isTargetSearchType {
             let pointDescription = OAPointDescription(type: POINT_TYPE_LOCATION, typeName: item.typeName, name: item.name)
             let location = CLLocation(latitude: item.latitude, longitude: item.longitude)
-            if Self.routeTargetSearchTypes.contains(searchType) {
+            if isRouteTargetSearchType {
                 OARootViewController.instance().mapPanel.setRouteTargetPoint(searchType == .DESTINATION,
                                                                              intermediate: searchType == .INTERMEDIATE,
                                                                              latitude: item.latitude,

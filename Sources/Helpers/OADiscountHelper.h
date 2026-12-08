@@ -65,6 +65,7 @@ extern NSNotificationName const OADiscountInfoUpdatedNotification;
 + (OADiscountHelper *)instance;
 
 - (void)checkAndDisplay;
+- (void)retryDeferredPresentation;
 - (void)openCurrentSale;
 
 @end

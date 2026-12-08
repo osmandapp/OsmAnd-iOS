@@ -2159,44 +2159,31 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
     }
     
     @objc private func onObservedRecordedTrackChanged() {
-         guard isRootFolder else { return }
-         DispatchQueue.main.async { [weak self] in
-             guard let self else { return }
-             if self.isContextMenuVisible {
-                 self.shouldReloadTableView = true
-                 return
-             }
+        guard isRootFolder else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            guard view.window != nil, !isContextMenuVisible else {
+                shouldReloadTableView = true
+                return
+            }
 
-             guard view.window != nil else {
-                 shouldReloadTableView = true
-                 return
-             }
-             let wasIndexingRowShown = isIndexingRowShown
-             generateData()
-             guard wasIndexingRowShown == isIndexingRowShown else {
-                 tableView.reloadData()
-                 return
-             }
-             
-             let section = 0
-             guard tableView.numberOfSections > section else {
-                 return
-             }
-             
-             let numberOfRows = tableView.numberOfRows(inSection: section)
-             if numberOfRows > 0 {
-                 let indexPath = IndexPath(row: 0, section: section)
-                 
-                 if tableView.indexPathsForVisibleRows?.contains(indexPath) == true {
-                     tableView.reloadRows(at: [indexPath], with: .none)
-                 } else {
-                     tableView.reloadData()
-                 }
-             } else {
-                 tableView.reloadData()
-             }
-         }
-     }
+            let wasIndexingRowShown = isIndexingRowShown
+            generateData()
+            let sectionCount = Int(tableData.sectionCount())
+            guard wasIndexingRowShown == isIndexingRowShown,
+                  tableView.numberOfSections == sectionCount,
+                  (0..<sectionCount).allSatisfy({ section in
+                      self.tableView.numberOfRows(inSection: section) == Int(self.tableData.rowCount(UInt(section)))
+                  }) else {
+                tableView.reloadData()
+                return
+            }
+
+            if let indexPath = tableView.indexPathsForVisibleRows?.first(where: { self.tableData.item(for: $0).key == self.recordingTrackKey }) {
+                tableView.reloadRows(at: [indexPath], with: .none)
+            }
+        }
+    }
     
     @objc private func didFinishImport() {
         guard view.window != nil else {

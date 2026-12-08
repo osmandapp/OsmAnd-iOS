@@ -17,6 +17,7 @@
 #import "OALocationServices.h"
 #import "OAMapViewState.h"
 #import "OADownloadMapWidget.h"
+#import "OADiscountHelper.h"
 #import <JASidePanelController.h>
 #import <UIViewController+JASidePanel.h>
 #import "OsmAndApp.h"
@@ -896,9 +897,13 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
     weatherLayerSettingsViewController.onChangeSwitchLayerAction = ^{
         [weakSelf updateStateWeatherLayersButton];
     };
+    weatherLayerSettingsViewController.onCloseAction = ^{
+        [OADiscountHelper.instance retryDeferredPresentation];
+    };
 
     UINavigationController *navigationController = [[UINavigationController alloc] initWithRootViewController:weatherLayerSettingsViewController];
     navigationController.modalPresentationStyle = UIModalPresentationPageSheet;
+    navigationController.presentationController.delegate = weatherLayerSettingsViewController;
 
     UISheetPresentationController *sheet = navigationController.sheetPresentationController;
     if (sheet)

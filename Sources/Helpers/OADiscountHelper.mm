@@ -225,6 +225,7 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
     double _showDayFrequency;
     NSUInteger _campaignGeneration;
     BOOL _shownThisSession;
+    BOOL _testSaleShown;
     BOOL _startupRequest;
     BOOL _presentationPending;
     BOOL _presentationDeferred;
@@ -257,8 +258,7 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
         [self clearTestSale];
     if ([self arePromotionsDisabled])
         return;
-    if (_presentationDeferred)
-        [self showDiscountBanner];
+    [self retryDeferredPresentation];
     if (testURL)
     {
         [self loadTestSaleForURL:testURL];
@@ -304,12 +304,18 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
     [downloadTask resume];
 }
 
+- (void)retryDeferredPresentation
+{
+    if (_presentationDeferred)
+        [self showDiscountBanner];
+}
+
 - (void)loadTestSaleForURL:(NSString *)testURL
 {
     if (_testSaleLoaded)
         return;
     _testSaleLoaded = YES;
-    _shownThisSession = NO;
+    _testSaleShown = NO;
     _startupRequest = YES;
     NSDateFormatter *formatter = [NSDateFormatter new];
     formatter.locale = [[NSLocale alloc] initWithLocaleIdentifier:@"en_US_POSIX"];
@@ -551,9 +557,10 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
 {
     OAAppSettings *settings = OAAppSettings.sharedManager;
     BOOL hasPurchases = OAIAPHelper.isPaidVersion;
+    BOOL canShowThisSession = _testSaleLoaded ? !_testSaleShown : (!_shownThisSession || hasPurchases);
     BOOL purchased = OAIAPHelper.isOsmAndProAvailable || ([self.currentSalePlan isEqualToString:@"maps"] && OAIAPHelper.isMapsPlusAvailable);
     return (_startupRequest || hasPurchases) && [self hasActiveSale] && [self isDiscountFrequencyAllowed]
-        && (!_shownThisSession || (hasPurchases && !_testSaleLoaded))
+        && canShowThisSession
         && !_presentationPending && (!purchased || _testSaleLoaded)
         && !settings.followTheRoute.get && !OARoutingHelper.sharedInstance.isFollowingMode
         && !UIApplication.sharedApplication.isCarPlayConnected;
@@ -581,10 +588,16 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
         && !root.presentedViewController && !root.navigationController.presentedViewController;
 }
 
-- (void)recordDiscountShownForSaleId:(int)saleId testSale:(BOOL)testSale
+- (void)recordDiscountShownForSaleId:(int)saleId testSale:(BOOL)testSale generation:(NSUInteger)generation
 {
-    if (!testSale)
+    if (testSale)
     {
+        if (generation == _campaignGeneration)
+            _testSaleShown = YES;
+    }
+    else
+    {
+        _shownThisSession = YES;
         OAAppSettings *settings = OAAppSettings.sharedManager;
         BOOL changed = settings.discountId.get != saleId;
         [settings.discountTotalShow set:changed ? 1 : settings.discountTotalShow.get + 1];
@@ -592,7 +605,6 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
         [settings.discountShowNumberOfStarts set:(int)[NSUserDefaults.standardUserDefaults integerForKey:kAppExecCounter]];
         [settings.discountShowDatetime set:NSDate.date.timeIntervalSince1970];
     }
-    _shownThisSession = YES;
     _presentationPending = NO;
 }
 
@@ -681,9 +693,10 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
     sheet.preferredCornerRadius = 28;
     int saleId = _saleId;
     BOOL testSale = _testSaleLoaded;
+    NSUInteger generation = _campaignGeneration;
     _presentationPending = YES;
     [OARootViewController.instance presentViewController:navigation animated:YES completion:^{
-        [self recordDiscountShownForSaleId:saleId testSale:testSale];
+        [self recordDiscountShownForSaleId:saleId testSale:testSale generation:generation];
     }];
     if (!navigation.presentingViewController)
         _presentationPending = NO;

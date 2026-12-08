@@ -4770,6 +4770,9 @@
 "simulate_obd" = "Simulate obd data";
 "show_free_version_banner" = "Show free version banner";
 "show_discount_bottom_sheet" = "Show Discount bottom sheet";
+"sale_feature_settings_favorites_sync" = "Settings & Favorites Sync";
+"sale_feature_hillshade_contour_lines" = "Hillshade and Contour lines";
+"one_time_payment_description" = "Payment will be charged to your Apple ID account at the confirmation of purchase.";
 
 "kpa_unit" = "kPa";
 "percent_unit" = "%";

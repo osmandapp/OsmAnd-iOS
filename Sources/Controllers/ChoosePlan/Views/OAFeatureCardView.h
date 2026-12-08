@@ -16,7 +16,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)onFeatureSelected:(OAFeature *)feature;
 - (void)onPlanTypeSelected:(OAProduct *)subscription;
-- (void)onSubscriptionSelectionChanged;
+- (void)onSubscriptionSelectionChanged:(OAProduct *)product;
 
 - (void)onLearnMoreButtonSelected;
 

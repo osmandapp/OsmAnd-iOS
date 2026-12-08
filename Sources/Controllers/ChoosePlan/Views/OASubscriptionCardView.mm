@@ -249,9 +249,8 @@
             purchaseButtonHeight
     );
 
-    CGSize purchaseDescriptionSize = [OAUtilities calculateTextBounds:self.labelPurchaseDescription.text
-                                                                width:width - leftMargin * 2
-                                                                 font:self.labelPurchaseDescription.font];
+    CGSize purchaseDescriptionSize = self.labelPurchaseDescription.hidden ? CGSizeZero
+        : [OAUtilities calculateTextBounds:self.labelPurchaseDescription.text width:width - leftMargin * 2 font:self.labelPurchaseDescription.font];
     self.labelPurchaseDescription.frame = CGRectMake(
             leftMargin,
             _completePurchasePlanCardRow.frame.origin.y + _completePurchasePlanCardRow.frame.size.height + 13.,
@@ -261,7 +260,7 @@
 
     self.viewBottomSeparator.frame = CGRectMake(
             0.,
-            self.labelPurchaseDescription.frame.origin.y + self.labelPurchaseDescription.frame.size.height + 13. - separatorHeight,
+            CGRectGetMaxY(self.labelPurchaseDescription.frame) + (self.labelPurchaseDescription.hidden ? 0. : 13.) - separatorHeight,
             width,
             separatorHeight
     );
@@ -369,7 +368,8 @@
                         [_completePurchasePlanCardRow updateInfo:subscription
                                                  selectedFeature:nil
                                                         selected:NO];
-                        [self.delegate onSubscriptionSelectionChanged];
+                        self.labelPurchaseDescription.hidden = ![subscription isKindOfClass:OASubscription.class];
+                        [self.delegate onSubscriptionSelectionChanged:subscription];
                     }
                     else if (type == EOAPlanTypePurchase)
                     {

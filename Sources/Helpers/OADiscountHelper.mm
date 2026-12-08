@@ -39,6 +39,8 @@
 #import "OsmAnd_Maps-Swift.h"
 
 static NSString * const URL = @"https://osmand.net/api/motd";
+static NSString * const proSaleURL = @"show-choose-plan:osmand-pro";
+static NSString * const mapsPlusSaleURL = @"show-choose-plan:osmand-maps-plus";
 NSNotificationName const OADiscountInfoUpdatedNotification = @"OADiscountInfoUpdatedNotification";
 
 static NSString * const FEATURE_PRO = @"pro";
@@ -240,18 +242,26 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
     return sharedInstance;
 }
 
+- (NSString *)testSaleURL
+{
+    OAAppSettings *settings = OAAppSettings.sharedManager;
+    if (!settings.shouldShowDiscountBottomSheet.get)
+        return nil;
+    return settings.simulateMapsPlusDiscount.get ? mapsPlusSaleURL : proSaleURL;
+}
+
 - (void)checkAndDisplay
 {
-    BOOL testSaleEnabled = OAAppSettings.sharedManager.shouldShowDiscountBottomSheet.get;
-    if (_testSaleLoaded && !testSaleEnabled)
+    NSString *testURL = self.testSaleURL;
+    if (_testSaleLoaded && ![_url isEqualToString:testURL])
         [self clearTestSale];
     if ([self arePromotionsDisabled])
         return;
     if (_presentationDeferred)
         [self showDiscountBanner];
-    if (testSaleEnabled)
+    if (testURL)
     {
-        [self loadTestSale];
+        [self loadTestSaleForURL:testURL];
         return;
     }
     NSTimeInterval currentTime = NSDate.date.timeIntervalSince1970;
@@ -294,11 +304,12 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
     [downloadTask resume];
 }
 
-- (void)loadTestSale
+- (void)loadTestSaleForURL:(NSString *)testURL
 {
     if (_testSaleLoaded)
         return;
     _testSaleLoaded = YES;
+    _shownThisSession = NO;
     _startupRequest = YES;
     NSDateFormatter *formatter = [NSDateFormatter new];
     formatter.locale = [[NSLocale alloc] initWithLocaleIdentifier:@"en_US_POSIX"];
@@ -308,7 +319,7 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
         @"message" : @"First-year offer!",
         @"description" : @"Subscribe to the annual Maps+, Pro subscription with a 50% discount for the first year!",
         @"icon" : @"ic_action_gift",
-        @"url" : @"show-choose-plan:osmand-pro",
+        @"url" : testURL,
         @"discount" : @"-50%",
         @"start" : [formatter stringFromDate:[date dateByAddingTimeInterval:-60 * 60 * 24]],
         @"end" : [formatter stringFromDate:[date dateByAddingTimeInterval:60 * 60 * 24 * 30]],
@@ -409,9 +420,9 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
     _showStartFrequency = [map[@"show_start_frequency"] intValue];
     _showDayFrequency = [map[@"show_day_frequency"] doubleValue];
     _product = product;
-    if ([_url isEqualToString:@"show-choose-plan:osmand-pro"])
+    if ([_url isEqualToString:proSaleURL])
         _product = helper.proMonthly;
-    else if ([_url isEqualToString:@"show-choose-plan:osmand-maps-plus"] || [_url isEqualToString:@"show-choose-plan:free-version"])
+    else if ([_url isEqualToString:mapsPlusSaleURL] || [_url isEqualToString:@"show-choose-plan:free-version"])
         _product = helper.mapsAnnually;
 
     if (![self isDiscountAllowed])
@@ -445,7 +456,8 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
 - (BOOL)hasActiveSale
 {
     NSDate *date = NSDate.date;
-    return _testSaleLoaded == OAAppSettings.sharedManager.shouldShowDiscountBottomSheet.get
+    NSString *testURL = self.testSaleURL;
+    return (_testSaleLoaded ? [_url isEqualToString:testURL] : !testURL)
         && ![self arePromotionsDisabled] && _title.length > 0 && _url.length > 0 && _saleStart && _saleEnd
         && [date compare:_saleStart] != NSOrderedAscending && [date compare:_saleEnd] == NSOrderedAscending
         && [self matchesOneOfConditions:_conditions];
@@ -523,9 +535,9 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
 
 - (NSString *)currentSalePlan
 {
-    if ([_url isEqualToString:@"show-choose-plan:osmand-pro"])
+    if ([_url isEqualToString:proSaleURL])
         return @"pro";
-    if ([_url isEqualToString:@"show-choose-plan:osmand-maps-plus"] || [_url isEqualToString:@"show-choose-plan:free-version"])
+    if ([_url isEqualToString:mapsPlusSaleURL] || [_url isEqualToString:@"show-choose-plan:free-version"])
         return @"maps";
     return @"";
 }

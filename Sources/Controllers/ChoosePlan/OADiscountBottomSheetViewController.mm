@@ -33,9 +33,9 @@ static NSString * const OADiscountContentDetentIdentifier = @"discountContent";
     UIStackView *_content;
     UIStackView *_header;
     UIStackView *_productHeader;
-    UIStackView *_campaignHeader;
     UIStackView *_purchaseContent;
     UILabel *_productTitle;
+    UILabel *_cancellationLabel;
     UIButton *_learnMore;
     NSArray<OAFeature *> *_features;
     NSLayoutConstraint *_iconWidth;
@@ -201,25 +201,20 @@ static NSString * const OADiscountContentDetentIdentifier = @"discountContent";
         _productTitle.textColor = _titleColor;
     _productTitle.textAlignment = NSTextAlignmentCenter;
     _productTitle.accessibilityTraits = UIAccessibilityTraitHeader;
-    [_productHeader addArrangedSubview:_productTitle];
+    if (_product)
+        [_productHeader addArrangedSubview:_productTitle];
     [_header addArrangedSubview:_productHeader];
     [_productHeader.widthAnchor constraintLessThanOrEqualToAnchor:_header.layoutMarginsGuide.widthAnchor].active = YES;
-    _campaignHeader = [UIStackView new];
-    _campaignHeader.axis = UILayoutConstraintAxisVertical;
-    _campaignHeader.alignment = UIStackViewAlignmentCenter;
-    _campaignHeader.spacing = 12;
-    if (_product)
-    {
-        UILabel *subtitle = [self label:_saleTitle style:UIFontTextStyleHeadline];
-        subtitle.textAlignment = NSTextAlignmentCenter;
-        [_campaignHeader addArrangedSubview:subtitle];
-    }
+    UILabel *saleTitle = _product ? [self label:_saleTitle style:UIFontTextStyleHeadline] : _productTitle;
+    saleTitle.textAlignment = NSTextAlignmentCenter;
     _discountBadge = [SaleBadgeLabel new];
     _discountBadge.text = _discount;
     _discountBadge.hidden = _discount.length == 0;
-    [_campaignHeader addArrangedSubview:_discountBadge];
-    [_header addArrangedSubview:_campaignHeader];
-    [_campaignHeader.widthAnchor constraintLessThanOrEqualToAnchor:_header.layoutMarginsGuide.widthAnchor].active = YES;
+    UIStackView *campaignHeader = [[UIStackView alloc] initWithArrangedSubviews:@[saleTitle, _discountBadge]];
+    campaignHeader.alignment = UIStackViewAlignmentCenter;
+    campaignHeader.spacing = 6;
+    [_header addArrangedSubview:campaignHeader];
+    [campaignHeader.widthAnchor constraintLessThanOrEqualToAnchor:_header.layoutMarginsGuide.widthAnchor].active = YES;
     [_content addArrangedSubview:_header];
 
     UIStackView *features = [UIStackView new];
@@ -245,6 +240,11 @@ static NSString * const OADiscountContentDetentIdentifier = @"discountContent";
         NSMutableArray<UILabel *> *labels = [NSMutableArray new];
         for (OAFeature *feature in items)
         {
+            NSString *title = feature.getListTitle;
+            if (!_isPro && feature == OAFeature.OSMAND_CLOUD)
+                title = OALocalizedString(@"sale_feature_settings_favorites_sync");
+            else if (!_isPro && feature == OAFeature.TERRAIN)
+                title = OALocalizedString(@"sale_feature_hillshade_contour_lines");
             UIStackView *row = [UIStackView new];
             row.alignment = UIStackViewAlignmentCenter;
             row.spacing = 8;
@@ -255,7 +255,7 @@ static NSString * const OADiscountContentDetentIdentifier = @"discountContent";
             row.layer.cornerRadius = 8;
             row.tag = chips.count;
             row.isAccessibilityElement = YES;
-            row.accessibilityLabel = feature.getListTitle;
+            row.accessibilityLabel = title;
             row.accessibilityTraits = UIAccessibilityTraitButton;
             [row addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(openFeature:)]];
             UIImageView *featureIcon = [[UIImageView alloc] initWithImage:feature.getIcon];
@@ -263,7 +263,7 @@ static NSString * const OADiscountContentDetentIdentifier = @"discountContent";
             [featureIcon.widthAnchor constraintEqualToConstant:24].active = YES;
             [featureIcon.heightAnchor constraintEqualToConstant:24].active = YES;
             [row addArrangedSubview:featureIcon];
-            UILabel *label = [self label:feature.getListTitle style:UIFontTextStyleBody];
+            UILabel *label = [self label:title style:UIFontTextStyleBody];
             [row addArrangedSubview:label];
             [labels addObject:label];
             [_featuresContainer addSubview:row];
@@ -306,13 +306,13 @@ static NSString * const OADiscountContentDetentIdentifier = @"discountContent";
     _pricesHeight.active = YES;
     [_purchaseContent addArrangedSubview:_pricesContainer];
     _purchaseScrollView.hidden = !_product;
-    [self updateProducts];
     if (_product)
     {
-        UILabel *cancel = [self label:OALocalizedString(@"subscription_cancel_description") style:UIFontTextStyleFootnote];
-        cancel.textAlignment = NSTextAlignmentCenter;
-        cancel.textColor = [UIColor colorNamed:ACColorNameTextColorSecondary];
-        [_purchaseContent addArrangedSubview:cancel];
+        _cancellationLabel = [self label:OALocalizedString(@"subscription_cancel_description") style:UIFontTextStyleFootnote];
+        _cancellationLabel.textAlignment = NSTextAlignmentCenter;
+        _cancellationLabel.textColor = [UIColor colorNamed:ACColorNameTextColorSecondary];
+        [_purchaseContent addArrangedSubview:_cancellationLabel];
+        [self updateProducts];
     }
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(productsRequested) name:OAIAPProductsRequestSucceedNotification object:nil];
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(purchasesChanged) name:OAIAPProductPurchasedNotification object:nil];
@@ -361,7 +361,6 @@ static NSString * const OADiscountContentDetentIdentifier = @"discountContent";
     }
     _productHeader.axis = compact ? UILayoutConstraintAxisHorizontal : UILayoutConstraintAxisVertical;
     _productHeader.spacing = compact ? 8 : 12;
-    _campaignHeader.spacing = compact ? 4 : 12;
     _header.spacing = compact ? 4 : 12;
     _content.spacing = compact ? 8 : 16;
     _iconWidth.constant = compact ? 40 : 66;
@@ -480,8 +479,14 @@ static NSString * const OADiscountContentDetentIdentifier = @"discountContent";
     _priceRows = rows;
     _purchaseRow = [[OAPlanTypeCardRow alloc] initWithType:EOAPlanTypePurchase];
     _purchaseRow.delegate = self;
-    [_purchaseRow updateInfo:products[_selectedIndex] selectedFeature:nil selected:NO];
     [_pricesContainer addSubview:_purchaseRow];
+    [self updatePurchaseProduct:products[_selectedIndex]];
+}
+
+- (void)updatePurchaseProduct:(OAProduct *)product
+{
+    [_purchaseRow updateInfo:product selectedFeature:nil selected:NO];
+    _cancellationLabel.hidden = ![product isKindOfClass:OASubscription.class];
     [self.view setNeedsLayout];
 }
 
@@ -503,8 +508,7 @@ static NSString * const OADiscountContentDetentIdentifier = @"discountContent";
         _selectedIndex = tag;
         for (OAPlanTypeCardRow *row in _priceRows)
             [row updateSelected:row.tag == tag];
-        [_purchaseRow updateInfo:subscription selectedFeature:nil selected:NO];
-        [self.view setNeedsLayout];
+        [self updatePurchaseProduct:subscription];
     }
     else if (type == EOAPlanTypePurchase)
     {

@@ -131,6 +131,8 @@ NSString *const kSpatialTextSearchKey = @"kSpatialTextSearchKey";
         kCellTitleKey : OALocalizedString(@"show_discount_bottom_sheet"),
         @"isOn" : @([[OAAppSettings sharedManager].shouldShowDiscountBottomSheet get])
     }];
+    if (OAAppSettings.sharedManager.shouldShowDiscountBottomSheet.get)
+        [simulationSection addRowFromDictionary:@{kCellTypeKey : SegmentTextTableViewCell.reuseIdentifier}];
 
     AisTrackerPlugin *aisPlugin = (AisTrackerPlugin *)[OAPluginsHelper getPlugin:AisTrackerPlugin.class];
     
@@ -265,6 +267,20 @@ NSString *const kSpatialTextSearchKey = @"kSpatialTextSearchKey";
     OATableRowData *item = [_data itemForIndexPath:indexPath];
     NSString *type = item.cellType;
     
+    if ([type isEqualToString:SegmentTextTableViewCell.reuseIdentifier])
+    {
+        SegmentTextTableViewCell *cell = [self.tableView dequeueReusableCellWithIdentifier:type];
+        if (!cell)
+            cell = [NSBundle.mainBundle loadNibNamed:type owner:self options:nil].firstObject;
+        OAAppSettings *settings = OAAppSettings.sharedManager;
+        [cell configureSegmentedControlWithTitles:@[OALocalizedString(@"product_title_pro"), OALocalizedString(@"product_title_plus")]
+                             selectedSegmentIndex:settings.simulateMapsPlusDiscount.get ? 1 : 0 selectedTitles:nil];
+        cell.didSelectSegmentIndex = ^(NSInteger index) {
+            [settings.simulateMapsPlusDiscount set:index == 1];
+        };
+        cell.selectionStyle = UITableViewCellSelectionStyleNone;
+        return cell;
+    }
     if ([type isEqualToString:[OAValueTableViewCell getCellIdentifier]])
     {
         OAValueTableViewCell* cell = [self.tableView dequeueReusableCellWithIdentifier:[OAValueTableViewCell getCellIdentifier]];
@@ -347,6 +363,8 @@ NSString *const kSpatialTextSearchKey = @"kSpatialTextSearchKey";
     else if ([item.key isEqualToString:kShowDiscountBottomSheetKey])
     {
         [[OAAppSettings sharedManager].shouldShowDiscountBottomSheet set:sender.isOn];
+        [self generateData];
+        [self.tableView reloadData];
     }
     else if ([item.key isEqualToString:kAisTrackerDebugLoggingKey])
     {

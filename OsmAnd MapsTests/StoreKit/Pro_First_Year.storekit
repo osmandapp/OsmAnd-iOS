@@ -14,7 +14,21 @@
 
   ],
   "products" : [
-
+    {
+      "displayPrice" : "35.00",
+      "familyShareable" : false,
+      "internalID" : "9116B503-3CAA-4439-A3BD-EDA81B23F638",
+      "localizations" : [
+        {
+          "description" : "Maps+ one-time purchase",
+          "displayName" : "Maps+",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "net.osmand.maps.inapp.maps.plus",
+      "referenceName" : "Maps+ one-time purchase",
+      "type" : "NonConsumable"
+    }
   ],
   "settings" : {
     "_askToBuyEnabled" : false,
@@ -129,6 +143,69 @@
           "recurringSubscriptionPeriod" : "P1Y",
           "referenceName" : "OsmAnd Pro Annual",
           "subscriptionGroupID" : "48760DC8-4332-4206-A04E-2F31EEFFDF13",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
+        }
+      ]
+    },
+    {
+      "id" : "866B0556-8754-4637-825E-C6EAB5B93033",
+      "localizations" : [
+
+      ],
+      "name" : "Maps+",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [
+
+          ],
+          "billingPlans" : [
+            {
+              "billingPlanType" : "BILLED_UPFRONT",
+              "commitmentDisplayPrice" : "20.00",
+              "displayPrice" : "20.00",
+              "internalID" : "E341756A",
+              "isEnabled" : true
+            }
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "20.00",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "A4C65101-7260-4A80-A894-FBEA2B434400",
+          "introductoryOffer" : {
+            "billingPlanType" : "BILLED_UPFRONT",
+            "displayPrice" : "10",
+            "internalID" : "0DE2BE30-616F-4775-8BFD-3B26F1788E59",
+            "numberOfPeriods" : 1,
+            "paymentMode" : "payUpFront",
+            "subscriptionPeriod" : "P1Y"
+          },
+          "introductoryOffers" : [
+            {
+              "billingPlanType" : "BILLED_UPFRONT",
+              "displayPrice" : "10",
+              "internalID" : "0DE2BE30-616F-4775-8BFD-3B26F1788E59",
+              "numberOfPeriods" : 1,
+              "paymentMode" : "payUpFront",
+              "subscriptionPeriod" : "P1Y"
+            }
+          ],
+          "localizations" : [
+            {
+              "description" : "Maps+ Annual",
+              "displayName" : "Maps+ Annual",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "net.osmand.maps.subscription.plus.annual_v1",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Maps+ Annual",
+          "subscriptionGroupID" : "866B0556-8754-4637-825E-C6EAB5B93033",
           "type" : "RecurringSubscription",
           "winbackOffers" : [
 

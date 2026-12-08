@@ -173,17 +173,7 @@ static const CGFloat kDefaultBarButtonHeight = 30.0;
         _subscriptionManagement.textColor = [UIColor colorNamed:ACColorNameTextColorPrimary];
         _subscriptionManagement.numberOfLines = 0;
 
-        NSMutableAttributedString *attributedSubscriptionManagement =
-                [[NSMutableAttributedString alloc] initWithString:OALocalizedString(@"osm_live_payment_subscription_management_aid")];
-        NSMutableParagraphStyle *subscriptionManagementParagraphStyle = [[NSMutableParagraphStyle alloc] init];
-        subscriptionManagementParagraphStyle.minimumLineHeight = 21.;
-        [attributedSubscriptionManagement addAttribute:NSParagraphStyleAttributeName
-                                                 value:subscriptionManagementParagraphStyle
-                                                 range:NSMakeRange(0, attributedSubscriptionManagement.length)];
-        [attributedSubscriptionManagement addAttribute:NSFontAttributeName
-                                                 value:[UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline]
-                                                 range:NSMakeRange(0, attributedSubscriptionManagement.length)];
-        _subscriptionManagement.attributedText = attributedSubscriptionManagement;
+        [self updatePaymentDescriptionForSubscription:YES];
 
         [self.scrollView insertSubview:_subscriptionManagement aboveSubview:self.buttonRestore];
 
@@ -832,8 +822,19 @@ static const CGFloat kDefaultBarButtonHeight = 30.0;
                              animated:YES];
 }
 
-- (void)onSubscriptionSelectionChanged
+- (void)updatePaymentDescriptionForSubscription:(BOOL)isSubscription
 {
+    NSString *text = isSubscription ? OALocalizedString(@"osm_live_payment_subscription_management_aid") : OALocalizedString(@"one_time_payment_description");
+    NSMutableParagraphStyle *style = [NSMutableParagraphStyle new];
+    style.minimumLineHeight = 21.;
+    _subscriptionManagement.attributedText = [[NSAttributedString alloc] initWithString:text
+                                                                             attributes:@{NSParagraphStyleAttributeName: style,
+                                                                                          NSFontAttributeName: _subscriptionManagement.font}];
+}
+
+- (void)onSubscriptionSelectionChanged:(OAProduct *)product
+{
+    [self updatePaymentDescriptionForSubscription:[product isKindOfClass:OASubscription.class]];
     [self updateScrollViewContainerSize];
 }
 

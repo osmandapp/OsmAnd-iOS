@@ -217,7 +217,11 @@
 
 - (void)showResolveAllActionSheet:(UIButton *)sender
 {
+    if (_settingsHelper.isBackupSyncing || _backupHelper.isBackupPreparing)
+        return;
+
     int count = (int) _backupHelper.backup.backupInfo.filteredFilesToMerge.count;
+    int downloadCount = (int) [self conflictItems:EOABackupSyncOperationDownload].count;
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:[NSString stringWithFormat:OALocalizedString(@"resolve_conflicts_count"), count] message:OALocalizedString(@"resolve_conflicts_descr") preferredStyle:UIAlertControllerStyleActionSheet];
     alert.popoverPresentationController.sourceView = sender.titleLabel ?: sender;
     
@@ -225,8 +229,9 @@
         [self showResolveAllConfirmation:EOABackupSyncOperationUpload count:count];
     }];
     UIAlertAction *downloadAction = [UIAlertAction actionWithTitle:OALocalizedString(@"download_cloud_versions") style:UIAlertActionStyleDefault handler:^(UIAlertAction * _Nonnull action) {
-        [self showResolveAllConfirmation:EOABackupSyncOperationDownload count:count];
+        [self showResolveAllConfirmation:EOABackupSyncOperationDownload count:downloadCount];
     }];
+    downloadAction.enabled = downloadCount > 0;
     UIAlertAction *cancelAction = [UIAlertAction actionWithTitle:OALocalizedString(@"shared_string_cancel") style:UIAlertActionStyleCancel handler:nil];
     
     [alert addAction:uploadAction];
@@ -241,12 +246,45 @@
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:OALocalizedString(isUpload ? @"upload_local_versions" : @"download_cloud_versions") message:[NSString stringWithFormat:OALocalizedString(isUpload ? @"upload_local_versions_descr" : @"download_cloud_versions_descr"), count] preferredStyle:UIAlertControllerStyleAlert];
     
     UIAlertAction *cancelAction = [UIAlertAction actionWithTitle:OALocalizedString(@"shared_string_cancel") style:UIAlertActionStyleCancel handler:nil];
-    UIAlertAction *resolveAction = [UIAlertAction actionWithTitle:OALocalizedString(isUpload ? @"shared_string_upload" : @"shared_string_download") style:UIAlertActionStyleDefault handler:nil];
+    UIAlertAction *resolveAction = [UIAlertAction actionWithTitle:OALocalizedString(isUpload ? @"shared_string_upload" : @"shared_string_download") style:UIAlertActionStyleDefault handler:^(UIAlertAction * _Nonnull action) {
+        [self resolveAllConflicts:operation];
+    }];
     
     [alert addAction:cancelAction];
     [alert addAction:resolveAction];
     alert.preferredAction = resolveAction;
     [self presentViewController:alert animated:YES completion:nil];
+}
+
+- (void)resolveAllConflicts:(EOABackupSyncOperationType)operation
+{
+    NSArray<OASettingsItem *> *items = [self conflictItems:operation];
+    if (items.count > 0 && !_settingsHelper.isBackupSyncing && !_backupHelper.isBackupPreparing)
+        [_settingsHelper syncSettingsItems:kSyncItemsKey items:items operation:operation];
+    
+    [self setupBottomButtons];
+}
+
+- (NSArray<OASettingsItem *> *)conflictItems:(EOABackupSyncOperationType)operation
+{
+    NSMutableArray<OASettingsItem *> *items = [NSMutableArray array];
+    for (NSArray *pair in _backupHelper.backup.backupInfo.filteredFilesToMerge)
+    {
+        if (operation == EOABackupSyncOperationUpload)
+        {
+            OALocalFile *localFile = pair.firstObject;
+            if (localFile.item)
+                [items addObject:localFile.item];
+        }
+        else
+        {
+            OARemoteFile *remoteFile = pair.lastObject;
+            if (remoteFile.item && !remoteFile.isDeleted)
+                [items addObject:remoteFile.item];
+        }
+    }
+    
+    return items;
 }
 
 - (void)setRowIcon:(OATableRowData *)rowData item:(OASettingsItem *)item

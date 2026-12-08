@@ -397,6 +397,7 @@ static NSString * const OADiscountContentDetentIdentifier = @"discountContent";
     }
     if (fabs(_featuresHeight.constant - y - rowHeight) > 0.5)
         _featuresHeight.constant = y + rowHeight;
+    _pricesContainer.transform = rtl ? CGAffineTransformMakeScale(-1.0, 1.0) : CGAffineTransformIdentity;
     y = 0;
     for (OAPlanTypeCardRow *row in _pricesContainer.subviews)
     {

@@ -1,0 +1,147 @@
+{
+  "appPolicies" : {
+    "eula" : "",
+    "policies" : [
+      {
+        "locale" : "en_US",
+        "policyText" : "",
+        "policyURL" : ""
+      }
+    ]
+  },
+  "identifier" : "176AC97F-B3B1-4ABD-B661-707909F1AFDB",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+
+  ],
+  "settings" : {
+    "_askToBuyEnabled" : false,
+    "_billingGracePeriodEnabled" : false,
+    "_billingIssuesEnabled" : false,
+    "_disableDialogs" : false,
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_renewalBillingIssuesEnabled" : false,
+    "_storefront" : "IRL",
+    "_storeKitErrors" : [
+
+    ],
+    "_timeRate" : 0
+  },
+  "subscriptionBundleGroups" : [
+
+  ],
+  "subscriptionGroups" : [
+    {
+      "id" : "48760DC8-4332-4206-A04E-2F31EEFFDF13",
+      "localizations" : [
+
+      ],
+      "name" : "OsmAnd Pro",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [
+
+          ],
+          "billingPlans" : [
+            {
+              "billingPlanType" : "BILLED_UPFRONT",
+              "commitmentDisplayPrice" : "5,99",
+              "displayPrice" : "5,99",
+              "internalID" : "190A30B4",
+              "isEnabled" : true
+            }
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "5,99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "F219B3E1-B221-4102-B4A6-17CE918BFA40",
+          "introductoryOffers" : [
+
+          ],
+          "localizations" : [
+            {
+              "description" : "OsmAnd Pro Monthly",
+              "displayName" : "OsmAnd Pro Monthly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "net.osmand.maps.subscription.pro.monthly_v1",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "OsmAnd Pro Monthly",
+          "subscriptionGroupID" : "48760DC8-4332-4206-A04E-2F31EEFFDF13",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "billingPlans" : [
+            {
+              "billingPlanType" : "BILLED_UPFRONT",
+              "commitmentDisplayPrice" : "39,99",
+              "displayPrice" : "39,99",
+              "internalID" : "E924E165",
+              "isEnabled" : true
+            }
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "39,99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "DAC25239-2CE8-4A20-9EA9-464B418BBC9C",
+          "introductoryOffer" : {
+            "billingPlanType" : "BILLED_UPFRONT",
+            "displayPrice" : "10",
+            "internalID" : "BBD65D91-4EB8-4372-B83F-664C42CB584A",
+            "numberOfPeriods" : 1,
+            "paymentMode" : "payUpFront",
+            "subscriptionPeriod" : "P1Y"
+          },
+          "introductoryOffers" : [
+            {
+              "billingPlanType" : "BILLED_UPFRONT",
+              "displayPrice" : "10",
+              "internalID" : "BBD65D91-4EB8-4372-B83F-664C42CB584A",
+              "numberOfPeriods" : 1,
+              "paymentMode" : "payUpFront",
+              "subscriptionPeriod" : "P1Y"
+            }
+          ],
+          "localizations" : [
+            {
+              "description" : "OsmAnd Pro Annual",
+              "displayName" : "OsmAnd Pro Annual",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "net.osmand.maps.subscription.pro.annual_v1",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "OsmAnd Pro Annual",
+          "subscriptionGroupID" : "48760DC8-4332-4206-A04E-2F31EEFFDF13",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
+        }
+      ]
+    }
+  ],
+  "subscriptionSuiteGroups" : [
+
+  ],
+  "version" : {
+    "major" : 6,
+    "minor" : 3
+  }
+}

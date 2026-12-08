@@ -3820,6 +3820,7 @@
 		D1C573500000000000000002 /* OAPlanRouteEditingBridgeTest.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = OAPlanRouteEditingBridgeTest.mm; sourceTree = "<group>"; };
 		D1C573510000000000000003 /* PlanRouteTrackSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanRouteTrackSource.swift; sourceTree = "<group>"; };
 		D1C573510000000000000005 /* PlanRouteTrackSourceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanRouteTrackSourceTests.swift; sourceTree = "<group>"; };
+		D54BD791CBAF4D66A34B7180 /* Pro_First_Year.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = Pro_First_Year.storekit; sourceTree = "<group>"; };
 		D56690000000000000000002 /* RouteChartLegendSelectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteChartLegendSelectionTests.swift; sourceTree = "<group>"; };
 		D1C581200000000000000002 /* PlanRouteProfileSelectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanRouteProfileSelectionTests.swift; sourceTree = "<group>"; };
 		D1C573520000000000000003 /* PlanRoutePresentationContext.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanRoutePresentationContext.swift; sourceTree = "<group>"; };
@@ -7240,6 +7241,14 @@
 			path = "OsmAnd MapsUITests";
 			sourceTree = "<group>";
 		};
+		D54BD790CBAF4D66A34B7180 /* StoreKit */ = {
+			isa = PBXGroup;
+			children = (
+				D54BD791CBAF4D66A34B7180 /* Pro_First_Year.storekit */,
+			);
+			path = StoreKit;
+			sourceTree = "<group>";
+		};
 		D1C573500000000000000003 /* PlanRoute */ = {
 			isa = PBXGroup;
 			children = (
@@ -10621,6 +10630,7 @@
 				DA80DAA8251E0C0C008E6267 /* Router */,
 				8A1CF862250D145C003D3829 /* test-resources */,
 				DA72AB932508F44900851313 /* Search */,
+				D54BD790CBAF4D66A34B7180 /* StoreKit */,
 				DA72AB8D2508F41000851313 /* Info.plist */,
 				7600F13F2F8010AC00DC552B /* Util */,
 			);

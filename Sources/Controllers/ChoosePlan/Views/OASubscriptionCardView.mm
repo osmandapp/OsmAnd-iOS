@@ -369,6 +369,7 @@
                         [_completePurchasePlanCardRow updateInfo:subscription
                                                  selectedFeature:nil
                                                         selected:NO];
+                        [self.delegate onSubscriptionSelectionChanged];
                     }
                     else if (type == EOAPlanTypePurchase)
                     {

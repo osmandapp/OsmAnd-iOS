@@ -436,14 +436,14 @@ static const CGFloat kDefaultBarButtonHeight = 30.0;
 
     if (_type == EOAChooseSubscription)
     {
-        CGSize subscriptionManagementSize = [OAUtilities calculateTextBounds:_subscriptionManagement.text
-                                                                       width:contentWidth - (20. + [OAUtilities getLeftMargin]) * 2
-                                                                        font:_subscriptionManagement.font];
+        CGFloat margin = 20. + [OAUtilities getLeftMargin];
+        CGFloat textWidth = contentWidth - margin * 2;
+        CGSize subscriptionManagementSize = [_subscriptionManagement sizeThatFits:CGSizeMake(textWidth, CGFLOAT_MAX)];
         _subscriptionManagement.frame = CGRectMake(
-                20. + [OAUtilities getLeftMargin],
+                margin,
                 self.scrollViewContainerView.frame.size.height + 20.,
-                contentWidth - 20. * 2 - [OAUtilities getLeftMargin] * 2,
-                subscriptionManagementSize.height
+                textWidth,
+                ceil(subscriptionManagementSize.height)
         );
 
         [_buttonTermsOfUse updateFrame:_subscriptionManagement.frame.origin.y + _subscriptionManagement.frame.size.height
@@ -830,6 +830,11 @@ static const CGFloat kDefaultBarButtonHeight = 30.0;
 {
     [self.scrollView setContentOffset:CGPointMake(0.,_labelIncludes.frame.origin.y - self.viewNavigationBar.frame.size.height)
                              animated:YES];
+}
+
+- (void)onSubscriptionSelectionChanged
+{
+    [self updateScrollViewContainerSize];
 }
 
 #pragma mark - OAChoosePlanDelegate

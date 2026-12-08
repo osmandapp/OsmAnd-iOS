@@ -180,8 +180,8 @@ final class QuickSearchViewController: OASuperViewController {
     private let tabsControl = UISegmentedControl(items: Tab.allCases.map(\.title))
     private let chipsContainerView = UIView()
     private let chipsStackView = UIStackView()
-    private let chipsView = StarMapSearchSortFilterChipsView()
-    private let poiTypeChipsView = StarMapSearchSortFilterChipsView()
+    private let chipsView = SortFilterChipsView()
+    private let poiTypeChipsView = SortFilterChipsView()
     private let contentView = UIView()
     private let tableView = UITableView(frame: .zero, style: .insetGrouped)
     private let clearButton = UIButton(type: .system)
@@ -2260,7 +2260,7 @@ extension QuickSearchViewController: UISearchControllerDelegate, UISearchResults
     }
 }
 
-extension QuickSearchViewController: StarMapSearchSortFilterChipsDataSource, StarMapSearchSortFilterChipsDelegate {
+extension QuickSearchViewController: SortFilterChipsDataSource, SortFilterChipsDelegate {
     private static func chipImage(_ image: UIImage?) -> UIImage? {
         guard let image else { return nil }
         if image.isSymbolImage {
@@ -2269,21 +2269,21 @@ extension QuickSearchViewController: StarMapSearchSortFilterChipsDataSource, Sta
         return image.resizedTemplateImage(with: chipIconSize)
     }
 
-    func chipGroups(for chipsView: StarMapSearchSortFilterChipsView) -> [SearchSortFilterChipGroup] {
+    func chipGroups(for chipsView: SortFilterChipsView) -> [SortFilterChipGroup] {
         if chipsView === poiTypeChipsView {
             return poiTypeChipGroups()
         }
         guard let chipsState else { return [] }
-        var groups: [SearchSortFilterChipGroup] = []
+        var groups: [SortFilterChipGroup] = []
         if chipsState.showsFilters {
             let count = chipsState.appliedFiltersCount
-            groups.append(SearchSortFilterChipGroup(id: Self.filtersGroupId,
-                                                    chipTitle: count > 0
+            groups.append(SortFilterChipGroup(id: Self.filtersGroupId,
+                                              chipTitle: count > 0
                                                         ? String(format: localizedString("ltr_or_rtl_combine_with_brackets"), localizedString("shared_string_filters"), String(count))
                                                         : localizedString("shared_string_filters"),
-                                                    chipImage: UIImage.icCustomFilter.resizedTemplateImage(with: Self.chipIconSize),
-                                                    selectionMode: .toggle,
-                                                    isToggleOn: chipsState.filtersApplied))
+                                              chipImage: UIImage.icCustomFilter.resizedTemplateImage(with: Self.chipIconSize),
+                                              selectionMode: .toggle,
+                                              isToggleOn: chipsState.filtersApplied))
         }
         groups.append(sortChipGroup(chipsState))
         if chipsState.showsSearchAround {
@@ -2292,7 +2292,7 @@ extension QuickSearchViewController: StarMapSearchSortFilterChipsDataSource, Sta
         return groups
     }
 
-    func chipsView(_ chipsView: StarMapSearchSortFilterChipsView, didSelectOption optionId: String, inGroup groupId: String) {
+    func chipsView(_ chipsView: SortFilterChipsView, didSelectOption optionId: String, inGroup groupId: String) {
         if groupId == Self.sortGroupId {
             if let option = SortOption.allCases.first(where: { $0.id == optionId }) {
                 selectSortOption(option)
@@ -2309,7 +2309,7 @@ extension QuickSearchViewController: StarMapSearchSortFilterChipsDataSource, Sta
         }
     }
 
-    func chipsView(_ chipsView: StarMapSearchSortFilterChipsView, didToggleGroup groupId: String, isOn: Bool) {
+    func chipsView(_ chipsView: SortFilterChipsView, didToggleGroup groupId: String, isOn: Bool) {
         if chipsView === poiTypeChipsView {
             toggleResultPoiType(groupId)
         } else if groupId == Self.filtersGroupId {
@@ -2317,70 +2317,70 @@ extension QuickSearchViewController: StarMapSearchSortFilterChipsDataSource, Sta
         }
     }
 
-    private func sortChipGroup(_ chipsState: ChipsState) -> SearchSortFilterChipGroup {
+    private func sortChipGroup(_ chipsState: ChipsState) -> SortFilterChipGroup {
         let options = SortOption.allCases.map { option in
-            StarMapSearchSortFilterChipOption(id: option.id,
-                                              title: option.title,
-                                              image: nil,
-                                              originalSizeImage: nil,
-                                              isSelected: option == chipsState.sortOption,
-                                              isEnabled: !chipsState.nearestSortOnly || option == .nearest)
+            SortFilterChipOption(id: option.id,
+                                 title: option.title,
+                                 image: nil,
+                                 originalSizeImage: nil,
+                                 isSelected: option == chipsState.sortOption,
+                                 isEnabled: !chipsState.nearestSortOnly || option == .nearest)
         }
-        return SearchSortFilterChipGroup(id: Self.sortGroupId,
-                                         chipTitle: chipsState.sortOption.title,
-                                         chipImage: UIImage(systemName: "arrow.up.arrow.down",
-                                                            withConfiguration: UIImage.SymbolConfiguration(pointSize: Self.sortIconPointSize)),
-                                         selectionMode: .single,
-                                         sections: [StarMapSearchSortFilterChipSection(options: options)],
-                                         menuTitle: localizedString("sort_by"))
+        return SortFilterChipGroup(id: Self.sortGroupId,
+                                   chipTitle: chipsState.sortOption.title,
+                                   chipImage: UIImage(systemName: "arrow.up.arrow.down",
+                                                      withConfiguration: UIImage.SymbolConfiguration(pointSize: Self.sortIconPointSize)),
+                                   selectionMode: .single,
+                                   sections: [SortFilterChipSection(options: options)],
+                                   menuTitle: localizedString("sort_by"))
     }
 
-    private func poiTypeChipGroups() -> [SearchSortFilterChipGroup] {
+    private func poiTypeChipGroups() -> [SortFilterChipGroup] {
         guard let poiTypeChipsState else { return [] }
         return poiTypeChipsState.names.map { name in
-            SearchSortFilterChipGroup(id: name,
-                                      chipTitle: name,
-                                      chipImage: nil,
-                                      selectionMode: .toggle,
-                                      isToggleOn: poiTypeChipsState.selectedNames.contains(name),
-                                      isEnabled: poiTypeChipsState.isEnabled)
+            SortFilterChipGroup(id: name,
+                                chipTitle: name,
+                                chipImage: nil,
+                                selectionMode: .toggle,
+                                isToggleOn: poiTypeChipsState.selectedNames.contains(name),
+                                isEnabled: poiTypeChipsState.isEnabled)
         }
     }
 
-    private func searchAroundChipGroup(_ chipsState: ChipsState) -> SearchSortFilterChipGroup {
-        var options: [StarMapSearchSortFilterChipOption] = []
+    private func searchAroundChipGroup(_ chipsState: ChipsState) -> SortFilterChipGroup {
+        var options: [SortFilterChipOption] = []
         if chipsState.showsMapCenterOption {
             var mapCenterDescription: String?
             if let distance = mapCenterDistanceFromMyLocation {
                 let formattedDistance = OAOsmAndFormatter.getFormattedDistance(Float(distance)) ?? ""
                 mapCenterDescription = String(format: localizedString("search_around_map_center_description"), formattedDistance)
             }
-            options.append(StarMapSearchSortFilterChipOption(id: Self.mapCenterOptionId,
-                                                             title: localizedString("shared_string_map_center"),
-                                                             image: nil,
-                                                             originalSizeImage: UIImage(systemName: "map"),
-                                                             isSelected: chipsState.searchAroundOption == .mapCenter,
-                                                             subtitle: mapCenterDescription))
+            options.append(SortFilterChipOption(id: Self.mapCenterOptionId,
+                                                title: localizedString("shared_string_map_center"),
+                                                image: nil,
+                                                originalSizeImage: UIImage(systemName: "map"),
+                                                isSelected: chipsState.searchAroundOption == .mapCenter,
+                                                subtitle: mapCenterDescription))
         }
-        options.append(StarMapSearchSortFilterChipOption(id: Self.nearMeOptionId,
-                                                         title: localizedString("search_near_me"),
-                                                         image: nil,
-                                                         originalSizeImage: UIImage(systemName: "location.fill"),
-                                                         isSelected: chipsState.searchAroundOption == .myLocation,
-                                                         subtitle: localizedString("search_around_my_location_description")))
+        options.append(SortFilterChipOption(id: Self.nearMeOptionId,
+                                            title: localizedString("search_near_me"),
+                                            image: nil,
+                                            originalSizeImage: UIImage(systemName: "location.fill"),
+                                            isSelected: chipsState.searchAroundOption == .myLocation,
+                                            subtitle: localizedString("search_around_my_location_description")))
         if let spatialScopeName = chipsState.spatialScopeName {
-            options.append(StarMapSearchSortFilterChipOption(id: Self.spatialLocationOptionId,
-                                                             title: spatialScopeName.isEmpty ? localizedString("shared_string_location") : spatialScopeName,
-                                                             image: nil,
-                                                             originalSizeImage: UIImage.icCustomLocationMarker.withRenderingMode(.alwaysTemplate),
-                                                             isSelected: chipsState.searchAroundOption == .spatialLocation))
+            options.append(SortFilterChipOption(id: Self.spatialLocationOptionId,
+                                                title: spatialScopeName.isEmpty ? localizedString("shared_string_location") : spatialScopeName,
+                                                image: nil,
+                                                originalSizeImage: UIImage.icCustomLocationMarker.withRenderingMode(.alwaysTemplate),
+                                                isSelected: chipsState.searchAroundOption == .spatialLocation))
         }
         let selectedOption = options.first(where: \.isSelected) ?? options[0]
-        return SearchSortFilterChipGroup(id: Self.searchAroundGroupId,
-                                         chipTitle: selectedOption.title,
-                                         chipImage: Self.chipImage(selectedOption.originalSizeImage),
-                                         selectionMode: .single,
-                                         sections: [StarMapSearchSortFilterChipSection(options: options)])
+        return SortFilterChipGroup(id: Self.searchAroundGroupId,
+                                   chipTitle: selectedOption.title,
+                                   chipImage: Self.chipImage(selectedOption.originalSizeImage),
+                                   selectionMode: .single,
+                                   sections: [SortFilterChipSection(options: options)])
     }
 }
 

@@ -86,8 +86,8 @@ final class SearchHistoryViewController: OABaseNavbarViewController {
     private let historyQueue = DispatchQueue(label: "net.osmand.search.history", qos: .userInitiated)
     private let chipsHeaderView = UIView()
     private let chipsStackView = UIStackView()
-    private let filterChipsView = StarMapSearchSortFilterChipsView()
-    private let categoryChipsView = StarMapSearchSortFilterChipsView()
+    private let filterChipsView = SortFilterChipsView()
+    private let categoryChipsView = SortFilterChipsView()
     private let searchController = UISearchController(searchResultsController: nil)
     private let monthFormatter: DateFormatter = {
         let formatter = DateFormatter()
@@ -563,12 +563,12 @@ extension SearchHistoryViewController: UISearchResultsUpdating {
     }
 }
 
-extension SearchHistoryViewController: StarMapSearchSortFilterChipsDataSource, StarMapSearchSortFilterChipsDelegate {
-    func chipGroups(for chipsView: StarMapSearchSortFilterChipsView) -> [SearchSortFilterChipGroup] {
+extension SearchHistoryViewController: SortFilterChipsDataSource, SortFilterChipsDelegate {
+    func chipGroups(for chipsView: SortFilterChipsView) -> [SortFilterChipGroup] {
         chipsView === categoryChipsView ? categoryChipGroups() : filterChipGroups()
     }
 
-    func chipsView(_ chipsView: StarMapSearchSortFilterChipsView, didSelectOption optionId: String, inGroup groupId: String) {
+    func chipsView(_ chipsView: SortFilterChipsView, didSelectOption optionId: String, inGroup groupId: String) {
         switch groupId {
         case Self.sortGroupId:
             guard let mode = SortMode(rawValue: optionId), mode != sortMode else { return }
@@ -588,7 +588,7 @@ extension SearchHistoryViewController: StarMapSearchSortFilterChipsDataSource, S
         }
     }
 
-    func chipsView(_ chipsView: StarMapSearchSortFilterChipsView, didToggleGroup groupId: String, isOn: Bool) {
+    func chipsView(_ chipsView: SortFilterChipsView, didToggleGroup groupId: String, isOn: Bool) {
         guard chipsView === categoryChipsView else { return }
         if isOn {
             selectedCategoryNames.insert(groupId)
@@ -599,49 +599,49 @@ extension SearchHistoryViewController: StarMapSearchSortFilterChipsDataSource, S
         scrollToTop()
     }
 
-    private func filterChipGroups() -> [SearchSortFilterChipGroup] {
+    private func filterChipGroups() -> [SortFilterChipGroup] {
         let sortOptions = SortMode.allCases.map { mode in
-            StarMapSearchSortFilterChipOption(id: mode.rawValue,
-                                              title: mode.title,
-                                              image: nil,
-                                              originalSizeImage: nil,
-                                              isSelected: mode == sortMode)
+            SortFilterChipOption(id: mode.rawValue,
+                                 title: mode.title,
+                                 image: nil,
+                                 originalSizeImage: nil,
+                                 isSelected: mode == sortMode)
         }
         let source = effectiveSource
         let sourceOptions = Source.allCases.map { option in
-            StarMapSearchSortFilterChipOption(id: option.rawValue,
-                                              title: option.title,
-                                              image: option.icon.resizedTemplateImage(with: Self.chipIconSize),
-                                              originalSizeImage: option.icon.withRenderingMode(.alwaysTemplate),
-                                              isSelected: option == source)
+            SortFilterChipOption(id: option.rawValue,
+                                 title: option.title,
+                                 image: option.icon.resizedTemplateImage(with: Self.chipIconSize),
+                                 originalSizeImage: option.icon.withRenderingMode(.alwaysTemplate),
+                                 isSelected: option == source)
         }
         let sortIcon = UIImage(systemName: "arrow.up.arrow.down",
                                withConfiguration: UIImage.SymbolConfiguration(pointSize: Self.sortIconPointSize))
         return [
-            SearchSortFilterChipGroup(id: Self.sortGroupId,
-                                      chipTitle: sortMode.title,
-                                      chipImage: sortIcon,
-                                      selectionMode: .single,
-                                      sections: [StarMapSearchSortFilterChipSection(options: sortOptions)],
-                                      menuTitle: localizedString("sort_by"),
-                                      isEnabled: !isHistoryDisabled && hasRecords),
-            SearchSortFilterChipGroup(id: Self.sourceGroupId,
-                                      chipTitle: source.title,
-                                      chipImage: source.icon.resizedTemplateImage(with: Self.chipIconSize),
-                                      selectionMode: .single,
-                                      sections: [StarMapSearchSortFilterChipSection(options: sourceOptions)],
-                                      menuTitle: localizedString("shared_string_type"),
-                                      isEnabled: !isSourceMenuDisabled)
+            SortFilterChipGroup(id: Self.sortGroupId,
+                                chipTitle: sortMode.title,
+                                chipImage: sortIcon,
+                                selectionMode: .single,
+                                sections: [SortFilterChipSection(options: sortOptions)],
+                                menuTitle: localizedString("sort_by"),
+                                isEnabled: !isHistoryDisabled && hasRecords),
+            SortFilterChipGroup(id: Self.sourceGroupId,
+                                chipTitle: source.title,
+                                chipImage: source.icon.resizedTemplateImage(with: Self.chipIconSize),
+                                selectionMode: .single,
+                                sections: [SortFilterChipSection(options: sourceOptions)],
+                                menuTitle: localizedString("shared_string_type"),
+                                isEnabled: !isSourceMenuDisabled)
         ]
     }
 
-    private func categoryChipGroups() -> [SearchSortFilterChipGroup] {
+    private func categoryChipGroups() -> [SortFilterChipGroup] {
         categoryNames.map { name in
-            SearchSortFilterChipGroup(id: name,
-                                      chipTitle: name,
-                                      chipImage: nil,
-                                      selectionMode: .toggle,
-                                      isToggleOn: selectedCategoryNames.contains(name))
+            SortFilterChipGroup(id: name,
+                                chipTitle: name,
+                                chipImage: nil,
+                                selectionMode: .toggle,
+                                isToggleOn: selectedCategoryNames.contains(name))
         }
     }
 }

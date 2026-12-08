@@ -801,7 +801,8 @@ extension WidgetPanelColorViewController: UIColorPickerViewControllerDelegate {
     }
 
     func colorPickerViewControllerDidFinish(_ viewController: UIColorPickerViewController) {
-        addAndGetNewColorItem(viewController.selectedColor)
+        let colorItem = addAndGetNewColorItem(viewController.selectedColor)
+        paletteColorHandler?.moveAccessibilityFocus(to: colorItem, afterDismissing: viewController)
     }
 }
 

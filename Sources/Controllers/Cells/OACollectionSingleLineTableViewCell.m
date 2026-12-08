@@ -89,7 +89,8 @@
         [self.collectionView setCollectionViewLayout:layout animated:!_disableAnimationsOnStart];
 
         NSIndexPath *selectedIndexPath = [_collectionHandler getSelectedIndexPath];
-        if (selectedIndexPath.row != NSNotFound
+        if (selectedIndexPath
+            && selectedIndexPath.row != NSNotFound
             && (_forceScrollOnStart || ![self.collectionView.indexPathsForVisibleItems containsObject:selectedIndexPath])
             && selectedIndexPath.section < [collectionHandler sectionsCount]
             && selectedIndexPath.row < [collectionHandler itemsCount:selectedIndexPath.section])

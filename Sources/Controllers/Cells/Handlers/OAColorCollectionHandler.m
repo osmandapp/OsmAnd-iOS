@@ -59,6 +59,8 @@ static OAColorCollectionHandler *ColorHandlerInTableRow(UITableView *tableView, 
     OASPaletteItemSolid *_addedColorItem;
     BOOL _isStartedNewColorAdding;
     BOOL _isFavoriteList;
+    NSInteger _runningBatchUpdatesCount;
+    NSMutableArray<dispatch_block_t> *_blocksAfterBatchUpdates;
 }
 
 @synthesize delegate;
@@ -283,15 +285,59 @@ static OAColorCollectionHandler *ColorHandlerInTableRow(UITableView *tableView, 
     __weak __typeof(self) weakSelf = self;
     [self setSelectedIndexPath:indexPath];
     [self insertItem:newItem atIndexPath:self.selectedIndexPath];
-    [collectionView performBatchUpdates:^{
+    [self performBatchUpdates:^{
         [collectionView insertItemsAtIndexPaths:@[indexPath]];
         [weakSelf.delegate onCollectionItemSelected:weakSelf.selectedIndexPath selectedItem:newItem collectionView:collectionView shouldDismiss:NO];
-        if (weakSelf.hostCell && [weakSelf.hostCell needUpdateHeight])
-            [weakSelf.delegate reloadCollectionData];
-    } completion:^(BOOL finished) {
+    } collectionView:collectionView completion:^{
+        [weakSelf reloadHostCellIfHeightChanged];
         [weakSelf updateVisibleSelectionState];
         [weakSelf scrollToIndexPathIfNeeded:weakSelf.selectedIndexPath];
     }];
+}
+
+- (void)reloadHostCellIfHeightChanged
+{
+    if (self.hostCell && [self.hostCell needUpdateHeight] && [self.delegate respondsToSelector:@selector(reloadCollectionData)])
+        [self.delegate reloadCollectionData];
+}
+
+- (void)performBatchUpdates:(void (^)(void))updates collectionView:(UICollectionView *)collectionView completion:(void (^)(void))completion
+{
+    _runningBatchUpdatesCount++;
+    __weak __typeof(self) weakSelf = self;
+    [collectionView performBatchUpdates:updates completion:^(BOOL finished) {
+        if (completion)
+            completion();
+        [weakSelf finishBatchUpdates];
+    }];
+}
+
+- (void)finishBatchUpdates
+{
+    if (_runningBatchUpdatesCount > 0)
+        _runningBatchUpdatesCount--;
+    if (_runningBatchUpdatesCount > 0 || _blocksAfterBatchUpdates.count == 0)
+        return;
+
+    NSArray<dispatch_block_t> *blocks = [_blocksAfterBatchUpdates copy];
+    [_blocksAfterBatchUpdates removeAllObjects];
+    dispatch_async(dispatch_get_main_queue(), ^{
+        for (dispatch_block_t block in blocks)
+            block();
+    });
+}
+
+- (void)performAfterBatchUpdates:(dispatch_block_t)block
+{
+    if (_runningBatchUpdatesCount == 0)
+    {
+        block();
+        return;
+    }
+
+    if (!_blocksAfterBatchUpdates)
+        _blocksAfterBatchUpdates = [NSMutableArray array];
+    [_blocksAfterBatchUpdates addObject:block];
 }
 
 - (void) scrollToIndexPathIfNeeded:(NSIndexPath *)indexPath
@@ -322,9 +368,11 @@ static OAColorCollectionHandler *ColorHandlerInTableRow(UITableView *tableView, 
         [self setSelectedIndexPath:[NSIndexPath indexPathForRow:self.selectedIndexPath.row + 1 inSection:self.selectedIndexPath.section]];
 
     __weak __typeof(self) weakSelf = self;
-    [collectionView performBatchUpdates:^{
+    [self performBatchUpdates:^{
         [collectionView insertItemsAtIndexPaths:@[indexPath]];
-    } completion:^(BOOL finished) {
+    } collectionView:collectionView completion:^{
+        if (weakSelf.isOpenedFromAllColorsScreen)
+            [weakSelf reloadHostCellIfHeightChanged];
         [weakSelf updateVisibleSelectionState];
         [weakSelf scrollToIndexPathIfNeeded:indexPath];
     }];
@@ -344,14 +392,16 @@ static OAColorCollectionHandler *ColorHandlerInTableRow(UITableView *tableView, 
         [self setSelectedIndexPath:[NSIndexPath indexPathForRow:self.selectedIndexPath.row - 1 inSection:self.selectedIndexPath.section]];
 
     __weak __typeof(self) weakSelf = self;
-    [collectionView performBatchUpdates:^{
+    [self performBatchUpdates:^{
         [collectionView deleteItemsAtIndexPaths:@[indexPath]];
-    } completion:^(BOOL finished) {
+    } collectionView:collectionView completion:^{
         if ([indexPath isEqual:previousSelectedIndexPath] && weakSelf.selectedIndexPath)
             [collectionView reloadItemsAtIndexPaths:@[weakSelf.selectedIndexPath]];
         [weakSelf updateVisibleSelectionState];
         if ([indexPath isEqual:weakSelf.selectedIndexPath])
             [weakSelf scrollToIndexPathIfNeeded:weakSelf.selectedIndexPath];
+        if (weakSelf.isOpenedFromAllColorsScreen)
+            [weakSelf reloadHostCellIfHeightChanged];
     }];
 }
 
@@ -612,13 +662,16 @@ static OAColorCollectionHandler *ColorHandlerInTableRow(UITableView *tableView, 
             return;
 
         dispatch_async(dispatch_get_main_queue(), ^{
-            [weakTableView layoutIfNeeded];
-            OAColorCollectionHandler *handler = ColorHandlerInTableRow(weakTableView, hostIndexPath) ?: weakSelf;
-            UIView *focusTarget = [handler accessibilityFocusTargetForColorItem:colorItem];
-            if (!focusTarget.window || (focusedView && focusTarget == focusedView))
-                return;
+            OAColorCollectionHandler *rowHandler = ColorHandlerInTableRow(weakTableView, hostIndexPath) ?: weakSelf;
+            [rowHandler performAfterBatchUpdates:^{
+                [weakTableView layoutIfNeeded];
+                OAColorCollectionHandler *handler = ColorHandlerInTableRow(weakTableView, hostIndexPath) ?: weakSelf;
+                UIView *focusTarget = [handler accessibilityFocusTargetForColorItem:colorItem];
+                if (!focusTarget.window || (focusedView && focusTarget == focusedView))
+                    return;
 
-            UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, focusTarget);
+                UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, focusTarget);
+            }];
         });
     };
 }
@@ -669,6 +722,8 @@ static OAColorCollectionHandler *ColorHandlerInTableRow(UITableView *tableView, 
             return cell;
     }
 
+    if (_isOpenedFromAllColorsScreen)
+        return indexPath ? nil : _hostVCOpenColorPickerButton;
     if (self.hostCell && !self.hostCell.rightActionButton.hidden)
         return self.hostCell.rightActionButton;
     return nil;
@@ -846,7 +901,7 @@ static OAColorCollectionHandler *ColorHandlerInTableRow(UITableView *tableView, 
         [_hostColorHandler changeColorItem:colorItem withColor:color];
         newItem = [[OASPaletteUtils shared] updateSolidColorOriginalItem:colorItem newColorInt:(int32_t)[color toARGBNumber]];
     }
-    else if (!_isOpenedFromAllColorsScreen && [self.delegate respondsToSelector:@selector(changeColorItem:withColor:)])
+    else if ([self.delegate respondsToSelector:@selector(changeColorItem:withColor:)])
     {
         [(id<ColorCollectionViewControllerDelegate>)self.delegate changeColorItem:colorItem withColor:color];
         newItem = [[OASPaletteUtils shared] updateSolidColorOriginalItem:colorItem newColorInt:(int32_t)[color toARGBNumber]];
@@ -881,14 +936,10 @@ static OAColorCollectionHandler *ColorHandlerInTableRow(UITableView *tableView, 
 
         NSIndexPath *newIndexPath = [NSIndexPath indexPathForRow:indexPath.row + 1 inSection:indexPath.section];
         [self addColor:newIndexPath newItem:duplicatedColorItem];
-
-        if (_hostCell && [_hostCell needUpdateHeight])
-            [self.delegate reloadCollectionData];
-
         return duplicatedColorItem;
     }
 
-    if (!_isOpenedFromAllColorsScreen && [self.delegate respondsToSelector:@selector(duplicateColorItem:)])
+    if ([self.delegate respondsToSelector:@selector(duplicateColorItem:)])
     {
         OASPaletteItemSolid *duplicatedColorItem = [(id<ColorCollectionViewControllerDelegate>)self.delegate duplicateColorItem:colorItem];
         if (!duplicatedColorItem || [duplicatedColorItem.id isEqualToString:colorItem.id])
@@ -929,6 +980,10 @@ static OAColorCollectionHandler *ColorHandlerInTableRow(UITableView *tableView, 
     if (_isOpenedFromAllColorsScreen && _hostColorHandler)
     {
         [_hostColorHandler deleteColorItem:colorItem];
+    }
+    else if (_isOpenedFromAllColorsScreen && [self.delegate respondsToSelector:@selector(deleteColorItem:)])
+    {
+        [(id<ColorCollectionViewControllerDelegate>)self.delegate deleteColorItem:colorItem];
     }
     if (!_isOpenedFromAllColorsScreen)
         [[OAGPXAppearanceCollection sharedInstance] deleteColor:colorItem];

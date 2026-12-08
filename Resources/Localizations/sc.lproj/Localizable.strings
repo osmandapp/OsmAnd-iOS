@@ -2548,7 +2548,7 @@
 "cloud_all_changes_uploaded" = "Totu sas modìficas sunt istadas carrigadas";
 "cloud_all_changes_uploaded_descr" = "Totu sas modìficas fatas in custu dispositivu sunt sincronizadas cun OsmAnd Cloud.";
 "cloud_no_conflicts_descr" = "Sos datos in su dispositivu e in OsmAnd Cloud sunt sos matessi.";
-"backup_conflicts_descr" = "In su serbidore b'at una versione prus noa de custos documentos. Depes seletzionare s'atzione";
+"backup_conflicts_descr" = "Toca un'elementu pro ischertare sa versione sua, o imprea su butone \"Risolve totu\" pro ischertare sa matessi versione pro totu sos elementos.";
 "cloud_contains_newer_changes" = "Sa versione de OsmAnd Cloud tenet modìficas prus noas.";
 "backup_pause_all" = "Pone totu in pàusa";
 "shared_string_recorded" = "Registradu";

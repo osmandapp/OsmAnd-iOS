@@ -126,6 +126,24 @@ static const NSArray<NSString *> *kPrefixTags = @[@"start_date"];
     [self applyTopToolbarTargetTitle];
 }
 
+// analog of android AmenityMenuController.getNameStr()
++ (NSString *) getNameStr:(OAPOI *)amenity lang:(NSString *)lang transliterate:(BOOL)transliterate
+{
+    NSString *name = amenity.nameFromType ? nil : [amenity getName:lang transliterate:transliterate];
+    NSString *ref = [amenity getRef];
+    if (!NSStringIsEmpty(ref) && ![ref isEqualToString:name])
+        return NSStringIsBlank(name) ? ref : [NSString stringWithFormat:@"%@ (%@)", name, ref];
+    if (NSStringIsEmpty(name) && [amenity.subType caseInsensitiveCompare:@"atm"] == NSOrderedSame)
+    {
+        NSString *operatorName = [amenity getAdditionalInfo:@"operator"];
+        if (!NSStringIsEmpty(operatorName))
+            name = operatorName;
+    }
+    if (NSStringIsEmpty(name) && [amenity isRouteTrack])
+        name = [amenity getAdditionalInfo:ROUTE_ID];
+    return name;
+}
+
 + (NSString *) getTypeStrFor:(OAPOI *)amenity
 {
     OAClickableWayHelper *clickableWayHelper = [[OAClickableWayHelper alloc] init];

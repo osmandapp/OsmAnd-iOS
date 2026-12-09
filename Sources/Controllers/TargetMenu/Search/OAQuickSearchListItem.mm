@@ -21,6 +21,7 @@
 #import "OAPOIFilter.h"
 #import "OAPOICategory.h"
 #import "OAPOI.h"
+#import "OAPOIViewController.h"
 #import "OACustomSearchPoiFilter.h"
 #import "OAWorldRegion.h"
 #import "OAStreet.h"
@@ -108,14 +109,9 @@
 
             OAPOI *poi = (OAPOI *) searchResult.object;
             OASearchSettings *settings = [searchResult.requiredSearchPhrase getSettings];
-            NSString *name = poi.nameFromType ? nil : [poi getName:[settings getLang] transliterate:[settings isTransliterate]];
             if ([poi isRouteTrack])
-            {
-                NSString *ref = [poi getRef];
-                if (!NSStringIsEmpty(ref) && ![ref isEqualToString:name])
-                    return NSStringIsBlank(name) ? ref : [NSString stringWithFormat:@"%@ (%@)", name, ref];
-                return NSStringIsEmpty(name) ? [poi getAdditionalInfo:ROUTE_ID] : name;
-            }
+                return [OAPOIViewController getNameStr:poi lang:[settings getLang] transliterate:[settings isTransliterate]];
+            NSString *name = poi.nameFromType ? nil : [poi getName:[settings getLang] transliterate:[settings isTransliterate]];
             return !NSStringIsEmpty(name) ? name : [poi getSubTypeStr];
         }
         case EOAObjectTypeIndexItem:

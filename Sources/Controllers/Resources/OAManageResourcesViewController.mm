@@ -1929,25 +1929,21 @@ static NSString * const kResourceGroupsRebuiltNotification = @"OAResourceGroupsR
     NSMutableAttributedString *text = [[NSMutableAttributedString alloc] initWithString:places
                                                                              attributes:@{ NSFontAttributeName : [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote],
                                                                                            NSForegroundColorAttributeName : [UIColor colorNamed:ACColorNameTextColorSecondary] }];
-    NSLocale *locale = [NSLocale localeWithLocaleIdentifier:@"en_US"];
-    NSString *lowercased = [places lowercaseStringWithLocale:locale];
-    if (lowercased.length != places.length)
-        return text;
     UIColor *activeColor = [UIColor colorNamed:ACColorNameTextColorActive];
+    NSStringCompareOptions options = NSCaseInsensitiveSearch | NSDiacriticInsensitiveSearch;
     for (NSString *condition in [_lastSearchString componentsSeparatedByString:@","])
     {
-        for (NSString *word in [condition componentsSeparatedByCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet])
+        for (NSString *term in [condition componentsSeparatedByCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet])
         {
-            NSString *term = [word lowercaseStringWithLocale:locale];
             if (term.length == 0)
                 continue;
-            NSRange range = [lowercased rangeOfString:term options:NSLiteralSearch];
+            NSRange range = [places rangeOfString:term options:options];
             while (range.location != NSNotFound)
             {
-                if (range.location == 0 || ![NSCharacterSet.alphanumericCharacterSet characterIsMember:[lowercased characterAtIndex:range.location - 1]])
+                if (range.location == 0 || ![NSCharacterSet.alphanumericCharacterSet characterIsMember:[places characterAtIndex:range.location - 1]])
                     [text addAttribute:NSForegroundColorAttributeName value:activeColor range:range];
                 NSUInteger next = NSMaxRange(range);
-                range = [lowercased rangeOfString:term options:NSLiteralSearch range:NSMakeRange(next, lowercased.length - next)];
+                range = [places rangeOfString:term options:options range:NSMakeRange(next, places.length - next)];
             }
         }
     }

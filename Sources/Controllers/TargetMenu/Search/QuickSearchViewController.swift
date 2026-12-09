@@ -87,6 +87,7 @@ final class QuickSearchViewController: OASuperViewController {
     private var mapsWithoutSpatialSearchChanged = false
     private var runSearchFirstTime = true
     private var modalInput = false
+    private var modalInputHint: String?
 
     private let chipsModel = QuickSearchChipsModel()
     private let mapPresenter = QuickSearchMapPresenter()
@@ -140,6 +141,14 @@ final class QuickSearchViewController: OASuperViewController {
 
     private var isTargetSearchType: Bool {
         Self.targetSearchTypes.contains(searchType)
+    }
+
+    private var isRouteTargetSearchType: Bool {
+        Self.routeTargetSearchTypes.contains(searchType)
+    }
+
+    private var hidesTracks: Bool {
+        isTargetSearchType && !isRouteTargetSearchType
     }
 
     private var selectedTab: Tab? {
@@ -234,6 +243,7 @@ final class QuickSearchViewController: OASuperViewController {
         chipsModel.resetChipsState()
         toolbarState = nil
         updateHeader()
+        updateHint()
     }
 
     override func viewDidLayoutSubviews() {
@@ -383,6 +393,7 @@ final class QuickSearchViewController: OASuperViewController {
         exploreViewController.delegate = self
         exploreViewController.searchLocation = searchLocation
         exploreViewController.searchNearMapCenter = searchNearMapCenter
+        exploreViewController.hidesTracksInHistory = hidesTracks
         self.exploreViewController = exploreViewController
 
         let pageController = UIPageViewController(transitionStyle: .scroll, navigationOrientation: .horizontal)
@@ -621,6 +632,11 @@ final class QuickSearchViewController: OASuperViewController {
 
     private func applySearchType() {
         tableController?.searchType = searchType
+        exploreViewController?.hidesTracksInHistory = hidesTracks
+        resultsPreparer.hidesTracks = hidesTracks
+        if hidesTracks, resultsPreparer.unfilteredResults.contains(where: { $0.objectType == .gpxTrack }) {
+            renderResults(append: false)
+        }
         updateBarActionView()
     }
 
@@ -803,7 +819,6 @@ final class QuickSearchViewController: OASuperViewController {
         processedSearchText = newQueryText
         hidePoi()
         hideToolbar()
-        updateHint()
 
         let textEmpty = newQueryText.isEmpty
         searchController.searchBar.searchTextField.rightViewMode = textEmpty ? .never : .always
@@ -831,6 +846,8 @@ final class QuickSearchViewController: OASuperViewController {
                 if addressSearch.isActive && addressSearch.needsFreshResults {
                     searchRunner.invalidateRequest()
                     searchRunner.setResultCollection(nil)
+                }
+                if !addressSearch.isActive || addressSearch.needsFreshResults {
                     updateData([], append: false)
                 }
                 restoreInputLayout()
@@ -846,6 +863,7 @@ final class QuickSearchViewController: OASuperViewController {
         }
 
         updateTabsVisibility(textEmpty)
+        updateHint()
     }
 
     private func showFilterScreen(_ filter: OAPOIUIFilter, filterByName: String?) {
@@ -1080,17 +1098,31 @@ final class QuickSearchViewController: OASuperViewController {
     }
 
     private func updateHint() {
-        searchController.searchBar.placeholder = localizedString(addressSearch.isActive ? "type_address" : "search_poi_category_hint")
+        let searchBar = searchController.searchBar
+        if let modalInputHint {
+            searchBar.placeholder = modalInputHint
+        } else if searchText.isEmpty,
+           searchNearMapCenter || searchAround.useSpatialSearchLocation,
+           let myLocation = OsmAndApp.swiftInstance().locationServices?.lastKnownLocation,
+           let searchLocation = searchUICore?.getSearchSettings()?.getOriginalLocation() {
+            let distance = OAOsmAndFormatter.getFormattedDistance(Float(myLocation.distance(from: searchLocation))) ?? ""
+            searchBar.placeholder = String(format: localizedString("dist_away_from_my_location"), distance)
+        } else {
+            searchBar.placeholder = localizedString(addressSearch.isActive ? "type_address" : "search_poi_category_hint")
+        }
     }
 
     private func enterModalInputLayout() {
         modalInput = true
         updateHeader()
+        updateHint()
     }
 
     private func restoreInputLayout() {
         modalInput = false
+        modalInputHint = nil
         updateHeader()
+        updateHint()
     }
 
     private func reloadCategories() {
@@ -1269,7 +1301,9 @@ final class QuickSearchViewController: OASuperViewController {
         if showMoreSpatialSearchResults() {
             return
         }
-        if !searchRunner.interruptedSearch, let settings = searchUICore?.getSearchSettings() {
+        if !searchRunner.interruptedSearch,
+           searchUICore?.isSearchMoreAvailable(searchUICore?.getPhrase()) == true,
+           let settings = searchUICore?.getSearchSettings() {
             searchUICore?.update(settings.setRadiusLevel(settings.getRadiusLevel() + 1))
         }
         let spatialResults = searchRunner.currentResultCollection()?.isSkipSorting() == true
@@ -1415,7 +1449,8 @@ final class QuickSearchViewController: OASuperViewController {
     }
 
     @objc private func isResultEmpty() -> Bool {
-        (searchRunner.currentResultCollection()?.getVisibleSpatialSearchResults() ?? []).isEmpty
+        let results = searchRunner.currentResultCollection()?.getVisibleSpatialSearchResults() ?? []
+        return hidesTracks ? !results.contains { $0.objectType != .gpxTrack } : results.isEmpty
     }
 }
 
@@ -1503,7 +1538,7 @@ extension QuickSearchViewController: OAQuickSearchTableDelegate {
     func didShow(onMap result: OASearchResult) {
         hideToolbar()
         addHistoryItem(result)
-        guard isTargetSearchType, result.objectType == .gpxTrack, let dataItem = result.relatedObject as? GpxDataItem else {
+        guard isRouteTargetSearchType, result.objectType == .gpxTrack, let dataItem = result.relatedObject as? GpxDataItem else {
             dismissSearch(animated: true)
             return
         }
@@ -1531,7 +1566,7 @@ extension QuickSearchViewController: AddressViewControllerDelegate {
     }
 
     func addressDidRequestCitySearch() {
-        searchController.searchBar.placeholder = localizedString("type_city_town")
+        modalInputHint = localizedString("type_city_town")
         addressSearch.startCitySearch()
         updateTabsVisibility(false)
         runCoreSearch("", updateResult: false, searchMore: false)
@@ -1539,7 +1574,7 @@ extension QuickSearchViewController: AddressViewControllerDelegate {
     }
 
     func addressDidRequestPostcodeSearch() {
-        searchController.searchBar.placeholder = localizedString("type_postcode")
+        modalInputHint = localizedString("type_postcode")
         addressSearch.startPostcodeSearch()
         searchRunner.invalidateRequest()
         searchUICore?.cancelSearch(false)
@@ -1615,7 +1650,7 @@ extension QuickSearchViewController: ExploreViewControllerDelegate {
         } else if isTargetSearchType {
             let pointDescription = OAPointDescription(type: POINT_TYPE_LOCATION, typeName: item.typeName, name: item.name)
             let location = CLLocation(latitude: item.latitude, longitude: item.longitude)
-            if Self.routeTargetSearchTypes.contains(searchType) {
+            if isRouteTargetSearchType {
                 OARootViewController.instance().mapPanel.setRouteTargetPoint(searchType == .DESTINATION,
                                                                              intermediate: searchType == .INTERMEDIATE,
                                                                              latitude: item.latitude,
@@ -1846,5 +1881,6 @@ extension QuickSearchViewController: QuickSearchAroundLocationDelegate {
         if !searchQuery.isEmpty {
             runSearch()
         }
+        updateHint()
     }
 }

@@ -53,6 +53,17 @@ final class ExploreViewController: UIViewController {
         }
     }
 
+    @objc var hidesTracksInHistory = false {
+        didSet {
+            guard oldValue != hidesTracksInHistory, isViewLoaded else { return }
+            if hidesTracksInHistory {
+                historyRecords.removeAll { $0.item.hType == .gpxFile }
+                reload(.history)
+            }
+            reloadHistory()
+        }
+    }
+
     private let tableView = UITableView(frame: .zero, style: .insetGrouped)
     private let settings: OAAppSettings = OAAppSettings.sharedManager()
     private let popularPlacesSearcher = PopularPlacesSearcher()
@@ -245,10 +256,11 @@ final class ExploreViewController: UIViewController {
 
         let searchHistoryEnabled = settings.searchHistory.get()
         let navigationHistoryEnabled = settings.navigationHistory.get()
+        let hidesTracks = hidesTracksInHistory
         historyQueue.async { [weak self] in
             let items = OAHistoryHelper.sharedInstance().points(fromSearch: searchHistoryEnabled, fromNavigation: navigationHistoryEnabled, limit: 0) ?? []
             let presenter = SearchHistoryItemPresenter()
-            let records = Array(items.lazy.compactMap { presenter.record(for: $0) }.prefix(Self.historyItemsLimit))
+            let records = Array(items.lazy.compactMap { !hidesTracks || $0.hType != .gpxFile ? presenter.record(for: $0) : nil }.prefix(Self.historyItemsLimit))
             DispatchQueue.main.async { [weak self] in
                 guard let self, generation == historyGeneration else { return }
                 historyRecords = records
@@ -321,6 +333,7 @@ final class ExploreViewController: UIViewController {
 
     private func openAllHistory() {
         let controller = SearchHistoryViewController()
+        controller.hidesTracks = hidesTracksInHistory
         controller.onSelectItem = { [weak self] item in
             self?.delegate?.exploreDidSelectHistoryItem(item)
         }

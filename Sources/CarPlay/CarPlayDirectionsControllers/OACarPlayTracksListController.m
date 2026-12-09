@@ -11,7 +11,6 @@
 #import "OAColors.h"
 #import "Localization.h"
 #import "OsmAndApp.h"
-#import "OALocationServices.h"
 #import "OsmAndSharedWrapper.h"
 
 #import <CarPlay/CarPlay.h>
@@ -23,7 +22,6 @@
 
 @implementation OACarPlayTracksListController
 {
-    __weak CPListItem *_nearestItem;
     OACarPlayTrackResultListController *_trackResultController;
     OASTrackFolderLoaderTask *_folderLoaderTask;
 }
@@ -65,7 +63,8 @@
         NSMutableArray<CPListItem *> *listItems = [NSMutableArray new];
         __weak __typeof(self) weakSelf = self;
         void (^selectionHandler)(id<CPSelectableListItem>, dispatch_block_t) = ^(id<CPSelectableListItem> item, dispatch_block_t completionBlock) {
-            [weakSelf onItemSelected:item completionHandler:completionBlock];
+            [weakSelf onItemSelected:item nearestToLocation:nil];
+            completionBlock();
         };
         NSMutableArray<OASTrackItem *> *lastModifiedList = [NSMutableArray new];
         NSArray<OASTrackFolder *> *trackFolders = [rootFolder.getFlattenedSubFolders arrayByAddingObject:rootFolder];
@@ -89,13 +88,7 @@
         [listItems sortUsingComparator:^NSComparisonResult(CPListItem *i1, CPListItem *i2) {
             return [i1.text compare:i2.text];
         }];
-        CPListItem *nearestItem = [self nearestListItemWithItems:rootFolder.getFlattenedTrackItems];
-        _nearestItem = nearestItem;
-        NSInteger maximumItemCount = CPListTemplate.maximumItemCount;
-        NSInteger maximumFolderCount = MAX(0, maximumItemCount - 1 - (nearestItem ? 1 : 0));
-        if (listItems.count > maximumFolderCount)
-            [listItems removeObjectsInRange:NSMakeRange(maximumFolderCount, listItems.count - maximumFolderCount)];
-
+        NSUInteger maximumItemCount = CPListTemplate.maximumItemCount;
         [self sortGpxItems:lastModifiedList];
         if (lastModifiedList.count > maximumItemCount)
             [lastModifiedList removeObjectsInRange:NSMakeRange(maximumItemCount, lastModifiedList.count - maximumItemCount)];
@@ -108,13 +101,9 @@
         lastModifiedItem.userInfo = lastModifiedList;
         lastModifiedItem.handler = selectionHandler;
         [listItems insertObject:lastModifiedItem atIndex:0];
-        if (nearestItem)
-        {
-            nearestItem.handler = selectionHandler;
-            [listItems insertObject:nearestItem atIndex:0];
-        }
-
-        [self updateSections:@[[[CPListSection alloc] initWithItems:listItems header:nil sectionIndexTitle:nil]]];
+        [self updateSections:[self sectionsWithRootItems:listItems nearestItems:rootFolder.getFlattenedTrackItems selectionHandler:^(id<CPSelectableListItem> item, CLLocation *location) {
+            [weakSelf onItemSelected:item nearestToLocation:location];
+        }]];
     }
     else
     {
@@ -131,25 +120,18 @@
     }];
 }
 
-- (void)onItemSelected:(id<CPSelectableListItem>)item completionHandler:(dispatch_block_t)completionBlock
+- (void)onItemSelected:(id<CPSelectableListItem>)item nearestToLocation:(CLLocation *)location
 {
     NSString *folderName = item.text;
     NSArray<OASTrackItem *> *trackItems = item.userInfo;
-    CLLocation *location = item == _nearestItem ? OsmAndApp.instance.locationServices.lastKnownLocation : nil;
-    if (!trackItems || (item == _nearestItem && !location))
-    {
-        if (completionBlock)
-            completionBlock();
+    if (!folderName || !trackItems)
         return;
-    }
+
     _trackResultController = [[OACarPlayTrackResultListController alloc] initWithInterfaceController:self.interfaceController
                                                                                           folderName:folderName
                                                                                           trackItems:trackItems
                                                                                    nearestToLocation:location];
     [_trackResultController present];
-
-    if (completionBlock)
-        completionBlock();
 }
 
 #pragma mark - OASTrackFolderLoaderTaskLoadTracksListener

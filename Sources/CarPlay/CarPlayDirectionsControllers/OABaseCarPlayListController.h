@@ -11,6 +11,7 @@
 NS_ASSUME_NONNULL_BEGIN
 
 @class OABaseCarPlayListController;
+@protocol CPSelectableListItem;
 
 @protocol OACarPlayListLifecycleDelegate <NSObject>
 - (void)registerListController:(OABaseCarPlayListController *)controller;
@@ -23,7 +24,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void) updateSections:(NSArray<CPListSection *> *)sections;
 
-- (nullable CPListItem *)nearestListItemWithItems:(NSArray *)items;
+- (NSArray<CPListSection *> *)sectionsWithRootItems:(NSArray<CPListItem *> *)rootItems
+                                       nearestItems:(NSArray *)nearestItems
+                                   selectionHandler:(void (^)(id<CPSelectableListItem> item, CLLocation *location))selectionHandler;
 
 - (void)dismissTemplate;
 

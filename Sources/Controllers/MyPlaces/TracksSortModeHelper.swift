@@ -196,11 +196,17 @@ protocol SortableFolder {
         case .lastModified:
             return tracks.sorted { $0.lastModified > $1.lastModified }
         case .nearestToCurrentLocation, .nearestToMapCenter:
-            let referenceLocation = location ?? referenceLocation(for: mode)
-            return sortByDataItem(tracks) {
-                distanceToGPX(gpx: $0, from: referenceLocation)
-                    < distanceToGPX(gpx: $1, from: referenceLocation)
+            let currentLocation = mode.isCurrentLocationDistanceOriented ? location : nil
+            let origin = currentLocation ?? referenceLocation(for: mode)
+            let tracksWithDistances = tracks.map { track in
+                (track: track, distance: track.dataItem.map { distanceToGPX(gpx: $0, from: origin) })
             }
+            return tracksWithDistances.sorted { lhs, rhs in
+                if lhs.distance == nil && rhs.distance == nil {
+                    return lhs.track.name.localizedCaseInsensitiveCompare(rhs.track.name) == .orderedAscending
+                }
+                return (lhs.distance ?? .infinity) < (rhs.distance ?? .infinity)
+            }.map(\.track)
         case .newestDateFirst:
             return sortByDataItem(tracks) { $0.creationDate > $1.creationDate }
         case .oldestDateFirst:

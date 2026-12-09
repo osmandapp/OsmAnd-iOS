@@ -109,9 +109,14 @@
             OAPOI *poi = (OAPOI *) searchResult.object;
             OASearchSettings *settings = [searchResult.requiredSearchPhrase getSettings];
             NSString *name = poi.nameFromType ? nil : [poi getName:[settings getLang] transliterate:[settings isTransliterate]];
-            if (name.length > 0)
-                return name;
-            return [poi isRouteTrack] ? [poi getRouteActivityType] : [poi getSubTypeStr];
+            if ([poi isRouteTrack])
+            {
+                NSString *ref = [poi getRef];
+                if (!NSStringIsEmpty(ref) && ![ref isEqualToString:name])
+                    return NSStringIsBlank(name) ? ref : [NSString stringWithFormat:@"%@ (%@)", name, ref];
+                return NSStringIsEmpty(name) ? [poi getAdditionalInfo:ROUTE_ID] : name;
+            }
+            return !NSStringIsEmpty(name) ? name : [poi getSubTypeStr];
         }
         case EOAObjectTypeIndexItem:
         {

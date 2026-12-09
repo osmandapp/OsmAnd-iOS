@@ -881,21 +881,30 @@ hostViewControllerDelegate:(id)hostViewControllerDelegate
     return YES;
 }
 
-// As Android FileUtils.updateGpxMetadata: an OsmAnd GPX gets its new file name inside.
-// The renamed copy is written first and the source is removed after it, so a failed write keeps the original;
-// NO and nothing changed if there is nothing to rename or it failed
-- (BOOL)moveGpxWithNewName:(NSString *)sourcePath toPath:(NSString *)destinationPath
+// As Android FileUtils.updateGpxMetadata: a moved OsmAnd GPX gets its new file name inside.
+// The renamed copy is written off the main thread to a temporary file. It replaces the moved file on the main thread,
+// where tracks are moved and edited, and only if the file was not changed meanwhile; otherwise the file stays as it is
+- (void)updateMovedGpxName:(NSString *)path
 {
-    NSFileManager *fileManager = [NSFileManager defaultManager];
-    OASGpxFile *gpxFile = [OASGpxUtilities.shared loadGpxFileFile:[[OASKFile alloc] initWithFilePath:sourcePath]];
-    NSString *name = destinationPath.lastPathComponent.stringByDeletingPathExtension;
-    BOOL renameInside = !gpxFile.error && gpxFile.isOsmAndOrigin && ![name isEqualToString:gpxFile.metadata.name];
-    if (!renameInside || ![self writeRenamedGpx:gpxFile name:name toPath:destinationPath])
-        return NO;
-    if ([fileManager removeItemAtPath:sourcePath error:nil])
-        return YES;
-    [fileManager removeItemAtPath:destinationPath error:nil];
-    return NO;
+    NSDate *modified = [NSFileManager.defaultManager attributesOfItemAtPath:path error:nil].fileModificationDate;
+    dispatch_async(OAGPXCopyQueue(), ^{
+        OASGpxFile *gpxFile = [OASGpxUtilities.shared loadGpxFileFile:[[OASKFile alloc] initWithFilePath:path]];
+        NSString *name = path.lastPathComponent.stringByDeletingPathExtension;
+        NSString *tmpPath = [NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString];
+        BOOL renameInside = !gpxFile.error && gpxFile.isOsmAndOrigin && ![name isEqualToString:gpxFile.metadata.name];
+        if (!renameInside || ![self writeRenamedGpx:gpxFile name:name toPath:tmpPath])
+            return;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            NSDate *current = [NSFileManager.defaultManager attributesOfItemAtPath:path error:nil].fileModificationDate;
+            if (![current isEqualToDate:modified] || rename(tmpPath.fileSystemRepresentation, path.fileSystemRepresentation) != 0)
+            {
+                [NSFileManager.defaultManager removeItemAtPath:tmpPath error:nil];
+                return;
+            }
+            [OASelectedGPXHelper.instance markTrackForReload:path];
+            [OsmAndApp.instance.updateGpxTracksOnMapObservable notifyEvent];
+        });
+    });
 }
 
 - (void)copyGPXToNewFolder:(NSString *)newFolderName
@@ -947,8 +956,9 @@ hostViewControllerDelegate:(id)hostViewControllerDelegate
         NSString *newStoringFullPath = [[OsmAndApp instance].gpxPath stringByAppendingPathComponent:newStoringPath];
         OASKFile *sourceFile = trackItem.getFile ?: [[OASKFile alloc] initWithFilePath:sourcePath];
         OASKFile *newFile = [[OASKFile alloc] initWithFilePath:newStoringFullPath];
-        if ([self moveGpxWithNewName:sourcePath toPath:newStoringFullPath] || [sourceFile renameToToFile:newFile])
+        if ([sourceFile renameToToFile:newFile])
         {
+            [self updateMovedGpxName:newStoringFullPath];
             if (![gpxDatabase renameCurrentFile:sourceFile newFile:newFile])
                 [[OASGpxDbHelper shared] renameCurrentFile:sourceFile newFile:newFile];
             OASTrackItem *movedItem = [[OASTrackItem alloc] initWithFile:newFile];

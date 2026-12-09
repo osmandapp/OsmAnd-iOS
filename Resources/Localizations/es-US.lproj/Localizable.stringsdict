@@ -175,5 +175,59 @@
 			<string>El archivo %2$@ contiene %3$@ trazas separadas. Seleccione las que quiera importar.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Resolver %2$@ conflicto</string>
+			<key>many</key>
+			<string>Resolver %2$@ conflictos</string>
+			<key>other</key>
+			<string>Resolver %2$@ conflictos</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Los cambios locales en %2$@ elemento se reemplazarán por la versión de OsmAnd Cloud.</string>
+			<key>many</key>
+			<string>Los cambios locales en %2$@ elementos se reemplazarán por las versiones de OsmAnd Cloud.</string>
+			<key>other</key>
+			<string>Los cambios locales en %2$@ elementos se reemplazarán por las versiones de OsmAnd Cloud.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>La versión de la nube de %2$@ elemento se reemplazará por la versión de este dispositivo.</string>
+			<key>many</key>
+			<string>Las versiones de la nube de %2$@ elementos se reemplazarán por las versiones de este dispositivo.</string>
+			<key>other</key>
+			<string>Las versiones de la nube de %2$@ elementos se reemplazarán por las versiones de este dispositivo.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

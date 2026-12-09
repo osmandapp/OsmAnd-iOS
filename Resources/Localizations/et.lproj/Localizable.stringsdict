@@ -157,5 +157,53 @@
 			<string>Fail %2$@ sisaldab %3$@ eraldi rada. Vali need, mida soovid importida.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Lahenda %2$@ erinevus</string>
+			<key>other</key>
+			<string>Lahenda %2$@ erinevust</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Kohalikud muudatused %2$@ objektis asendatakse OsmAnd Cloudi versiooniga.</string>
+			<key>other</key>
+			<string>Kohalikud muudatused %2$@ objektis asendatakse OsmAnd Cloudi versioonidega.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ objekti pilveversioon asendatakse selle seadme versiooniga.</string>
+			<key>other</key>
+			<string>%2$@ objekti pilveversioonid asendatakse selle seadme versioonidega.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

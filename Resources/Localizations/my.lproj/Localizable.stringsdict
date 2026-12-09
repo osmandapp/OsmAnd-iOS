@@ -137,5 +137,47 @@
 			<string>%2$@ ဖိုင်တွင် သီးခြား လမ်းကြောင်း %3$@ ခု ပါဝင်သည်။ တင်သွင်းလိုသည်များကို ရွေးချယ်ပါ။</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>other</key>
+			<string>ပဋိပက္ခ %2$@ ခုကို ဖြေရှင်းရန်</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>other</key>
+			<string>အရာ %2$@ ခုရှိ စက်တွင်းပြောင်းလဲမှုများကို OsmAnd Cloud မှ ဗားရှင်းများဖြင့် အစားထိုးပါမည်။</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>other</key>
+			<string>အရာ %2$@ ခု၏ cloud ဗားရှင်းများကို ဤစက်ပစ္စည်းမှ ဗားရှင်းများဖြင့် အစားထိုးပါမည်။</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

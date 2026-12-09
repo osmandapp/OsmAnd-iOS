@@ -157,5 +157,53 @@
 			<string>Pelê %2$@ %3$@ şopên cuda dihewîne. Yên ku tu dixwazî têxî hilbijêre.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ nakokiyê çareser bike</string>
+			<key>other</key>
+			<string>%2$@ nakokiyan çareser bike</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Guhertinên herêmî yên di %2$@ hêmanê de dê bi guhertoya OsmAnd Cloud werin guhertin.</string>
+			<key>other</key>
+			<string>Guhertinên herêmî yên di %2$@ hêmanan de dê bi guhertoyên OsmAnd Cloud werin guhertin.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Guhertoya ewr a %2$@ hêmanê dê bi guhertoya vê cîhazê were guhertin.</string>
+			<key>other</key>
+			<string>Guhertoyên ewr ên %2$@ hêmanan dê bi guhertoyên vê cîhazê werin guhertin.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

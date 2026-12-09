@@ -157,5 +157,53 @@
 			<string>%2$@ ఫైల్‌లో %3$@ ప్రత్యేక ట్రాక్‌లు ఉన్నాయి. దిగుమతి చేయాలనుకుంటున్న వాటిని ఎంచుకోండి.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ వైరుధ్యాన్ని పరిష్కరించండి</string>
+			<key>other</key>
+			<string>%2$@ వైరుధ్యాలను పరిష్కరించండి</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ అంశంలోని స్థానిక మార్పులు OsmAnd Cloud లోని సంస్కరణతో భర్తీ చేయబడతాయి.</string>
+			<key>other</key>
+			<string>%2$@ అంశాలలోని స్థానిక మార్పులు OsmAnd Cloud లోని సంస్కరణలతో భర్తీ చేయబడతాయి.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ అంశం యొక్క క్లౌడ్ సంస్కరణ ఈ పరికరంలోని సంస్కరణతో భర్తీ చేయబడుతుంది.</string>
+			<key>other</key>
+			<string>%2$@ అంశాల క్లౌడ్ సంస్కరణలు ఈ పరికరంలోని సంస్కరణలతో భర్తీ చేయబడతాయి.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

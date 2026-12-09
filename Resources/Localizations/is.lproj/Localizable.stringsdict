@@ -157,5 +157,53 @@
 			<string>Skráin %2$@ inniheldur %3$@ aðskilda ferla. Veldu þá sem þú vilt flytja inn.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Leysa %2$@ árekstur</string>
+			<key>other</key>
+			<string>Leysa %2$@ árekstra</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Staðbundnum breytingum í %2$@ atriði verður skipt út fyrir útgáfuna úr OsmAnd Cloud.</string>
+			<key>other</key>
+			<string>Staðbundnum breytingum í %2$@ atriðum verður skipt út fyrir útgáfurnar úr OsmAnd Cloud.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Útgáfu %2$@ atriðis í skýinu verður skipt út fyrir útgáfu af þessu tæki.</string>
+			<key>other</key>
+			<string>Útgáfum %2$@ atriða í skýinu verður skipt út fyrir útgáfur af þessu tæki.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

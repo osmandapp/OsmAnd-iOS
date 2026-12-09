@@ -5169,7 +5169,4 @@
 "upload_local_versions" = "Upload local versions";
 "download_cloud_versions" = "Download cloud versions";
 "resolve_all" = "Resolve all…";
-"resolve_conflicts_count" = "Resolve %d conflicts";
 "resolve_conflicts_descr" = "Choose which version to keep for all items. The other version will be replaced.";
-"download_cloud_versions_descr" = "Local changes in %d items will be replaced by the versions from OsmAnd Cloud.";
-"upload_local_versions_descr" = "Cloud versions of %d items will be replaced by the versions from this device.";

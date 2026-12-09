@@ -157,5 +157,53 @@
 			<string>Файлът %2$@ съдържа %3$@ отделни трасета. Изберете тези, които искате да внесете.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Разрешаване на %2$@ конфликт</string>
+			<key>other</key>
+			<string>Разрешаване на %2$@ конфликта</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Локалните промени в %2$@ елемент ще бъдат заменени с версията от OsmAnd Cloud.</string>
+			<key>other</key>
+			<string>Локалните промени в %2$@ елемента ще бъдат заменени с версиите от OsmAnd Cloud.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Версията в облака на %2$@ елемент ще бъде заменена с версията от това устройство.</string>
+			<key>other</key>
+			<string>Версиите в облака на %2$@ елемента ще бъдат заменени с версиите от това устройство.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

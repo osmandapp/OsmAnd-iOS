@@ -222,7 +222,7 @@
 
     int count = (int) _backupHelper.backup.backupInfo.filteredFilesToMerge.count;
     int downloadCount = (int) [self conflictItems:EOABackupSyncOperationDownload].count;
-    UIAlertController *alert = [UIAlertController alertControllerWithTitle:[NSString stringWithFormat:OALocalizedString(@"resolve_conflicts_count"), count] message:OALocalizedString(@"resolve_conflicts_descr") preferredStyle:UIAlertControllerStyleActionSheet];
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:[NSString localizedStringWithFormat:NSLocalizedString(@"resolve_conflicts_count", nil), (long)count, [NSNumberFormatter localizedCount:@(count)]] message:OALocalizedString(@"resolve_conflicts_descr") preferredStyle:UIAlertControllerStyleActionSheet];
     alert.popoverPresentationController.sourceView = sender.titleLabel ?: sender;
     
     UIAlertAction *uploadAction = [UIAlertAction actionWithTitle:OALocalizedString(@"upload_local_versions") style:UIAlertActionStyleDefault handler:^(UIAlertAction * _Nonnull action) {
@@ -252,7 +252,7 @@
         return;
 
     BOOL isUpload = operation == EOABackupSyncOperationUpload;
-    UIAlertController *alert = [UIAlertController alertControllerWithTitle:OALocalizedString(isUpload ? @"upload_local_versions" : @"download_cloud_versions") message:[NSString stringWithFormat:OALocalizedString(isUpload ? @"upload_local_versions_descr" : @"download_cloud_versions_descr"), count] preferredStyle:UIAlertControllerStyleAlert];
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:[NSString stringWithFormat:@"%@?", OALocalizedString(isUpload ? @"upload_local_versions" : @"download_cloud_versions")] message:[NSString localizedStringWithFormat:NSLocalizedString(isUpload ? @"upload_local_versions_descr" : @"download_cloud_versions_descr", nil), (long)count, [NSNumberFormatter localizedCount:@(count)]] preferredStyle:UIAlertControllerStyleAlert];
     
     UIAlertAction *cancelAction = [UIAlertAction actionWithTitle:OALocalizedString(@"shared_string_cancel") style:UIAlertActionStyleCancel handler:nil];
     UIAlertAction *resolveAction = [UIAlertAction actionWithTitle:OALocalizedString(isUpload ? @"shared_string_upload" : @"shared_string_download") style:UIAlertActionStyleDefault handler:^(UIAlertAction * _Nonnull action) {

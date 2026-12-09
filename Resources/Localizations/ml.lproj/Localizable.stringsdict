@@ -157,5 +157,53 @@
 			<string>%2$@ എന്ന ഫയലിൽ %3$@ പ്രത്യേക ട്രാക്കുകൾ ഉണ്ട്. ഇംപോർട്ട് ചെയ്യേണ്ടവ തെരഞ്ഞെടുക്കുക.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ വൈരുദ്ധ്യം പരിഹരിക്കുക</string>
+			<key>other</key>
+			<string>%2$@ വൈരുദ്ധ്യങ്ങൾ പരിഹരിക്കുക</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ ഇനത്തിലെ പ്രാദേശിക മാറ്റങ്ങൾ OsmAnd Cloud-ലെ പതിപ്പ് ഉപയോഗിച്ച് മാറ്റിസ്ഥാപിക്കും.</string>
+			<key>other</key>
+			<string>%2$@ ഇനങ്ങളിലെ പ്രാദേശിക മാറ്റങ്ങൾ OsmAnd Cloud-ലെ പതിപ്പുകൾ ഉപയോഗിച്ച് മാറ്റിസ്ഥാപിക്കും.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ ഇനത്തിന്റെ ക്ലൗഡ് പതിപ്പ് ഈ ഉപകരണത്തിലെ പതിപ്പ് ഉപയോഗിച്ച് മാറ്റിസ്ഥാപിക്കും.</string>
+			<key>other</key>
+			<string>%2$@ ഇനങ്ങളുടെ ക്ലൗഡ് പതിപ്പുകൾ ഈ ഉപകരണത്തിലെ പതിപ്പുകൾ ഉപയോഗിച്ച് മാറ്റിസ്ഥാപിക്കും.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

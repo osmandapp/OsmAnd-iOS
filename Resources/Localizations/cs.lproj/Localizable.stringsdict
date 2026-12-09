@@ -197,5 +197,65 @@
 			<string>Soubor %2$@ obsahuje %3$@ samostatných stop. Vyberte ty, které chcete importovat.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Vyřešit %2$@ konflikt</string>
+			<key>few</key>
+			<string>Vyřešit %2$@ konflikty</string>
+			<key>many</key>
+			<string>Vyřešit %2$@ konfliktu</string>
+			<key>other</key>
+			<string>Vyřešit %2$@ konfliktů</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Místní změny v %2$@ položce budou nahrazeny verzí z OsmAnd Cloud.</string>
+			<key>few</key>
+			<string>Místní změny v %2$@ položkách budou nahrazeny verzemi z OsmAnd Cloud.</string>
+			<key>many</key>
+			<string>Místní změny v %2$@ položky budou nahrazeny verzemi z OsmAnd Cloud.</string>
+			<key>other</key>
+			<string>Místní změny v %2$@ položkách budou nahrazeny verzemi z OsmAnd Cloud.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Cloudová verze %2$@ položky bude nahrazena verzí z tohoto zařízení.</string>
+			<key>few</key>
+			<string>Cloudové verze %2$@ položek budou nahrazeny verzemi z tohoto zařízení.</string>
+			<key>many</key>
+			<string>Cloudové verze %2$@ položky budou nahrazeny verzemi z tohoto zařízení.</string>
+			<key>other</key>
+			<string>Cloudové verze %2$@ položek budou nahrazeny verzemi z tohoto zařízení.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

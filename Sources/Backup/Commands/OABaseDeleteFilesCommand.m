@@ -14,6 +14,9 @@
 #import "OABackupError.h"
 #import "OAOperationLog.h"
 
+static const NSUInteger VERSIONS_CHUNK_SIZE = 100;
+static const NSInteger MAX_CONCURRENT_DELETE_REQUESTS = 4;
+
 @interface OADeleteRemoteFileTask : NSOperation
 
 @property (nonatomic, readonly) OARemoteFile *remoteFile;
@@ -80,6 +83,7 @@
     OABackupHelper *_backupHelper;
     NSOperationQueue *_executor;
     NSArray *_filesToDelete;
+    NSMutableDictionary<OARemoteFile *, NSString *> *_versionErrors;
 }
 
 - (instancetype)initWithVersion:(BOOL)byVersion
@@ -91,6 +95,7 @@
         _tasks = @[];
         _itemsProgress = [NSMutableSet set];
         _itemsProgressLock = [NSObject new];
+        _versionErrors = [NSMutableDictionary dictionary];
     }
     return self;
 }
@@ -105,6 +110,7 @@
         _backupHelper = OABackupHelper.sharedInstance;
         _itemsProgress = [NSMutableSet set];
         _itemsProgressLock = [NSObject new];
+        _versionErrors = [NSMutableDictionary dictionary];
     }
     return self;
 }
@@ -130,8 +136,81 @@
     _filesToDelete = files;
 }
 
+- (BOOL) deleteFileVersions:(NSArray<OARemoteFile *> *)remoteFiles
+{
+    NSDictionary<NSString *, NSString *> *params = @{
+        @"deviceid": _backupHelper.getDeviceId,
+        @"accessToken": _backupHelper.getAccessToken
+    };
+    for (NSUInteger offset = 0; offset < remoteFiles.count; offset += VERSIONS_CHUNK_SIZE)
+    {
+        NSArray<OARemoteFile *> *chunk = [remoteFiles subarrayWithRange:NSMakeRange(offset, MIN(VERSIONS_CHUNK_SIZE, remoteFiles.count - offset))];
+        NSMutableArray<NSDictionary *> *filesJson = [NSMutableArray array];
+        for (OARemoteFile *file in chunk)
+            [filesJson addObject:@{ @"name": file.name ?: @"", @"type": file.type ?: @"", @"updatetime": @(file.updatetimems) }];
+        NSData *bodyData = [NSJSONSerialization dataWithJSONObject:filesJson options:0 error:nil];
+        NSString *body = bodyData ? [[NSString alloc] initWithData:bodyData encoding:NSUTF8StringEncoding] : nil;
+
+        __block NSData *responseData = nil;
+        __block NSInteger statusCode = 0;
+        __block NSError *requestError = nil;
+        if (body)
+        {
+            [OANetworkUtilities sendRequestWithUrl:OABackupHelper.DELETE_FILE_VERSIONS_URL
+                                            params:params
+                                              body:body
+                                       contentType:@"application/json"
+                                              post:YES
+                                             async:NO
+                                        onComplete:^(NSData *data, NSURLResponse *response, NSError *error) {
+                responseData = data;
+                statusCode = ((NSHTTPURLResponse *) response).statusCode;
+                requestError = error;
+            }];
+        }
+        if (offset == 0 && statusCode == 404)
+            return NO;
+
+        NSString *chunkError = nil;
+        NSArray *results = nil;
+        if (!body)
+            chunkError = @"Json creation error";
+        else if (requestError)
+            chunkError = requestError.localizedDescription;
+        else if (statusCode != 200 || !responseData)
+            chunkError = [[OABackupError alloc] initWithError:responseData ? [[NSString alloc] initWithData:responseData encoding:NSUTF8StringEncoding] : @""].toString;
+        else
+        {
+            id json = [NSJSONSerialization JSONObjectWithData:responseData options:0 error:nil];
+            id value = [json isKindOfClass:NSDictionary.class] ? json[@"results"] : nil;
+            if ([value isKindOfClass:NSArray.class])
+                results = value;
+            else
+                chunkError = @"Json parsing error";
+        }
+        for (NSUInteger i = 0; i < chunk.count; i++)
+        {
+            NSString *fileError = chunkError;
+            if (results)
+            {
+                NSDictionary *item = i < results.count && [results[i] isKindOfClass:NSDictionary.class] ? results[i] : nil;
+                NSString *status = item[@"status"];
+                if (![status isEqual:@"deleted"] && ![status isEqual:@"already_missing"])
+                    fileError = [item[@"message"] isKindOfClass:NSString.class] ? item[@"message"] : @"Unknown error";
+            }
+            if (fileError)
+                _versionErrors[chunk[i]] = fileError;
+            [self publishFileProgress:chunk[i]];
+        }
+    }
+    return YES;
+}
+
 - (void) deleteFiles:(NSArray<OARemoteFile *> *)remoteFiles
 {
+    if (_byVersion && [self deleteFileVersions:remoteFiles])
+        return;
+
     NSMutableDictionary<NSString *, NSString *> *commonParameters = [NSMutableDictionary dictionary];
     commonParameters[@"deviceid"] = _backupHelper.getDeviceId;
     commonParameters[@"accessToken"] = _backupHelper.getAccessToken;
@@ -163,6 +242,7 @@
     }
     _tasks = [tasks copy];
     _executor = [[NSOperationQueue alloc] init];
+    _executor.maxConcurrentOperationCount = MAX_CONCURRENT_DELETE_REQUESTS;
     [_executor addOperations:tasks waitUntilFinished:YES];
 }
 
@@ -183,7 +263,11 @@
     if (![task isKindOfClass:[OADeleteRemoteFileTask class]])
         return;
     
-    OARemoteFile *remoteFile = ((OADeleteRemoteFileTask *)task).remoteFile;
+    [self publishFileProgress:((OADeleteRemoteFileTask *)task).remoteFile];
+}
+
+- (void)publishFileProgress:(OARemoteFile *)remoteFile
+{
     if (!remoteFile)
         return;
 
@@ -204,7 +288,7 @@
     NSArray<id<OAOnDeleteFilesListener>> *listeners = [self getListeners];
     if (listeners.count > 0)
     {
-        NSMutableDictionary<OARemoteFile *, NSString *> *errors = [NSMutableDictionary dictionary];
+        NSMutableDictionary<OARemoteFile *, NSString *> *errors = [NSMutableDictionary dictionaryWithDictionary:_versionErrors];
         for (OADeleteRemoteFileTask *task in _tasks)
         {
             BOOL success;

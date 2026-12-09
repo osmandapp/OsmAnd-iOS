@@ -8284,6 +8284,7 @@ static NSString *kOfflineKey = @"OFFLINE";
         {
             value = [[OACommonBoolean withKey:className defValue:defaultValue] makeProfile];
             [_customBooleanRenderClassProps setObject:value forKey:className];
+            [self registerPreference:value forKey:className];
         }
         return value;
     }

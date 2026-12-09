@@ -126,16 +126,14 @@ final class CloudTrashViewController: OABaseNavbarViewController, OAOnPrepareBac
     private func collectTrashItems() -> [TrashItem] {
         var items: [String: TrashItem] = [:]
         if let backup: OAPrepareBackupResult = backupHelper?.backup {
-            let oldFiles: [String: OARemoteFile] = backup.getRemoteFiles(.old)
-            let deletedFiles: [String: OARemoteFile] = backup.getRemoteFiles(.deleted)
-            if !oldFiles.isEmpty && !deletedFiles.isEmpty {
-                for (key, file) in deletedFiles {
-                    if let oldFile: OARemoteFile = oldFiles[key] {
-                        let normalizedKey = file.getNormalizedTypeNamePath()
-                        if let existing = items[normalizedKey], existing.deletedFile.updatetimems >= file.updatetimems {
-                            continue
-                        }
-                        items[normalizedKey] = TrashItem(oldFile: oldFile, deletedFile: file)
+            for file in backup.getRemoteFilesList(.deleted) {
+                if let oldFile: OARemoteFile = backup.getOldRemoteFile(file) {
+                    let normalizedKey = file.getNormalizedTypeNamePath()
+                    let sameNameFiles = (items[normalizedKey]?.deletedFiles ?? []) + [file]
+                    if let existing = items[normalizedKey], existing.deletedFile.updatetimems >= file.updatetimems {
+                        items[normalizedKey] = TrashItem(oldFile: existing.oldFile, deletedFile: existing.deletedFile, deletedFiles: sameNameFiles)
+                    } else {
+                        items[normalizedKey] = TrashItem(oldFile: oldFile, deletedFile: file, deletedFiles: sameNameFiles)
                     }
                 }
             }
@@ -260,7 +258,7 @@ final class CloudTrashViewController: OABaseNavbarViewController, OAOnPrepareBac
     }
 
     private func clearTrash() {
-        let files = collectTrashItems().map(\.deletedFile)
+        let files = collectTrashItems().flatMap(\.deletedFiles)
 
         let trashDeletionListener = TrashDeletionListener(with: localizedString("trash_is_empty"), deleteAll: true)
         trashDeletionListener.delegate = self
@@ -352,7 +350,7 @@ final class CloudTrashViewController: OABaseNavbarViewController, OAOnPrepareBac
     func restoreItem(_ trashItem: TrashItem) {
         let trashDeletionListener = TrashDeletionListener(with: String(format: localizedString("cloud_item_restored"), trashItem.name))
         trashDeletionListener.delegate = self
-        backupHelper?.deleteFilesSync([trashItem.deletedFile], byVersion: true, listener: trashDeletionListener)
+        backupHelper?.deleteFilesSync(trashItem.deletedFiles, byVersion: true, listener: trashDeletionListener)
     }
 
     func downloadItem(_ trashItem: TrashItem) {
@@ -379,7 +377,7 @@ final class CloudTrashViewController: OABaseNavbarViewController, OAOnPrepareBac
         alert.addAction(UIAlertAction(title: localizedString("shared_string_delete"), style: .destructive) { [weak self] _ in
             let trashDeletionListener = TrashDeletionListener(with: String(format: localizedString("shared_string_is_deleted"), trashItem.name))
             trashDeletionListener.delegate = self
-            self?.backupHelper?.emptyTrash([trashItem.deletedFile], listener: trashDeletionListener)
+            self?.backupHelper?.emptyTrash(trashItem.deletedFiles, listener: trashDeletionListener)
         })
         alert.addAction(UIAlertAction(title: localizedString("shared_string_cancel"), style: .cancel))
         present(alert, animated: true)

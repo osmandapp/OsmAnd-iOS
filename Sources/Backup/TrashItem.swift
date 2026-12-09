@@ -14,10 +14,13 @@ final class TrashItem: NSObject {
 
     let oldFile: OARemoteFile
     let deletedFile: OARemoteFile
+    // deletedFile and the same name deleted in its other Unicode form
+    let deletedFiles: [OARemoteFile]
 
-    init(oldFile: OARemoteFile, deletedFile: OARemoteFile) {
+    init(oldFile: OARemoteFile, deletedFile: OARemoteFile, deletedFiles: [OARemoteFile]) {
         self.oldFile = oldFile
         self.deletedFile = deletedFile
+        self.deletedFiles = deletedFiles
     }
 
     var time: Int {

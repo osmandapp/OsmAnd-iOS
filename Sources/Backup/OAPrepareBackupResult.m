@@ -36,9 +36,19 @@
     }
 }
 
+- (NSArray<OARemoteFile *> *) getRemoteFilesList:(EOARemoteFilesType)type
+{
+    return [self getRemoteFiles:type].allValues;
+}
+
 - (OARemoteFile *) getRemoteFile:(NSString *)type fileName:(NSString *)fileName
 {
     return _remoteFiles[[self getTypeWithName:type fileName:fileName]];
+}
+
+- (OARemoteFile *) getOldRemoteFile:(OARemoteFile *)remoteFile
+{
+    return _oldRemoteFiles[remoteFile.getTypeNamePath];
 }
 
 - (OARemoteFile *) getNormalizedRemoteFile:(NSString *)type fileName:(NSString *)fileName
@@ -56,7 +66,7 @@
         if (!remoteFile.isDeleted)
             [files addObject:remoteFile];
     }
-    return files;
+    return [files copy];
 }
 
 - (NSString *) getTypeWithName:(NSString *)type fileName:(NSString *)fileName
@@ -121,7 +131,7 @@
                 normalizedRemoteFiles[normalizedKey] = remoteFile;
         }
     }
-    return normalizedRemoteFiles;
+    return [normalizedRemoteFiles copy];
 }
 
 - (void)setLocalFilesFromArray:(NSArray<OALocalFile *> *)localFiles

@@ -359,14 +359,17 @@
 {
     NSString *nfdPath = filePath.decomposedStringWithCanonicalMapping;
     NSString *nfcPath = filePath.precomposedStringWithCanonicalMapping;
+    OASKFile *nfdFile = [[OASKFile alloc] initWithFilePath:nfdPath];
     if (![nfcPath isEqualToString:nfdPath])
     {
         OASKFile *nfcFile = [[OASKFile alloc] initWithFilePath:nfcPath];
         OASGpxDbHelper *gpxDbHelper = [OASGpxDbHelper shared];
-        if ([gpxDbHelper hasGpxDataItemFile:nfcFile])
+        if (![gpxDbHelper hasGpxDataItemFile:nfdFile])
+            [[OAGPXDatabase sharedDb] renameCurrentFile:nfcFile newFile:nfdFile];
+        else if ([gpxDbHelper hasGpxDataItemFile:nfcFile])
             [gpxDbHelper removeFile:nfcFile];
     }
-    return [[OASKFile alloc] initWithFilePath:nfdPath];
+    return nfdFile;
 }
 
 - (void) installItem:(NSString *)destFilePath

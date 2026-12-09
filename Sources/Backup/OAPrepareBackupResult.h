@@ -35,7 +35,10 @@ typedef NS_ENUM(NSInteger, EOARemoteFilesType) {
 - (void)setLocalFilesFromArray:(NSArray<OALocalFile *> *)localFiles;
 
 - (NSDictionary<NSString *, OARemoteFile *> *) getRemoteFiles:(EOARemoteFilesType)type;
+// for Swift: String keys there merge the NFC and NFD forms of a name
+- (NSArray<OARemoteFile *> *) getRemoteFilesList:(EOARemoteFilesType)type;
 - (OARemoteFile *) getRemoteFile:(NSString *)type fileName:(NSString *)fileName;
+- (nullable OARemoteFile *) getOldRemoteFile:(OARemoteFile *)remoteFile;
 - (nullable OARemoteFile *) getNormalizedRemoteFile:(NSString *)type fileName:(NSString *)fileName;
 - (NSArray<OARemoteFile *> *) getNormalizedUniqueRemoteFiles;
 

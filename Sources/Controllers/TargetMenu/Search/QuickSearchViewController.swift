@@ -157,6 +157,7 @@ final class QuickSearchViewController: OASuperViewController {
     private var needsFreshAddressResults = false
     private var citiesLoaded = false
     private var modalInput = false
+    private var modalInputHint: String?
     private var citySearchedRect: QuadRect?
     private var storedOriginalLocation: CLLocation?
     private var spatialSearchScope: SpatialSearchScope?
@@ -400,6 +401,7 @@ final class QuickSearchViewController: OASuperViewController {
         chipsState = nil
         toolbarState = nil
         updateHeader()
+        updateHint()
     }
 
     override func viewDidLayoutSubviews() {
@@ -1076,6 +1078,7 @@ final class QuickSearchViewController: OASuperViewController {
         if !searchQuery.isEmpty {
             runSearch()
         }
+        updateHint()
     }
 
     private func applySpatialSearchLocation(_ location: CLLocation) {
@@ -1162,7 +1165,6 @@ final class QuickSearchViewController: OASuperViewController {
         processedSearchText = newQueryText
         hidePoi()
         hideToolbar()
-        updateHint()
 
         let textEmpty = newQueryText.isEmpty
         searchController.searchBar.searchTextField.rightViewMode = textEmpty ? .never : .always
@@ -1208,6 +1210,7 @@ final class QuickSearchViewController: OASuperViewController {
         }
 
         updateTabsVisibility(textEmpty)
+        updateHint()
     }
 
     private func resetAppliedPoiFilter() {
@@ -1511,17 +1514,32 @@ final class QuickSearchViewController: OASuperViewController {
     }
 
     private func updateHint() {
-        searchController.searchBar.placeholder = localizedString(addressSearch ? "type_address" : "search_poi_category_hint")
+        let searchBar = searchController.searchBar
+        if let modalInputHint {
+            searchBar.placeholder = modalInputHint
+        } else if searchText.isEmpty,
+           searchNearMapCenter || useSpatialSearchLocation,
+           let myLocation = OsmAndApp.swiftInstance().locationServices?.lastKnownLocation,
+           let searchLocation = searchUICore?.getSearchSettings()?.getOriginalLocation() {
+            let distance = OAOsmAndFormatter.getFormattedDistance(Float(myLocation.distance(from: searchLocation))) ?? ""
+            searchBar.placeholder = String(format: localizedString("dist_away_from_my_location"), distance)
+        } else {
+            searchBar.placeholder = localizedString(addressSearch ? "type_address" : "search_poi_category_hint")
+        }
     }
 
-    private func enterModalInputLayout() {
+    private func enterModalInputLayout(hint: String) {
         modalInput = true
+        modalInputHint = hint
         updateHeader()
+        updateHint()
     }
 
     private func restoreInputLayout() {
         modalInput = false
+        modalInputHint = nil
         updateHeader()
+        updateHint()
     }
 
     private func restoreSearch() {
@@ -1556,7 +1574,7 @@ final class QuickSearchViewController: OASuperViewController {
             .setSearch(Self.objectTypes([.city, .village]))?
             .setRadiusLevel(1)
         searchUICore?.update(settings)
-        enterModalInputLayout()
+        enterModalInputLayout(hint: localizedString("type_city_town"))
     }
 
     private func startNearestCitySearch() {
@@ -1590,7 +1608,7 @@ final class QuickSearchViewController: OASuperViewController {
             .setSortByName(true)?
             .setRadiusLevel(1)
         searchUICore?.update(settings)
-        enterModalInputLayout()
+        enterModalInputLayout(hint: localizedString("type_postcode"))
     }
 
     private func stopAddressSearch() {
@@ -2496,7 +2514,6 @@ extension QuickSearchViewController: AddressViewControllerDelegate {
     }
 
     func addressDidRequestCitySearch() {
-        searchController.searchBar.placeholder = localizedString("type_city_town")
         startCitySearch()
         updateTabsVisibility(false)
         runCoreSearch("", updateResult: false, searchMore: false)
@@ -2504,7 +2521,6 @@ extension QuickSearchViewController: AddressViewControllerDelegate {
     }
 
     func addressDidRequestPostcodeSearch() {
-        searchController.searchBar.placeholder = localizedString("type_postcode")
         startPostcodeSearch()
         searchRequestNumber += 1
         searchUICore?.cancelSearch(false)

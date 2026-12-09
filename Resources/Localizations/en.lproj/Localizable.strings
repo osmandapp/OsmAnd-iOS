@@ -5166,3 +5166,4 @@
 "get_unlimited_downloads" = "Get unlimited downloads";
 "increase_search_radius" = "Increase search radius";
 "increase_search_radius_to" = "Extend search radius to %@";
+"dist_away_from_my_location" = "Search %@ away";

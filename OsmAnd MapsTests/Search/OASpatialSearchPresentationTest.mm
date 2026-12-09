@@ -19,6 +19,8 @@
 #import "OAQuickSearchMoreListItem.h"
 #import "OsmAndSharedWrapper.h"
 #import "OsmAndApp.h"
+#import "OALocationServices.h"
+#import "OAOsmAndFormatter.h"
 #import "Localization.h"
 #import "OsmAnd_Maps-Swift.h"
 
@@ -150,6 +152,13 @@ static UIView *visibleDescendant(UIView *view, BOOL (^matches)(UIView *))
             return match;
     }
     return nil;
+}
+
+static CLLocation *hintTestMyLocation;
+
+static CLLocation *hintTestLastKnownLocation(id object, SEL selector)
+{
+    return hintTestMyLocation;
 }
 
 @interface OASpatialSearchPresentationTest : XCTestCase
@@ -390,6 +399,50 @@ static UIView *visibleDescendant(UIView *view, BOOL (^matches)(UIView *))
     searchController.searchBar.text = @"";
     [(id<UISearchResultsUpdating>)controller updateSearchResultsForSearchController:searchController];
     XCTAssertEqualObjects(searchTableResults(table), @[], @"a later search type must not reveal rows of a cleared query");
+}
+
+- (void)testSearchBarHintMatchesAndroid
+{
+    QuickSearchViewController *controller = loadSearchScreen(self.core, nil);
+    UISearchBar *searchBar = controller.navigationItem.searchController.searchBar;
+    Method method = class_getInstanceMethod(OALocationServices.class, @selector(lastKnownLocation));
+    IMP original = method_setImplementation(method, (IMP)hintTestLastKnownLocation);
+    @try
+    {
+        hintTestMyLocation = [[CLLocation alloc] initWithLatitude:53.55 longitude:10.0];
+        transitionSearchScreen(controller, YES);
+        XCTAssertEqualObjects(searchBar.placeholder, OALocalizedString(@"search_poi_category_hint"));
+
+        CLLocation *mapCenter = [[CLLocation alloc] initWithLatitude:53.65 longitude:10.0];
+        controller.searchNearMapCenter = YES;
+        controller.searchLocation = mapCenter.coordinate;
+        transitionSearchScreen(controller, NO);
+        transitionSearchScreen(controller, YES);
+        NSString *distance = [OAOsmAndFormatter getFormattedDistance:[hintTestMyLocation distanceFromLocation:mapCenter]];
+        NSString *distanceHint = [NSString stringWithFormat:OALocalizedString(@"dist_away_from_my_location"), distance];
+        XCTAssertEqualObjects(searchBar.placeholder, distanceHint);
+
+        UISearchController *searchController = controller.navigationItem.searchController;
+        searchBar.text = @"cafe";
+        [(id<UISearchResultsUpdating>)controller updateSearchResultsForSearchController:searchController];
+        XCTAssertEqualObjects(searchBar.placeholder, OALocalizedString(@"search_poi_category_hint"));
+        searchBar.text = @"";
+        [(id<UISearchResultsUpdating>)controller updateSearchResultsForSearchController:searchController];
+        XCTAssertEqualObjects(searchBar.placeholder, distanceHint, @"clearing the query shows the distance again");
+
+        hintTestMyLocation = nil;
+        transitionSearchScreen(controller, NO);
+        transitionSearchScreen(controller, YES);
+        XCTAssertEqualObjects(searchBar.placeholder, OALocalizedString(@"search_poi_category_hint"), @"the distance needs my location");
+
+        controller.tabIndex = 2;
+        XCTAssertEqualObjects(searchBar.placeholder, OALocalizedString(@"type_address"));
+    }
+    @finally
+    {
+        method_setImplementation(method, original);
+        hintTestMyLocation = nil;
+    }
 }
 
 - (void)testApiPublicationKeepsLevelsWhenAppResultsArriveFirst

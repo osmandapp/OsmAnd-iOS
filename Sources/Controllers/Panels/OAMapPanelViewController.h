@@ -279,6 +279,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void) onHandleIncomingURL:(NSString *)ext;
 
+- (void)prepareRoutePreviewForCarPlayDashboard;
 - (void) onCarPlayConnected;
 - (void) onCarPlayDisconnected:(nullable void (^)(void))onComplete;
 

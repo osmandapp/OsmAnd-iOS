@@ -115,7 +115,10 @@ extension FavoriteListViewController {
         let alert = UIAlertController(title: localizedString("shared_string_rename"), message: localizedString("enter_new_name"), preferredStyle: .alert)
         let applyAction = UIAlertAction(title: localizedString("shared_string_apply"), style: .default) { [weak self, weak alert] _ in
             guard let self, let text = alert?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return }
-            guard FavoriteFolderPath.shared.isValidSegment(segment: text) else { return }
+            guard FavoriteFolderPath.shared.isValidSegment(segment: text) else {
+                OAUtilities.showToast(String(format: localizedString("favorite_folder_invalid_name"), FavoriteFolderPath.shared.SUBFOLDER_PLACEHOLDER), details: nil, duration: 4, in: self.view)
+                return
+            }
             let oldGroupName = folder.fullPath
             let newGroupName = FavoriteFolderPath.shared.join(segments: FavoriteFolderPath.shared.split(fullPath: FavoriteFolderPath.shared.parentPath(fullPath: oldGroupName)) + [text])
             guard oldGroupName != newGroupName else { return }

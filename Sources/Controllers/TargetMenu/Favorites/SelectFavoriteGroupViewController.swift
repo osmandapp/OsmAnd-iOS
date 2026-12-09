@@ -150,6 +150,7 @@ final class SelectFavoriteGroupViewController: OABaseNavbarViewController {
 
         if item.key == RowKey.addNewGroup.rawValue {
             guard let groupEditor = FavoriteGroupEditorViewController(new: ()) else { return }
+            groupEditor.isFavoriteFolder = groupedGpxWpts == nil
             groupEditor.delegate = self
             showModalViewController(groupEditor)
         } else if item.key == RowKey.group.rawValue {

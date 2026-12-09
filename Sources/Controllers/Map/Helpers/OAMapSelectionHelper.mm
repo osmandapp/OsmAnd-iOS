@@ -34,23 +34,16 @@
 #import "OATravelSelectionLayer.h"
 #import "OAAmenitySearcher.h"
 #import "OsmAnd_Maps-Swift.h"
+#import "OsmAndSharedWrapper.h"
 
 #include <OsmAndCore/Map/AmenitySymbolsProvider.h>
 #include <OsmAndCore/Map/BillboardRasterMapSymbol.h>
 #include <OsmAndCore/NetworkRouteContext.h>
 #include <OsmAndCore/Data/ObfMapObject.h>
-#include <OsmAndCore/Data/BinaryMapObject.h>
-#include <OsmAndCore/IObfsCollection.h>
-#include <OsmAndCore/ObfDataInterface.h>
 #include <OsmAndCore/Map/MapPresentationEnvironment.h>
 #include <OsmAndCore/Map/MapStyleEvaluator.h>
 #include <OsmAndCore/Map/MapStyleEvaluationResult.h>
 #include <OsmAndCore/Map/MapStyleBuiltinValueDefinitions.h>
-
-// the radius the shared route search looks around the tap (TravelObfHelper.ROUTES_ON_LINE_RADIUS)
-static const double kRoutesOnLineRadiusMeters = 25.0;
-// the zoom the shared route search reads the route objects at (TravelObfHelper.ROUTES_ON_LINE_ZOOM)
-static const OsmAnd::ZoomLevel kRoutesOnLineZoom = OsmAnd::ZoomLevel17;
 
 static int AMENITY_SEARCH_RADIUS = 50;
 static int AMENITY_SEARCH_RADIUS_FOR_RELATION = 500;
@@ -422,58 +415,60 @@ struct OsmRouteFilter
     if (routeFilter.routeTypeNames.count == 0)
         return;
 
-    NSArray<OATravelGpx *> *found = [OATravelObfHelper.shared searchTravelGpxWithLocation:location osmRouteTypeNames:routeFilter.routeTypeNames];
-    if (found.count == 0)
-        return;
-
-    NSSet<NSString *> *drawnRouteIds = [self getDrawnRouteIds:location routeFilter:routeFilter];
+    NSArray<OATravelGpx *> *found = [OATravelObfHelper.shared searchTravelGpxWithLocation:location
+                                                                        osmRouteTypeNames:routeFilter.routeTypeNames
+                                                                             objectFilter:[self createRouteDrawnFilter:routeFilter]];
     for (OATravelGpx *travelGpx in found)
-    {
-        if (!drawnRouteIds || [drawnRouteIds containsObject:travelGpx.routeId])
-            [self collectTravelGpx:result travelGpx:travelGpx location:location];
-    }
+        [self collectTravelGpx:result travelGpx:travelGpx location:location];
 }
 
-// Only the routes the map draws are listed: the style decides it by route type, network level and color mode.
-// The objects are read as the route search reads them and checked against the style at the current map zoom.
-// nil - no style to judge by: keep the filter by route type only
-- (nullable NSSet<NSString *> *)getDrawnRouteIds:(CLLocation *)location routeFilter:(OsmRouteFilter&)routeFilter
+// Only the routes the map draws are listed: the style decides it by route type, network level and color mode
+- (BOOL (^)(OASBinaryMapDataObject *))createRouteDrawnFilter:(OsmRouteFilter&)routeFilter
 {
     const auto& env = routeFilter.environment;
     if (!env)
-        return nil;
+        return nil; // no style to judge by: keep the filter by route type only
     const auto zoom = OARootViewController.instance.mapPanel.mapViewController.mapView.zoomLevel;
     routeFilter.evaluator->setIntegerValue(env->styleBuiltinValueDefs->id_INPUT_MINZOOM, zoom);
     routeFilter.evaluator->setIntegerValue(env->styleBuiltinValueDefs->id_INPUT_MAXZOOM, zoom);
-    const auto point31 = OsmAnd::Utilities::convertLatLonTo31(OsmAnd::LatLon(location.coordinate.latitude, location.coordinate.longitude));
-    const auto bbox31 = (OsmAnd::AreaI)OsmAnd::Utilities::boundingBox31FromAreaInMeters(kRoutesOnLineRadiusMeters, point31);
-    const auto dataInterface = [OsmAndApp instance].resourcesManager->obfsCollection->obtainDataInterface(
-        &bbox31, kRoutesOnLineZoom, kRoutesOnLineZoom, OsmAnd::ObfDataTypesMask().set(OsmAnd::ObfDataType::Map));
+    OsmRouteFilter *filter = &routeFilter;
+    return ^BOOL(OASBinaryMapDataObject *object) {
+        return isLineDrawn(*filter, object);
+    };
+}
 
-    QList<std::shared_ptr<const OsmAnd::BinaryMapObject>> mapObjects;
-    dataInterface->loadBinaryMapObjects(&mapObjects, nullptr, env, kRoutesOnLineZoom, &bbox31);
-
-    const auto routeIdTag = QString::fromNSString(ROUTE_ID);
-    NSMutableSet<NSString *> *drawnRouteIds = [NSMutableSet set];
-    for (const auto& mapObject : mapObjects)
-    {
-        // route_id is a text field of the object, not one of its tags
-        const auto routeId = mapObject->getResolvedAttributes().value(routeIdTag);
-        if (!routeId.isEmpty() && isLineDrawn(mapObject, *routeFilter.evaluator, routeFilter.evaluationResult, env))
-            [drawnRouteIds addObject:routeId.toNSString()];
-    }
-    return drawnRouteIds;
+// The style is evaluated by OsmAndCore, which reads the tags of its own map object, so the shared one is copied
+static std::shared_ptr<const OsmAnd::MapObject> toMapObject(OASBinaryMapDataObject *object)
+{
+    const auto attributeMapping = std::make_shared<OsmAnd::MapObject::AttributeMapping>();
+    const auto mapObject = std::make_shared<OsmAnd::MapObject>();
+    const auto addAttributes = [&](OASKotlinIntArray *types, QVector<uint32_t>& attributeIds) {
+        for (int32_t i = 0; i < types.size; i++)
+        {
+            const int32_t type = [types getIndex:i];
+            OASTagValuePair *pair = [object.mapIndex decodeTypeType:type];
+            if (pair)
+            {
+                attributeMapping->registerMapping(type, QString::fromNSString(pair.tag), QString::fromNSString(pair.value));
+                attributeIds.push_back(type);
+            }
+        }
+    };
+    addAttributes(object.types, mapObject->attributeIds);
+    addAttributes(object.additionalTypes, mapObject->additionalAttributeIds);
+    mapObject->attributeMapping = attributeMapping;
+    return mapObject;
 }
 
 // A matching rule may lack width or color.
 // Disabled network classes may leave no color.
-static bool isLineDrawn(const std::shared_ptr<const OsmAnd::BinaryMapObject>& mapObject,
-                        OsmAnd::MapStyleEvaluator& evaluator,
-                        OsmAnd::MapStyleEvaluationResult& evaluationResult,
-                        const std::shared_ptr<const OsmAnd::MapPresentationEnvironment>& env)
+static bool isLineDrawn(OsmRouteFilter& routeFilter, OASBinaryMapDataObject *object)
 {
-    const auto& valueDefs = env->styleBuiltinValueDefs;
-    evaluator.setIntegerValue(valueDefs->id_INPUT_LAYER, static_cast<int>(mapObject->getLayerType()));
+    const auto& valueDefs = routeFilter.environment->styleBuiltinValueDefs;
+    auto& evaluator = *routeFilter.evaluator;
+    auto& evaluationResult = routeFilter.evaluationResult;
+    const auto mapObject = toMapObject(object);
+    evaluator.setIntegerValue(valueDefs->id_INPUT_LAYER, [object getSimpleLayer]);
     for (const auto attributeId : mapObject->attributeIds)
     {
         const auto& attribute = mapObject->attributeMapping->decodeMap[attributeId];

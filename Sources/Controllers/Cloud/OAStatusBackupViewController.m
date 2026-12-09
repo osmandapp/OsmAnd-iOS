@@ -226,10 +226,10 @@
     alert.popoverPresentationController.sourceView = sender.titleLabel ?: sender;
     
     UIAlertAction *uploadAction = [UIAlertAction actionWithTitle:OALocalizedString(@"upload_local_versions") style:UIAlertActionStyleDefault handler:^(UIAlertAction * _Nonnull action) {
-        [self showResolveAllConfirmation:EOABackupSyncOperationUpload count:count];
+        [self showResolveAllConfirmation:EOABackupSyncOperationUpload];
     }];
     UIAlertAction *downloadAction = [UIAlertAction actionWithTitle:OALocalizedString(@"download_cloud_versions") style:UIAlertActionStyleDefault handler:^(UIAlertAction * _Nonnull action) {
-        [self showResolveAllConfirmation:EOABackupSyncOperationDownload count:downloadCount];
+        [self showResolveAllConfirmation:EOABackupSyncOperationDownload];
     }];
     downloadAction.enabled = downloadCount > 0;
     UIAlertAction *cancelAction = [UIAlertAction actionWithTitle:OALocalizedString(@"shared_string_cancel") style:UIAlertActionStyleCancel handler:nil];
@@ -240,14 +240,26 @@
     [self presentViewController:alert animated:YES completion:nil];
 }
 
-- (void)showResolveAllConfirmation:(EOABackupSyncOperationType)operation count:(int)count
+- (void)showResolveAllConfirmation:(EOABackupSyncOperationType)operation
 {
+    if (_settingsHelper.isBackupSyncing || _backupHelper.isBackupPreparing)
+        return;
+
+    NSArray<NSArray *> *conflicts = _backupHelper.backup.backupInfo.filteredFilesToMerge;
+    NSArray<OASettingsItem *> *items = [self conflictItems:operation];
+    int count = (int) items.count;
+    if (count == 0)
+        return;
+
     BOOL isUpload = operation == EOABackupSyncOperationUpload;
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:OALocalizedString(isUpload ? @"upload_local_versions" : @"download_cloud_versions") message:[NSString stringWithFormat:OALocalizedString(isUpload ? @"upload_local_versions_descr" : @"download_cloud_versions_descr"), count] preferredStyle:UIAlertControllerStyleAlert];
     
     UIAlertAction *cancelAction = [UIAlertAction actionWithTitle:OALocalizedString(@"shared_string_cancel") style:UIAlertActionStyleCancel handler:nil];
     UIAlertAction *resolveAction = [UIAlertAction actionWithTitle:OALocalizedString(isUpload ? @"shared_string_upload" : @"shared_string_download") style:UIAlertActionStyleDefault handler:^(UIAlertAction * _Nonnull action) {
-        [self resolveAllConflicts:operation];
+        if (conflicts != _backupHelper.backup.backupInfo.filteredFilesToMerge)
+            [self showResolveAllConfirmation:operation];
+        else
+            [self resolveAllConflicts:operation items:items];
     }];
     
     [alert addAction:cancelAction];
@@ -256,9 +268,8 @@
     [self presentViewController:alert animated:YES completion:nil];
 }
 
-- (void)resolveAllConflicts:(EOABackupSyncOperationType)operation
+- (void)resolveAllConflicts:(EOABackupSyncOperationType)operation items:(NSArray<OASettingsItem *> *)items
 {
-    NSArray<OASettingsItem *> *items = [self conflictItems:operation];
     if (items.count > 0 && !_settingsHelper.isBackupSyncing && !_backupHelper.isBackupPreparing)
         [_settingsHelper syncSettingsItems:kSyncItemsKey items:items operation:operation];
     

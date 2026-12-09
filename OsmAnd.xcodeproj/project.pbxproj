@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		FB37B9950B9E1F450097849C /* OACarPlayClusterMapViewController.mm in Sources */ = {isa = PBXBuildFile; fileRef = 7C29737C5BC0709E542BF12F /* OACarPlayClusterMapViewController.mm */; };
+		877E09F0B98475BE9C7CDC7E /* ClusterCarPlaySceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A89501FD33612F14F10119F /* ClusterCarPlaySceneDelegate.swift */; };
 		D1928A110000000000000001 /* SteppedSlider.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1928A110000000000000002 /* SteppedSlider.swift */; };
 		E1E5A2200000000000000001 /* OASpatialSearchPresentationTest.mm in Sources */ = {isa = PBXBuildFile; fileRef = E1E5A2200000000000000002 /* OASpatialSearchPresentationTest.mm */; };
 		E1E5A1100000000000000001 /* OASharedReverseGeocoderTest.mm in Sources */ = {isa = PBXBuildFile; fileRef = E1E5A1100000000000000002 /* OASharedReverseGeocoderTest.mm */; };
@@ -2282,6 +2284,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		4965394339E4572A6FA74324 /* OACarPlayClusterMapViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OACarPlayClusterMapViewController.h; sourceTree = "<group>"; };
+		7C29737C5BC0709E542BF12F /* OACarPlayClusterMapViewController.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OACarPlayClusterMapViewController.mm; sourceTree = "<group>"; };
+		8A89501FD33612F14F10119F /* ClusterCarPlaySceneDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ClusterCarPlaySceneDelegate.swift; sourceTree = "<group>"; };
 		D1928A110000000000000002 /* SteppedSlider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SteppedSlider.swift; sourceTree = "<group>"; };
 		E1E5A2200000000000000002 /* OASpatialSearchPresentationTest.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = OASpatialSearchPresentationTest.mm; sourceTree = "<group>"; };
 		E1E5A1100000000000000002 /* OASharedReverseGeocoderTest.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = Helpers/OASharedReverseGeocoderTest.mm; sourceTree = "<group>"; };
@@ -10845,6 +10850,9 @@
 				FA77E7A62AE16E90001BABE2 /* OACarPlayMapDashboardViewController.mm */,
 				FA44BF582A72A91C000D2F5F /* CarPlaySceneDelegates.swift */,
 				FA44BF592A72A91C000D2F5F /* DashboardCarPlaySceneDelegate.swift */,
+				4965394339E4572A6FA74324 /* OACarPlayClusterMapViewController.h */,
+				7C29737C5BC0709E542BF12F /* OACarPlayClusterMapViewController.mm */,
+				8A89501FD33612F14F10119F /* ClusterCarPlaySceneDelegate.swift */,
 				C5EE465A2E9D1F8B0019C9E0 /* CarPlayNavigationModeProvider.swift */,
 			);
 			path = CarPlayDelegate;
@@ -13847,6 +13855,8 @@
 				CA4ED34FEE569EF38DAC35F6 /* OAWeatherWebClient.mm in Sources */,
 				05898FB22B511E0500E64B58 /* OASvgHelper.mm in Sources */,
 				FA44BF5C2A72A91C000D2F5F /* DashboardCarPlaySceneDelegate.swift in Sources */,
+				FB37B9950B9E1F450097849C /* OACarPlayClusterMapViewController.mm in Sources */,
+				877E09F0B98475BE9C7CDC7E /* ClusterCarPlaySceneDelegate.swift in Sources */,
 				46C841392C32F36A00E284B0 /* OANavDirectionsFromAction.m in Sources */,
 				46C8413B2C32F38700E284B0 /* OANavRemoveNextDestination.m in Sources */,
 				DA8DC3902A0CCFCB006C116B /* DistanceToDestinationWidget.swift in Sources */,

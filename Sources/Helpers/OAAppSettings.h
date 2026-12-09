@@ -1270,6 +1270,9 @@ typedef NS_ENUM(NSInteger, EOAWikiDataSourceType)
 @property (nonatomic) OACommonBoolean *transparentMapTheme;
 @property (nonatomic) OACommonBoolean *useSeparateLayouts;
 @property (nonatomic) OACommonInteger *positionPlacementOnMap;
+// The CarPlay instrument cluster follows positionPlacementOnMap and the map tilt until these are set
+@property (nonatomic) OACommonInteger *clusterPositionPlacementOnMap;
+@property (nonatomic) OACommonDouble *clusterMapElevation;
 @property (nonatomic) OACommonBoolean *showDistanceRuler;
 @property (nonatomic) OACommonBoolean *showElevationProfileWidget;
 @property (nonatomic) OACommonBoolean *showSlopesOnElevationWidget;

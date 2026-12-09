@@ -139,6 +139,8 @@ static NSString * const mapInfoControlsKey = @"mapInfoControls";
 static NSString * const mapInfoControlsLayoutKey = @"map_info_controls";
 static NSString * const transparentMapThemeKey = @"transparent_map_theme";
 static NSString * const positionPlacementOnMapKey = @"positionPlacementOnMap";
+static NSString * const clusterPositionPlacementOnMapKey = @"clusterPositionPlacementOnMap";
+static NSString * const clusterMapElevationKey = @"clusterMapElevation";
 static NSString * const rotateMapKey = @"rotateMap";
 static NSString * const firstMapIsDownloadedKey = @"firstMapIsDownloaded";
 
@@ -6528,6 +6530,12 @@ static NSString *kOfflineKey = @"OFFLINE";
 
         _positionPlacementOnMap = [OACommonInteger withKey:positionPlacementOnMapKey defValue:EOAPositionPlacementAuto];
         [_profilePreferences setObject:_positionPlacementOnMap forKey:@"position_placement_on_map"];
+
+        _clusterPositionPlacementOnMap = [OACommonInteger withKey:clusterPositionPlacementOnMapKey defValue:EOAPositionPlacementAuto];
+        [_profilePreferences setObject:_clusterPositionPlacementOnMap forKey:@"cluster_position_placement_on_map"];
+
+        _clusterMapElevation = [OACommonDouble withKey:clusterMapElevationKey defValue:90.0];
+        [_profilePreferences setObject:_clusterMapElevation forKey:@"cluster_map_elevation"];
         
         _contextGallerySpanGridCount = [[OACommonInteger withKey:kContextGallerySpanGridCountKey defValue:3] makeProfile];
         [_profilePreferences setObject:_contextGallerySpanGridCount forKey:@"context_gallery_span_grid_count"];

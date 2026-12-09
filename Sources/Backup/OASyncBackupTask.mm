@@ -125,11 +125,12 @@
 
 - (void)downloadItem:(OASettingsItem *)item
                 type:(EOARemoteFilesType)filesType
+         remoteFiles:(NSArray<OARemoteFile *> *)remoteFiles
        shouldReplace:(BOOL)shouldReplace
       restoreDeleted:(BOOL)restoreDeleted
 {
     [item setShouldReplace:shouldReplace];
-    [OANetworkSettingsHelper.sharedInstance importSettings:[BackupUtils getItemFileName:item] items:@[item] filesType:filesType forceReadData:YES shouldReplace:shouldReplace restoreDeleted:restoreDeleted listener:self];
+    [OANetworkSettingsHelper.sharedInstance importSettings:[BackupUtils getItemFileName:item] items:@[item] filesType:filesType remoteFiles:remoteFiles forceReadData:YES shouldReplace:shouldReplace restoreDeleted:restoreDeleted listener:self];
 }
 
 - (void) deleteItem:(OASettingsItem *)item

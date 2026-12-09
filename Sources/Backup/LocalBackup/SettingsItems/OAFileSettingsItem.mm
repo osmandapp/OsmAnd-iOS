@@ -358,18 +358,37 @@
 - (OASKFile *) prepareGpxDbFile:(NSString *)filePath
 {
     NSString *nfdPath = filePath.decomposedStringWithCanonicalMapping;
-    NSString *nfcPath = filePath.precomposedStringWithCanonicalMapping;
     OASKFile *nfdFile = [[OASKFile alloc] initWithFilePath:nfdPath];
-    if (![nfcPath isEqualToString:nfdPath])
+    OASGpxDbHelper *gpxDbHelper = [OASGpxDbHelper shared];
+    for (NSString *path in [self getGpxDbPathsInOtherForms:filePath])
     {
-        OASKFile *nfcFile = [[OASKFile alloc] initWithFilePath:nfcPath];
-        OASGpxDbHelper *gpxDbHelper = [OASGpxDbHelper shared];
-        if (![gpxDbHelper hasGpxDataItemFile:nfdFile])
-            [[OAGPXDatabase sharedDb] renameCurrentFile:nfcFile newFile:nfdFile];
-        else if ([gpxDbHelper hasGpxDataItemFile:nfcFile])
-            [gpxDbHelper removeFile:nfcFile];
+        OASKFile *file = [[OASKFile alloc] initWithFilePath:path];
+        if (![gpxDbHelper hasGpxDataItemFile:file])
+            continue;
+        if ([gpxDbHelper hasGpxDataItemFile:nfdFile])
+            [gpxDbHelper removeFile:file];
+        else
+            [gpxDbHelper renameCurrentFile:file newFile:nfdFile];
     }
     return nfdFile;
+}
+
+// NFC and the folder/name mixes, checked one by one so a new track does not scan every record
+- (NSOrderedSet<NSString *> *) getGpxDbPathsInOtherForms:(NSString *)filePath
+{
+    NSString *dir = filePath.stringByDeletingLastPathComponent;
+    NSString *name = filePath.lastPathComponent;
+    NSString *nfcDir = dir.precomposedStringWithCanonicalMapping;
+    NSString *nfdDir = dir.decomposedStringWithCanonicalMapping;
+    NSString *nfcName = name.precomposedStringWithCanonicalMapping;
+    NSString *nfdName = name.decomposedStringWithCanonicalMapping;
+    NSMutableOrderedSet<NSString *> *paths = [NSMutableOrderedSet orderedSetWithArray:@[
+        [nfcDir stringByAppendingPathComponent:nfcName],
+        [nfdDir stringByAppendingPathComponent:nfcName],
+        [nfcDir stringByAppendingPathComponent:nfdName]
+    ]];
+    [paths removeObject:[nfdDir stringByAppendingPathComponent:nfdName]];
+    return paths;
 }
 
 - (void) installItem:(NSString *)destFilePath

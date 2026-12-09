@@ -104,6 +104,7 @@ typedef NS_ENUM(NSInteger, EOABackupSyncOperationType) {
 - (void) importSettings:(NSString *)key
                   items:(NSArray<OASettingsItem *> *)items
               filesType:(EOARemoteFilesType)filesType
+            remoteFiles:(NSArray<OARemoteFile *> *)remoteFiles
           forceReadData:(BOOL)forceReadData
           shouldReplace:(BOOL)shouldReplace
          restoreDeleted:(BOOL)restoreDeleted

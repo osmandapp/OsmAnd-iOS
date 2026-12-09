@@ -19,7 +19,7 @@ NS_ASSUME_NONNULL_BEGIN
 #define kBackupItemProgressNotification @"OsmandBackupSyncItemProgressNotification"
 #define kBackupItemStartedNotification @"OsmandBackupSyncItemStartedNotification"
 
-@class OASettingsItem;
+@class OASettingsItem, OARemoteFile;
 
 @interface OASyncBackupTask : NSObject
 
@@ -30,6 +30,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)downloadItem:(OASettingsItem *)item
                 type:(EOARemoteFilesType)filesType
+         remoteFiles:(nullable NSArray<OARemoteFile *> *)remoteFiles
        shouldReplace:(BOOL)shouldReplace
       restoreDeleted:(BOOL)restoreDeleted;
 

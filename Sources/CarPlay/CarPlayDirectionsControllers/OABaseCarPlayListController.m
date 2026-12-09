@@ -8,6 +8,11 @@
 
 #import "OABaseCarPlayListController.h"
 
+#import "GeneratedAssetSymbols.h"
+#import "Localization.h"
+#import "OAColors.h"
+#import "OALocationServices.h"
+#import "OsmAndApp.h"
 #import <CarPlay/CarPlay.h>
 
 @implementation OABaseCarPlayListController
@@ -40,6 +45,21 @@
 {
     if (!_templateDismissed)
         [_listTemplate updateSections:sections];
+}
+
+- (CPListItem *)nearestListItemWithItems:(NSArray *)items
+{
+    if (!OsmAndApp.instance.locationServices.lastKnownLocation)
+        return nil;
+
+    CPListItem *item = [[CPListItem alloc] initWithText:OALocalizedString(@"shared_string_nearest")
+                                             detailText:@(MIN(items.count, CPListTemplate.maximumItemCount)).stringValue
+                                                  image:[OAUtilities tintImageWithColor:[UIImage imageNamed:ACImageNameIcCustomNearby]
+                                                                                 color:UIColorFromRGB(color_primary_purple)]
+                                         accessoryImage:nil
+                                          accessoryType:CPListItemAccessoryTypeDisclosureIndicator];
+    item.userInfo = items;
+    return item;
 }
 
 - (void)dismissTemplate

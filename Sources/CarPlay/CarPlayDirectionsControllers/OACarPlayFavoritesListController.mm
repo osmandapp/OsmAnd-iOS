@@ -22,6 +22,7 @@
 
 @implementation OACarPlayFavoritesListController
 {
+    __weak CPListItem *_nearestItem;
     OACarPlayFavoriteResultListController *_favoriteResultController;
 }
 
@@ -36,6 +37,10 @@
     if (favoriteGroups.count > 0)
     {
         NSMutableArray<CPListItem *> *listItems = [NSMutableArray new];
+        __weak __typeof(self) weakSelf = self;
+        void (^selectionHandler)(id<CPSelectableListItem>, dispatch_block_t) = ^(id<CPSelectableListItem> item, dispatch_block_t completionBlock) {
+            [weakSelf onItemSelected:item completionHandler:completionBlock];
+        };
         NSMutableArray<OAFavoriteItem *> *lastModifiedList = [NSMutableArray new];
         [favoriteGroups enumerateObjectsUsingBlock:^(OAFavoriteGroup * _Nonnull group, NSUInteger idx, BOOL * _Nonnull stop) {
             // Copy: sorting or trimming group.points itself would drop favorites on the next save
@@ -53,15 +58,15 @@
                                                      accessoryImage:nil
                                                       accessoryType:CPListItemAccessoryTypeDisclosureIndicator];
             listItem.userInfo = points;
-            listItem.handler = ^(id <CPSelectableListItem> item, dispatch_block_t completionBlock) {
-                [self onItemSelected:item completionHandler:completionBlock];
-            };
+            listItem.handler = selectionHandler;
             [listItems addObject:listItem];
             [lastModifiedList addObjectsFromArray:points];
         }];
         CPListItem *homeItem = [self createHomeItem];
+        CPListItem *nearestItem = [self nearestListItemWithItems:OAFavoritesHelper.getFavoriteItems];
+        _nearestItem = nearestItem;
         NSInteger maximumItemCount = CPListTemplate.maximumItemCount;
-        NSInteger maximumFolderCount = MAX(0, maximumItemCount - 1 - (homeItem ? 1 : 0));
+        NSInteger maximumFolderCount = MAX(0, maximumItemCount - 1 - (homeItem ? 1 : 0) - (nearestItem ? 1 : 0));
         if (listItems.count > maximumFolderCount)
             [listItems removeObjectsInRange:NSMakeRange(maximumFolderCount, listItems.count - maximumFolderCount)];
 
@@ -75,12 +80,15 @@
                                                          accessoryImage:nil
                                                           accessoryType:CPListItemAccessoryTypeDisclosureIndicator];
         lastModifiedItem.userInfo = lastModifiedList;
-        lastModifiedItem.handler = ^(id <CPSelectableListItem> item, dispatch_block_t completionBlock) {
-            [self onItemSelected:item completionHandler:completionBlock];
-        };
+        lastModifiedItem.handler = selectionHandler;
         [listItems insertObject:lastModifiedItem atIndex:0];
         if (homeItem)
             [listItems insertObject:homeItem atIndex:0];
+        if (nearestItem)
+        {
+            nearestItem.handler = selectionHandler;
+            [listItems insertObject:nearestItem atIndex:0];
+        }
 
         return @[[[CPListSection alloc] initWithItems:listItems header:nil sectionIndexTitle:nil]];
     }
@@ -105,10 +113,11 @@
                                                       image:[home getCompositeIcon]
                                              accessoryImage:nil
                                               accessoryType:CPListItemAccessoryTypeNone];
+    __weak __typeof(self) weakSelf = self;
     homeItem.handler = ^(id <CPSelectableListItem> item, dispatch_block_t completionBlock) {
         OAPointDescription *historyName = [[OAPointDescription alloc] initWithType:POINT_TYPE_FAVORITE name:[home getDisplayName]];
-        [self startNavigationGivenLocation:[[CLLocation alloc] initWithLatitude:[home getLatitude] longitude:[home getLongitude]] historyName:historyName];
-        [self safePopToRootTemplateAnimated:YES];
+        [weakSelf startNavigationGivenLocation:[[CLLocation alloc] initWithLatitude:[home getLatitude] longitude:[home getLongitude]] historyName:historyName];
+        [weakSelf safePopToRootTemplateAnimated:YES];
         if (completionBlock)
             completionBlock();
     };
@@ -126,11 +135,12 @@
     }];
 }
 
-- (void)onItemSelected:(CPListItem * _Nonnull)item completionHandler:(dispatch_block_t)completionBlock
+- (void)onItemSelected:(id<CPSelectableListItem>)item completionHandler:(dispatch_block_t)completionBlock
 {
     NSString *folderName = item.text;
     NSArray<OAFavoriteItem *> *favoriteList = item.userInfo;
-    if (!favoriteList)
+    CLLocation *location = item == _nearestItem ? OsmAndApp.instance.locationServices.lastKnownLocation : nil;
+    if (!favoriteList || (item == _nearestItem && !location))
     {
         if (completionBlock)
             completionBlock();
@@ -138,7 +148,8 @@
     }
     _favoriteResultController = [[OACarPlayFavoriteResultListController alloc] initWithInterfaceController:self.interfaceController
                                                                                                 folderName:folderName
-                                                                                              favoriteList:favoriteList];
+                                                                                              favoriteList:favoriteList
+                                                                                         nearestToLocation:location];
     [_favoriteResultController present];
 
     if (completionBlock)

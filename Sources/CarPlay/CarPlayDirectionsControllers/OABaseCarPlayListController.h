@@ -23,6 +23,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void) updateSections:(NSArray<CPListSection *> *)sections;
 
+- (nullable CPListItem *)nearestListItemWithItems:(NSArray *)items;
+
 - (void)dismissTemplate;
 
 // Called when this template leaves the navigation stack, or CarPlay disconnects.

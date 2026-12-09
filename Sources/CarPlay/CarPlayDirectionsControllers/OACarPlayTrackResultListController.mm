@@ -26,18 +26,21 @@
 @implementation OACarPlayTrackResultListController
 {
     NSString *_folderName;
+    CLLocation *_referenceLocation;
     NSArray<OASTrackItem *> *_trackItems;
 }
 
 - (instancetype)initWithInterfaceController:(CPInterfaceController *)interfaceController
                                  folderName:(NSString *)folderName
-                                    trackItems:(NSArray<OASTrackItem *> *)trackItems
+                                 trackItems:(NSArray<OASTrackItem *> *)trackItems
+                          nearestToLocation:(CLLocation *)location
 {
     self = [super initWithInterfaceController:interfaceController];
     if (self)
     {
         _folderName = folderName;
-        _trackItems = trackItems;
+        _referenceLocation = location;
+        _trackItems = location ? [TracksSortModeHelper sortTracksWithMode:trackItems mode:TracksSortModeNearestToCurrentLocation from:location] : trackItems;
     }
     return self;
 }
@@ -53,6 +56,7 @@
     {
         NSInteger maximumItemCount = CPListTemplate.maximumItemCount;
         NSMutableArray<CPListItem *> *listItems = [NSMutableArray new];
+        __weak __typeof(self) weakSelf = self;
         for (OASTrackItem *trackItem in _trackItems)
         {
             if (listItems.count >= maximumItemCount)
@@ -65,7 +69,7 @@
                                                       accessoryType:CPListItemAccessoryTypeDisclosureIndicator];
             listItem.userInfo = trackItem;
             listItem.handler = ^(id <CPSelectableListItem> item, dispatch_block_t completionBlock) {
-                [self onItemSelected:item completionHandler:completionBlock];
+                [weakSelf onItemSelected:item completionHandler:completionBlock];
             };
             [listItems addObject:listItem];
         }
@@ -82,8 +86,19 @@
     OASGpxDataItem *gpx = trackItem.dataItem;
     NSMutableString *res = [NSMutableString new];
     BOOL needsSeparator = NO;
+    if (_referenceLocation && gpx)
+    {
+        CGFloat distance = [TracksSortModeHelper distanceToGPX:gpx from:_referenceLocation];
+        if (distance != CGFLOAT_MAX)
+        {
+            [res appendString:[OAOsmAndFormatter getFormattedDistance:distance]];
+            needsSeparator = YES;
+        }
+    }
     if (!isnan(gpx.totalDistance) && gpx.totalDistance > 0)
     {
+        if (needsSeparator)
+            [res appendString:@" • "];
         [res appendString:[OAOsmAndFormatter getFormattedDistance:gpx.totalDistance]];
         needsSeparator = YES;
     }
@@ -103,7 +118,7 @@
     return res;
 }
 
-- (void)onItemSelected:(CPListItem * _Nonnull)item completionHandler:(dispatch_block_t)completionBlock
+- (void)onItemSelected:(id<CPSelectableListItem>)item completionHandler:(dispatch_block_t)completionBlock
 {
     OASTrackItem *trackItem = item.userInfo;
     if (!trackItem)

@@ -187,7 +187,7 @@ protocol SortableFolder {
         }
     }
 
-    static func sortTracksWithMode(_ tracks: [TrackItem], mode: TracksSortMode) -> [TrackItem] {
+    @objc static func sortTracksWithMode(_ tracks: [TrackItem], mode: TracksSortMode, from location: CLLocation? = nil) -> [TrackItem] {
         switch mode {
         case .nameAZ:
             return tracks.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
@@ -196,7 +196,7 @@ protocol SortableFolder {
         case .lastModified:
             return tracks.sorted { $0.lastModified > $1.lastModified }
         case .nearestToCurrentLocation, .nearestToMapCenter:
-            let referenceLocation = referenceLocation(for: mode)
+            let referenceLocation = location ?? referenceLocation(for: mode)
             return sortByDataItem(tracks) {
                 distanceToGPX(gpx: $0, from: referenceLocation)
                     < distanceToGPX(gpx: $1, from: referenceLocation)
@@ -341,7 +341,7 @@ protocol SortableFolder {
         return getTrackDescription(track: track, sortMode: sortMode, includeFolderInfo: includeFolderInfo)
     }
 
-    private static func distanceToGPX(gpx: GpxDataItem, from referenceLocation: CLLocation?) -> CGFloat {
+    @objc(distanceToGPX:from:) static func distanceToGPX(gpx: GpxDataItem, from referenceLocation: CLLocation?) -> CGFloat {
         guard let referenceLocation else { return CGFloat.greatestFiniteMagnitude }
         guard let analysis = gpx.getAnalysis(), let start = analysis.getLatLonStart(), CLLocationCoordinate2DIsValid(CLLocationCoordinate2DMake(start.latitude, start.longitude)) else { return CGFloat.greatestFiniteMagnitude }
         

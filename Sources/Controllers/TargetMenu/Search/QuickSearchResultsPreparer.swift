@@ -11,9 +11,11 @@ final class QuickSearchResultsPreparer {
     typealias DeliverCallback = (_ results: [OASearchResult], _ addsEmptyResult: Bool, _ addsMoreButton: Bool) -> Void
 
     var searching = false
+    var hidesTracks = false
     private(set) var preparingResults = false
     private(set) var resultPoiTypeNames: [String] = []
     private(set) var selectedPoiTypeNames: Set<String> = []
+    private(set) var unfilteredResults: [OASearchResult] = []
 
     private let resultPreparationQueue: OperationQueue = {
         let queue = OperationQueue()
@@ -24,7 +26,6 @@ final class QuickSearchResultsPreparer {
     private var resultPresentationGeneration = 0
     private var pendingMoreButton = false
     private var pendingEmptyResult = false
-    private var unfilteredResults: [OASearchResult] = []
 
     private static func poiTypeNames(for results: [OASearchResult]) -> [String] {
         var names: [String] = []
@@ -99,7 +100,8 @@ final class QuickSearchResultsPreparer {
     }
 
     func visibleResults(_ results: [OASearchResult]) -> [OASearchResult] {
-        selectedPoiTypeNames.isEmpty
+        let results = hidesTracks ? results.filter { $0.objectType != .gpxTrack } : results
+        return selectedPoiTypeNames.isEmpty
             ? results
             : results.filter { OAQuickSearchTableController.poiTypeName(for: $0).map(selectedPoiTypeNames.contains) ?? false }
     }

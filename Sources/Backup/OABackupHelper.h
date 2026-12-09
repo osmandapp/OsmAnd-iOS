@@ -56,6 +56,7 @@ static inline BOOL backupDebugLogs()
 + (NSString *) DEVICE_REGISTER_URL;
 + (NSString *) LIST_FILES_URL;
 + (NSString *) DELETE_FILE_VERSION_URL;
++ (NSString *) DELETE_FILE_VERSIONS_URL;
 + (NSString *) DELETE_FILE_URL;
 + (NSString *) EMPTY_TRASH_URL;
 + (NSString *) ACCOUNT_DELETE_URL;

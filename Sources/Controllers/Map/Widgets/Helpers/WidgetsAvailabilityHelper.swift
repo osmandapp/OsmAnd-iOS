@@ -53,14 +53,12 @@ class WidgetsAvailabilityHelper: NSObject {
         let legacyRouteWidgets: [WidgetType] = [.intermediateDestination, .distanceToDestination,
                                                .timeToIntermediate, .timeToDestination]
         phoneLandscapeVisibilityMap.removeAll()
-        if hadLegacyRouteWidgets() {
-            regWidgetVisibility(widgetType: .routeInfo, appModes: [])
-            legacyRouteWidgets.forEach { regWidgetVisibility(widgetType: $0) }
-        } else {
-            regWidgetVisibility(widgetType: .routeInfo, appModes: exceptDefault)
+        // Keep iOS base defaults; the migration preserves legacy widgets for customized profiles.
+        regWidgetVisibility(widgetType: .routeInfo, appModes: exceptDefault)
+        legacyRouteWidgets.forEach { regWidgetVisibility(widgetType: $0, appModes: []) }
+        if !hadLegacyRouteWidgets() {
             registerWidget(widgetId: WidgetType.routeInfo.id, map: &phoneLandscapeVisibilityMap, appModes: [])
             for widget in legacyRouteWidgets {
-                regWidgetVisibility(widgetType: widget, appModes: [])
                 registerWidget(widgetId: widget.id, map: &phoneLandscapeVisibilityMap, appModes: exceptDefault)
             }
         }

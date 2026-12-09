@@ -49,12 +49,17 @@ class WidgetsSettingsHelper: NSObject {
     func resetConfigureScreenSettings() {
         OAAppSettings.performBatchedPreferenceNotifications { [self] in
             for preferenceLayoutMode in allPreferenceLayoutModes {
-                if let allWidgetInfos = widgetRegistry.widgets(forPanel: appMode,
-                                                               filterModes: Int(kWidgetModeMatchingPanels),
-                                                               panels: WidgetsPanel.values,
+                if let allWidgetInfos = widgetRegistry.widgets(forAppMode: appMode,
                                                                layoutMode: preferenceLayoutMode,
                                                                screenLayoutMode: preferenceLayoutMode?.int32Value ?? layoutMode.rawValue) {
-                    for case let widgetInfo as MapWidgetInfo in allWidgetInfos {
+                    for widgetInfo in allWidgetInfos {
+                        if WidgetType.isOriginalWidget(widgetInfo.key),
+                           let widget = widgetInfo.widget as? OATextInfoWidget,
+                           let widgetType = widget.widgetType {
+                            // Panel orders are reset below, so use the widget's original panel.
+                            widget.widgetSizePref?.set(widgetType.defaultPanel.isPanelVertical ? .medium : .small,
+                                                       mode: appMode)
+                        }
                         enableDisableWidget(widgetInfo,
                                             enabled: nil,
                                             screenLayoutMode: preferenceLayoutMode)

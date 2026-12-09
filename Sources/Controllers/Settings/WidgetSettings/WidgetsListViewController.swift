@@ -970,14 +970,21 @@ extension WidgetsListViewController {
             return nil
         }
         
-        if simpleWidget.widgetSizeStyle != addWidgetSizeStyle {
+        let lastWidgetParams = lastWidgetInRow.obj(forKey: kWidgetAddParamsKey) as? [String: Any]
+        let lastWidgetSizeStyle = (lastWidgetParams?["widgetSizeStyle"] as? Int)
+            .flatMap(EOAWidgetSizeStyle.init) ?? simpleWidget.widgetSizeStyle
+        if lastWidgetSizeStyle != addWidgetSizeStyle {
             var dataArray = [OATableRowData]()
             for row in 0..<sectionData.rowCount() {
                 dataArray.append(sectionData.getRow(row))
             }
             let itemsInLastPage = getRowsInLastPage(dataArray: dataArray)
-            itemsInLastPage.forEach {
-                if let widgetInRow = ($0.obj(forKey: kWidgetsInfoKey) as? MapWidgetInfo)?.widget as? OATextInfoWidget {
+            itemsInLastPage.forEach { row in
+                if var widgetParams = row.obj(forKey: kWidgetAddParamsKey) as? [String: Any] {
+                    // Pending additions still reference the original widget, not the new copy.
+                    widgetParams["widgetSizeStyle"] = addWidgetSizeStyle.rawValue
+                    row.setObj(widgetParams, forKey: kWidgetAddParamsKey)
+                } else if let widgetInRow = (row.obj(forKey: kWidgetsInfoKey) as? MapWidgetInfo)?.widget as? OATextInfoWidget {
                     widgetInRow.updateWith(style: addWidgetSizeStyle, appMode: selectedAppMode)
                 }
             }

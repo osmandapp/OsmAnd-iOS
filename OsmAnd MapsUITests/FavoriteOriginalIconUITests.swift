@@ -26,11 +26,12 @@ final class FavoriteOriginalIconUITests: XCTestCase {
         name.typeText(folderName)
 
         // Start with a concrete category, then explicitly change the saved folder to Original.
-        tap(iconCell.buttons["Original"])
+        tap(iconCategoryButton)
         tap(app.buttons["Special"])
         tap(app.navigationBars["Add new group"].buttons["Done"])
         openAppearance(of: folderName)
-        tap(iconCell.buttons["Special"])
+        // The saved icon can belong to Last used after a previous test or editing session.
+        tap(iconCategoryButton)
         tap(app.buttons["Original"])
         XCTAssertTrue(iconCell.staticTexts["Each point retains its individual icon."].exists)
         tap(app.navigationBars["Default appearance"].buttons["Done"])
@@ -41,7 +42,8 @@ final class FavoriteOriginalIconUITests: XCTestCase {
         app.launch()
         openFavorites()
         openAppearance(of: folderName)
-        XCTAssertTrue(iconCell.buttons["Original"].waitForExistence(timeout: 10))
+        XCTAssertTrue(iconCategoryButton.waitForExistence(timeout: 10))
+        XCTAssertEqual(iconCategoryButton.label, "Original")
         XCTAssertTrue(iconCell.staticTexts["Each point retains its individual icon."].exists)
 
         // Remove only the folder created by this test.
@@ -56,6 +58,10 @@ final class FavoriteOriginalIconUITests: XCTestCase {
 
     private var iconCell: XCUIElement {
         app.tables.cells.containing(.staticText, identifier: "Icon").firstMatch
+    }
+
+    private var iconCategoryButton: XCUIElement {
+        iconCell.buttons["point_editor_icon_category"]
     }
 
     private func openFavorites() {

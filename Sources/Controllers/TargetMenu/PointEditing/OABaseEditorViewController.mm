@@ -317,6 +317,9 @@ static NSString * const kBackgroundsKey = @"kBackgroundsKey";
         [_poiIconCollectionHandler updateHostCellIfNeeded];
         cell.topLabel.text = item.title;
         [self setupAccessibilityForPaletteCell:cell titleLabel:cell.topLabel menuButton:cell.topButton];
+        // UI tests need a stable identifier because the category title can change
+        // from "Special" to "Last used" depending on previously selected icons.
+        cell.topButton.accessibilityIdentifier = @"point_editor_icon_category";
         cell.descriptionLabel.text = OALocalizedString(@"original_icon_description");
         [cell topButtonVisibility:YES];
         [cell.bottomButton setTitle:item.descr forState:UIControlStateNormal];

@@ -11,7 +11,6 @@
 #import "OADiscountHelper.h"
 #import <AFNetworking/AFNetworkReachabilityManager.h>
 #import "OAAppSettings.h"
-#import "OADiscountBottomSheetViewController.h"
 #import "OARoutingHelper.h"
 #import "OARootViewController.h"
 #import "OAMapPanelViewController.h"
@@ -39,6 +38,8 @@
 #import "OsmAnd_Maps-Swift.h"
 
 static NSString * const URL = @"https://osmand.net/api/motd";
+static NSString * const choosePlanRoute = @"show-choose-plan:";
+static NSString * const freeVersionSaleURL = @"show-choose-plan:free-version";
 static NSString * const proSaleURL = @"show-choose-plan:osmand-pro";
 static NSString * const mapsPlusSaleURL = @"show-choose-plan:osmand-maps-plus";
 NSNotificationName const OADiscountInfoUpdatedNotification = @"OADiscountInfoUpdatedNotification";
@@ -243,17 +244,17 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
     return sharedInstance;
 }
 
-- (NSString *)testSaleURL
+- (NSString *)simulatedSaleRoute
 {
     OAAppSettings *settings = OAAppSettings.sharedManager;
-    if (!settings.shouldShowDiscountBottomSheet.get)
+    if (!settings.isSaleSimulationEnabled.get)
         return nil;
     return settings.simulateMapsPlusDiscount.get ? mapsPlusSaleURL : proSaleURL;
 }
 
 - (void)checkAndDisplay
 {
-    NSString *testURL = self.testSaleURL;
+    NSString *testURL = self.simulatedSaleRoute;
     if (_testSaleLoaded && ![_url isEqualToString:testURL])
         [self clearTestSale];
     if ([self arePromotionsDisabled])
@@ -293,7 +294,7 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
         if (!error && data.length > 0 && [(NSHTTPURLResponse *)response statusCode] == 200)
         {
             dispatch_async(dispatch_get_main_queue(), ^{
-                if (generation != _campaignGeneration || _testSaleLoaded || OAAppSettings.sharedManager.shouldShowDiscountBottomSheet.get)
+                if (generation != _campaignGeneration || _testSaleLoaded || OAAppSettings.sharedManager.isSaleSimulationEnabled.get)
                     return;
                 [self processDiscountResponse:data];
                 [self notifySaleChanged];
@@ -307,7 +308,7 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
 - (void)retryDeferredPresentation
 {
     if (_presentationDeferred)
-        [self showDiscountBanner];
+        [self tryPresentSaleSheet];
 }
 
 - (void)loadTestSaleForURL:(NSString *)testURL
@@ -428,7 +429,7 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
     _product = product;
     if ([_url isEqualToString:proSaleURL])
         _product = helper.proMonthly;
-    else if ([_url isEqualToString:mapsPlusSaleURL] || [_url isEqualToString:@"show-choose-plan:free-version"])
+    else if ([_url isEqualToString:mapsPlusSaleURL] || [_url isEqualToString:freeVersionSaleURL])
         _product = helper.mapsAnnually;
 
     if (![self isDiscountAllowed])
@@ -436,7 +437,7 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
 
     if (!_product)
     {
-        [self showDiscountBanner];
+        [self tryPresentSaleSheet];
     }
     else
     {
@@ -447,7 +448,7 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
                     return;
                 [self notifySaleChanged];
                 if (success || _testSaleLoaded)
-                    [self showDiscountBanner];
+                    [self tryPresentSaleSheet];
             });
         }];
     }
@@ -462,7 +463,7 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
 - (BOOL)hasActiveSale
 {
     NSDate *date = NSDate.date;
-    NSString *testURL = self.testSaleURL;
+    NSString *testURL = self.simulatedSaleRoute;
     return (_testSaleLoaded ? [_url isEqualToString:testURL] : !testURL)
         && ![self arePromotionsDisabled] && _title.length > 0 && _url.length > 0 && _saleStart && _saleEnd
         && [date compare:_saleStart] != NSOrderedAscending && [date compare:_saleEnd] == NSOrderedAscending
@@ -481,25 +482,15 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
 
 - (NSString *)currentSaleDiscount
 {
-    return [self saleDiscountIncludingMaps:YES];
-}
-
-- (NSString *)currentProSaleDiscount
-{
-    return [self saleDiscountIncludingMaps:NO];
-}
-
-- (NSString *)saleDiscountIncludingMaps:(BOOL)includeMaps
-{
     if (![self hasActiveSale])
         return @"";
     if (_currentSaleDiscount.length > 0)
         return _currentSaleDiscount;
     OAIAPHelper *helper = OAIAPHelper.sharedInstance;
     NSArray<OAProduct *> *products;
-    if ([self.currentSalePlan isEqualToString:@"pro"])
+    if ([self.currentSalePlan isEqualToString:FEATURE_PRO])
         products = @[helper.proMonthly, helper.proAnnually];
-    else if (includeMaps && [self.currentSalePlan isEqualToString:@"maps"])
+    else if ([self.currentSalePlan isEqualToString:FEATURE_MAPS])
         products = @[helper.mapsAnnually];
     else
         return @"";
@@ -516,6 +507,11 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
             return offer.getDescriptionTitle;
     }
     return @"";
+}
+
+- (NSString *)currentProSaleDiscount
+{
+    return [self.currentSalePlan isEqualToString:FEATURE_PRO] ? self.currentSaleDiscount : @"";
 }
 
 - (void)notifySaleChanged
@@ -542,9 +538,9 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
 - (NSString *)currentSalePlan
 {
     if ([_url isEqualToString:proSaleURL])
-        return @"pro";
-    if ([_url isEqualToString:mapsPlusSaleURL] || [_url isEqualToString:@"show-choose-plan:free-version"])
-        return @"maps";
+        return FEATURE_PRO;
+    if ([_url isEqualToString:mapsPlusSaleURL] || [_url isEqualToString:freeVersionSaleURL])
+        return FEATURE_MAPS;
     return @"";
 }
 
@@ -666,7 +662,7 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
     return (int)result;
 }
 
-- (void)showDiscountBanner
+- (void)tryPresentSaleSheet
 {
     BOOL allowed = [self isDiscountAllowed];
     _presentationDeferred = allowed && ![self isMapReadyForDiscount];
@@ -715,7 +711,7 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
         navigation.navigationBarHidden = YES;
         [presenter presentViewController:navigation animated:YES completion:nil];
     }
-    else if ([_url isEqualToString:@"show-choose-plan:"])
+    else if ([_url isEqualToString:choosePlanRoute])
     {
         [OAChoosePlanHelper showChoosePlanScreenWithFeature:OAFeature.UNLIMITED_MAP_DOWNLOADS navController:presenter];
     }
@@ -807,10 +803,10 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
                 });
             }
         }
-        else if ([_url hasPrefix:@"show-choose-plan:"])
+        else if ([_url hasPrefix:choosePlanRoute])
         {
             OAMapPanelViewController *mapPanel = [OARootViewController instance].mapPanel;
-            NSString *featureSuffix = [_url substringFromIndex:[@"show-choose-plan:" length]];
+            NSString *featureSuffix = [_url substringFromIndex:[choosePlanRoute length]];
             if ([featureSuffix isEqualToString:@"free-version"] || [featureSuffix isEqualToString:@"osmand-maps-plus"])
                 [OAChoosePlanHelper showChoosePlanScreenWithSuffix:@"maps.plus" navController:mapPanel.navigationController];
             else if ([featureSuffix isEqualToString:@"osmand-pro"])

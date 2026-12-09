@@ -39,6 +39,8 @@ final class FreeBackupBanner: UIView {
     var defaultFrameHeight = 100
     var leadingTrailingOffset = 137
 
+    private let discountBadge = SaleBadgeLabel()
+
     func configure(bannerType: BannerType) {
         switch bannerType {
         case .favorite:
@@ -65,26 +67,28 @@ final class FreeBackupBanner: UIView {
                 osmAndCloudButton.topAnchor.constraint(greaterThanOrEqualTo: descriptionLabel.bottomAnchor, constant: 12),
                 osmAndCloudButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 48)
             ])
-            let discount = OADiscountHelper.instance().currentProSaleDiscount ?? ""
-            if !discount.isEmpty {
-                let badge = SaleBadgeLabel()
-                badge.text = discount
-                badge.translatesAutoresizingMaskIntoConstraints = false
-                osmAndCloudButton.addSubview(badge)
-                NSLayoutConstraint.activate([
-                    badge.trailingAnchor.constraint(equalTo: osmAndCloudButton.trailingAnchor),
-                    badge.centerYAnchor.constraint(equalTo: osmAndCloudButton.centerYAnchor)
-                ])
-                var configuration = UIButton.Configuration.plain()
-                configuration.title = localizedString("tracks_backup_promo_button")
-                configuration.baseForegroundColor = .textColorActive
-                configuration.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 0, bottom: 8, trailing: badge.intrinsicContentSize.width + 8)
-                osmAndCloudButton.configuration = configuration
-                osmAndCloudButton.titleLabel?.numberOfLines = 0
-            }
+            discountBadge.translatesAutoresizingMaskIntoConstraints = false
+            osmAndCloudButton.addSubview(discountBadge)
+            NSLayoutConstraint.activate([
+                discountBadge.trailingAnchor.constraint(equalTo: osmAndCloudButton.trailingAnchor),
+                discountBadge.centerYAnchor.constraint(equalTo: osmAndCloudButton.centerYAnchor)
+            ])
         }
     }
-    
+
+    func updateTracksDiscount() {
+        let discount = OADiscountHelper.instance().currentProSaleDiscount ?? ""
+        discountBadge.text = discount
+        discountBadge.isHidden = discount.isEmpty
+        var configuration = UIButton.Configuration.plain()
+        configuration.title = localizedString("tracks_backup_promo_button")
+        configuration.baseForegroundColor = .textColorActive
+        let trailing = discount.isEmpty ? 0 : discountBadge.intrinsicContentSize.width + 8
+        configuration.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 0, bottom: 8, trailing: trailing)
+        osmAndCloudButton.configuration = configuration
+        osmAndCloudButton.titleLabel?.numberOfLines = 0
+    }
+
     // MARK: - @IBActions
     @IBAction private func onOsmAndCloudButtonAction(_ sender: UIButton) {
         didOsmAndCloudButtonAction?()

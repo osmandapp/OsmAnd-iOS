@@ -129,9 +129,9 @@ NSString *const kSpatialTextSearchKey = @"kSpatialTextSearchKey";
         kCellTypeKey : [OASwitchTableViewCell getCellIdentifier],
         kCellKeyKey : kShowDiscountBottomSheetKey,
         kCellTitleKey : OALocalizedString(@"show_discount_bottom_sheet"),
-        @"isOn" : @([[OAAppSettings sharedManager].shouldShowDiscountBottomSheet get])
+        @"isOn" : @([[OAAppSettings sharedManager].isSaleSimulationEnabled get])
     }];
-    if (OAAppSettings.sharedManager.shouldShowDiscountBottomSheet.get)
+    if (OAAppSettings.sharedManager.isSaleSimulationEnabled.get)
         [simulationSection addRowFromDictionary:@{kCellTypeKey : SegmentTextTableViewCell.reuseIdentifier}];
 
     AisTrackerPlugin *aisPlugin = (AisTrackerPlugin *)[OAPluginsHelper getPlugin:AisTrackerPlugin.class];
@@ -362,7 +362,7 @@ NSString *const kSpatialTextSearchKey = @"kSpatialTextSearchKey";
     }
     else if ([item.key isEqualToString:kShowDiscountBottomSheetKey])
     {
-        [[OAAppSettings sharedManager].shouldShowDiscountBottomSheet set:sender.isOn];
+        [[OAAppSettings sharedManager].isSaleSimulationEnabled set:sender.isOn];
         [self generateData];
         [self.tableView reloadData];
     }

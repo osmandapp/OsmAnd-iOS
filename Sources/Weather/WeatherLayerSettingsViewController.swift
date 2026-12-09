@@ -44,7 +44,7 @@ final class WeatherLayerSettingsViewController: OABaseNavbarViewController, UIAd
     }
     
     override func onLeftNavbarButtonPressed() {
-        dismiss(animated: true, completion: onCloseAction)
+        dismissWith(animated: true, completion: onCloseAction)
     }
 
     func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {

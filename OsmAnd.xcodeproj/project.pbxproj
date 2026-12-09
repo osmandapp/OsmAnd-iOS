@@ -22,7 +22,7 @@
 
 /* Begin PBXBuildFile section */
 		04D9FE7F2088432384F6A643 /* LiveActivitySessionState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 809DAD78C2E34976B759BB62 /* LiveActivitySessionState.swift */; };
-		A33680012FDE000000000001 /* OADiscountBottomSheetViewController.mm in Sources */ = {isa = PBXBuildFile; fileRef = A33680022FDE000000000002 /* OADiscountBottomSheetViewController.mm */; };
+		A33680012FDE000000000001 /* DiscountBottomSheetViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A33680022FDE000000000002 /* DiscountBottomSheetViewController.swift */; };
 		D58830010000000000000001 /* CheckDateRowBehaviour.swift in Sources */ = {isa = PBXBuildFile; fileRef = D58830010000000000000002 /* CheckDateRowBehaviour.swift */; };
 		05DA372E54E643D5AF16D717 /* CheckDateFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB3AAA61984F4B7C9FA437CD /* CheckDateFormatter.swift */; };
 		71F505F37FC24CB6A9E23D81 /* CheckDateFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB3AAA61984F4B7C9FA437CD /* CheckDateFormatter.swift */; };
@@ -2374,8 +2374,7 @@
 
 /* Begin PBXFileReference section */
 		01DE0FB6068E466395C5B8E9 /* LiveActivityKind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityKind.swift; sourceTree = "<group>"; };
-		A33680022FDE000000000002 /* OADiscountBottomSheetViewController.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = OADiscountBottomSheetViewController.mm; sourceTree = "<group>"; };
-		A33680032FDE000000000003 /* OADiscountBottomSheetViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = OADiscountBottomSheetViewController.h; sourceTree = "<group>"; };
+		A33680022FDE000000000002 /* DiscountBottomSheetViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscountBottomSheetViewController.swift; sourceTree = "<group>"; };
 		D58830010000000000000002 /* CheckDateRowBehaviour.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckDateRowBehaviour.swift; sourceTree = "<group>"; };
 		64455469F4C74EA5BD5D1E8F /* OAOpeningHoursCheckDateTest.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = OAOpeningHoursCheckDateTest.mm; sourceTree = "<group>"; };
 		9CAA9FC8E5C74960A711E46D /* CheckDateFormatterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckDateFormatterTests.swift; sourceTree = "<group>"; };
@@ -8415,8 +8414,7 @@
 		DA5A7AE326C563A100F274C7 /* ChoosePlan */ = {
 			isa = PBXGroup;
 			children = (
-				A33680032FDE000000000003 /* OADiscountBottomSheetViewController.h */,
-				A33680022FDE000000000002 /* OADiscountBottomSheetViewController.mm */,
+				A33680022FDE000000000002 /* DiscountBottomSheetViewController.swift */,
 				DA5A7AEF26C563A100F274C7 /* OAChoosePlanHelper.h */,
 				DA5A7AE726C563A100F274C7 /* OAChoosePlanHelper.mm */,
 				DA5A7AEA26C563A100F274C7 /* OAChoosePlanViewController.h */,
@@ -13064,7 +13062,7 @@
 				320F712C2A8268B50071C0E7 /* OATravelGuidesHelper.mm in Sources */,
 				DA5A831726C563A800F274C7 /* OAHeaderRoundCell.m in Sources */,
 				27AD03EF2EBC9B2400B2149A /* ProfileAppearanceConfig.swift in Sources */,
-				A33680012FDE000000000001 /* OADiscountBottomSheetViewController.mm in Sources */,
+				A33680012FDE000000000001 /* DiscountBottomSheetViewController.swift in Sources */,
 				DA5A81F626C563A700F274C7 /* OAChoosePlanHelper.mm in Sources */,
 				DA5A83C826C563A800F274C7 /* OACollapsableCoordinatesView.mm in Sources */,
 				462BF6DC2B7E8347003ECA2C /* DeleteAccountCommand.swift in Sources */,

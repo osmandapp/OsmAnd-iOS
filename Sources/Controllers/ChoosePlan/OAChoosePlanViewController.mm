@@ -824,7 +824,7 @@ static const CGFloat kDefaultBarButtonHeight = 30.0;
 
 - (void)updatePaymentDescriptionForSubscription:(BOOL)isSubscription
 {
-    NSString *text = isSubscription ? OALocalizedString(@"osm_live_payment_subscription_management_aid") : OALocalizedString(@"one_time_payment_description");
+    NSString *text = OALocalizedString(isSubscription ? @"osm_live_payment_subscription_management_aid" : @"one_time_payment_description");
     NSMutableParagraphStyle *style = [NSMutableParagraphStyle new];
     style.minimumLineHeight = 21.;
     _subscriptionManagement.attributedText = [[NSAttributedString alloc] initWithString:text

@@ -459,7 +459,7 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
         }
         indexingProgressTimer?.invalidate()
         loaderRefreshTimer?.invalidate()
-        unregisterNotificationsAndObservers()
+        observers.forEach { $0.detach() }
     }
     
     func setFolderToOpenAfterLoad(_ selectedFolderPath: String) {
@@ -513,9 +513,11 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
         addObserver(OAAutoObserverProxy(self, withHandler: #selector(onObservedRecordedTrackChanged), andObserve: app.trackRecordingObservable))
         addObserver(OAAutoObserverProxy(self, withHandler: #selector(onObservedRecordedTrackChanged), andObserve: app.trackStartStopRecObservable))
         NotificationCenter.default.addObserver(self, selector: #selector(didFinishImport), name: NSNotification.Name.OAGPXImportUIHelperDidFinishImport, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(onBackupPurchasesChanged), name: .OAIAPProductPurchased, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(onBackupPurchasesChanged), name: .OAIAPProductsRestored, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(onBackupPurchasesChanged), name: .OADiscountInfoUpdated, object: nil)
+        if isRootFolder {
+            for name in [Notification.Name.OAIAPProductPurchased, .OAIAPProductsRestored, .OADiscountInfoUpdated] {
+                NotificationCenter.default.addObserver(self, selector: #selector(refreshBackupPromo), name: name, object: nil)
+            }
+        }
         let updateDistanceAndDirectionSelector = #selector(updateDistanceAndDirection as () -> Void)
         addObserver(OAAutoObserverProxy(self, withHandler: updateDistanceAndDirectionSelector, andObserve: app.locationServices.updateLocationObserver))
         addObserver(OAAutoObserverProxy(self, withHandler: updateDistanceAndDirectionSelector, andObserve: app.locationServices.updateHeadingObserver))
@@ -523,13 +525,6 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
     
     private func addObserver(_ observer: OAAutoObserverProxy) {
         observers.append(observer)
-    }
-    
-    private func unregisterNotificationsAndObservers() {
-        observers.forEach { $0.detach() }
-        NotificationCenter.default.removeObserver(self, name: .OAIAPProductPurchased, object: nil)
-        NotificationCenter.default.removeObserver(self, name: .OAIAPProductsRestored, object: nil)
-        NotificationCenter.default.removeObserver(self, name: .OADiscountInfoUpdated, object: nil)
     }
     
     private func reloadTableViewOnAppearIfNeeded() {
@@ -2486,13 +2481,9 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
         var outCell: UITableViewCell?
         
         if item.cellType == FreeBackupBannerCell.reuseIdentifier {
-            guard let cell = tableView.dequeueReusableCell(withIdentifier: FreeBackupBannerCell.reuseIdentifier) as? FreeBackupBannerCell,
-                  let banner = Bundle.main.loadNibNamed(FreeBackupBanner.reuseIdentifier, owner: nil)?.first as? FreeBackupBanner else {
-                return UITableViewCell()
-            }
-            cell.contentView.subviews.forEach { $0.removeFromSuperview() }
-            cell.selectionStyle = .none
-            banner.configure(bannerType: .tracks)
+            guard let cell = tableView.dequeueReusableCell(withIdentifier: FreeBackupBannerCell.reuseIdentifier, for: indexPath) as? FreeBackupBannerCell,
+                  let banner = cell.tracksBanner else { return UITableViewCell() }
+            banner.updateTracksDiscount()
             banner.didCloseButtonAction = { [weak self] in
                 UserDefaults.standard.set(true, for: .tracksBackupPromoDismissed)
                 self?.updateData()
@@ -2501,14 +2492,6 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
                 guard let navigationController = self?.navigationController else { return }
                 OAChoosePlanHelper.showChoosePlanScreen(with: OAFeature.osmand_CLOUD(), navController: navigationController)
             }
-            banner.translatesAutoresizingMaskIntoConstraints = false
-            cell.contentView.addSubview(banner)
-            NSLayoutConstraint.activate([
-                banner.leadingAnchor.constraint(equalTo: cell.contentView.leadingAnchor),
-                banner.trailingAnchor.constraint(equalTo: cell.contentView.trailingAnchor),
-                banner.topAnchor.constraint(equalTo: cell.contentView.topAnchor),
-                banner.bottomAnchor.constraint(equalTo: cell.contentView.bottomAnchor)
-            ])
             return cell
         } else if item.cellType == OAButtonTableViewCell.reuseIdentifier {
             let cell = tableView.dequeueReusableCell(withIdentifier: OAButtonTableViewCell.reuseIdentifier) as? OAButtonTableViewCell
@@ -3335,7 +3318,7 @@ extension TracksViewController {
         sortButton.menu = createSortMenu(isSortingSubfolders: false)
     }
 
-    @objc private func onBackupPurchasesChanged() {
+    @objc private func refreshBackupPromo() {
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             guard !isContextMenuVisible && !tableView.isEditing && view.window != nil else {

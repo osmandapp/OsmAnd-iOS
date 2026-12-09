@@ -256,6 +256,7 @@
 #import "OACollapsableLabelView.h"
 #import "OACollapsableNearestPoiTypeView.h"
 #import "OAChoosePlanViewController.h"
+#import "OAPlanTypeCardRow.h"
 #import "OAGlobalSettingsViewController.h"
 #import "OACloudIntroductionViewController.h"
 #import "OAHelpViewController.h"

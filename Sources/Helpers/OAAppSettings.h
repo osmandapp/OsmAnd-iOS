@@ -1634,7 +1634,7 @@ typedef NS_ENUM(NSInteger, EOAWikiDataSourceType)
 
 // Developer plugin
 @property (nonatomic) OACommonBoolean *simulateOBDData;
-@property (nonatomic) OACommonBoolean *shouldShowDiscountBottomSheet;
+@property (nonatomic) OACommonBoolean *isSaleSimulationEnabled;
 @property (nonatomic) OACommonBoolean *simulateMapsPlusDiscount;
 
 - (long) getLastGloblalSettingsModifiedTime;

@@ -985,8 +985,12 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
 - (void)handleLongPressCompass
 {
     OAProfileGeneralSettingsParametersViewController *settingsViewController = [[OAProfileGeneralSettingsParametersViewController alloc] initMapOrientationFromMap];
+    settingsViewController.onCloseAction = ^{
+        [OADiscountHelper.instance retryDeferredPresentation];
+    };
     UINavigationController *navigationController = [[UINavigationController alloc] initWithRootViewController:settingsViewController];
     navigationController.modalPresentationStyle = UIModalPresentationPageSheet;
+    navigationController.presentationController.delegate = settingsViewController;
     UISheetPresentationController *sheet = navigationController.sheetPresentationController;
     if (sheet)
     {

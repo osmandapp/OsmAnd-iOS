@@ -67,7 +67,8 @@
                                                       accessoryType:CPListItemAccessoryTypeDisclosureIndicator];
             listItem.userInfo = favoriteItem;
             listItem.handler = ^(id <CPSelectableListItem> item, dispatch_block_t completionBlock) {
-                [weakSelf onItemSelected:item completionHandler:completionBlock];
+                [weakSelf onItemSelected:item];
+                completionBlock();
             };
             [listItems addObject:listItem];
         }
@@ -93,21 +94,14 @@
     return OsmAnd::Utilities::distance(location.coordinate.longitude, location.coordinate.latitude, favoriteLon, favoriteLat);
 }
 
-- (void)onItemSelected:(id<CPSelectableListItem>)item completionHandler:(dispatch_block_t)completionBlock
+- (void)onItemSelected:(id<CPSelectableListItem>)item
 {
     OAFavoriteItem *favoritePoint = item.userInfo;
     if (!favoritePoint)
-    {
-        if (completionBlock)
-            completionBlock();
         return;
-    }
     OAPointDescription *historyName = [[OAPointDescription alloc] initWithType:POINT_TYPE_FAVORITE name:[favoritePoint getDisplayName]];
     [self startNavigationGivenLocation:[[CLLocation alloc] initWithLatitude:favoritePoint.getLatitude longitude:favoritePoint.getLongitude] historyName:historyName];
     [self safePopToRootTemplateAnimated:YES];
-
-    if (completionBlock)
-        completionBlock();
 }
 
 @end

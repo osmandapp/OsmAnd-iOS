@@ -63,7 +63,7 @@
             [lastModifiedList addObjectsFromArray:points];
         }];
         CPListItem *homeItem = [self createHomeItem];
-        NSUInteger maximumItemCount = CPListTemplate.maximumItemCount;
+        NSInteger maximumItemCount = CPListTemplate.maximumItemCount;
         [self sortFavoriteItems:lastModifiedList];
         if (lastModifiedList.count > maximumItemCount)
             [lastModifiedList removeObjectsInRange:NSMakeRange(maximumItemCount, lastModifiedList.count - maximumItemCount)];

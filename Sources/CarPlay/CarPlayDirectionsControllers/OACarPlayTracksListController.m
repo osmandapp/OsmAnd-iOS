@@ -88,7 +88,7 @@
         [listItems sortUsingComparator:^NSComparisonResult(CPListItem *i1, CPListItem *i2) {
             return [i1.text compare:i2.text];
         }];
-        NSUInteger maximumItemCount = CPListTemplate.maximumItemCount;
+        NSInteger maximumItemCount = CPListTemplate.maximumItemCount;
         [self sortGpxItems:lastModifiedList];
         if (lastModifiedList.count > maximumItemCount)
             [lastModifiedList removeObjectsInRange:NSMakeRange(maximumItemCount, lastModifiedList.count - maximumItemCount)];

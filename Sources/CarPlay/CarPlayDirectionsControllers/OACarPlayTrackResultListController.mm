@@ -69,7 +69,8 @@
                                                       accessoryType:CPListItemAccessoryTypeDisclosureIndicator];
             listItem.userInfo = trackItem;
             listItem.handler = ^(id <CPSelectableListItem> item, dispatch_block_t completionBlock) {
-                [weakSelf onItemSelected:item completionHandler:completionBlock];
+                [weakSelf onItemSelected:item];
+                completionBlock();
             };
             [listItems addObject:listItem];
         }
@@ -118,15 +119,11 @@
     return res;
 }
 
-- (void)onItemSelected:(id<CPSelectableListItem>)item completionHandler:(dispatch_block_t)completionBlock
+- (void)onItemSelected:(id<CPSelectableListItem>)item
 {
     OASTrackItem *trackItem = item.userInfo;
     if (!trackItem)
-    {
-        if (completionBlock)
-            completionBlock();
         return;
-    }
     NSDictionary<NSString *, OASGpxFile *> *activeGpx = [OASelectedGPXHelper instance].activeGpx;
     
     NSString *gpxFilePath = [trackItem gpxFilePath];
@@ -143,8 +140,6 @@
                                                                            showDialog:NO];
 
     [self safePopToRootTemplateAnimated:YES];
-    if (completionBlock)
-        completionBlock();
 }
 
 @end

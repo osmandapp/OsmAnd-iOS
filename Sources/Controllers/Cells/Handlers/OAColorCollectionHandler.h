@@ -40,6 +40,9 @@
 - (void)addAndSelectColor:(NSIndexPath *)indexPath newItem:(OASPaletteItemSolid *)newItem;
 - (void)changeColorItem:(OASPaletteItemSolid *)colorItem withColor:(UIColor *)color;
 - (void)removeColor:(NSIndexPath *)indexPath;
+- (void)replaceColorItem:(OASPaletteItemSolid *)colorItem newItem:(OASPaletteItemSolid *)newItem;
+- (void)addColorItem:(OASPaletteItemSolid *)newItem afterColorItem:(OASPaletteItemSolid *)colorItem;
+- (void)removeColorItem:(OASPaletteItemSolid *)colorItem;
 - (void)updateHostCellIfNeeded;
 
 - (NSMutableArray<NSMutableArray<OASPaletteItemSolid *> *> *)getData;

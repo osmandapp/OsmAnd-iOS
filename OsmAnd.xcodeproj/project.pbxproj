@@ -389,6 +389,7 @@
 		461A3F0429F6E1E8008EE079 /* OACollectionSingleLineTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = 461A3F0329F6E1E8008EE079 /* OACollectionSingleLineTableViewCell.xib */; };
 		461A3F0729F6E2BA008EE079 /* OACollectionSingleLineTableViewCell.m in Sources */ = {isa = PBXBuildFile; fileRef = 461A3F0629F6E2BA008EE079 /* OACollectionSingleLineTableViewCell.m */; };
 		461A3F0A29F6E68F008EE079 /* OAColorCollectionHandler.m in Sources */ = {isa = PBXBuildFile; fileRef = 461A3F0929F6E68F008EE079 /* OAColorCollectionHandler.m */; };
+		3C5CD6F8F9CA2DEEF108A134 /* ColorCollectionHandlerAccessibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACCA4D6436C2B317A0079D61 /* ColorCollectionHandlerAccessibility.swift */; };
 		461A3F0D29F6E859008EE079 /* OABaseCollectionHandler.m in Sources */ = {isa = PBXBuildFile; fileRef = 461A3F0C29F6E859008EE079 /* OABaseCollectionHandler.m */; };
 		461FB12E298801FA00097673 /* OAAnnounceTimeDistances.m in Sources */ = {isa = PBXBuildFile; fileRef = 461FB12D2987FE0B00097673 /* OAAnnounceTimeDistances.m */; };
 		46207CF72B9A7EDE000D337D /* String+Extension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46207CF62B9A7EDE000D337D /* String+Extension.swift */; };
@@ -2895,6 +2896,7 @@
 		461A3F0629F6E2BA008EE079 /* OACollectionSingleLineTableViewCell.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = OACollectionSingleLineTableViewCell.m; sourceTree = "<group>"; };
 		461A3F0829F6E560008EE079 /* OAColorCollectionHandler.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = OAColorCollectionHandler.h; sourceTree = "<group>"; };
 		461A3F0929F6E68F008EE079 /* OAColorCollectionHandler.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = OAColorCollectionHandler.m; sourceTree = "<group>"; };
+		ACCA4D6436C2B317A0079D61 /* ColorCollectionHandlerAccessibility.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorCollectionHandlerAccessibility.swift; sourceTree = "<group>"; };
 		461A3F0B29F6E826008EE079 /* OABaseCollectionHandler.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = OABaseCollectionHandler.h; sourceTree = "<group>"; };
 		461A3F0C29F6E859008EE079 /* OABaseCollectionHandler.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = OABaseCollectionHandler.m; sourceTree = "<group>"; };
 		461FB12C2987FDFA00097673 /* OAAnnounceTimeDistances.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = OAAnnounceTimeDistances.h; sourceTree = "<group>"; };
@@ -6524,6 +6526,7 @@
 				461A3F0C29F6E859008EE079 /* OABaseCollectionHandler.m */,
 				461A3F0829F6E560008EE079 /* OAColorCollectionHandler.h */,
 				461A3F0929F6E68F008EE079 /* OAColorCollectionHandler.m */,
+				ACCA4D6436C2B317A0079D61 /* ColorCollectionHandlerAccessibility.swift */,
 				32AC14822D6DF0AB009BE64E /* ChipsCollectionHandler.swift */,
 				322B53912C78DBF8006B48B0 /* IconCollectionHandler.swift */,
 				4656BD2D2C482D0500B69928 /* PaletteCollectionHandler.swift */,
@@ -13182,6 +13185,7 @@
 				FA69F2852A73948B0044CFCA /* main.m in Sources */,
 				C5C81F842E4F2EC7009D3439 /* MapSettingsButtonState.swift in Sources */,
 				461A3F0A29F6E68F008EE079 /* OAColorCollectionHandler.m in Sources */,
+				3C5CD6F8F9CA2DEEF108A134 /* ColorCollectionHandlerAccessibility.swift in Sources */,
 				FAF0332A2F85556E006F1377 /* AmenityExtensionsHelper.swift in Sources */,
 				DA5A84F226C563A900F274C7 /* OALocationConvert.mm in Sources */,
 				DA5A81DA26C563A700F274C7 /* OAFirstUsageWizardController.mm in Sources */,

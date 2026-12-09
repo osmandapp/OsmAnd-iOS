@@ -91,7 +91,7 @@ static const NSInteger kColorsSection = 1;
 
 @end
 
-@interface OATrackMenuAppearanceHudViewController() <UITableViewDelegate, UITableViewDataSource, UIScrollViewDelegate, UIColorPickerViewControllerDelegate, OAColorsCollectionCellDelegate, ColorCollectionViewControllerDelegate, OACollectionTableViewCellDelegate>
+@interface OATrackMenuAppearanceHudViewController() <UITableViewDelegate, UITableViewDataSource, UIScrollViewDelegate, UIColorPickerViewControllerDelegate, OAColorPickerViewControllerDelegate, OAColorsCollectionCellDelegate, ColorCollectionViewControllerDelegate, OACollectionTableViewCellDelegate>
 
 @property (weak, nonatomic) IBOutlet UILabel *titleView;
 @property (weak, nonatomic) IBOutlet UIImageView *titleIconView;
@@ -125,6 +125,7 @@ static const NSInteger kColorsSection = 1;
 
     NSMutableArray<OASPaletteItemSolid *> *_sortedColorItems;
     NSIndexPath *_editColorIndexPath;
+    OASPaletteItemSolid *_addedColorItemOnMac;
 
     OAGPXTrackWidth *_selectedWidth;
     NSArray<NSString *> *_customWidthValues;
@@ -1585,10 +1586,28 @@ static const NSInteger kColorsSection = 1;
 
 - (void)openColorPickerWithColor:(OASPaletteItemSolid *)colorItem
 {
-    UIColorPickerViewController *colorViewController = [[UIColorPickerViewController alloc] init];
+    _addedColorItemOnMac = nil;
+    OAColorPickerViewController *colorViewController = [[OAColorPickerViewController alloc] init];
     colorViewController.delegate = self;
+    colorViewController.closingDelegete = self;
     colorViewController.selectedColor = UIColorFromARGB(colorItem.colorInt);
     [self.navigationController presentViewController:colorViewController animated:YES completion:nil];
+}
+
+- (OAColorCollectionHandler *)colorCollectionHandler
+{
+    if (!_colorsCollectionIndexPath)
+        return nil;
+
+    OACollectionSingleLineTableViewCell *colorCell = [self.tableView cellForRowAtIndexPath:_colorsCollectionIndexPath];
+    OABaseCollectionHandler *colorHandler = [colorCell getCollectionHandler];
+    return [colorHandler isKindOfClass:OAColorCollectionHandler.class] ? (OAColorCollectionHandler *)colorHandler : nil;
+}
+
+- (void)moveAccessibilityFocusToColorItem:(OASPaletteItemSolid *)colorItem afterDismissingViewController:(UIViewController *)viewController
+{
+    if (colorItem)
+        [[self colorCollectionHandler] moveAccessibilityFocusToColorItem:colorItem afterDismissingViewController:viewController];
 }
 
 - (IBAction)onBackButtonPressed:(id)sender
@@ -2857,7 +2876,7 @@ static const NSInteger kColorsSection = 1;
             _sortedColorItems[index] = newColorItem;
             if ([_appearanceCollection isSameColorItem:_selectedColorItem secondItem:colorItem])
                 [self onCollectionItemSelected:[NSIndexPath indexPathForRow:index inSection:0] selectedItem:newColorItem collectionView:nil shouldDismiss:NO];
-            [self.tableView reloadRowsAtIndexPaths:@[_colorsCollectionIndexPath] withRowAnimation:UITableViewRowAnimationNone];
+            [[self colorCollectionHandler] replaceColorItem:colorItem newItem:newColorItem];
         }
     }
 }
@@ -2871,13 +2890,8 @@ static const NSInteger kColorsSection = 1;
         if (index == NSNotFound || !duplicatedColorItem)
             return duplicatedColorItem;
 
-        NSIndexPath *indexPath = [NSIndexPath indexPathForRow:index inSection:0];
-        [_sortedColorItems insertObject:duplicatedColorItem atIndex:indexPath.row + 1];
-
-        OACollectionSingleLineTableViewCell *colorCell = [self.tableView cellForRowAtIndexPath:_colorsCollectionIndexPath];
-        OAColorCollectionHandler *colorHandler = (OAColorCollectionHandler *) [colorCell getCollectionHandler];
-        NSIndexPath *newIndexPath = [NSIndexPath indexPathForRow:indexPath.row + 1 inSection:indexPath.section];
-        [colorHandler addColor:newIndexPath newItem:duplicatedColorItem];
+        [_sortedColorItems insertObject:duplicatedColorItem atIndex:index + 1];
+        [[self colorCollectionHandler] addColorItem:duplicatedColorItem afterColorItem:colorItem];
     }
     return duplicatedColorItem;
 }
@@ -2890,16 +2904,9 @@ static const NSInteger kColorsSection = 1;
         if (index == NSNotFound)
             return;
 
-        NSIndexPath *indexPath = [NSIndexPath indexPathForRow:index inSection:0];
-        BOOL isSelectedColorDeleted = [_appearanceCollection isSameColorItem:_selectedColorItem secondItem:colorItem];
         [_appearanceCollection deleteColor:colorItem];
-        [_sortedColorItems removeObjectAtIndex:indexPath.row];
-        OACollectionSingleLineTableViewCell *colorCell = [self.tableView cellForRowAtIndexPath:_colorsCollectionIndexPath];
-        OAColorCollectionHandler *colorHandler = (OAColorCollectionHandler *) [colorCell getCollectionHandler];
-        if (isSelectedColorDeleted)
-            [colorHandler setSelectedIndexPath:nil];
-
-        [colorHandler removeColor:indexPath];
+        [_sortedColorItems removeObjectAtIndex:index];
+        [[self colorCollectionHandler] removeColorItem:colorItem];
     }
 }
 
@@ -3002,7 +3009,7 @@ static const NSInteger kColorsSection = 1;
 - (void)colorPickerViewController:(UIColorPickerViewController *)viewController didSelectColor:(UIColor *)color continuously:(BOOL)continuously
 {
     if ([OAUtilities isiOSAppOnMac])
-        [self addAndGetNewColorItem:color];
+        _addedColorItemOnMac = [self addAndGetNewColorItem:color];
 }
 
 - (void)colorPickerViewControllerDidFinish:(UIColorPickerViewController *)viewController
@@ -3017,8 +3024,18 @@ static const NSInteger kColorsSection = 1;
     }
     else
     {
-        [self addAndGetNewColorItem:viewController.selectedColor];
+        OASPaletteItemSolid *newColorItem = [self addAndGetNewColorItem:viewController.selectedColor];
+        [self moveAccessibilityFocusToColorItem:newColorItem afterDismissingViewController:viewController];
     }
+}
+
+#pragma mark - OAColorPickerViewControllerDelegate
+
+- (void)onColorPickerDisappear:(OAColorPickerViewController *)colorPicker
+{
+    OASPaletteItemSolid *addedColorItem = _addedColorItemOnMac;
+    _addedColorItemOnMac = nil;
+    [self moveAccessibilityFocusToColorItem:addedColorItem afterDismissingViewController:colorPicker];
 }
 
 #pragma mark - OAIAPProductNotification

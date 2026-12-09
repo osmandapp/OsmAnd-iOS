@@ -539,6 +539,10 @@ extension GradientEditorViewController: ColorCollectionViewControllerDelegate {
 
 extension GradientEditorViewController: UIColorPickerViewControllerDelegate {
     func colorPickerViewControllerDidFinish(_ viewController: UIColorPickerViewController) {
-        addAndGetNewColorItem(viewController.selectedColor)
+        let colorItem = addAndGetNewColorItem(viewController.selectedColor)
+        guard let colorsCollectionIndexPath,
+              let cell = tableView.cellForRow(at: colorsCollectionIndexPath) as? OACollectionSingleLineTableViewCell,
+              let handler = cell.getCollectionHandler() as? OAColorCollectionHandler else { return }
+        handler.moveAccessibilityFocus(to: colorItem, afterDismissing: viewController)
     }
 }

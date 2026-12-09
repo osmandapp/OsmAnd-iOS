@@ -187,7 +187,7 @@ static NSArray<OARouteWidthMode *> * WIDTH_MODES = @[OARouteWidthMode.THIN, OARo
 
 @end
 
-@interface OARouteLineAppearanceHudViewController() <UITableViewDelegate, UITableViewDataSource, UIScrollViewDelegate, UIColorPickerViewControllerDelegate, OAFoldersCellDelegate, OACollectionCellDelegate, ColorCollectionViewControllerDelegate>
+@interface OARouteLineAppearanceHudViewController() <UITableViewDelegate, UITableViewDataSource, UIScrollViewDelegate, UIColorPickerViewControllerDelegate, OAColorPickerViewControllerDelegate, OAFoldersCellDelegate, OACollectionCellDelegate, ColorCollectionViewControllerDelegate>
 
 @property (weak, nonatomic) IBOutlet UIView *statusBarBackgroundView;
 
@@ -247,6 +247,7 @@ static NSArray<OARouteWidthMode *> * WIDTH_MODES = @[OARouteWidthMode.THIN, OARo
     NSArray<OARouteAppearanceType *> *_coloringTypes;
     OARouteAppearanceType *_selectedType;
     OARouteWidthMode *_selectedWidthMode;
+    OASPaletteItemSolid *_addedColorItemOnMac;
 }
 
 @dynamic statusBarBackgroundView, contentContainer;
@@ -1855,11 +1856,30 @@ static NSArray<OARouteWidthMode *> * WIDTH_MODES = @[OARouteWidthMode.THIN, OARo
     OAGPXTableCellData *cellData = [self getCellData:indexPath];
     if ([cellData.key isEqualToString:@"color_grid"])
     {
-        UIColorPickerViewController *colorViewController = [[UIColorPickerViewController alloc] init];
+        _addedColorItemOnMac = nil;
+        OAColorPickerViewController *colorViewController = [[OAColorPickerViewController alloc] init];
         colorViewController.delegate = self;
+        colorViewController.closingDelegete = self;
         colorViewController.selectedColor = UIColorFromARGB(_selectedColorItem.colorInt);
         [self.navigationController presentViewController:colorViewController animated:YES completion:nil];
     }
+}
+
+- (OAColorCollectionHandler *)colorCollectionHandler
+{
+    if (_cellColorGridIndex == -1)
+        return nil;
+
+    NSIndexPath *colorsCollectionIndexPath = [NSIndexPath indexPathForRow:_cellColorGridIndex inSection:_sectionColors];
+    OACollectionSingleLineTableViewCell *colorCell = [self.tableView cellForRowAtIndexPath:colorsCollectionIndexPath];
+    OABaseCollectionHandler *colorHandler = [colorCell getCollectionHandler];
+    return [colorHandler isKindOfClass:OAColorCollectionHandler.class] ? (OAColorCollectionHandler *)colorHandler : nil;
+}
+
+- (void)moveAccessibilityFocusToColorItem:(OASPaletteItemSolid *)colorItem afterDismissingViewController:(UIViewController *)viewController
+{
+    if (colorItem)
+        [[self colorCollectionHandler] moveAccessibilityFocusToColorItem:colorItem afterDismissingViewController:viewController];
 }
 
 - (void)onPaletteCellButtonPressed:(UIButton *)sender
@@ -1938,9 +1958,7 @@ static NSArray<OARouteWidthMode *> * WIDTH_MODES = @[OARouteWidthMode.THIN, OARo
             return;
         
         OASPaletteItemSolid *picked = [selectedItem isKindOfClass:OASPaletteItemSolid.class] ? (OASPaletteItemSolid *)selectedItem : _sortedColorItems[indexPath.row];
-        _selectedColorItem = picked;
-        [_previewRouteLineInfo setCustomColor:(int)picked.colorInt nightMode:_nightMode];
-        [self updateRouteLayer:_previewRouteLineInfo];
+        [self applyCustomColorItem:picked];
         if (_cellColorGridIndex > -1 && _tableData.subjects.count > _sectionColors)
         {
             OAGPXTableSectionData *sectionData = _tableData.subjects[_sectionColors];
@@ -1993,6 +2011,13 @@ static NSArray<OARouteWidthMode *> * WIDTH_MODES = @[OARouteWidthMode.THIN, OARo
             }
         }
     }
+}
+
+- (void)applyCustomColorItem:(OASPaletteItemSolid *)colorItem
+{
+    _selectedColorItem = colorItem;
+    [_previewRouteLineInfo setCustomColor:(int)colorItem.colorInt nightMode:_nightMode];
+    [self updateRouteLayer:_previewRouteLineInfo];
 }
 
 - (void)reloadCollectionData
@@ -2096,8 +2121,8 @@ static NSArray<OARouteWidthMode *> * WIDTH_MODES = @[OARouteWidthMode.THIN, OARo
     {
         _sortedColorItems[row] = newColorItem;
         if ([_appearanceCollection isSameColorItem:_selectedColorItem secondItem:colorItem])
-            [self onCollectionItemSelected:[NSIndexPath indexPathForRow:row inSection:0] selectedItem:newColorItem collectionView:nil shouldDismiss:NO];
-        [self.tableView reloadRowsAtIndexPaths:@[[NSIndexPath indexPathForRow:_cellColorGridIndex inSection:_sectionColors]] withRowAnimation:UITableViewRowAnimationNone];
+            [self applyCustomColorItem:newColorItem];
+        [[self colorCollectionHandler] replaceColorItem:colorItem newItem:newColorItem];
     }
 }
 
@@ -2108,14 +2133,8 @@ static NSArray<OARouteWidthMode *> * WIDTH_MODES = @[OARouteWidthMode.THIN, OARo
     if (_cellColorGridIndex == -1 || row == NSNotFound || !duplicatedColorItem)
         return duplicatedColorItem;
     
-    NSInteger newRow = row + 1;
-    [_sortedColorItems insertObject:duplicatedColorItem atIndex:newRow];
-    NSIndexPath *colorsCollectionIndexPath = [NSIndexPath indexPathForRow:_cellColorGridIndex inSection:_sectionColors];
-    OACollectionSingleLineTableViewCell *colorCell = [self.tableView cellForRowAtIndexPath:colorsCollectionIndexPath];
-    OAColorCollectionHandler *colorHandler = (OAColorCollectionHandler *)[colorCell getCollectionHandler];
-    if (colorHandler)
-        [colorHandler addColor:[NSIndexPath indexPathForRow:newRow inSection:0] newItem:duplicatedColorItem];
-    
+    [_sortedColorItems insertObject:duplicatedColorItem atIndex:row + 1];
+    [[self colorCollectionHandler] addColorItem:duplicatedColorItem afterColorItem:colorItem];
     return duplicatedColorItem;
 }
 
@@ -2125,18 +2144,9 @@ static NSArray<OARouteWidthMode *> * WIDTH_MODES = @[OARouteWidthMode.THIN, OARo
     if (_cellColorGridIndex == -1 || row == NSNotFound)
         return;
     
-    BOOL isSelectedColorDeleted = [_appearanceCollection isSameColorItem:_selectedColorItem secondItem:colorItem];
     [_appearanceCollection deleteColor:colorItem];
     [_sortedColorItems removeObjectAtIndex:row];
-    NSIndexPath *colorsCollectionIndexPath = [NSIndexPath indexPathForRow:_cellColorGridIndex inSection:_sectionColors];
-    OACollectionSingleLineTableViewCell *colorCell = [self.tableView cellForRowAtIndexPath:colorsCollectionIndexPath];
-    OAColorCollectionHandler *colorHandler = (OAColorCollectionHandler *)[colorCell getCollectionHandler];
-    if (colorHandler)
-    {
-        if (isSelectedColorDeleted)
-            [colorHandler setSelectedIndexPath:nil];
-        [colorHandler removeColor:[NSIndexPath indexPathForRow:row inSection:0]];
-    }
+    [[self colorCollectionHandler] removeColorItem:colorItem];
 }
 
 #pragma mark - UIColorPickerViewControllerDelegate
@@ -2144,12 +2154,22 @@ static NSArray<OARouteWidthMode *> * WIDTH_MODES = @[OARouteWidthMode.THIN, OARo
 - (void)colorPickerViewController:(UIColorPickerViewController *)viewController didSelectColor:(UIColor *)color continuously:(BOOL)continuously
 {
     if ([OAUtilities isiOSAppOnMac])
-        [self addAndGetNewColorItem:color];
+        _addedColorItemOnMac = [self addAndGetNewColorItem:color];
 }
 
 - (void)colorPickerViewControllerDidFinish:(UIColorPickerViewController *)viewController
 {
-    [self addAndGetNewColorItem:viewController.selectedColor];
+    OASPaletteItemSolid *newColorItem = [self addAndGetNewColorItem:viewController.selectedColor];
+    [self moveAccessibilityFocusToColorItem:newColorItem afterDismissingViewController:viewController];
+}
+
+#pragma mark - OAColorPickerViewControllerDelegate
+
+- (void)onColorPickerDisappear:(OAColorPickerViewController *)colorPicker
+{
+    OASPaletteItemSolid *addedColorItem = _addedColorItemOnMac;
+    _addedColorItemOnMac = nil;
+    [self moveAccessibilityFocusToColorItem:addedColorItem afterDismissingViewController:colorPicker];
 }
 
 #pragma mark - OAIAPProductNotification

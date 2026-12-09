@@ -25,11 +25,6 @@ static NSString * const kSolidColorKey = @"solid_color";
 
 typedef void (^OAColorAccessibilityFocusMover)(OASPaletteItemSolid *colorItem, UIView *focusedView);
 
-static UIAccessibilityTraits ColorCellAccessibilityTraits(BOOL selected)
-{
-    return selected ? UIAccessibilityTraitButton | UIAccessibilityTraitSelected : UIAccessibilityTraitButton;
-}
-
 static OAColorCollectionHandler *ColorHandlerInTableRow(UITableView *tableView, NSIndexPath *indexPath)
 {
     if (!tableView || !indexPath)
@@ -462,6 +457,31 @@ static OAColorCollectionHandler *ColorHandlerInTableRow(UITableView *tableView, 
         [collectionView reloadItemsAtIndexPaths:@[indexPath]];
 }
 
+- (void)replaceColorItem:(OASPaletteItemSolid *)colorItem newItem:(OASPaletteItemSolid *)newItem
+{
+    NSIndexPath *indexPath = [self indexForColorItem:colorItem];
+    if (indexPath)
+        [self replaceItem:newItem atIndexPath:indexPath];
+}
+
+- (void)addColorItem:(OASPaletteItemSolid *)newItem afterColorItem:(OASPaletteItemSolid *)colorItem
+{
+    NSIndexPath *indexPath = [self indexForColorItem:colorItem];
+    if (indexPath && ![self indexForColorItem:newItem])
+        [self addColor:[NSIndexPath indexPathForRow:indexPath.row + 1 inSection:indexPath.section] newItem:newItem];
+}
+
+- (void)removeColorItem:(OASPaletteItemSolid *)colorItem
+{
+    NSIndexPath *indexPath = [self indexForColorItem:colorItem];
+    if (!indexPath)
+        return;
+
+    if ([[OAGPXAppearanceCollection sharedInstance] isSameColorItem:[self getSelectedItem] secondItem:colorItem])
+        [self setSelectedIndexPath:nil];
+    [self removeColor:indexPath];
+}
+
 - (void)removeItem:(NSIndexPath *)indexPath
 {
     if (_data.count > indexPath.section && _data[indexPath.section].count > indexPath.row)
@@ -491,7 +511,7 @@ static OAColorCollectionHandler *ColorHandlerInTableRow(UITableView *tableView, 
         BOOL isSelected = [self isColorItemSelected:_data[indexPath.section][indexPath.row]];
         cell.selectionView.layer.borderWidth = isSelected ? 2 : 0;
         cell.selectionView.layer.borderColor = isSelected ? [UIColor colorNamed:ACColorNameIconColorActive].CGColor : UIColor.clearColor.CGColor;
-        cell.accessibilityTraits = ColorCellAccessibilityTraits(isSelected);
+        cell.accessibilityTraits = [ColorCollectionHandlerAccessibility traitsForSelected:isSelected];
     }
 }
 
@@ -534,53 +554,12 @@ static OAColorCollectionHandler *ColorHandlerInTableRow(UITableView *tableView, 
 
 + (NSString *)accessibilityLabelForColorInt:(NSInteger)colorInt
 {
-    static NSDictionary<NSNumber *, NSString *> *predefinedColorNameKeys;
-    static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{
-        predefinedColorNameKeys = @{
-            @(0xEECC22): @"rendering_value_darkyellow_name",
-            @(0xD00D0D): @"rendering_value_red_name",
-            @(0xFF5020): @"rendering_value_orange_name",
-            @(0xEEEE10): @"rendering_value_yellow_name",
-            @(0x88E030): @"rendering_value_lightgreen_name",
-            @(0x00842B): @"rendering_value_green_name",
-            @(0x10C0F0): @"rendering_value_lightblue_name",
-            @(0x1010A0): @"rendering_value_blue_name",
-            @(0xA71DE1): @"rendering_value_purple_name",
-            @(0xE044BB): @"rendering_value_pink_name",
-            @(0x8E2512): @"rendering_value_brown_name",
-            @(0x000001): @"rendering_value_black_name"
-        };
-    });
-
-    NSInteger rgb = colorInt & 0xFFFFFF;
-    NSString *nameKey = predefinedColorNameKeys[@(rgb)];
-    NSString *name = nameKey ? OALocalizedString(nameKey) : [OAUtilities capitalizeFirstLetter:UIColorFromRGB(rgb).accessibilityName];
-    NSInteger alpha = (colorInt >> 24) & 0xFF;
-    if (alpha == 0xFF)
-        return name;
-
-    NSInteger transparency = MAX(1, lround((0xFF - alpha) * 100. / 0xFF));
-    NSString *transparencyValue = [NSNumberFormatter localizedStringFromNumber:@(transparency / 100.) numberStyle:NSNumberFormatterPercentStyle];
-    NSString *transparencyDescription = [NSString stringWithFormat:OALocalizedString(@"ltr_or_rtl_combine_via_space"), OALocalizedString(@"shared_string_transparency"), transparencyValue];
-    return [NSString stringWithFormat:OALocalizedString(@"ltr_or_rtl_combine_via_comma"), name, transparencyDescription];
-}
-
-+ (NSString *)hexStringForColorInt:(NSInteger)colorInt
-{
-    NSInteger alpha = (colorInt >> 24) & 0xFF;
-    if (alpha == 0xFF)
-        return [NSString stringWithFormat:@"#%06lX", (long)(colorInt & 0xFFFFFF)];
-    return [NSString stringWithFormat:@"#%08lX", (long)(colorInt & 0xFFFFFFFF)];
+    return [ColorCollectionHandlerAccessibility labelForColorInt:colorInt];
 }
 
 - (void)configureAccessibilityForCell:(OAColorsCollectionViewCell *)cell colorItem:(OASPaletteItemSolid *)colorItem selected:(BOOL)selected
 {
-    cell.isAccessibilityElement = YES;
-    cell.accessibilityLabel = [self.class accessibilityLabelForColorInt:colorItem.colorInt];
-    cell.accessibilityTraits = ColorCellAccessibilityTraits(selected);
-    cell.accessibilityCustomContent = @[[AXCustomContent customContentWithLabel:@"HEX" value:[self.class hexStringForColorInt:colorItem.colorInt]]];
-    cell.accessibilityCustomActions = [self accessibilityCustomActionsForColorItem:colorItem];
+    [ColorCollectionHandlerAccessibility configure:cell colorInt:colorItem.colorInt selected:selected customActions:[self accessibilityCustomActionsForColorItem:colorItem]];
 }
 
 - (NSArray<UIAccessibilityCustomAction *> *)accessibilityCustomActionsForColorItem:(OASPaletteItemSolid *)colorItem
@@ -636,7 +615,7 @@ static OAColorCollectionHandler *ColorHandlerInTableRow(UITableView *tableView, 
         }]];
     }
 
-    return actions;
+    return [actions copy];
 }
 
 - (OASPaletteItemSolid *)actualColorItem:(OASPaletteItemSolid *)colorItem

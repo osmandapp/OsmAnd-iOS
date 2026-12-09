@@ -176,7 +176,7 @@
 {
     NSMutableArray *elements = [NSMutableArray array];
     [self collectAccessibilityElementsFromView:self.contentView into:elements];
-    return elements;
+    return [elements copy];
 }
 
 - (void)collectAccessibilityElementsFromView:(UIView *)view into:(NSMutableArray *)elements

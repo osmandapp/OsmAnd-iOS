@@ -80,6 +80,7 @@ final class WidgetPanelColorViewController: OABaseScrollableHudViewController {
     private var sortedColorItems: [PaletteItemSolid] = []
     private var currentDayColorItem: PaletteItemSolid?
     private var currentNightColorItem: PaletteItemSolid?
+    private var addedColorItemOnMac: PaletteItemSolid?
 
     private var isNightColorMode: Bool
     private var didRestoreNavigation = false
@@ -561,8 +562,10 @@ final class WidgetPanelColorViewController: OABaseScrollableHudViewController {
 
     @objc private func onAddColorPressed(_ sender: UIButton) {
         guard let activeItem = currentColorItem else { return }
-        let colorPicker = UIColorPickerViewController()
+        addedColorItemOnMac = nil
+        let colorPicker = OAColorPickerViewController()
         colorPicker.delegate = self
+        colorPicker.closingDelegete = self
         colorPicker.selectedColor = UIColor(argb: Int(activeItem.colorInt))
         colorPicker.supportsAlpha = target == .background
         colorPicker.popoverPresentationController?.sourceView = sender
@@ -797,12 +800,20 @@ extension WidgetPanelColorViewController: ColorCollectionViewControllerDelegate 
 extension WidgetPanelColorViewController: UIColorPickerViewControllerDelegate {
     func colorPickerViewController(_: UIColorPickerViewController, didSelect color: UIColor, continuously _: Bool) {
         guard OAUtilities.isiOSAppOnMac() else { return }
-        addAndGetNewColorItem(color)
+        addedColorItemOnMac = addAndGetNewColorItem(color)
     }
 
     func colorPickerViewControllerDidFinish(_ viewController: UIColorPickerViewController) {
         let colorItem = addAndGetNewColorItem(viewController.selectedColor)
         paletteColorHandler?.moveAccessibilityFocus(to: colorItem, afterDismissing: viewController)
+    }
+}
+
+extension WidgetPanelColorViewController: OAColorPickerViewControllerDelegate {
+    func onColorPickerDisappear(_ colorPicker: OAColorPickerViewController) {
+        guard let colorItem = addedColorItemOnMac else { return }
+        addedColorItemOnMac = nil
+        paletteColorHandler?.moveAccessibilityFocus(to: colorItem, afterDismissing: colorPicker)
     }
 }
 

@@ -32,7 +32,7 @@ static const NSInteger kMaxZoomPickerRow = 2;
 static const NSInteger kElevationMinMeters = 0;
 static const NSInteger kElevationMaxMeters = 2000;
 
-@interface OAMapSettingsTerrainParametersViewController () <UITableViewDelegate, UITableViewDataSource, OACustomPickerTableViewCellDelegate, OACollectionCellDelegate, ColorCollectionViewControllerDelegate, UIColorPickerViewControllerDelegate>
+@interface OAMapSettingsTerrainParametersViewController () <UITableViewDelegate, UITableViewDataSource, OACustomPickerTableViewCellDelegate, OACollectionCellDelegate, ColorCollectionViewControllerDelegate, UIColorPickerViewControllerDelegate, OAColorPickerViewControllerDelegate>
 
 @property (weak, nonatomic) IBOutlet UIView *backButtonContainerView;
 @property (weak, nonatomic) IBOutlet UIButton *backButton;
@@ -98,6 +98,7 @@ static const NSInteger kElevationMaxMeters = 2000;
     UIButton *_applyButton;
 
     BOOL _isValueChange;
+    OASPaletteItemSolid *_addedColorItemOnMac;
 }
 
 #pragma mark - Initialization
@@ -896,11 +897,24 @@ static const NSInteger kElevationMaxMeters = 2000;
 
 - (void)onColorCellButtonPressed:(UIButton *)sender
 {
-    UIColorPickerViewController *colorViewController = [[UIColorPickerViewController alloc] init];
+    _addedColorItemOnMac = nil;
+    OAColorPickerViewController *colorViewController = [[OAColorPickerViewController alloc] init];
     colorViewController.delegate = self;
+    colorViewController.closingDelegete = self;
     OASPaletteItemSolid *activeItem = _isNightCoordinatesGridColorMode ? _currentNightColorItem : _currentDayColorItem;
     colorViewController.selectedColor = activeItem ? UIColorFromARGB(activeItem.colorInt) : UIColor.clearColor;
     [self.navigationController presentViewController:colorViewController animated:YES completion:nil];
+}
+
+- (void)moveAccessibilityFocusToColorItem:(OASPaletteItemSolid *)colorItem afterDismissingViewController:(UIViewController *)viewController
+{
+    if (!colorItem || !_colorsCollectionIndexPath)
+        return;
+
+    OACollectionSingleLineTableViewCell *colorCell = [self.tableView cellForRowAtIndexPath:_colorsCollectionIndexPath];
+    OABaseCollectionHandler *colorHandler = [colorCell getCollectionHandler];
+    if ([colorHandler isKindOfClass:OAColorCollectionHandler.class])
+        [(OAColorCollectionHandler *)colorHandler moveAccessibilityFocusToColorItem:colorItem afterDismissingViewController:viewController];
 }
 
 - (void)onPaletteCellButtonPressed:(UIButton *)sender
@@ -1427,12 +1441,22 @@ static const NSInteger kElevationMaxMeters = 2000;
 - (void)colorPickerViewController:(UIColorPickerViewController *)viewController didSelectColor:(UIColor *)color continuously:(BOOL)continuously
 {
     if ([OAUtilities isiOSAppOnMac])
-        [self addAndGetNewColorItem:color];
+        _addedColorItemOnMac = [self addAndGetNewColorItem:color];
 }
 
 - (void)colorPickerViewControllerDidFinish:(UIColorPickerViewController *)viewController
 {
-    [self addAndGetNewColorItem:viewController.selectedColor];
+    OASPaletteItemSolid *newColorItem = [self addAndGetNewColorItem:viewController.selectedColor];
+    [self moveAccessibilityFocusToColorItem:newColorItem afterDismissingViewController:viewController];
+}
+
+#pragma mark - OAColorPickerViewControllerDelegate
+
+- (void)onColorPickerDisappear:(OAColorPickerViewController *)colorPicker
+{
+    OASPaletteItemSolid *addedColorItem = _addedColorItemOnMac;
+    _addedColorItemOnMac = nil;
+    [self moveAccessibilityFocusToColorItem:addedColorItem afterDismissingViewController:colorPicker];
 }
 
 #pragma mark - OAIAPProductNotification

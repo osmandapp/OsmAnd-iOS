@@ -2321,26 +2321,19 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
     }
     
     private func performMove(toFolder destinationFolder: String, tracks: [GpxDataItem]? = nil, folders: [String]? = nil) {
-        // Tracks are moved in the background: the list is refreshed once, after the last of them
-        let group = DispatchGroup()
-        tracks?.forEach {
-            group.enter()
-            moveTrack($0, toFolder: destinationFolder) { group.leave() }
-        }
+        tracks?.forEach { moveTrack($0, toFolder: destinationFolder) }
         folders?.forEach { moveFolder($0, toFolder: destinationFolder) }
-        group.notify(queue: .main) { [weak self] in
-            self?.updateAllFoldersVCData(forceLoad: true)
-        }
     }
     
-    private func moveTrack(_ track: GpxDataItem, toFolder folderName: String, completion: @escaping () -> Void) {
+    private func moveTrack(_ track: GpxDataItem, toFolder folderName: String) {
         let trackItem = TrackItem(file: track.file)
         trackItem.dataItem = track
         gpxHelper.copyGPX(toNewFolder: folderName,
                           renameToNewName: nil,
                           deleteOriginalFile: true,
                           openTrack: false,
-                          trackItem: trackItem) { _ in completion() }
+                          trackItem: trackItem,
+                          completion: nil)
     }
     
     private func renameVisibleTracks(oldPath: String, newPath: String) {
@@ -3002,12 +2995,13 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
                               renameToNewName: nil,
                               deleteOriginalFile: true,
                               openTrack: false,
-                              trackItem: track) { [weak self] _ in
-                self?.updateAllFoldersVCData(forceLoad: true)
-            }
+                              trackItem: track,
+                              completion: nil)
         } else if let folderPath = selectedFolderPath {
             performMove(toFolder: selectedFolderName, tracks: nil, folders: [folderPath])
         }
+        
+        updateAllFoldersVCData(forceLoad: true)
     }
     
     func onFolderAdded(_ addedFolderName: String) {

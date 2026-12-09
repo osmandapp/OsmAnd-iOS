@@ -55,14 +55,20 @@ NS_ASSUME_NONNULL_BEGIN
  hostViewControllerDelegate:(nullable id)hostViewControllerDelegate
              touchPointArea:(CGRect)touchPointArea;
 
-// The file work runs in the background; the completion is called on the main thread when it ends,
-// with nil if the copy or move failed
 - (void)copyGPXToNewFolder:(NSString *)newFolderName
            renameToNewName:(nullable NSString *)newFileName
         deleteOriginalFile:(BOOL)deleteOriginalFile
                  openTrack:(BOOL)openTrack
                        trackItem:(OASTrackItem *)trackItem
-                completion:(void (^_Nullable)(OASTrackItem * _Nullable updatedTrackItem))completion;
+                completion:(void (^_Nullable)(OASTrackItem *updatedTrackItem))completion;
+
+- (void)copyGPXToNewFolder:(NSString *)newFolderName
+           renameToNewName:(nullable NSString *)newFileName
+        deleteOriginalFile:(BOOL)deleteOriginalFile
+                 openTrack:(BOOL)openTrack
+                 trackItem:(OASTrackItem *)trackItem
+                   gpxFile:(nullable OASGpxFile *)gpxFile
+  updatedTrackItemСallback:(void (^_Nullable)(OASTrackItem *updatedTrackItem))updatedTrackItemСallback;
 
 - (void) renameTrack:(nullable OASGpxDataItem *)gpx
              newName:(NSString *)newName

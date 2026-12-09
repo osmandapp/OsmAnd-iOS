@@ -245,10 +245,14 @@ NSString * const OAXmlStreamWriterErrorDomain = @"OAXmlStreamWriterError";
 
 - (BOOL)closeAndReturnError:(NSError * _Nullable * _Nullable)error __attribute__((swift_name("close_()")))
 {
-    BOOL flushed = [self flushAndReturnError:error];
-    if (_file.isOpen())
-        _file.close();
-    return flushed;
+    if ([self flushAndReturnError:error])
+    {
+        if (_file.isOpen())
+            _file.close();
+     
+        return YES;
+    }
+    return NO;
 }
 
 @end

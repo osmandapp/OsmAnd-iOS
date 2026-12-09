@@ -1379,9 +1379,6 @@ final class QuickSearchViewController: OASuperViewController {
     }
 
     private func applySelectedSortSetting() {
-        if isNearestPoiSearch {
-            chipsModel.selectedSortOption = .nearest
-        }
         guard let settings = searchUICore?.getSearchSettings(), settings.getSortType() != chipsModel.selectedSortOption.sortType else { return }
         searchUICore?.update(settings.setSortType(chipsModel.selectedSortOption.sortType))
     }

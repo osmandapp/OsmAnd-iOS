@@ -23,10 +23,12 @@ final class QuickSearchAddressSearch {
     var isActive = false
     var needsFreshResults = false
 
+    private let searchRunner: QuickSearchRunner
+    private let appSettings = OAAppSettings.sharedManager()
+
     private(set) var citiesLoaded = false
     private var citySearchedRect: QuadRect?
     private var storedOriginalLocation: CLLocation?
-    private let searchRunner: QuickSearchRunner
 
     private var searchUICore: OASearchUICore? {
         searchRunner.searchUICore
@@ -64,14 +66,25 @@ final class QuickSearchAddressSearch {
         searchUICore?.update(settings)
     }
 
-    func startCitySearch() {
+    func stopAddressSearch() {
         let settings = searchUICore?.getSearchSettings()?
+            .resetSearchTypes()?
+            .setEmptyQueryAllowed(false)?
+            .setSortByName(false)?
+            .setAddressSearch(false)?
+            .setRadiusLevel(1)
+        searchUICore?.update(settings)
+    }
+
+    func startCitySearch() {
+        guard let searchUICore else { return }
+        let settings = searchUICore.getSearchSettings()?
             .setEmptyQueryAllowed(true)?
             .setAddressSearch(true)?
             .setSortByName(true)?
             .setSearch(Self.objectTypes([.city, .village]))?
             .setRadiusLevel(1)
-        searchUICore?.update(settings)
+        searchUICore.update(settings)
         delegate?.addressSearchDidEnterModalInput(self)
     }
 
@@ -86,16 +99,6 @@ final class QuickSearchAddressSearch {
         delegate?.addressSearchDidEnterModalInput(self)
     }
 
-    func stopAddressSearch() {
-        let settings = searchUICore?.getSearchSettings()?
-            .resetSearchTypes()?
-            .setEmptyQueryAllowed(false)?
-            .setSortByName(false)?
-            .setAddressSearch(false)?
-            .setRadiusLevel(1)
-        searchUICore?.update(settings)
-    }
-
     func reloadCities() {
         if let citySearchedRect, let location = searchUICore?.getSearchSettings()?.getOriginalLocation() {
             let x = Double(KMapUtils.shared.get31TileNumberX(longitude: location.coordinate.longitude))
@@ -108,7 +111,6 @@ final class QuickSearchAddressSearch {
         searchRunner.search("", updateResult: false, searchMore: false, onSearchStarted: nil, onPublish: nil) { [weak self] phrase in
             guard let self else { return true }
             let resultCollection = self.searchRunner.currentResultCollection()
-            let appSettings = OAAppSettings.sharedManager()
             self.citySearchedRect = phrase?.getRadiusBBox31(toSearch: 1000)
 
             var lastCity: OASearchResult?
@@ -131,7 +133,6 @@ final class QuickSearchAddressSearch {
         if let lastCity {
             delegate?.addressSearch(self, didSelectCity: lastCity)
         } else {
-            let appSettings = OAAppSettings.sharedManager()
             let lastCityId = appSettings.lastSearchedCity
             if lastCityId != UInt64.max, let lastCityPoint = appSettings.lastSearchedPoint as CLLocation? {
                 startLastCitySearch(lastCityPoint)
@@ -158,7 +159,6 @@ final class QuickSearchAddressSearch {
 
     func saveLastCity(_ result: OASearchResult) {
         guard result.objectType == .city, let city = result.object as? OAAddress else { return }
-        let appSettings = OAAppSettings.sharedManager()
         appSettings.lastSearchedCity = city.addrId
         appSettings.lastSearchedCityName = result.localeName
         appSettings.lastSearchedPoint = CLLocation(latitude: city.latitude, longitude: city.longitude)

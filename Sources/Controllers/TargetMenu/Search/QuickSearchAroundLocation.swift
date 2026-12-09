@@ -130,8 +130,9 @@ final class QuickSearchAroundLocation {
     }
 
     private func locationChanged(_ location: CLLocation) {
-        delegate?.searchAround(self, updatePoiTypeLocation: location)
-        delegate?.searchAround(self, didChangeLocation: location)
+        guard let delegate else { return }
+        delegate.searchAround(self, updatePoiTypeLocation: location)
+        delegate.searchAround(self, didChangeLocation: location)
     }
 
     private func restoreDefaultSearchLocation() {
@@ -146,7 +147,8 @@ final class QuickSearchAroundLocation {
     }
 
     private func updateLocation(_ location: CLLocation, nearMapCenter: Bool) {
-        delegate?.searchAround(self, setLocation: location, nearMapCenter: nearMapCenter, distanceFromMyLocation: nil)
-        delegate?.searchAround(self, updatePoiTypeLocation: location)
+        guard let delegate else { return }
+        delegate.searchAround(self, setLocation: location, nearMapCenter: nearMapCenter, distanceFromMyLocation: nil)
+        delegate.searchAround(self, updatePoiTypeLocation: location)
     }
 }

@@ -56,14 +56,16 @@ final class QuickSearchChipsModel {
         let isEnabled: Bool
     }
 
-    private static let chipIconSize: CGFloat = 20
-    private static let sortIconPointSize: CGFloat = 15
-    private static let sortGroupId = "sort"
-    private static let searchAroundGroupId = "search_around"
-    private static let filtersGroupId = "filters"
-    private static let nearMeOptionId = "near_me"
-    private static let mapCenterOptionId = "map_center"
-    private static let spatialLocationOptionId = "spatial_location"
+    private enum Constants {
+        static let chipIconSize: CGFloat = 20
+        static let sortIconPointSize: CGFloat = 15
+        static let sortGroupId = "sort"
+        static let searchAroundGroupId = "search_around"
+        static let filtersGroupId = "filters"
+        static let nearMeOptionId = "near_me"
+        static let mapCenterOptionId = "map_center"
+        static let spatialLocationOptionId = "spatial_location"
+    }
 
     static var mapCenterDistanceFromMyLocation: CLLocationDistance? {
         guard let myLocation = OsmAndApp.swiftInstance().locationServices?.lastKnownLocation,
@@ -72,7 +74,7 @@ final class QuickSearchChipsModel {
     }
 
     weak var delegate: QuickSearchChipsModelDelegate?
-    var selectedSortOption: SortOption = .relevance
+    private(set) var selectedSortOption: SortOption = .relevance
 
     private var sortContextId: String?
     private var chipsState: ChipsState?
@@ -104,7 +106,7 @@ final class QuickSearchChipsModel {
         if image.isSymbolImage {
             return image.applyingSymbolConfiguration(UIImage.SymbolConfiguration(textStyle: .subheadline))
         }
-        return image.resizedTemplateImage(with: chipIconSize)
+        return image.resizedTemplateImage(with: Constants.chipIconSize)
     }
 
     func attach(chipsView: SortFilterChipsView, poiTypeChipsView: SortFilterChipsView) {
@@ -158,10 +160,10 @@ final class QuickSearchChipsModel {
                                  isSelected: option == chipsState.sortOption,
                                  isEnabled: !chipsState.nearestSortOnly || option == .nearest)
         }
-        return SortFilterChipGroup(id: Self.sortGroupId,
+        return SortFilterChipGroup(id: Constants.sortGroupId,
                                    chipTitle: chipsState.sortOption.title,
                                    chipImage: UIImage(systemName: "arrow.up.arrow.down",
-                                                      withConfiguration: UIImage.SymbolConfiguration(pointSize: Self.sortIconPointSize)),
+                                                      withConfiguration: UIImage.SymbolConfiguration(pointSize: Constants.sortIconPointSize)),
                                    selectionMode: .single,
                                    sections: [SortFilterChipSection(options: options)],
                                    menuTitle: localizedString("sort_by"))
@@ -187,28 +189,28 @@ final class QuickSearchChipsModel {
                 let formattedDistance = OAOsmAndFormatter.getFormattedDistance(Float(distance)) ?? ""
                 mapCenterDescription = String(format: localizedString("search_around_map_center_description"), formattedDistance)
             }
-            options.append(SortFilterChipOption(id: Self.mapCenterOptionId,
+            options.append(SortFilterChipOption(id: Constants.mapCenterOptionId,
                                                 title: localizedString("shared_string_map_center"),
                                                 image: nil,
                                                 originalSizeImage: UIImage(systemName: "map"),
                                                 isSelected: chipsState.searchAroundOption == .mapCenter,
                                                 subtitle: mapCenterDescription))
         }
-        options.append(SortFilterChipOption(id: Self.nearMeOptionId,
+        options.append(SortFilterChipOption(id: Constants.nearMeOptionId,
                                             title: localizedString("search_near_me"),
                                             image: nil,
                                             originalSizeImage: UIImage(systemName: "location.fill"),
                                             isSelected: chipsState.searchAroundOption == .myLocation,
                                             subtitle: localizedString("search_around_my_location_description")))
         if let spatialScopeName = chipsState.spatialScopeName {
-            options.append(SortFilterChipOption(id: Self.spatialLocationOptionId,
+            options.append(SortFilterChipOption(id: Constants.spatialLocationOptionId,
                                                 title: spatialScopeName.isEmpty ? localizedString("shared_string_location") : spatialScopeName,
                                                 image: nil,
                                                 originalSizeImage: UIImage.icCustomLocationMarker.withRenderingMode(.alwaysTemplate),
                                                 isSelected: chipsState.searchAroundOption == .spatialLocation))
         }
         let selectedOption = options.first(where: \.isSelected) ?? options[0]
-        return SortFilterChipGroup(id: Self.searchAroundGroupId,
+        return SortFilterChipGroup(id: Constants.searchAroundGroupId,
                                    chipTitle: selectedOption.title,
                                    chipImage: Self.chipImage(selectedOption.originalSizeImage),
                                    selectionMode: .single,
@@ -225,11 +227,11 @@ extension QuickSearchChipsModel: SortFilterChipsDataSource, SortFilterChipsDeleg
         var groups: [SortFilterChipGroup] = []
         if chipsState.showsFilters {
             let count = chipsState.appliedFiltersCount
-            groups.append(SortFilterChipGroup(id: Self.filtersGroupId,
+            groups.append(SortFilterChipGroup(id: Constants.filtersGroupId,
                                               chipTitle: count > 0
                                                         ? String(format: localizedString("ltr_or_rtl_combine_with_brackets"), localizedString("shared_string_filters"), String(count))
                                                         : localizedString("shared_string_filters"),
-                                              chipImage: UIImage.icCustomFilter.resizedTemplateImage(with: Self.chipIconSize),
+                                              chipImage: UIImage.icCustomFilter.resizedTemplateImage(with: Constants.chipIconSize),
                                               selectionMode: .toggle,
                                               isToggleOn: chipsState.filtersApplied))
         }
@@ -241,18 +243,18 @@ extension QuickSearchChipsModel: SortFilterChipsDataSource, SortFilterChipsDeleg
     }
 
     func chipsView(_ chipsView: SortFilterChipsView, didSelectOption optionId: String, inGroup groupId: String) {
-        if groupId == Self.sortGroupId {
+        if groupId == Constants.sortGroupId {
             if let option = SortOption.allCases.first(where: { $0.id == optionId }) {
                 delegate?.chipsModel(self, didSelectSortOption: option)
             }
             return
         }
-        guard groupId == Self.searchAroundGroupId else { return }
-        if optionId == Self.nearMeOptionId {
+        guard groupId == Constants.searchAroundGroupId else { return }
+        if optionId == Constants.nearMeOptionId {
             delegate?.chipsModel(self, didSelectSearchAroundOption: .myLocation)
-        } else if optionId == Self.mapCenterOptionId {
+        } else if optionId == Constants.mapCenterOptionId {
             delegate?.chipsModel(self, didSelectSearchAroundOption: .mapCenter)
-        } else if optionId == Self.spatialLocationOptionId {
+        } else if optionId == Constants.spatialLocationOptionId {
             delegate?.chipsModel(self, didSelectSearchAroundOption: .spatialLocation)
         }
     }
@@ -260,7 +262,7 @@ extension QuickSearchChipsModel: SortFilterChipsDataSource, SortFilterChipsDeleg
     func chipsView(_ chipsView: SortFilterChipsView, didToggleGroup groupId: String, isOn: Bool) {
         if chipsView === poiTypeChipsView {
             delegate?.chipsModel(self, didTogglePoiType: groupId)
-        } else if groupId == Self.filtersGroupId {
+        } else if groupId == Constants.filtersGroupId {
             delegate?.chipsModelDidRequestFilters(self)
         }
     }

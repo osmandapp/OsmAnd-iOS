@@ -82,7 +82,7 @@ final class QuickSearchPoiFilters: NSObject {
     }
 
     func createPOIUIFilter(with topIndexFilter: OATopIndexFilter) -> OAPOIUIFilter? {
-        let filtersHelper: OAPOIFiltersHelper = .sharedInstance()
+        guard let filtersHelper = OAPOIFiltersHelper.sharedInstance() else { return nil }
         if let filter = filtersHelper.getFilterById(topIndexFilter.getId()) {
             return filter
         }
@@ -124,9 +124,10 @@ final class QuickSearchPoiFilters: NSObject {
         }
         guard OAPOIFiltersHelper.sharedInstance().createPoiFilter(filterToSave) else { return }
         searchRunner.searchHelper?.refreshCustomPoiFilters()
-        delegate?.poiFilters(self, didApply: filterToSave, nameFilter: "")
-        delegate?.poiFiltersDidChangeCustomFilters(self)
-        delegate?.poiFiltersDidSaveFilter(self)
+        guard let delegate else { return }
+        delegate.poiFilters(self, didApply: filterToSave, nameFilter: "")
+        delegate.poiFiltersDidChangeCustomFilters(self)
+        delegate.poiFiltersDidSaveFilter(self)
     }
 }
 
@@ -172,7 +173,7 @@ extension QuickSearchPoiFilters: OAPOIFilterViewDelegate {
 
 extension QuickSearchPoiFilters: OAPOIFiltersRemoveDelegate {
     func remove(_ filters: [OAPOIUIFilter]) -> Bool {
-        let filtersHelper: OAPOIFiltersHelper = .sharedInstance()
+        guard let filtersHelper = OAPOIFiltersHelper.sharedInstance() else { return false }
         var removed = true
         for filter in filters where !filtersHelper.removePoiFilter(filter) {
             removed = false

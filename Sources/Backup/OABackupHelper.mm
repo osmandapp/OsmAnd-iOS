@@ -618,6 +618,7 @@ static const NSUInteger EMPTY_TRASH_CHUNK_SIZE = 50;
     params[@"deviceid"] = [self getDeviceId];
     params[@"accessToken"] = [self getAccessToken];
     params[@"name"] = fileName;
+    params[@"normalizeName"] = @"true";
     params[@"type"] = type;
     params[@"clienttime"] = [NSString stringWithFormat:@"%ld", lastModifiedTime];
     

@@ -173,5 +173,59 @@
 			<string>Failā %2$@ ir %3$@ atsevišķi treki. Atzīmējiet tos, kurus vēlaties importēt.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>zero</key>
+			<string>Atrisināt %2$@ konfliktus</string>
+			<key>one</key>
+			<string>Atrisināt %2$@ konfliktu</string>
+			<key>other</key>
+			<string>Atrisināt %2$@ konfliktus</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>zero</key>
+			<string>Lokālās izmaiņas %2$@ vienumos tiks aizstātas ar OsmAnd Cloud versijām.</string>
+			<key>one</key>
+			<string>Lokālās izmaiņas %2$@ vienumā tiks aizstātas ar OsmAnd Cloud versiju.</string>
+			<key>other</key>
+			<string>Lokālās izmaiņas %2$@ vienumos tiks aizstātas ar OsmAnd Cloud versijām.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>zero</key>
+			<string>%2$@ vienumu mākoņa versijas tiks aizstātas ar šīs ierīces versijām.</string>
+			<key>one</key>
+			<string>%2$@ vienuma mākoņa versija tiks aizstāta ar šīs ierīces versiju.</string>
+			<key>other</key>
+			<string>%2$@ vienumu mākoņa versijas tiks aizstātas ar šīs ierīces versijām.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -157,5 +157,53 @@
 			<string>Afaylu %2$@ igber %3$@ iberdan yemgarraden. Fren wid tebɣiḍ ad tsekcmeḍ.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Fru %2$@ n umennuɣ</string>
+			<key>other</key>
+			<string>Fru %2$@ n yimennuɣen</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Ibeddilen idiganen deg %2$@ n uferdis ad ttwasemselsin s lqem n OsmAnd Cloud.</string>
+			<key>other</key>
+			<string>Ibeddilen idiganen deg %2$@ n yiferdisen ad ttwasemselsin s ileqman n OsmAnd Cloud.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Lqem n usigna n %2$@ n uferdis ad yettwasemselsi s lqem n yibenk-a.</string>
+			<key>other</key>
+			<string>Ileqman n usigna n %2$@ n yiferdisen ad ttwasemselsin s ileqman n yibenk-a.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

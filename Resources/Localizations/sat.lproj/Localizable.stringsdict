@@ -173,5 +173,59 @@
 			<string>%2$@ ᱨᱮ %3$@ ᱴᱮᱨᱮᱠ ᱢᱮᱱᱟᱜᱼᱟ᱾ ᱟᱹᱜᱩ ᱞᱟᱹᱜᱤᱫ ᱵᱟᱪᱷᱟᱣ ᱢᱮ᱾</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ ᱵᱤᱨᱳᱫᱷ ᱥᱟᱯᱲᱟᱣ ᱢᱮ</string>
+			<key>two</key>
+			<string>%2$@ ᱵᱤᱨᱳᱫᱷ ᱥᱟᱯᱲᱟᱣ ᱢᱮ</string>
+			<key>other</key>
+			<string>%2$@ ᱵᱤᱨᱳᱫᱷ ᱥᱟᱯᱲᱟᱣ ᱢᱮ</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ ᱡᱤᱱᱤᱥ ᱨᱮᱭᱟᱜ ᱞᱚᱠᱟᱞ ᱵᱚᱫᱚᱞ ᱠᱚ OsmAnd Cloud ᱨᱮᱭᱟᱜ ᱵᱷᱟᱨᱥᱚᱱ ᱛᱮ ᱵᱚᱫᱚᱞ ᱦᱩᱭᱩᱜᱼᱟ᱾</string>
+			<key>two</key>
+			<string>%2$@ ᱡᱤᱱᱤᱥ ᱨᱮᱭᱟᱜ ᱞᱚᱠᱟᱞ ᱵᱚᱫᱚᱞ ᱠᱚ OsmAnd Cloud ᱨᱮᱭᱟᱜ ᱵᱷᱟᱨᱥᱚᱱ ᱛᱮ ᱵᱚᱫᱚᱞ ᱦᱩᱭᱩᱜᱼᱟ᱾</string>
+			<key>other</key>
+			<string>%2$@ ᱡᱤᱱᱤᱥ ᱨᱮᱭᱟᱜ ᱞᱚᱠᱟᱞ ᱵᱚᱫᱚᱞ ᱠᱚ OsmAnd Cloud ᱨᱮᱭᱟᱜ ᱵᱷᱟᱨᱥᱚᱱ ᱛᱮ ᱵᱚᱫᱚᱞ ᱦᱩᱭᱩᱜᱼᱟ᱾</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ ᱡᱤᱱᱤᱥ ᱨᱮᱭᱟᱜ ᱠᱞᱟᱣᱩᱰ ᱵᱷᱟᱨᱥᱚᱱ ᱱᱚᱶᱟ ᱥᱟᱫᱷᱚᱱ ᱨᱮᱭᱟᱜ ᱵᱷᱟᱨᱥᱚᱱ ᱛᱮ ᱵᱚᱫᱚᱞ ᱦᱩᱭᱩᱜᱼᱟ᱾</string>
+			<key>two</key>
+			<string>%2$@ ᱡᱤᱱᱤᱥ ᱨᱮᱭᱟᱜ ᱠᱞᱟᱣᱩᱰ ᱵᱷᱟᱨᱥᱚᱱ ᱱᱚᱶᱟ ᱥᱟᱫᱷᱚᱱ ᱨᱮᱭᱟᱜ ᱵᱷᱟᱨᱥᱚᱱ ᱛᱮ ᱵᱚᱫᱚᱞ ᱦᱩᱭᱩᱜᱼᱟ᱾</string>
+			<key>other</key>
+			<string>%2$@ ᱡᱤᱱᱤᱥ ᱨᱮᱭᱟᱜ ᱠᱞᱟᱣᱩᱰ ᱵᱷᱟᱨᱥᱚᱱ ᱱᱚᱶᱟ ᱥᱟᱫᱷᱚᱱ ᱨᱮᱭᱟᱜ ᱵᱷᱟᱨᱥᱚᱱ ᱛᱮ ᱵᱚᱫᱚᱞ ᱦᱩᱭᱩᱜᱼᱟ᱾</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

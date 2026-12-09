@@ -197,5 +197,65 @@
 			<string>Plik %2$@ zawiera %3$@ osobnych ścieżek. Wybierz te, które chcesz zaimportować.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Rozwiąż %2$@ konflikt</string>
+			<key>few</key>
+			<string>Rozwiąż %2$@ konflikty</string>
+			<key>many</key>
+			<string>Rozwiąż %2$@ konfliktów</string>
+			<key>other</key>
+			<string>Rozwiąż %2$@ konfliktu</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Lokalne zmiany w %2$@ elemencie zostaną zastąpione wersją z OsmAnd Cloud.</string>
+			<key>few</key>
+			<string>Lokalne zmiany w %2$@ elementach zostaną zastąpione wersjami z OsmAnd Cloud.</string>
+			<key>many</key>
+			<string>Lokalne zmiany w %2$@ elementach zostaną zastąpione wersjami z OsmAnd Cloud.</string>
+			<key>other</key>
+			<string>Lokalne zmiany w %2$@ elementu zostaną zastąpione wersjami z OsmAnd Cloud.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Wersja %2$@ elementu w chmurze zostanie zastąpiona wersją z tego urządzenia.</string>
+			<key>few</key>
+			<string>Wersje %2$@ elementów w chmurze zostaną zastąpione wersjami z tego urządzenia.</string>
+			<key>many</key>
+			<string>Wersje %2$@ elementów w chmurze zostaną zastąpione wersjami z tego urządzenia.</string>
+			<key>other</key>
+			<string>Wersje %2$@ elementu w chmurze zostaną zastąpione wersjami z tego urządzenia.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

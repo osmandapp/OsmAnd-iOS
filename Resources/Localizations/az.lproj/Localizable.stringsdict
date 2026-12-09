@@ -157,5 +157,53 @@
 			<string>%2$@ faylında %3$@ ayrı iz var. İdxal etmək istədiklərinizi seçin.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ münaqişəni həll et</string>
+			<key>other</key>
+			<string>%2$@ münaqişəni həll et</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ elementdəki yerli dəyişikliklər OsmAnd Cloud-dakı versiya ilə əvəz ediləcək.</string>
+			<key>other</key>
+			<string>%2$@ elementdəki yerli dəyişikliklər OsmAnd Cloud-dakı versiyalar ilə əvəz ediləcək.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ elementin buluddakı versiyası bu cihazdakı versiya ilə əvəz ediləcək.</string>
+			<key>other</key>
+			<string>%2$@ elementin buluddakı versiyaları bu cihazdakı versiyalar ilə əvəz ediləcək.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

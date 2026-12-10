@@ -146,6 +146,8 @@ namespace
     QHash< QString, QList<OsmAnd::FColorARGB> > _cachedColors;
     QHash< QString, QList<OsmAnd::FColorARGB> > _cachedWallColors;
     NSMutableDictionary<NSString *, NSNumber *> *_cachedTrackWidth;
+    float _profileDefaultSpeed;
+    BOOL _usesProfileSpeed;
 
     NSOperationQueue *_splitLabelsQueue;
     NSObject* _splitLock;
@@ -186,11 +188,13 @@ namespace
     _plugin = (OASRTMPlugin *) [OAPluginsHelper getPlugin:OASRTMPlugin.class];
 
     [self.app.paletteRepository addListenerListener:self];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(onProfileSettingSet:) name:kNotificationSetProfileSetting object:nil];
 }
 
 - (void)deinitLayer
 {
     [self.app.paletteRepository removeListenerListener:self];
+    [NSNotificationCenter.defaultCenter removeObserver:self name:kNotificationSetProfileSetting object:nil];
 }
 
 - (void) resetLayer
@@ -230,6 +234,19 @@ namespace
     });
 
     return YES;
+}
+
+- (void)onProfileSettingSet:(NSNotification *)notification
+{
+    OAAppSettings *settings = OAAppSettings.sharedManager;
+    NSSet<NSString *> *keys = notification.userInfo[kPreferenceKeysUserInfoKey];
+    if (![keys containsObject:settings.defaultSpeed.key] && ![keys containsObject:settings.applicationMode.key])
+        return;
+
+    [self.mapViewController runWithRenderSync:^{
+        if (_gpxFiles.count > 0 && _usesProfileSpeed && _profileDefaultSpeed != (float)settings.defaultSpeed.get)
+            [self refreshGpxTracks:[_gpxFiles copy] reset:YES];
+    }];
 }
 
 - (void)onPaletteChangedEvent:(OASPaletteChangeEvent *)event
@@ -274,14 +291,17 @@ namespace
 
 - (void) refreshGpxTracks:(NSDictionary<NSString *, OASGpxFile *> *)gpxFiles reset:(BOOL)reset
 {
-    if (reset)
+    float profileDefaultSpeed = (float)OAAppSettings.sharedManager.defaultSpeed.get;
+    if (reset || (_usesProfileSpeed && _profileDefaultSpeed != profileDefaultSpeed))
     {
+        _usesProfileSpeed = NO;
         [self resetLayer];
         [_cachedTracks removeAllObjects];
         _cachedColors.clear();
         _cachedWallColors.clear();
     }
 
+    _profileDefaultSpeed = profileDefaultSpeed;
     _gpxFiles = (NSMutableDictionary *)[gpxFiles mutableCopy];
     [self refreshCachedTracks];
     [self refreshGpxTracks];
@@ -374,6 +394,8 @@ namespace
     
     OASGradientPaletteCategory *category = [[type toGradientScaleType] toPaletteCategory];
     OASPaletteItemGradient *paletteItem = category ? [[GradientPaletteHelper shared] paletteItemWithCategory:category name:gradientPalette] : nil;
+    if (type.isSpeed && !paletteItem.isFixed)
+        _usesProfileSpeed = YES;
     if (!paletteItem)
         return nil;
     
@@ -404,7 +426,7 @@ namespace
                                         analysis:analysis ?: [gpxFile getAnalysisFileTimestamp:0]
                                             type:[type toColorizationType]
                                          palette:palette
-                                 maxProfileSpeed:(float)[[OAAppSettings sharedManager].applicationMode.get getMaxSpeed]
+                                 maxProfileSpeed:_profileDefaultSpeed
                                      fixedValues:fixedValues];
         _cachedWallColors[key].clear();
         if (routeColorize)
@@ -500,7 +522,7 @@ namespace
                                                     analysis:analysis
                                                         type:[type toColorizationType]
                                                      palette:palette
-                                             maxProfileSpeed:(float)[[OAAppSettings sharedManager].applicationMode.get getMaxSpeed]
+                                             maxProfileSpeed:_profileDefaultSpeed
                                                  fixedValues:fixedValues];
                     _cachedColors[qKey].clear();
                     if (routeColorize)

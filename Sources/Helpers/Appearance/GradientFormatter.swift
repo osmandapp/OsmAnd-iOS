@@ -109,7 +109,7 @@ final class GradientFormatter: NSObject {
     static func getAxisFormatter(fileType: GradientFileType, analysis: GpxTrackAnalysis?) -> AxisValueFormatter {
         let unitType = fileType.category.measureUnitType
         let limits = analysis.flatMap {
-            calculateRealDataLimits(analysis: $0, unitType: unitType)
+            calculateRealDataLimits(analysis: $0, unitType: unitType, profileSpeed: OAAppSettings.sharedManager().defaultSpeed.get())
         }
 
         return getAxisFormatter(fileType: fileType, realDataLimits: limits)
@@ -175,9 +175,17 @@ final class GradientFormatter: NSObject {
     static func getAdjustedPalette(originalPalette: OsmAndShared.ColorPalette, analysis: GpxTrackAnalysis?, fileType: GradientFileType) -> OsmAndShared.ColorPalette {
         guard let analysis else { return originalPalette }
         // Calculate actual track limits (e.g. 0..120 km/h)
-        guard let limits = calculateRealDataLimits(analysis: analysis, unitType: fileType.category.measureUnitType) else { return originalPalette }
+        guard let limits = calculateRealDataLimits(analysis: analysis, unitType: fileType.category.measureUnitType, profileSpeed: 0) else { return originalPalette }
         // Validate limits and adjust the palette to fit strictly within the track's min/max
         return limits.maxValue <= limits.minValue ? originalPalette : originalPalette.adjustToRange(min: Double(limits.minValue), max: Double(limits.maxValue))
+    }
+
+    static func speedHeadlines(analysis: GpxTrackAnalysis, fixedValues: Bool) -> [String] {
+        let profileSpeed = fixedValues ? 0 : OAAppSettings.sharedManager().defaultSpeed.get()
+        guard let limits = calculateRealDataLimits(analysis: analysis, unitType: .speed, profileSpeed: profileSpeed) else { return [] }
+        return [limits.minValue, limits.maxValue].map {
+            formatValue(value: $0, fileType: .speedFixed, showUnits: true)
+        }
     }
 
     private static func formatTerrainTypeValues(value: Float) -> String {
@@ -189,11 +197,14 @@ final class GradientFormatter: NSObject {
         return formattedValue.hasSuffix(".0") ? String(formattedValue.dropLast(2)) : formattedValue
     }
 
-    private static func calculateRealDataLimits(analysis: GpxTrackAnalysis, unitType: MeasureUnitType) -> RealDataLimits? {
+    private static func calculateRealDataLimits(analysis: GpxTrackAnalysis, unitType: MeasureUnitType, profileSpeed: Double) -> RealDataLimits? {
         var result: RealDataLimits?
         if unitType == MeasureUnitType.speed {
             if analysis.maxSpeed > 0 {
-                result = RealDataLimits(minValue: analysis.minSpeed, maxValue: analysis.maxSpeed, units: SpeedUnits.metersPerSecond)
+                let colorize = OsmAndShared.RouteColorize.companion
+                let min = colorize.getMinValue(type: .speed, analysis: analysis)
+                let max = colorize.getMaxValue(type: .speed, analysis: analysis, minValue: min, maxProfileSpeed: profileSpeed)
+                result = RealDataLimits(minValue: Float(min), maxValue: Float(max), units: SpeedUnits.metersPerSecond)
             }
         } else if unitType == MeasureUnitType.altitude {
             let min = analysis.minElevation

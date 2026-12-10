@@ -29,6 +29,7 @@
 #import "OAAnnounceTimeDistances.h"
 #import "OARouteDirectionInfo.h"
 #import "OsmAndSharedWrapper.h"
+#import "CLLocation+Extension.h"
 
 #include <binaryRead.h>
 
@@ -966,7 +967,7 @@
             // the way can be long: show only the points ahead that route mode would show at this distance
             double distance, bearing;
             [OALocationServices computeDistanceAndBearing:loc.coordinate.latitude lon1:loc.coordinate.longitude lat2:get31LatitudeY(ro->pointsY[i]) lon2:get31LongitudeX(ro->pointsX[i]) distance:&distance initialBearing:&bearing];
-            BOOL isBehind = loc.course >= 0 && ABS(degreesDiff(loc.course, bearing)) > 90;
+            BOOL isBehind = [loc hasBearing] && ABS(degreesDiff(loc.course, bearing)) > 90;
             if (isBehind)
                 continue;
             

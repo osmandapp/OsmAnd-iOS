@@ -15,7 +15,6 @@ final class UnfoldedScreenViewController: OABaseNavbarViewController {
     weak var delegate: OASettingsDataDelegate?
 
     private let tableTopInset: CGFloat = 16
-    private let previewCornerRadius: CGFloat = 26
     private let selectedIconSize: CGFloat = 30
     private let separatorLeftOffset: CGFloat = 8
     private let separatorRightInset: CGFloat = 16
@@ -24,6 +23,7 @@ final class UnfoldedScreenViewController: OABaseNavbarViewController {
     private let initialMode: UnfoldedScreenMode
 
     private var selectedMode: UnfoldedScreenMode
+    private var enabledPanelsByLayout = [ScreenLayoutMode: [WidgetsPanel]]()
 
     init(appMode: OAApplicationMode) {
         let preference = OAAppSettings.sharedManager().unfoldedScreenMode
@@ -46,6 +46,15 @@ final class UnfoldedScreenViewController: OABaseNavbarViewController {
         tableView.contentInset = contentInset
     }
 
+    override func viewWillAppear(_ animated: Bool) {
+        updateEnabledPanels()
+        super.viewWillAppear(animated)
+    }
+
+    override func refreshOnAppear() -> Bool {
+        true
+    }
+
     override func getTitle() -> String {
         localizedString("unfolded_screen")
     }
@@ -65,7 +74,7 @@ final class UnfoldedScreenViewController: OABaseNavbarViewController {
     }
 
     override func registerCells() {
-        addCell(DoubleImageHeaderCell.reuseIdentifier)
+        addCell(UnfoldedScreenPreviewCell.reuseIdentifier)
         addCell(OASimpleTableViewCell.reuseIdentifier)
     }
 
@@ -76,7 +85,7 @@ final class UnfoldedScreenViewController: OABaseNavbarViewController {
         previewSection.footerText = selectedMode.description
         let previewRow = previewSection.createNewRow()
         previewRow.key = RawKey.preview.rawValue
-        previewRow.cellType = DoubleImageHeaderCell.reuseIdentifier
+        previewRow.cellType = UnfoldedScreenPreviewCell.reuseIdentifier
 
         let modesSection = tableData.createNewSection()
         for mode in UnfoldedScreenMode.allCases {
@@ -90,21 +99,10 @@ final class UnfoldedScreenViewController: OABaseNavbarViewController {
     override func getRow(_ indexPath: IndexPath) -> UITableViewCell {
         let item = tableData.item(for: indexPath)
         if item.key == RawKey.preview.rawValue {
-            guard let cell = tableView.dequeueReusableCell(withIdentifier: DoubleImageHeaderCell.reuseIdentifier, for: indexPath) as? DoubleImageHeaderCell else {
+            guard let cell = tableView.dequeueReusableCell(withIdentifier: UnfoldedScreenPreviewCell.reuseIdentifier, for: indexPath) as? UnfoldedScreenPreviewCell else {
                 return UITableViewCell()
             }
-            let uprightPreview = preview(isHeldSideways: false)
-            let sidewaysPreview = preview(isHeldSideways: true)
-            cell.backgroundConfiguration = .clear()
-            cell.configure(leftImage: uprightPreview.image,
-                           rightImage: sidewaysPreview.image,
-                           secondImage: sidewaysPreview.image,
-                           isSingleView: false,
-                           cornerRadius: previewCornerRadius,
-                           leftTitle: uprightPreview.title,
-                           leftBadgeTitle: uprightPreview.badgeTitle,
-                           rightTitle: sidewaysPreview.title,
-                           rightBadgeTitle: sidewaysPreview.badgeTitle)
+            cell.configure(left: preview(isHeldSideways: false), right: preview(isHeldSideways: true))
             return cell
         }
 
@@ -147,7 +145,33 @@ final class UnfoldedScreenViewController: OABaseNavbarViewController {
         UITableView.automaticDimension
     }
 
-    private func preview(isHeldSideways: Bool) -> (image: UIImage, title: String, badgeTitle: String) {
+    private func updateEnabledPanels() {
+        enabledPanelsByLayout.removeAll()
+        guard let registry = OAMapWidgetRegistry.sharedInstance() else {
+            return
+        }
+        let settings = OAAppSettings.sharedManager()
+        let useSeparateLayouts = settings.useSeparateLayouts.get(appMode)
+        let filter = Int(kWidgetModeEnabled | KWidgetModeAvailable | kWidgetModeMatchingPanels)
+        // Build each widget set once, and keep only its occupied panels for option changes.
+        for layoutMode in ScreenLayoutMode.allCases {
+            if !useSeparateLayouts, let sharedPanels = enabledPanelsByLayout[.portrait] {
+                enabledPanelsByLayout[layoutMode] = sharedPanels
+                continue
+            }
+            let preferenceLayoutMode = useSeparateLayouts ? NSNumber(value: layoutMode.rawValue) : nil
+            let widgetInfos = registry.widgets(forAppMode: appMode, layoutMode: preferenceLayoutMode)
+            enabledPanelsByLayout[layoutMode] = WidgetsPanel.values.filter { panel in
+                registry.filteredWidgets(widgetInfos,
+                                         appMode: appMode,
+                                         layoutMode: preferenceLayoutMode,
+                                         filterModes: filter,
+                                         panels: [panel]).count > 0
+            }
+        }
+    }
+
+    private func preview(isHeldSideways: Bool) -> UnfoldedScreenPreviewCell.Configuration {
         let settings = OAAppSettings.sharedManager()
         let screenElementsMode = ScreenElementsMode(usesSeparateLayouts: settings.useSeparateLayouts.get(appMode))
         // Preview the selected option using this profile's Shared or Independent panel preferences.
@@ -155,21 +179,13 @@ final class UnfoldedScreenViewController: OABaseNavbarViewController {
         let preference = settings.panelsLayoutMode(layoutMode.rawValue,
                                                    screenElementsMode: screenElementsMode.rawValue)
         let panelsLayoutMode = PanelsLayoutMode(rawValue: preference.get(appMode)) ?? .defaultMode
-        // Match the holding position while preserving the selected layout's Wide/Compact style.
-        let image: UIImage
-        switch (isHeldSideways, panelsLayoutMode) {
-        case (false, .wide):
-            image = .imgUnfoldedPanelsLayoutPortraitWide
-        case (false, .compact):
-            image = .imgUnfoldedPanelsLayoutPortraitCompact
-        case (true, .wide):
-            image = .imgUnfoldedPanelsLayoutLandscapeWide
-        case (true, .compact):
-            image = .imgUnfoldedPanelsLayoutLandscapeCompact
-        }
         let title = localizedString(isHeldSideways ? "unfolded_screen_held_sideways" : "unfolded_screen_held_upright")
         let badgeTitle = localizedString(layoutMode == .portrait ? "portrait_layout" : "landscape_layout")
-        return (image, title, badgeTitle)
+        return UnfoldedScreenPreviewCell.Configuration(isHeldSideways: isHeldSideways,
+                                                       panelsLayoutMode: panelsLayoutMode,
+                                                       enabledPanels: enabledPanelsByLayout[layoutMode] ?? [],
+                                                       title: title,
+                                                       badgeTitle: badgeTitle)
     }
 
     @objc private func onClosePressed() {

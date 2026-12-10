@@ -129,6 +129,20 @@
     }
 }
 
+- (BOOL)isNavigationRouteBeingCalculated
+{
+    @synchronized (self)
+    {
+        for (OARouteRecalculationTask *task in _tasks)
+        {
+            if (!task.finished && !task.cancelled && !task.params.resultListener
+                && !task.params.inSnapToRoadMode && !task.params.inPublicTransportMode)
+                return YES;
+        }
+        return NO;
+    }
+}
+
 - (void) resetEvalWaitInterval
 {
     _evalWaitInterval = 0;
@@ -230,6 +244,15 @@
                     _lastRouteCalcErrorShort = [newTask.routeCalcErrorShort copy];
                     _lastTimeEvaluatedRoute = [[NSDate date] timeIntervalSince1970];
                 }
+                if (!updateProgress)
+                {
+                    dispatch_async(dispatch_get_main_queue(), ^{
+                        if (params.calculationProgressCallback || ![weakSelf isNavigationRouteBeingCalculated])
+                            [weakSelf finishProgress:params];
+                    });
+                }
+                if (newTask.routeCalcError.length > 0)
+                    [weakSelf.routingHelper routeCalculationFailed];
                 if (newTask.routeCalcErrorShort.length > 0)
                     [LiveActivityManager.shared refresh];
             }

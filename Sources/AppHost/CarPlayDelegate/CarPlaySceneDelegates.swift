@@ -16,9 +16,13 @@ final class CarPlaySceneDelegate: UIResponder {
     private var isForegroundScene = false
     /// Starting with iOS 18.5 (CarPlay simulator), a change in behavior was observed: sceneWillEnterForeground is now called before didConnect, whereas previously it was the other way around. To handle this, a variable isWaitingForConfiguration was introduced.
     private var isWaitingForConfiguration = false
-    /// Set on a new CarPlay connection only, so returning to OsmAnd from another CarPlay app keeps the map where the user left it.
-    private var shouldCenterOnMyLocation = false
     
+    private var ownsCarPlayMap: Bool {
+        guard let carPlayMapController else { return false }
+        return isForegroundScene && windowToAttach?.rootViewController === carPlayMapController
+            && OARootViewController.instance()?.mapPanel.mapViewController.parent === carPlayMapController
+    }
+
     func sceneWillEnterForeground(_ scene: UIScene) {
         NSLog("[CarPlay] CarPlaySceneDelegate sceneWillEnterForeground")
         isForegroundScene = true
@@ -29,6 +33,8 @@ final class CarPlaySceneDelegate: UIResponder {
         NSLog("[CarPlay] CarPlaySceneDelegate sceneWillResignActive")
         NotificationCenter.default.removeObserver(self)
         removeListeners()
+        carPlayMapController?.onMapAttached = nil
+        CarPlaySceneLifecycleCoordinator.shared.releaseMap(owner: self)
         isForegroundScene = false
     }
     
@@ -67,22 +73,32 @@ final class CarPlaySceneDelegate: UIResponder {
             }
             presentInCarPlay(interfaceController: carPlayInterfaceController, window: windowToAttach)
             CarPlayService.shared.configure()
+            if let carPlayMapController, windowToAttach.rootViewController === carPlayMapController {
+                carPlayMapController.onMapAttached = { [weak self] in
+                    self?.centerOnMyLocationWhenAttached()
+                }
+                centerOnMyLocationWhenAttached()
+            }
         } else {
             // if the scene becomes active (sceneWillEnterForeground) before setting the root view controller
             NotificationCenter.default.addObserver(self, selector: #selector(appInitEventConfigureScene(notification:)), name: NSNotification.Name.OALaunchUpdateState, object: nil)
         }
     }
     
+    private func centerOnMyLocationWhenAttached() {
+        guard ownsCarPlayMap else { return }
+        carPlayMapController?.onMapAttached = nil
+        CarPlaySceneLifecycleCoordinator.shared.centerOnMyLocationIfNeeded(owner: self, ownsMap: { [weak self] in
+            self?.ownsCarPlayMap == true
+        })
+    }
+
     private func presentInCarPlay(interfaceController: CPInterfaceController, window: CPWindow) {
         if OAIAPHelper.sharedInstance().isCarPlayAvailable() {
             var mapVc = OARootViewController.instance()?.mapPanel.mapViewController
             if mapVc == nil {
                 mapVc = OAMapViewController()
                 OARootViewController.instance()?.mapPanel.setMap(mapVc)
-            }
-            if shouldCenterOnMyLocation {
-                shouldCenterOnMyLocation = false
-                centerOnMyLocation()
             }
             carPlayMapController = OACarPlayMapViewController(carPlay: window, mapViewController: mapVc)
             carPlayDashboardController = OACarPlayDashboardInterfaceController(interfaceController: interfaceController)
@@ -104,13 +120,6 @@ final class CarPlaySceneDelegate: UIResponder {
             }
         }
         addListeners()
-    }
-    
-    /// A drive starts from the car position, not from the last place viewed on the map.
-    /// A calculated route still opens as a route overview: it moves the map and unlinks it again.
-    private func centerOnMyLocation() {
-        guard let app = OsmAndApp.swiftInstance(), app.locationServices?.denied != true else { return }
-        app.mapMode = .positionTrack
     }
     
     private func addListeners() {
@@ -159,11 +168,11 @@ final class CarPlaySceneDelegate: UIResponder {
 extension CarPlaySceneDelegate: CPTemplateApplicationSceneDelegate {
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene, didConnect interfaceController: CPInterfaceController, to window: CPWindow) {
         NSLog("[CarPlay] CarPlaySceneDelegate didConnect")
+        CarPlaySceneLifecycleCoordinator.shared.sceneDidConnect(templateApplicationScene)
         
         windowToAttach = window
         carPlayInterfaceController = interfaceController
         interfaceController.delegate = self
-        shouldCenterOnMyLocation = true
         if isWaitingForConfiguration, isForegroundScene {
             isWaitingForConfiguration = false
             configureScene()
@@ -173,8 +182,11 @@ extension CarPlaySceneDelegate: CPTemplateApplicationSceneDelegate {
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene, didDisconnect interfaceController: CPInterfaceController, from window: CPWindow) {
         NSLog("[CarPlay] CarPlaySceneDelegate didDisconnect")
         dismissListControllers()
+        carPlayMapController?.onMapAttached = nil
+        CarPlaySceneLifecycleCoordinator.shared.releaseMap(owner: self)
         interfaceController.delegate = nil
         
+        CarPlaySceneLifecycleCoordinator.shared.sceneDidDisconnect(templateApplicationScene)
         CarPlayService.shared.disconnectScene(.app)
         guard let mapPanel = OARootViewController.instance()?.mapPanel else {
             NSLog("[CarPlay] CarPlaySceneDelegate rootViewController mapPanel is nil")

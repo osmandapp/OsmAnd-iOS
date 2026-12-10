@@ -971,6 +971,11 @@ typedef NS_ENUM(NSInteger, EOACarPlayButtonType) {
     
 }
 
+- (void)routeCalculationFailed
+{
+    [self finish];
+}
+
 - (void) routeWasCancelled
 {
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -995,6 +1000,9 @@ typedef NS_ENUM(NSInteger, EOACarPlayButtonType) {
 
 - (void) updateProgress:(int)progress
 {
+    if (![_routingHelper isNavigationRouteBeingCalculated])
+        return;
+
     if (!_isInRouteCalculation)
     {
         [self enterRouteCalculationMode];
@@ -1017,6 +1025,16 @@ typedef NS_ENUM(NSInteger, EOACarPlayButtonType) {
 
 - (void) finish
 {
+    if (!_isInRouteCalculation || [_routingHelper isNavigationRouteBeingCalculated])
+        return;
+
+    _isInRouteCalculation = NO;
+    _calculationProgress = 0;
+    if (!_mapTemplate.isPanningInterfaceVisible)
+    {
+        EOACarPlayButtonType type = _navigationSession || _isInRoutePreview ? EOACarPlayButtonTypeCancelRoute : EOACarPlayButtonTypeDirections;
+        _mapTemplate.leadingNavigationBarButtons = @[[self createBarButton:type]];
+    }
 }
 
 // MARK: distance formatting methods

@@ -291,6 +291,11 @@ static BOOL _isDeviatedFromRoute = false;
     return _recalcHelper.isRouteBeingCalculated;
 }
 
+- (BOOL)isNavigationRouteBeingCalculated
+{
+    return [_recalcHelper isNavigationRouteBeingCalculated];
+}
+
 - (void) addListener:(id<OARouteInformationListener>)l
 {
     @synchronized (_listeners)
@@ -374,6 +379,17 @@ static BOOL _isDeviatedFromRoute = false;
 - (void) removeCalculationProgressCallback:(id<OARouteCalculationProgressCallback>)callback
 {
     [_recalcHelper removeCalculationProgressCallback:callback];
+}
+
+- (void)routeCalculationFailed
+{
+    dispatch_async(dispatch_get_main_queue(), ^{
+        for (id<OARouteInformationListener> listener in [self currentListeners])
+        {
+            if ([listener respondsToSelector:@selector(routeCalculationFailed)])
+                [listener routeCalculationFailed];
+        }
+    });
 }
 
 - (void)newRouteHasMissingOrOutdatedMaps:(NSArray<OAWorldRegion *> *)missingMaps

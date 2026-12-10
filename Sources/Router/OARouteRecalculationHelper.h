@@ -26,6 +26,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (instancetype) initWithRoutingHelper:(OARoutingHelper *)helper;
 
 - (BOOL) isRouteBeingCalculated;
+- (BOOL)isNavigationRouteBeingCalculated;
 - (void) resetEvalWaitInterval;
 - (void) startRouteCalculationThread:(OARouteCalculationParams *)params paramsChanged:(BOOL)paramsChanged updateProgress:(BOOL)updateProgress;
 - (void) addCalculationProgressCallback:(id<OARouteCalculationProgressCallback>)callback;

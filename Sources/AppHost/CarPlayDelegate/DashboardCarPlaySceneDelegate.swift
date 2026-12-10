@@ -8,23 +8,34 @@ final class DashboardCarPlaySceneDelegate: UIResponder {
     private var isForegroundScene = false
     private var applicationModeChangedObserver: OAAutoObserverProxy?
 
+    private var ownsCarPlayMap: Bool {
+        guard let dashboardVC else { return false }
+        return isForegroundScene && mapVC?.parent === dashboardVC && window?.rootViewController === dashboardVC
+    }
+
     func sceneWillEnterForeground(_ scene: UIScene) {
         NSLog("[CarPlay] DashboardCarPlaySceneDelegate sceneWillEnterForeground")
         isForegroundScene = true
         configureScene()
     }
 
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        updateMapViewport()
+    }
+
     func sceneWillResignActive(_ scene: UIScene) {
         NSLog("[CarPlay] DashboardCarPlaySceneDelegate sceneWillResignActive")
         NotificationCenter.default.removeObserver(self)
         stopObservingMapViewportSettings()
+        CarPlaySceneLifecycleCoordinator.shared.releaseMap(owner: self)
         isForegroundScene = false
     }
 
     private func configureScene() {
         NotificationCenter.default.removeObserver(self)
         stopObservingMapViewportSettings()
-        guard window != nil else { return }
+        CarPlaySceneLifecycleCoordinator.shared.releaseMap(owner: self)
+        guard let window else { return }
         guard let appDelegate = UIApplication.shared.delegate as? OAAppDelegate else { return }
         appDelegate.initialize()
 
@@ -41,10 +52,15 @@ final class DashboardCarPlaySceneDelegate: UIResponder {
             if let mapVC {
                 CarPlayService.shared.configure()
                 dashboardVC = OACarPlayMapDashboardViewController(carPlay: mapVC)
-                dashboardVC?.attachMapToWindow()
-                self.window?.rootViewController = dashboardVC
+                window.rootViewController = dashboardVC
                 OARootViewController.instance()?.mapPanel.onCarPlayConnected()
+                dashboardVC?.attachMapToWindow()
                 updateMapViewport()
+                CarPlaySceneLifecycleCoordinator.shared.centerOnMyLocationIfNeeded(owner: self, ownsMap: { [weak self] in
+                    self?.ownsCarPlayMap == true
+                }, showRouteOverview: { [weak self] in
+                    self?.centerMapOnRoute()
+                })
                 startObservingMapViewportSettings()
             }
         } else {
@@ -86,6 +102,46 @@ final class DashboardCarPlaySceneDelegate: UIResponder {
         }
         return 2.0 - (bottomMargin / (screenHeight / 2.0))
     }
+
+    private func centerMapOnRoute() {
+        let coordinator = CarPlaySceneLifecycleCoordinator.shared
+        guard coordinator.isRouteOverviewPending(owner: self), ownsCarPlayMap else { return }
+        let routingHelper = OARoutingHelper.sharedInstance()
+        guard !routingHelper.isFollowingMode() else {
+            coordinator.finishRouteOverview(owner: self)
+            return
+        }
+        guard let dashboardVC,
+              routingHelper.isRouteCalculated(),
+              let mapPanel = OARootViewController.instance()?.mapPanel else { return }
+        let bounds = routingHelper.getBBox()
+        let topLeft = CLLocationCoordinate2D(latitude: bounds.top, longitude: bounds.left)
+        let bottomRight = CLLocationCoordinate2D(latitude: bounds.bottom, longitude: bounds.right)
+        mapPanel.displayArea(onMap: topLeft,
+                             bottomRight: bottomRight,
+                             screenBBox: dashboardVC.view.bounds.size,
+                             bottomInset: 0,
+                             leftInset: 0,
+                             topInset: 0,
+                             changeElevationAngle: true) { [weak self, weak dashboardVC] in
+            guard let self, let dashboardVC,
+                  self.dashboardVC === dashboardVC,
+                  coordinator.isRouteOverviewPending(owner: self),
+                  ownsCarPlayMap else { return false }
+            guard !routingHelper.isFollowingMode() else {
+                coordinator.finishRouteOverview(owner: self)
+                return false
+            }
+            guard routingHelper.isRouteCalculated() else { return false }
+            let currentBounds = routingHelper.getBBox()
+            guard currentBounds.top == bounds.top,
+                  currentBounds.left == bounds.left,
+                  currentBounds.bottom == bounds.bottom,
+                  currentBounds.right == bounds.right else { return false }
+            coordinator.finishRouteOverview(owner: self)
+            return true
+        }
+    }
     
     @objc private func onProfileSettingSet(notification: Notification) {
         let settings: OAAppSettings = OAAppSettings.sharedManager()
@@ -119,14 +175,20 @@ extension DashboardCarPlaySceneDelegate: CPTemplateApplicationDashboardSceneDele
     
     func templateApplicationDashboardScene(_ templateApplicationDashboardScene: CPTemplateApplicationDashboardScene, didConnect dashboardController: CPDashboardController, to window: UIWindow) {
         NSLog("[CarPlay] DashboardCarPlaySceneDelegate didConnect")
+        CarPlaySceneLifecycleCoordinator.shared.sceneDidConnect(templateApplicationDashboardScene)
         self.window = window
         dashboardController.shortcutButtons = createDashboardButtons(for: templateApplicationDashboardScene)
+        if isForegroundScene {
+            configureScene()
+        }
     }
     
     func templateApplicationDashboardScene(_ templateApplicationDashboardScene: CPTemplateApplicationDashboardScene, didDisconnect dashboardController: CPDashboardController, from window: UIWindow) {
         NSLog("[CarPlay] DashboardCarPlaySceneDelegate didDisconnect")
+        CarPlaySceneLifecycleCoordinator.shared.sceneDidDisconnect(templateApplicationDashboardScene)
         CarPlayService.shared.disconnectScene(.dashboard)
         stopObservingMapViewportSettings()
+        CarPlaySceneLifecycleCoordinator.shared.releaseMap(owner: self)
         dashboardVC?.detachFromCarPlayWindow()
         dashboardVC = nil
         mapVC = nil

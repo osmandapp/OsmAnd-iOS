@@ -278,6 +278,7 @@ import UIKit
                 label.textColor = descriptionColor ?? .textColorPrimary
                 stack.addArrangedSubview(label)
             }
+            guard onOpen != nil else { return }
             if let buttonTitleColor { learnMore.setTitleColor(buttonTitleColor, for: .normal) }
             stack.addArrangedSubview(learnMore)
             return
@@ -442,6 +443,7 @@ import UIKit
     }
 
     @objc private func purchasesChanged() {
+        guard product != nil else { return }
         DispatchQueue.main.async {
             if OAIAPHelper.isOsmAndProAvailable() || (!self.isPro && OAIAPHelper.isMapsPlusAvailable()) {
                 self.close()

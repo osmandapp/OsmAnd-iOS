@@ -565,8 +565,8 @@
     
     if (skProduct.subscriptionPeriod)
         self.subscriptionPeriod = [[OAProductSubscriptionPeriod alloc] initWithSkSubscriptionPeriod:skProduct.subscriptionPeriod];
-    if (skProduct.introductoryPrice)
-        self.introductoryPrice = [[OAProductDiscount alloc] initWithSkDiscount:skProduct.introductoryPrice skProduct:skProduct];
+    self.introductoryPrice = skProduct.introductoryPrice
+        ? [[OAProductDiscount alloc] initWithSkDiscount:skProduct.introductoryPrice skProduct:skProduct] : nil;
     if (skProduct.subscriptionGroupIdentifier)
         self.subscriptionGroupIdentifier = skProduct.subscriptionGroupIdentifier;
     NSMutableArray<OAProductDiscount *> *discounts = [NSMutableArray array];

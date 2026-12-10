@@ -59,6 +59,7 @@ extern NSNotificationName const OADiscountInfoUpdatedNotification;
 @property (nonatomic, readonly) NSString *currentSaleTitle;
 @property (nonatomic, readonly) NSString *currentSaleDiscount;
 @property (nonatomic, readonly) NSString *currentProSaleDiscount;
+@property (nonatomic, readonly) NSString *currentUnlimitedMapDownloadsDiscount;
 @property (nonatomic, readonly) NSString *currentSalePlan;
 @property (nonatomic, readonly) BOOL shouldShowCurrentSaleInMenu;
 

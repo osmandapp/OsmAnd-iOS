@@ -75,7 +75,7 @@
 
 - (void)updateView
 {
-    _saleDiscount = _type == EOASubscriptionBannerFree ? OADiscountHelper.instance.currentSaleDiscount : @"";
+    _saleDiscount = _type == EOASubscriptionBannerFree ? OADiscountHelper.instance.currentUnlimitedMapDownloadsDiscount : @"";
     BOOL hasSale = _saleDiscount.length > 0;
     _saleBadge.text = _saleDiscount;
     _saleBadge.hidden = !hasSale;

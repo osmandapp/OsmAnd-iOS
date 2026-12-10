@@ -39,6 +39,7 @@
 
 static NSString * const URL = @"https://osmand.net/api/motd";
 static NSString * const choosePlanRoute = @"show-choose-plan:";
+static NSString * const unlimitedMapDownloadsURL = @"show-choose-plan:unlimited-map-downloads";
 static NSString * const freeVersionSaleURL = @"show-choose-plan:free-version";
 static NSString * const proSaleURL = @"show-choose-plan:osmand-pro";
 static NSString * const mapsPlusSaleURL = @"show-choose-plan:osmand-maps-plus";
@@ -426,7 +427,7 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
     _maxTotalShow = [map[@"max_total_show"] intValue];
     _showStartFrequency = [map[@"show_start_frequency"] intValue];
     _showDayFrequency = [map[@"show_day_frequency"] doubleValue];
-    _product = product;
+    _product = _url.length > 0 ? product : nil;
     if ([_url isEqualToString:proSaleURL])
         _product = helper.proMonthly;
     else if ([_url isEqualToString:mapsPlusSaleURL] || [_url isEqualToString:freeVersionSaleURL])
@@ -465,7 +466,7 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
     NSDate *date = NSDate.date;
     NSString *testURL = self.simulatedSaleRoute;
     return (_testSaleLoaded ? [_url isEqualToString:testURL] : !testURL)
-        && ![self arePromotionsDisabled] && _title.length > 0 && _url.length > 0 && _saleStart && _saleEnd
+        && ![self arePromotionsDisabled] && _title.length > 0 && _saleStart && _saleEnd
         && [date compare:_saleStart] != NSOrderedAscending && [date compare:_saleEnd] == NSOrderedAscending
         && [self matchesOneOfConditions:_conditions];
 }
@@ -514,6 +515,16 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
     return [self.currentSalePlan isEqualToString:FEATURE_PRO] ? self.currentSaleDiscount : @"";
 }
 
+- (BOOL)opensUnlimitedMapDownloads
+{
+    return [_url isEqualToString:choosePlanRoute] || [_url isEqualToString:unlimitedMapDownloadsURL];
+}
+
+- (NSString *)currentUnlimitedMapDownloadsDiscount
+{
+    return [self opensUnlimitedMapDownloads] && !_product ? self.currentSaleDiscount : @"";
+}
+
 - (void)notifySaleChanged
 {
     [OARootViewController.instance updateLeftPanelMenu];
@@ -546,7 +557,7 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
 
 - (BOOL)shouldShowCurrentSaleInMenu
 {
-    return [self hasActiveSale] && !OAIAPHelper.isPaidVersion;
+    return _url.length > 0 && [self hasActiveSale] && !OAIAPHelper.isPaidVersion;
 }
 
 - (BOOL)isDiscountAllowed
@@ -554,7 +565,9 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
     OAAppSettings *settings = OAAppSettings.sharedManager;
     BOOL hasPurchases = OAIAPHelper.isPaidVersion;
     BOOL canShowThisSession = _testSaleLoaded ? !_testSaleShown : (!_shownThisSession || hasPurchases);
-    BOOL purchased = OAIAPHelper.isOsmAndProAvailable || ([self.currentSalePlan isEqualToString:@"maps"] && OAIAPHelper.isMapsPlusAvailable);
+    NSString *plan = self.currentSalePlan;
+    BOOL purchased = (plan.length > 0 && OAIAPHelper.isOsmAndProAvailable)
+        || ([plan isEqualToString:FEATURE_MAPS] && OAIAPHelper.isMapsPlusAvailable);
     return (_startupRequest || hasPurchases) && [self hasActiveSale] && [self isDiscountFrequencyAllowed]
         && canShowThisSession
         && !_presentationPending && (!purchased || _testSaleLoaded)
@@ -675,10 +688,13 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
     OADiscountBottomSheetViewController *controller = [[OADiscountBottomSheetViewController alloc]
         initWithSaleTitle:_title description:_description discount:self.currentSaleDiscount product:_product icon:icon buttonTitle:_textButtonTitle
         titleColor:_titleColor descriptionColor:_descriptionColor buttonTitleColor:_buttonTitleColor];
-    __weak __typeof(self) weakSelf = self;
-    controller.onOpen = ^{
-        [weakSelf openCurrentSale];
-    };
+    if (_url.length > 0)
+    {
+        __weak __typeof(self) weakSelf = self;
+        controller.onOpen = ^{
+            [weakSelf openCurrentSale];
+        };
+    }
     UINavigationController *navigation = [[OADiscountNavigationController alloc] initWithRootViewController:controller];
     navigation.modalPresentationStyle = UIModalPresentationPageSheet;
     navigation.modalPresentationCapturesStatusBarAppearance = YES;
@@ -700,7 +716,7 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
 
 - (void)openCurrentSale
 {
-    if (![self hasActiveSale])
+    if (_url.length == 0 || ![self hasActiveSale])
         return;
 
     UINavigationController *presenter = OARootViewController.instance.navigationController;
@@ -711,7 +727,7 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
         navigation.navigationBarHidden = YES;
         [presenter presentViewController:navigation animated:YES completion:nil];
     }
-    else if ([_url isEqualToString:choosePlanRoute])
+    else if ([self opensUnlimitedMapDownloads])
     {
         [OAChoosePlanHelper showChoosePlanScreenWithFeature:OAFeature.UNLIMITED_MAP_DOWNLOADS navController:presenter];
     }
@@ -827,8 +843,6 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
                 [OAChoosePlanHelper showChoosePlanScreenWithFeature:[OAFeature HOURLY_MAP_UPDATES] navController:mapPanel.navigationController];
             else if ([featureSuffix isEqualToString:@"monthly-map-updates"])
                 [OAChoosePlanHelper showChoosePlanScreenWithFeature:[OAFeature MONTHLY_MAP_UPDATES] navController:mapPanel.navigationController];
-            else if ([featureSuffix isEqualToString:@"unlimited-map-downloads"])
-                [OAChoosePlanHelper showChoosePlanScreenWithFeature:[OAFeature UNLIMITED_MAP_DOWNLOADS] navController:mapPanel.navigationController];
             else if ([featureSuffix isEqualToString:@"combined-wiki"])
                 [OAChoosePlanHelper showChoosePlanScreenWithFeature:[OAFeature COMBINED_WIKI] navController:mapPanel.navigationController];
             else if ([featureSuffix isEqualToString:@"carplay"])

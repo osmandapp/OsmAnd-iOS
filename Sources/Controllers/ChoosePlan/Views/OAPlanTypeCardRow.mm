@@ -206,6 +206,10 @@
         }
         case EOAPlanTypeChooseSubscription:
         {
+            self.badgeViewContainer.hidden = YES;
+            self.badgeLabel.attributedText = nil;
+            self.tertiaryDescrLabel.hidden = YES;
+            self.tertiaryDescrLabel.text = nil;
             OAProductDiscount * discountOffer = [self getDiscountOffer];
             
             BOOL hasSpecialOffer = discountOffer != nil;

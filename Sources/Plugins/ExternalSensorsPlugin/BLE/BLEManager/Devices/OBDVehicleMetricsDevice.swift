@@ -189,6 +189,7 @@ final class OBDSimulatorVehicleMetricsDevice: OBDVehicleMetricsDevice {
     
     private func performSimulationTick() {
         didChangeCharacteristic?()
+        NotificationCenter.default.post(name: .deviceSensorDataUpdated, object: self)
     }
     
     deinit {

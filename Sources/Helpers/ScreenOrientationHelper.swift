@@ -13,12 +13,16 @@ import Foundation
 class ScreenOrientationHelper: NSObject {
     static let sharedInstance: ScreenOrientationHelper = ScreenOrientationHelper()
     static let screenOrientationChangedKey: String = "screenOrientationChangedKey"
+    static let unfoldedScreenChangedKey: String = "unfoldedScreenChangedKey"
     
     private let settings = OAAppSettings.sharedManager()
     
+    private weak var hingeWindow: UIWindow?
     private var cachedUserInterfaceOrientationMask: UIInterfaceOrientationMask = .all
     private var cachedCurrentInterfaceOrientation: UIInterfaceOrientation = .portrait
     private var applicationModeChangedObserver: OAAutoObserverProxy?
+    private var hingeInteraction: UIInteraction?
+    private var cachedIsUnfoldedScreen = false
     
     // MARK: Initialization
     
@@ -33,6 +37,10 @@ class ScreenOrientationHelper: NSObject {
         NotificationCenter.default.addObserver(self,
                                                selector: #selector(onDeviceOrientationDidChange),
                                                name: UIDevice.orientationDidChangeNotification,
+                                               object: nil)
+        NotificationCenter.default.addObserver(self,
+                                               selector: #selector(onSceneDidActivate),
+                                               name: UIScene.didActivateNotification,
                                                object: nil)
 
         let app: OsmAndAppProtocol = OsmAndApp.swiftInstance()
@@ -54,6 +62,37 @@ class ScreenOrientationHelper: NSObject {
     func isLandscape() -> Bool {
         cachedCurrentInterfaceOrientation.isLandscape
     }
+
+    func isUnfoldedScreen() -> Bool {
+        guard let windowScene = hingeWindow?.windowScene else { return false }
+        // A bottom sheet can become the key window without changing the HUD's scene.
+        return windowScene === UIApplication.shared.mainScene && cachedIsUnfoldedScreen
+    }
+
+    func isUnfoldedScreenHeldSideways() -> Bool {
+        // On iPhone Duo, device orientation and the unfolded interface can have different axes.
+        // Use the observed window's scene orientation to match the holding position shown in the previews.
+        hingeWindow?.windowScene?.interfaceOrientation.isLandscape ?? false
+    }
+
+    func isLandscapeForWidgetLayout() -> Bool {
+        // Widget geometry follows the visible screen, not the selected Portrait/Landscape configuration.
+        if isUnfoldedScreen() {
+            return isUnfoldedScreenHeldSideways()
+        }
+        let orientationMask = getUserInterfaceOrientationMask()
+        if orientationMask == .portrait {
+            return false
+        } else if orientationMask == .landscape {
+            return true
+        }
+        // After unlocking, use the restored scene without overwriting the heading/AR orientation cache.
+        if let orientation = (UIApplication.shared.mainScene as? UIWindowScene)?.interfaceOrientation,
+           orientation.isPortrait || orientation.isLandscape {
+            return orientation.isLandscape
+        }
+        return isLandscape()
+    }
     
     func getUserInterfaceOrientationMask() -> UIInterfaceOrientationMask {
         cachedUserInterfaceOrientationMask
@@ -65,9 +104,36 @@ class ScreenOrientationHelper: NSObject {
 
     // MARK: Updates
 
+    func observeUnfoldedScreen(in window: UIWindow) {
+        guard OAUtilities.isPhoneDuo(), #available(iOS 27.1, *), hingeWindow !== window else {
+            return
+        }
+        let previousWindow = hingeWindow
+        hingeWindow = window
+        if let hingeInteraction {
+            previousWindow?.removeInteraction(hingeInteraction)
+        }
+        // Keep the last reported state until the new interaction delivers its actual state.
+        let interaction = UIHingeInteraction { [weak self] interaction, update in
+            guard let self, let window = self.hingeWindow, interaction.view === window else { return }
+            // Select a widget set from the discrete state, not the hinge angle or
+            // the window's intersection with the fold (which changes in Split View).
+            let isUnfolded = update.hinge?.status == .fullyOpen || update.hinge?.status == .partiallyOpen
+            self.updateUnfoldedScreen(isUnfolded)
+        }
+        hingeInteraction = interaction
+        window.addInteraction(interaction)
+    }
+
     func updateSettings() {
         updateCachedUserInterfaceOrientationMask()
         updateDeviceOrientation()
+    }
+    
+    private func updateUnfoldedScreen(_ isUnfolded: Bool) {
+        guard cachedIsUnfoldedScreen != isUnfolded else { return }
+        cachedIsUnfoldedScreen = isUnfolded
+        NotificationCenter.default.post(name: NSNotification.Name(Self.unfoldedScreenChangedKey), object: nil)
     }
 
     private func updateDeviceOrientation() {
@@ -95,7 +161,7 @@ class ScreenOrientationHelper: NSObject {
                 return
             }
         }
-        
+
         let deviceOrientation: UIDeviceOrientation = UIDevice.current.orientation
         switch deviceOrientation {
         case .portraitUpsideDown:
@@ -109,7 +175,7 @@ class ScreenOrientationHelper: NSObject {
         case .faceUp, .faceDown:
             return
         default:
-            cachedCurrentInterfaceOrientation = .portrait
+            return
         }
     }
     
@@ -134,6 +200,12 @@ class ScreenOrientationHelper: NSObject {
     }
 
     @objc private func onDeviceOrientationDidChange() {
+        updateDeviceOrientation()
+    }
+
+    @objc private func onSceneDidActivate(_ notification: Notification) {
+        guard let scene = notification.object as? UIWindowScene,
+              scene === UIApplication.shared.mainScene else { return }
         updateDeviceOrientation()
     }
 }

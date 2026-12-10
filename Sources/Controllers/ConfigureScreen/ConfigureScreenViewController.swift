@@ -21,6 +21,7 @@ class ConfigureScreenViewController: OABaseNavbarSubviewViewController, AppModeS
     private enum RawKey: String {
         case screenElements
         case panelsLayout
+        case unfoldedScreen
         case appearance
         case transparentWidgets
         case customButtons
@@ -33,22 +34,29 @@ class ConfigureScreenViewController: OABaseNavbarSubviewViewController, AppModeS
     private let selectedKey = "selected"
     private let separatorHorizontalInset: CGFloat = 16
     private let screenElementsDetentHeightRatio: CGFloat = 0.8
+    private let sheetCornerRadius: CGFloat = 20
+    private let segmentedControlMaximumFontSize: CGFloat = 20
 
     private var settings: OAAppSettings!
     private var appMode: OAApplicationMode!
     private var mapButtonsHelper: OAMapButtonsHelper!
     private var screenLayoutMode: ScreenLayoutMode = .portrait
+    private var lastMapLayoutMode: ScreenLayoutMode = .portrait
     private var screenElementsMode: ScreenElementsMode = .defaultMode
     private var isUpdatingSettings = false
     private lazy var widgetsSettingsHelper = WidgetsSettingsHelper(appMode: appMode,
-                                                                  layoutMode: screenLayoutMode)
+                                                                  layoutMode: widgetsScreenLayoutMode)
 
-    private var isSharedLandscapeLayout: Bool {
-        screenLayoutMode == .landscape && screenElementsMode == .shared
+    private var isSharedInactiveLayout: Bool {
+        screenElementsMode == .shared && screenLayoutMode != widgetsScreenLayoutMode
     }
 
     private var preferenceLayoutMode: NSNumber? {
         screenElementsMode.usesSeparateLayouts ? NSNumber(value: screenLayoutMode.rawValue) : nil
+    }
+
+    private var widgetsScreenLayoutMode: ScreenLayoutMode {
+        screenElementsMode.usesSeparateLayouts ? screenLayoutMode : .current(forAppMode: appMode)
     }
 
     // MARK: Initialization
@@ -56,13 +64,16 @@ class ConfigureScreenViewController: OABaseNavbarSubviewViewController, AppModeS
     override func commonInit() {
         settings = OAAppSettings.sharedManager()
         appMode = settings.applicationMode.get()
-        screenLayoutMode = .default(forAppMode: appMode)
+        lastMapLayoutMode = .current(forAppMode: appMode)
+        screenLayoutMode = lastMapLayoutMode
         mapButtonsHelper = OAMapButtonsHelper.sharedInstance()
         updateScreenElementsMode()
     }
 
     override func registerObservers() {
         addNotification(NSNotification.Name(kWidgetVisibilityChangedMotification), selector: #selector(onWidgetStateChanged))
+        addNotification(NSNotification.Name(ScreenOrientationHelper.screenOrientationChangedKey), selector: #selector(onScreenLayoutChanged))
+        addNotification(NSNotification.Name(ScreenOrientationHelper.unfoldedScreenChangedKey), selector: #selector(onScreenLayoutChanged))
     }
 
     // MARK: Base UI
@@ -75,10 +86,17 @@ class ConfigureScreenViewController: OABaseNavbarSubviewViewController, AppModeS
         true
     }
 
+    override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
+        super.viewWillTransition(to: size, with: coordinator)
+        coordinator.animate(alongsideTransition: nil) { [weak self] _ in
+            self?.onScreenLayoutChanged()
+        }
+    }
+
     override func createSubview() -> UIView {
         let segmentedControl = UISegmentedControl(items: ScreenLayoutMode.allCases.map { $0.title })
         let titleAttributes: [NSAttributedString.Key: Any] = [
-            .font: UIFont.scaledSystemFont(ofSize: 15, weight: .medium, maximumSize: 20)
+            .font: UIFont.scaledSystemFont(ofSize: 15, weight: .medium, maximumSize: segmentedControlMaximumFontSize)
         ]
         segmentedControl.setTitleTextAttributes(titleAttributes, for: .normal)
         segmentedControl.selectedSegmentIndex = Int(screenLayoutMode.rawValue)
@@ -135,7 +153,7 @@ class ConfigureScreenViewController: OABaseNavbarSubviewViewController, AppModeS
         let sheet = navigationController.sheetPresentationController
         if let sheet {
             sheet.detents = [.medium(), .large()]
-            sheet.preferredCornerRadius = 20
+            sheet.preferredCornerRadius = sheetCornerRadius
         }
         self.navigationController?.present(navigationController, animated: true)
     }
@@ -151,9 +169,10 @@ class ConfigureScreenViewController: OABaseNavbarSubviewViewController, AppModeS
     // MARK: Table data
 
     override func generateData() {
+        updateScreenLayoutModeIfNeeded()
         tableData.clearAllData()
 
-        if isSharedLandscapeLayout {
+        if isSharedInactiveLayout {
             let screenElementsSection = tableData.createNewSection()
             let screenElementsRow = screenElementsSection.createNewRow()
             screenElementsRow.key = RawKey.screenElements.rawValue
@@ -163,11 +182,13 @@ class ConfigureScreenViewController: OABaseNavbarSubviewViewController, AppModeS
         let widgetsSection = tableData.createNewSection()
         widgetsSection.headerText = localizedString("shared_string_widgets")
 
-        let visibleWidgetPanels = !isSharedLandscapeLayout ? WidgetsPanel.values : []
+        let visibleWidgetPanels = !isSharedInactiveLayout ? WidgetsPanel.values : []
         if !visibleWidgetPanels.isEmpty {
             widgetsSection.footerText = localizedString("widget_panels_descr")
             let widgetRegistry = OARootViewController.instance().mapPanel.mapWidgetRegistry
-            let widgetInfos: [MapWidgetInfo] = widgetRegistry.widgets(forAppMode: appMode, layoutMode: preferenceLayoutMode)
+            let widgetInfos: [MapWidgetInfo] = widgetRegistry.widgets(forAppMode: appMode,
+                                                                     layoutMode: preferenceLayoutMode,
+                                                                     screenLayoutMode: widgetsScreenLayoutMode.rawValue)
             for panel in visibleWidgetPanels {
                 let widgetsCount = widgetsCount(panel: panel, widgetInfos: widgetInfos)
                 let row = widgetsSection.createNewRow()
@@ -193,8 +214,20 @@ class ConfigureScreenViewController: OABaseNavbarSubviewViewController, AppModeS
         panelsLayoutRow.cellType = OAValueTableViewCell.reuseIdentifier
         panelsLayoutRow.accessibilityLabel = panelsLayoutRow.title
         panelsLayoutRow.accessibilityValue = panelsLayoutRow.descr
-        if !isSharedLandscapeLayout {
+        if !isSharedInactiveLayout {
             panelsLayoutRow.setObj(NSNumber(true), forKey: "isCustomLeftSeparatorInset")
+        }
+
+        if OAUtilities.isPhoneDuo() {
+            let unfoldedScreenRow = widgetsSection.createNewRow()
+            unfoldedScreenRow.key = RawKey.unfoldedScreen.rawValue
+            unfoldedScreenRow.title = localizedString("unfolded_screen")
+            unfoldedScreenRow.descr = (UnfoldedScreenMode(rawValue: settings.unfoldedScreenMode.get(appMode)) ?? .defaultMode).title
+            unfoldedScreenRow.icon = .icCustomUnfoldedScreen
+            unfoldedScreenRow.iconTintColor = appMode.getProfileColor()
+            unfoldedScreenRow.cellType = OAValueTableViewCell.reuseIdentifier
+            unfoldedScreenRow.accessibilityLabel = unfoldedScreenRow.title
+            unfoldedScreenRow.accessibilityValue = unfoldedScreenRow.descr
         }
 
         let appearanceRow = widgetsSection.createNewRow()
@@ -205,7 +238,7 @@ class ConfigureScreenViewController: OABaseNavbarSubviewViewController, AppModeS
         appearanceRow.cellType = OAValueTableViewCell.reuseIdentifier
         appearanceRow.accessibilityLabel = appearanceRow.title
 
-        if isSharedLandscapeLayout {
+        if isSharedInactiveLayout {
             return
         }
         
@@ -299,6 +332,14 @@ class ConfigureScreenViewController: OABaseNavbarSubviewViewController, AppModeS
         navigationController?.pushViewController(vc, animated: true)
     }
     
+    @objc private func onScreenLayoutChanged() {
+        guard !isUpdatingSettings, screenElementsMode == .shared,
+              viewIfLoaded?.window?.windowScene?.activationState == .foregroundActive,
+              navigationController == nil || navigationController?.topViewController === self,
+              lastMapLayoutMode != .current(forAppMode: appMode) else { return }
+        reloadDataWith(animated: false, completion: nil)
+    }
+    
     private func getLocationPositionIcon() -> UIImage? {
         guard let placement = EOAPositionPlacement(rawValue: Int(OAAppSettings.sharedManager().positionPlacementOnMap.get(appMode))) else { return nil }
         switch placement {
@@ -354,11 +395,30 @@ class ConfigureScreenViewController: OABaseNavbarSubviewViewController, AppModeS
     private func performSettingsUpdate(_ update: () -> Void) {
         isUpdatingSettings = true
         defer { isUpdatingSettings = false }
+        widgetsSettingsHelper.setLayoutMode(widgetsScreenLayoutMode)
         update()
     }
 
+    private func updateScreenLayoutModeIfNeeded() {
+        let mapLayoutMode = ScreenLayoutMode.current(forAppMode: appMode)
+        if lastMapLayoutMode != mapLayoutMode {
+            lastMapLayoutMode = mapLayoutMode
+            if screenElementsMode == .shared {
+                screenLayoutMode = mapLayoutMode
+                updateSubview(true)
+            }
+        }
+    }
+
     private func updateScreenElementsMode() {
-        screenElementsMode = ScreenElementsMode(usesSeparateLayouts: settings.useSeparateLayouts.get(appMode))
+        let mode = ScreenElementsMode(usesSeparateLayouts: settings.useSeparateLayouts.get(appMode))
+        let switchedToShared = screenElementsMode != mode && mode == .shared
+        screenElementsMode = mode
+        if switchedToShared {
+            lastMapLayoutMode = .current(forAppMode: appMode)
+            screenLayoutMode = lastMapLayoutMode
+            updateSubview(true)
+        }
     }
 
     private func showScreenElements() {
@@ -373,7 +433,7 @@ class ConfigureScreenViewController: OABaseNavbarSubviewViewController, AppModeS
         guard let mode = ScreenLayoutMode(rawValue: Int32(segmentedControl.selectedSegmentIndex)),
               mode != screenLayoutMode else { return }
         screenLayoutMode = mode
-        widgetsSettingsHelper.setLayoutMode(mode)
+        widgetsSettingsHelper.setLayoutMode(widgetsScreenLayoutMode)
         reloadDataWith(animated: true, completion: nil)
     }
 }
@@ -411,8 +471,11 @@ extension ConfigureScreenViewController {
                                                            for: indexPath) as? HorizontalEmptyCell else {
                 return UITableViewCell()
             }
+            let otherScreenLayoutMode: ScreenLayoutMode = screenLayoutMode.isPortrait ? .landscape : .portrait
             cell.configure(title: localizedString("screen_elements"),
-                           description: localizedString("screen_elements_descr"),
+                           description: String(format: localizedString("screen_elements_shared_descr"),
+                                               screenLayoutMode.title,
+                                               otherScreenLayoutMode.title),
                            icon: .icCustomMapScreenLayoutPortraitColored,
                            iconTint: nil,
                            isOriginalIcon: true,
@@ -505,6 +568,17 @@ extension ConfigureScreenViewController {
         } else if data.key == RawKey.appearance.rawValue {
             show(WidgetsAppearanceViewController(appMode: appMode,
                                                  layoutMode: screenLayoutMode))
+        } else if data.key == RawKey.unfoldedScreen.rawValue {
+            let vc = UnfoldedScreenViewController(appMode: appMode)
+            vc.delegate = self
+            let sheetNavigationController = UINavigationController(rootViewController: vc)
+            sheetNavigationController.modalPresentationStyle = .pageSheet
+            if let sheet = sheetNavigationController.sheetPresentationController {
+                sheet.detents = [.large()]
+                sheet.prefersGrabberVisible = true
+                sheet.preferredCornerRadius = sheetCornerRadius
+            }
+            (navigationController ?? self).present(sheetNavigationController, animated: true)
         } else if data.key == RawKey.panelsLayout.rawValue {
             let vc = PanelsLayoutViewController(screenLayoutMode: screenLayoutMode,
                                                 screenElementsMode: screenElementsMode,
@@ -516,7 +590,7 @@ extension ConfigureScreenViewController {
         } else {
             let panel = data.obj(forKey: "panel") as? WidgetsPanel
             if let panel {
-                let vc = WidgetsListViewController(widgetPanel: panel, screenLayoutMode: screenLayoutMode)
+                let vc = WidgetsListViewController(widgetPanel: panel, screenLayoutMode: widgetsScreenLayoutMode)
                 show(vc)
             }
         }

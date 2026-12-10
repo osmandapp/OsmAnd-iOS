@@ -23,6 +23,9 @@
 
 #define APPROXIMATE_POI_UI_FILTER_SIZE_BYTES 500
 
+static NSString * const kTopIndexTagKey = @"topIndexTag";
+static NSString * const kTopIndexValueKey = @"topIndexValue";
+
 @interface OAPoiUiFilterSettingsItem()
 
 @property (nonatomic) NSMutableArray<OAPOIUIFilter *> *items;
@@ -161,6 +164,7 @@
 
         OAPOIUIFilter *filter = [[OAPOIUIFilter alloc] initWithName:name filterId:filterId acceptedTypes:acceptedTypesDone];
         [filter setFilterByName:filterByName];
+        [filter setTopIndexFilterWithTag:object[kTopIndexTagKey] value:object[kTopIndexValueKey]];
         [self.items addObject:filter];
     }
 }
@@ -194,6 +198,12 @@
             NSString *acceptedTypesValue = [[NSString alloc] initWithData:acceptedTypesData encoding:NSUTF8StringEncoding];
             jsonObject[kACCEPTED_TYPES_KEY] = acceptedTypesValue;
             jsonObject[kFILTER_BY_NAME] = filter.filterByName;
+            OATopIndexFilter *topIndexFilter = filter.additionalFilter;
+            if (topIndexFilter)
+            {
+                jsonObject[kTopIndexTagKey] = [topIndexFilter getTag];
+                jsonObject[kTopIndexValueKey] = [topIndexFilter getValue];
+            }
             [jsonArray addObject:jsonObject];
         }
         json[@"items"] = jsonArray;

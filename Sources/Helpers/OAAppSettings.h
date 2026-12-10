@@ -972,6 +972,17 @@ typedef NS_ENUM(NSInteger, EOAWikiDataSourceType)
 
 @end
 
+@interface OACommonUnfoldedScreenMode : OACommonInteger
+
++ (instancetype)withKey:(NSString *)key defValue:(int)defValue;
+
+- (int)get;
+- (int)get:(OAApplicationMode *)mode;
+- (void)set:(int)unfoldedScreenMode;
+- (void)set:(int)unfoldedScreenMode mode:(OAApplicationMode *)mode;
+
+@end
+
 @interface OACommonWidgetDefaultView : OACommonInteger
 
 + (instancetype)withKey:(NSString *)key defValue:(int)defValue;
@@ -1025,6 +1036,7 @@ typedef NS_ENUM(NSInteger, EOAWikiDataSourceType)
 
 @property (assign, nonatomic) BOOL shouldShowWhatsNewScreen;
 @property (assign, nonatomic) BOOL shouldShowOutdatedMapsWarning;
+@property (nonatomic, nullable) NSString *lastShownReleaseNotes;
 
 @property (nonatomic, readonly) NSArray *trackIntervalArray;
 @property (nonatomic, readonly) NSArray *mapLanguages;
@@ -1100,6 +1112,7 @@ typedef NS_ENUM(NSInteger, EOAWikiDataSourceType)
 @property (nonatomic, assign) BOOL requireUploadPurchases;
 
 // Track recording settings
+@property (nonatomic) OACommonBoolean *recordingLiveActivityEnabled;
 @property (nonatomic) OACommonBoolean *saveTrackToGPX;
 @property (nonatomic) OACommonInteger *mapSettingSaveTrackInterval;
 @property (nonatomic) OACommonDouble *saveTrackMinDistance;
@@ -1203,6 +1216,7 @@ typedef NS_ENUM(NSInteger, EOAWikiDataSourceType)
 @property (assign, nonatomic) BOOL useFastRecalculation;
 @property (nonatomic) OACommonBoolean *forcePrivateAccessRoutingAsked;
 @property (nonatomic) OACommonBoolean *fastRouteMode;
+@property (nonatomic) OACommonBoolean *navigationLiveActivityEnabled;
 @property (assign, nonatomic) BOOL disableComplexRouting;
 @property (nonatomic) OACommonBoolean *followTheRoute;
 @property (nonatomic) OACommonString *followTheGpxRoute;
@@ -1277,6 +1291,7 @@ typedef NS_ENUM(NSInteger, EOAWikiDataSourceType)
 
 @property (nonatomic) OACommonBoolean *transparentMapTheme;
 @property (nonatomic) OACommonBoolean *useSeparateLayouts;
+@property (nonatomic) OACommonUnfoldedScreenMode *unfoldedScreenMode;
 @property (nonatomic) OACommonInteger *positionPlacementOnMap;
 @property (nonatomic) OACommonBoolean *showDistanceRuler;
 @property (nonatomic) OACommonBoolean *showElevationProfileWidget;
@@ -1479,6 +1494,8 @@ typedef NS_ENUM(NSInteger, EOAWikiDataSourceType)
 @property (nonatomic) OACommonBoolean *searchHistory;
 @property (nonatomic) OACommonBoolean *navigationHistory;
 @property (nonatomic) OACommonBoolean *mapMarkersHistory;
+@property (nonatomic) OACommonBoolean *exploreNearbyItemsCollapsed;
+@property (nonatomic) OACommonBoolean *exploreHistoryCollapsed;
 @property (nonatomic) OACommonString *lastUsedApplicationMode;
 @property (nonatomic) OACommonAppMode * lastRouteApplicationMode;
 

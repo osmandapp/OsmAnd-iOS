@@ -4555,7 +4555,6 @@
 "tracks_stats_are_being_calculated" = "Statistika putanja se izračunava...";
 "tracks_stats_are_being_calculated_left" = "%1$@ %2$@ je preostalo";
 "screen_elements" = "Elementi ekrana";
-"screen_elements_descr" = "Pejzažni prikaz koristi iste elemente ekrana kao i portretni prikaz. Promene u jednoj orijentaciji primenjuju se na obe.";
 "switch_to_independent" = "Pređi na Nezavisno";
 "screen_elements_mode_descr" = "Izaberite da li će orijentacije „Portret” i „Pejzaž” deliti iste elemente ekrana ili imati zasebne skupove.";
 "screen_elements_shared" = "Podeljeno";

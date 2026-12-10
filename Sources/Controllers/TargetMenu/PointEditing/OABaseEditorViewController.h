@@ -56,6 +56,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)changeSaveButtonAvailabilityWithGroup;
 - (nullable OAFavoriteGroup *)existingGroupFor:(nullable NSString *)name;
 - (BOOL)allowsValidationForGroupName;
+- (BOOL)isGroupNameValid:(NSString *)name;
 - (void)generateActionSection;
 
 - (PoiIconCollectionHandler *) getPoiIconCollectionHandler;

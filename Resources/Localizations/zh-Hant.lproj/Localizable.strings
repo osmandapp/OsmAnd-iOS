@@ -4150,7 +4150,6 @@
 "distance_measurement_clear_route" = "清除所有點";
 "plan_route_save_as" = "儲存為…";
 "screen_elements" = "螢幕元素";
-"screen_elements_descr" = "橫向如同直向使用相同的螢幕元素，只要改變螢幕方向同時都會套用。";
 "switch_to_independent" = "切換為獨立";
 "screen_elements_mode_descr" = "選擇橫向與直向共享相同螢幕元素或是有不同設定。";
 "screen_elements_shared" = "共享";

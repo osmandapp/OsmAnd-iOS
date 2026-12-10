@@ -49,11 +49,17 @@ class WidgetsSettingsHelper: NSObject {
     func resetConfigureScreenSettings() {
         OAAppSettings.performBatchedPreferenceNotifications { [self] in
             for preferenceLayoutMode in allPreferenceLayoutModes {
-                if let allWidgetInfos = widgetRegistry.widgets(forPanel: appMode,
-                                                               filterModes: Int(kWidgetModeMatchingPanels),
-                                                               panels: WidgetsPanel.values,
-                                                               layoutMode: preferenceLayoutMode) {
-                    for case let widgetInfo as MapWidgetInfo in allWidgetInfos {
+                if let allWidgetInfos = widgetRegistry.widgets(forAppMode: appMode,
+                                                               layoutMode: preferenceLayoutMode,
+                                                               screenLayoutMode: preferenceLayoutMode?.int32Value ?? layoutMode.rawValue) {
+                    for widgetInfo in allWidgetInfos {
+                        if WidgetType.isOriginalWidget(widgetInfo.key),
+                           let widget = widgetInfo.widget as? OATextInfoWidget,
+                           let widgetType = widget.widgetType {
+                            // Panel orders are reset below, so use the widget's original panel.
+                            widget.widgetSizePref?.set(widgetType.defaultPanel.isPanelVertical ? .medium : .small,
+                                                       mode: appMode)
+                        }
                         enableDisableWidget(widgetInfo,
                                             enabled: nil,
                                             screenLayoutMode: preferenceLayoutMode)
@@ -77,6 +83,7 @@ class WidgetsSettingsHelper: NSObject {
                 }
             }
             settings.useSeparateLayouts.resetMode(toDefault: appMode)
+            settings.unfoldedScreenMode.resetMode(toDefault: appMode)
             settings.showDistanceRuler.resetMode(toDefault: appMode)
             settings.distanceByTapTextSize.resetMode(toDefault: appMode)
             settings.positionPlacementOnMap.resetMode(toDefault: appMode)
@@ -98,6 +105,7 @@ class WidgetsSettingsHelper: NSObject {
     func copyConfigureScreenSettings(fromAppMode: OAApplicationMode, widgetParams: [String: Any]) {
         OAAppSettings.performBatchedPreferenceNotifications { [self] in
             copyPrefFromAppMode(pref: settings.useSeparateLayouts, fromAppMode: fromAppMode)
+            copyPrefFromAppMode(pref: settings.unfoldedScreenMode, fromAppMode: fromAppMode)
             allPreferenceLayoutModes.forEach { preferenceLayoutMode in
                 copyWidgetsForAllPanels(fromAppMode: fromAppMode,
                                         screenLayoutMode: preferenceLayoutMode,
@@ -169,7 +177,8 @@ class WidgetsSettingsHelper: NSObject {
         if let widgetInfosToCopy = widgetRegistry.widgets(forPanel: fromAppMode,
                                                           filterModes: Int(filter),
                                                           panels: [panel],
-                                                          layoutMode: fromLayoutMode) {
+                                                          layoutMode: fromLayoutMode,
+                                                          screenLayoutMode: fromLayoutMode?.int32Value ?? layoutMode.rawValue) {
             let storedWidgetInfos = applyStoredLayoutData(widgetInfosToCopy,
                                                           appMode: fromAppMode,
                                                           screenLayoutMode: fromLayoutMode)
@@ -268,7 +277,8 @@ class WidgetsSettingsHelper: NSObject {
         if let widgetInfos = widgetRegistry.widgets(forPanel: fromAppMode,
                                                     filterModes: filter,
                                                     panels: panels,
-                                                    layoutMode: preferenceLayoutMode) {
+                                                    layoutMode: preferenceLayoutMode,
+                                                    screenLayoutMode: layoutMode.rawValue) {
             for widgetInfo in widgetInfos {
                 guard let widgetInfo = widgetInfo as? MapWidgetInfo else { continue }
                 let widgetId = widgetInfo.key
@@ -289,7 +299,8 @@ class WidgetsSettingsHelper: NSObject {
         let widgetInfos = widgetRegistry.widgets(forPanel: appMode,
                                                  filterModes: 0,
                                                  panels: [panel],
-                                                 layoutMode: screenLayoutMode)
+                                                 layoutMode: screenLayoutMode,
+                                                 screenLayoutMode: screenLayoutMode?.int32Value ?? layoutMode.rawValue)
         if let widgetInfos {
             for widgetInfo in widgetInfos {
                 guard let widgetInfo = widgetInfo as? MapWidgetInfo else { continue }
@@ -343,17 +354,21 @@ class WidgetsSettingsHelper: NSObject {
             if let widgetInfos = widgetRegistry.widgets(forPanel: appMode,
                                                         filterModes: Int(kWidgetModeMatchingPanels),
                                                         panels: panels,
-                                                        layoutMode: preferenceLayoutMode) {
+                                                        layoutMode: preferenceLayoutMode,
+                                                        screenLayoutMode: layoutMode.rawValue) {
                 for widgetInfo in widgetInfos {
                     guard let widgetInfo = widgetInfo as? MapWidgetInfo else { continue }
                     if WidgetType.isOriginalWidget(widgetInfo.key)
                         && WidgetsAvailabilityHelper.isWidgetVisibleByDefault(widgetId: widgetInfo.key,
-                                                                              appMode: appMode) {
+                                                                              appMode: appMode,
+                                                                              screenLayoutMode: layoutMode)
+                        && !WidgetsAvailabilityHelper.isVisibleByDefaultDependsOnOrientation(widgetInfo.key) {
                         widgetRegistry.enableDisableWidget(for: appMode,
                                                            widgetInfo: widgetInfo,
                                                            enabled: true,
                                                            recreateControls: false)
                     } else {
+                        // Keep orientation-dependent defaults implicit so Shared can switch them on rotation.
                         // Disable "false" (not reset "nil"), because visible by default widget should be disabled in non-default panel
                         let enabled: NSNumber? = isOriginalWidgetOnAnotherPanel(widgetInfo: widgetInfo)
                             ? NSNumber(value: false)

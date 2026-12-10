@@ -484,7 +484,6 @@
                                 }
                                 if (proceed)
                                 {
-                                    [_locationPointsStates setObject:@(ANNOUNCED_ONCE) forKey:point];
                                     [approachPoints addObject:lwp];
                                 }
                             }
@@ -523,6 +522,7 @@
                             for (OALocationPointWrapper *pw in approachPoints)
                             {
                                 OAAlarmInfo *alarm = (OAAlarmInfo *) pw.point;
+                                [_locationPointsStates setObject:@(ANNOUNCED_ONCE) forKey:alarm];
                                 [voiceRouter announceAlarm:[[OAAlarmInfo alloc] initWithType:alarm.type locationIndex:-1] speed:lastKnownLocation.speed];
                                 [_lastAnnouncedAlarms setObject:alarm forKey:@(alarm.type)];
                                 NSTimeInterval ms = CACurrentMediaTime();

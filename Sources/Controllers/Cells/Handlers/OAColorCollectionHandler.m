@@ -41,12 +41,11 @@ static OAColorCollectionHandler *ColorHandlerInTableRow(UITableView *tableView, 
 
 static OAColorCollectionHandler *ColorHandlerInTableRowScrollingIfNeeded(UITableView *tableView, NSIndexPath *indexPath)
 {
-    OAColorCollectionHandler *handler = ColorHandlerInTableRow(tableView, indexPath);
-    if (handler || !tableView.window || !indexPath || indexPath.section >= tableView.numberOfSections || indexPath.row >= [tableView numberOfRowsInSection:indexPath.section])
-        return handler;
-
-    [tableView scrollToRowAtIndexPath:indexPath atScrollPosition:UITableViewScrollPositionNone animated:NO];
-    [tableView layoutIfNeeded];
+    if (tableView.window && indexPath && indexPath.section >= 0 && indexPath.row >= 0 && indexPath.section < tableView.numberOfSections && indexPath.row < [tableView numberOfRowsInSection:indexPath.section] && ![tableView.indexPathsForVisibleRows containsObject:indexPath])
+    {
+        [tableView scrollToRowAtIndexPath:indexPath atScrollPosition:UITableViewScrollPositionNone animated:NO];
+        [tableView layoutIfNeeded];
+    }
     return ColorHandlerInTableRow(tableView, indexPath);
 }
 

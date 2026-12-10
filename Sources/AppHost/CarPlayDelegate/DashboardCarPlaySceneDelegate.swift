@@ -43,10 +43,11 @@ final class DashboardCarPlaySceneDelegate: UIResponder {
                 CarPlayService.shared.configure()
                 if shouldCenterOnMyLocation {
                     shouldCenterOnMyLocation = false
+
                     let routingHelper = OARoutingHelper.sharedInstance()
-                    if routingHelper.isRouteCalculated(), !routingHelper.isFollowingMode() {
-                        OARootViewController.instance()?.mapPanel.prepareRoutePreviewForCarPlayDashboard()
-                    } else {
+                    let hasRoutePreview = routingHelper.isRouteCalculated() && !routingHelper.isFollowingMode()
+
+                    if !hasRoutePreview {
                         CarPlayService.shared.centerOnMyLocation(on: mapVC)
                     }
                 }

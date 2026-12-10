@@ -4886,29 +4886,6 @@ typedef enum
 
 #pragma mark - CarPlay related actions
 
-- (void)prepareRoutePreviewForCarPlayDashboard
-{
-    if (!_routeInfoView.superview || _routeInfoView.hidden || _mapViewController.attachedToCarPlayWindow)
-        return;
-
-    OAMapRendererView *mapView = _mapViewController.mapView;
-    CGRect bounds = mapView.bounds;
-    CGRect menu = CGRectIntersection(bounds, [mapView convertRect:_routeInfoView.bounds fromView:_routeInfoView]);
-    if (CGRectIsEmpty(menu) || CGRectEqualToRect(menu, bounds))
-        return;
-
-    CGPoint center = CGPointMake(CGRectGetMidX(bounds), CGRectGetMidY(bounds));
-    if (CGRectGetWidth(menu) < CGRectGetWidth(bounds))
-        center.x = (CGRectGetMaxX(menu) + CGRectGetMaxX(bounds)) / 2;
-    else
-        center.y = (CGRectGetMinY(bounds) + CGRectGetMinY(menu)) / 2;
-
-    CGFloat scale = mapView.contentScaleFactor;
-    OsmAnd::PointI position;
-    if ([mapView getLocationFromElevatedPoint:OsmAnd::PointI(center.x * scale, center.y * scale) location31:&position])
-        [_mapViewController goToPosition:[OANativeUtilities convertFromPointI:position] animated:NO];
-}
-
 - (void) onCarPlayConnected
 {
     if (_carPlayActiveController)

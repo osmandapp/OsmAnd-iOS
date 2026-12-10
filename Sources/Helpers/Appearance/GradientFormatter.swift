@@ -58,17 +58,17 @@ public enum RelativeConstants: CaseIterable {
         }
     }
 
+    static func valueOfRatio(_ ratio: Float) -> RelativeConstants? {
+        let targetValue = Int(round(ratio * 100))
+        return allCases.first { $0.value == targetValue }
+    }
+
     func name(useFullName: Bool) -> String {
         Localization.shared.getString(key: useFullName ? longNameResId : shortNameResId)
     }
 
     func summary() -> String {
         Localization.shared.getString(key: summaryResId)
-    }
-
-    static func valueOfRatio(_ ratio: Float) -> RelativeConstants? {
-        let targetValue = Int(round(ratio * 100))
-        return allCases.first { $0.value == targetValue }
     }
 }
 
@@ -115,7 +115,8 @@ final class GradientFormatter: NSObject {
         return getAxisFormatter(fileType: fileType, realDataLimits: limits)
     }
 
-    @nonobjc static func getAxisFormatter(fileType: GradientFileType, realDataLimits: RealDataLimits?) -> AxisValueFormatter {
+    @nonobjc
+    static func getAxisFormatter(fileType: GradientFileType, realDataLimits: RealDataLimits?) -> AxisValueFormatter {
         AxisValueFormatterLocal { value, axis in
             // Use epsilon comparison to avoid float precision issues
             let isFirstValue = axis?.entries.first.map { abs($0 - value) < 0.001 } ?? false
@@ -123,7 +124,8 @@ final class GradientFormatter: NSObject {
         }
     }
 
-    @nonobjc static func formatValue(value: Float, fileType: GradientFileType, showUnits: Bool, realDataLimits: RealDataLimits? = nil) -> String {
+    @nonobjc
+    static func formatValue(value: Float, fileType: GradientFileType, showUnits: Bool, realDataLimits: RealDataLimits? = nil) -> String {
         let context = PlatformUtil.shared.getOsmAndContext()
         var displayUnits = fileType.displayUnitsType.getUnit(mc: context.getMetricSystem(), am: context.getAltitudeMetric(), sc: context.getSpeedSystem(), ac: context.getAngularSystem(), tu: context.getTemperatureUnits())
         var baseUnits = fileType.baseUnits

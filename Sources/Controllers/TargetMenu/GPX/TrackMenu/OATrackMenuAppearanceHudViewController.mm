@@ -24,6 +24,7 @@
 #import "Localization.h"
 #import "OAColors.h"
 #import "OAGPXDatabase.h"
+#import "OAGPXLayer.h"
 #import "OAGPXAppearanceCollection.h"
 #import "OsmAndApp.h"
 #import "OAMapPanelViewController.h"
@@ -120,6 +121,7 @@ static const NSInteger kColorsSection = 1;
 @implementation OATrackMenuAppearanceHudViewController
 {
     OATrackAppearanceItem *_selectedItem;
+    OASGpxTrackAnalysis *_recordingSpeedAnalysis;
     NSArray<OATrackAppearanceItem *> *_availableColoringTypes;
 
     NSMutableArray<OASPaletteItemSolid *> *_sortedColorItems;
@@ -209,6 +211,8 @@ static const NSInteger kColorsSection = 1;
     [self setOldValues];
     [self updateAllValues];
 
+    if (self.isCurrentTrack)
+        [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(onRecordingSpeedAnalysis:) name:OARecordingTrackSpeedAnalysisNotification object:self.doc];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(onProfileSettingSet:) name:kNotificationSetProfileSetting object:nil];
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(productPurchased:)
@@ -631,9 +635,9 @@ static const NSInteger kColorsSection = 1;
 
 - (OAGPXTableCellData *)generateDescriptionCellData
 {
-    if ([self isSelectedTypeSpeed] && self.analysis)
+    if ([self isSelectedTypeSpeed] && self.gradientAnalysis)
     {
-        NSArray<NSString *> *headlines = [GradientFormatter speedHeadlinesWithAnalysis:self.analysis fixedValues:_selectedPaletteColorItem.isFixed];
+        NSArray<NSString *> *headlines = [GradientFormatter speedHeadlinesWithAnalysis:self.gradientAnalysis fixedValues:_selectedPaletteColorItem.isFixed];
         if (headlines.count == 2)
         {
             NSString *format = OALocalizedString(@"ltr_or_rtl_combine_via_colon");
@@ -1375,6 +1379,24 @@ static const NSInteger kColorsSection = 1;
     }];
 }
 
+- (OASGpxTrackAnalysis *)gradientAnalysis
+{
+    return [self isSelectedTypeSpeed] && _recordingSpeedAnalysis ? _recordingSpeedAnalysis : self.analysis;
+}
+
+- (void)onRecordingSpeedAnalysis:(NSNotification *)notification
+{
+    OASGpxTrackAnalysis *analysis = notification.userInfo[OARecordingTrackSpeedAnalysisKey];
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if ((_recordingSpeedAnalysis ?: self.analysis).maxSpeed == analysis.maxSpeed)
+            return;
+
+        _recordingSpeedAnalysis = analysis;
+        if (_paletteLegendIndexPath && [self isSelectedTypeSpeed])
+            [self reloadColorsSection];
+    });
+}
+
 - (void)onProfileSettingSet:(NSNotification *)notification
 {
     NSSet<NSString *> *keys = notification.userInfo[kPreferenceKeysUserInfoKey];
@@ -2097,10 +2119,11 @@ static const NSInteger kColorsSection = 1;
             return cell;
 
         OASGradientFileType *fileType = _selectedPaletteColorItem.properties.fileType;
+        OASGpxTrackAnalysis *analysis = self.gradientAnalysis;
         if ([_selectedPaletteColorItem isFixed])
-            colorPalette = [GradientFormatter getAdjustedPaletteWithOriginalPalette:colorPalette analysis:self.analysis fileType:fileType];
+            colorPalette = [GradientFormatter getAdjustedPaletteWithOriginalPalette:colorPalette analysis:analysis fileType:fileType];
 
-        cell.chartView.data = [GpxUIHelper buildGradientChartWithChart:cell.chartView colorPalette:colorPalette valueFormatter:[GradientFormatter getAxisFormatterWithFileType:fileType analysis:self.analysis]];
+        cell.chartView.data = [GpxUIHelper buildGradientChartWithChart:cell.chartView colorPalette:colorPalette valueFormatter:[GradientFormatter getAxisFormatterWithFileType:fileType analysis:analysis]];
         [cell.chartView notifyDataSetChanged];
         [cell.chartView setNeedsDisplay];
         return cell;
@@ -2796,8 +2819,7 @@ static const NSInteger kColorsSection = 1;
     
     NSArray<OASPaletteItemGradient *> *paletteItems = [[GradientPaletteHelper shared] paletteItemsWithCategory:paletteCategory sortMode:OASPaletteSortMode.lastUsedTime];
     [_sortedPaletteColorItems replaceAllWithObjectsSync:paletteItems];
-    if (_selectedPaletteColorItem && [[GradientPaletteHelper shared] indexOf:_selectedPaletteColorItem in:paletteItems] == NSNotFound)
-        _selectedPaletteColorItem = [[GradientPaletteHelper shared] defaultPaletteItemWithCategory:paletteCategory] ?: paletteItems.firstObject;
+    _selectedPaletteColorItem = [[GradientPaletteHelper shared] paletteItemOrDefaultWithCategory:paletteCategory name:_selectedPaletteColorItem.id];
     
     [self reloadColorsSection];
 }

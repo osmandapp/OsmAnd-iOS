@@ -47,6 +47,9 @@
 #import "GeneratedAssetSymbols.h"
 
 
+NSNotificationName const OARecordingTrackSpeedAnalysisNotification = @"OARecordingTrackSpeedAnalysisNotification";
+NSString * const OARecordingTrackSpeedAnalysisKey = @"analysis";
+
 static const CGFloat kSpeedToHeightScale = 10.0;
 static const CGFloat kTemperatureToHeightOffset = 100.0;
 static const int START_ZOOM = 7;
@@ -515,6 +518,10 @@ namespace
                 if (shouldCalculateColorCache)
                 {
                     analysis = [gpxFile getAnalysisFileTimestamp:0];
+                    if (isCurrentTrack && type.isSpeed)
+                        [NSNotificationCenter.defaultCenter postNotificationName:OARecordingTrackSpeedAnalysisNotification
+                                                                         object:gpxFile
+                                                                       userInfo:@{ OARecordingTrackSpeedAnalysisKey: analysis }];
                     BOOL fixedValues = NO;
                     OASColorPalette *palette = [self routeColorPalette:type gradientPalette:cachedTrack[@"prev_color_palette"] fixedValues:&fixedValues];
                     OARouteColorize *routeColorize =

@@ -250,6 +250,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)dismissSearch;
 
 - (void) setRouteTargetPoint:(BOOL)target intermediate:(BOOL)intermediate latitude:(double)latitude longitude:(double)longitude pointDescription:(nullable OAPointDescription *)pointDescription;
+- (void)selectRouteTrack:(OASTrackItem *)trackItem;
 
 - (void) recreateAllControls;
 - (void) recreateControls;

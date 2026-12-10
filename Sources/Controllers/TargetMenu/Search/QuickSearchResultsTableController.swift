@@ -13,12 +13,19 @@ extension OASearchResult {
         guard let spatialResult = sharedResult?.spatialResult, spatialResult.isPoiCategory() else { return nil }
         return spatialResult.getReferenceObject()
     }
+
+    var spatialCategoryReferenceName: String? {
+        guard let reference = spatialCategoryReference else { return nil }
+        let settings = requiredSearchPhrase?.getSettings()
+        return reference.getName(lang: settings?.getLang(), transliterate: settings?.isTransliterate() ?? false)
+    }
 }
 
 final class QuickSearchResultsTableController: OAQuickSearchTableController {
     private static let separatedObjectTypes: [EOAObjectType] = [.poiType, .location]
     private static let addressObjectTypes: [EOAObjectType] = [.city, .village, .postcode, .street, .house, .streetIntersection, .boundary]
     private static let pointObjectTypes: [EOAObjectType] = [.favorite, .wpt, .recentObj, .partialLocation]
+    private static let alternativeNameTags = ["loc_name", "alt_name", "old_name"]
 
     private var locationReference: SearchLocationReference {
         SearchLocationReference(searchNearMapCenter: searchNearMapCenter, searchLocation: mapCenterCoordinate)
@@ -54,6 +61,47 @@ final class QuickSearchResultsTableController: OAQuickSearchTableController {
               let splitIndex = items.indices.dropFirst().first(where: { items[$0].getSearchResult()?.objectType != firstType }),
               items[splitIndex].getSearchResult() != nil else { return [items] }
         return [Array(items[..<splitIndex]), Array(items[splitIndex...])]
+    }
+
+    static func alternateTitle(for result: OASearchResult, title: String) -> String? {
+        let alternateName = result.alternateName.flatMap { $0.isEmpty ? nil : $0 }
+        let settings = OAAppSettings.sharedManager()
+        let mapLanguage = settings.settingPrefMapLanguage.get()
+        var mainName = title
+        let candidate: String?
+        if mapLanguage.isEmpty {
+            let names = otherNames(of: result.object)
+            candidate = alternateName ?? alternativeNameTags.lazy.compactMap { names?[$0] }.first { !$0.isEmpty }
+        } else if OAQuickSearchTableController.isInterpolatedBuilding(result) {
+            return nil
+        } else if let languageName = name(of: result.object, lang: mapLanguage, transliterate: settings.settingMapLanguageTranslit.get()) {
+            mainName = languageName
+            candidate = alternateName ?? name(of: result.object, lang: nil)
+        } else {
+            return nil
+        }
+        guard let candidate, !candidate.isEmpty, candidate != mainName, candidate != title else { return nil }
+        return candidate
+    }
+
+    private static func name(of object: Any?, lang: String?, transliterate: Bool = false) -> String? {
+        if let mapObject = object as? OAMapObject {
+            return mapObject.getName(lang, transliterate: transliterate)
+        }
+        if let address = object as? OAAddress {
+            return address.getName(lang, transliterate: transliterate)
+        }
+        return nil
+    }
+
+    private static func otherNames(of object: Any?) -> [String: String]? {
+        if let mapObject = object as? OAMapObject {
+            return mapObject.localizedNames as? [String: String]
+        }
+        if let address = object as? OAAddress {
+            return address.localizedNames
+        }
+        return nil
     }
 
     static func trackStatistics(for dataItem: GpxDataItem) -> PoiRouteStatistics? {
@@ -178,7 +226,7 @@ final class QuickSearchResultsTableController: OAQuickSearchTableController {
                                        openingHours: openingHours,
                                        openingHoursColor: openingHoursColor,
                                        descriptionText: poi.getTagContent("description", lang: PopularPlaceDetails.preferredLocale()),
-                                       alternateTitle: result.alternateName)
+                                       alternateTitle: Self.alternateTitle(for: result, title: title))
     }
 
     private func addressConfiguration(for item: OAQuickSearchListItem, result: OASearchResult) -> PoiContentConfiguration {
@@ -191,7 +239,7 @@ final class QuickSearchResultsTableController: OAQuickSearchTableController {
                                                                                        text: typeName,
                                                                                        trailingText: OAQuickSearchTableController.addressDescription(for: result)),
                                                     address: OAQuickSearchTableController.distanceToCity(for: result),
-                                                    alternateTitle: result.alternateName,
+                                                    alternateTitle: Self.alternateTitle(for: result, title: title),
                                                     iconTintColor: .iconColorSecondary)
         configuration.secondaryNumberOfLines = 2
         return configuration
@@ -199,14 +247,16 @@ final class QuickSearchResultsTableController: OAQuickSearchTableController {
 
     private func routeConfiguration(for item: OAQuickSearchListItem, result: OASearchResult, poi: OAPOI) -> PoiContentConfiguration {
         let name = item.getName() ?? ""
+        let title = name.isEmpty ? String(poi.getOsmId()) : name
         let statistics = Self.routeStatistics(length: AmenityExtensionsHelper.amenityDistanceMeters(poi),
                                               uphill: AmenityExtensionsHelper.amenityUphillMeters(poi),
                                               downhill: AmenityExtensionsHelper.amenityDownhillMeters(poi))
         return PoiContentConfiguration(style: .route,
-                                       title: name.isEmpty ? String(poi.getOsmId()) : name,
+                                       title: title,
                                        icon: poi.icon(),
                                        secondaryContent: secondaryContent(for: result, text: poi.getRouteActivityType()),
                                        address: result.addressName,
+                                       alternateTitle: Self.alternateTitle(for: result, title: title),
                                        shieldImage: OAQuickSearchTableController.routeShield(for: result),
                                        routeStatistics: statistics)
     }
@@ -214,12 +264,20 @@ final class QuickSearchResultsTableController: OAQuickSearchTableController {
     private func trackConfiguration(for item: OAQuickSearchListItem, result: OASearchResult, dataItem: GpxDataItem) -> PoiContentConfiguration {
         let activity = SearchHistoryItemPresenter.routeActivity(for: dataItem)
         let isVisible = OAAppSettings.sharedManager().isGpxVisible(dataItem.gpxFilePath)
+        let typeName = localizedString("shared_string_gpx_track")
+        let secondaryContent: PointSecondaryContent
+        if result.location == nil, let start = dataItem.getAnalysis()?.getLatLonStart() {
+            secondaryContent = locationReference.secondaryContent(latitude: start.latitude,
+                                                                  longitude: start.longitude,
+                                                                  address: typeName,
+                                                                  trailingText: activity?.label)
+        } else {
+            secondaryContent = self.secondaryContent(for: result, text: typeName, trailingText: activity?.label)
+        }
         return PoiContentConfiguration(style: .route,
                                        title: item.getName() ?? "",
                                        icon: .icCustomTrip,
-                                       secondaryContent: secondaryContent(for: result,
-                                                                          text: localizedString("shared_string_gpx_track"),
-                                                                          trailingText: activity?.label),
+                                       secondaryContent: secondaryContent,
                                        address: dataItem.nearestCity,
                                        iconTintColor: isVisible ? .iconColorActive : .iconColorDefault,
                                        routeStatistics: Self.trackStatistics(for: dataItem))
@@ -227,8 +285,8 @@ final class QuickSearchResultsTableController: OAQuickSearchTableController {
 
     private func categoryConfiguration(for item: OAQuickSearchListItem, result: OASearchResult) -> PointContentConfiguration {
         let text: String?
-        if let reference = result.spatialCategoryReference {
-            text = "\(localizedString("shared_string_near")) \(reference.getName())"
+        if let referenceName = result.spatialCategoryReferenceName {
+            text = "\(localizedString("shared_string_near")) \(referenceName)"
         } else if result.object is OAPOIBaseType {
             text = OAQuickSearchTableController.applySynonyms(result)
         } else if let topIndexFilter = result.object as? OATopIndexFilter {

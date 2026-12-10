@@ -982,6 +982,19 @@
     return false;
 }
 
+- (OAWorldRegion *)countryRegion
+{
+    if ([self isContinent])
+        return nil;
+    for (OAWorldRegion *region = self; region; region = region.superregion)
+    {
+        OAWorldRegion *parent = region.superregion;
+        if (parent && ([parent isContinent] || !parent.regionId))
+            return region;
+    }
+    return nil;
+}
+
 - (BOOL)containsPoint:(CLLocation *)location
 {
     return [self contain:location.coordinate.latitude lon:location.coordinate.longitude];

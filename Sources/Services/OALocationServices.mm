@@ -25,6 +25,7 @@
 #import "OASavingTrackHelper.h"
 #import "OsmAnd_Maps-Swift.h"
 #import "OAAverageSpeedComputer.h"
+#import "OAPluginsHelper.h"
 
 #define _(name) OALocationServices__##name
 #define commonInit _(commonInit)
@@ -812,7 +813,7 @@
         [OASavingTrackHelper.sharedInstance updateLocation:location heading:_lastHeading];
         [AverageSpeedComputerService.shared updateLocation:location];
         [[OAAverageGlideComputer shared] updateLocation:location];
-        //OsmandPlugin.updateLocationPlugins(location);
+        [OAPluginsHelper updateLocationPlugins:location];
     }
     
     // 2. routing

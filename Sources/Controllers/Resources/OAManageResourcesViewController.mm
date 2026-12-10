@@ -2197,7 +2197,7 @@ static NSString * const kResourceGroupsRebuiltNotification = @"OAResourceGroupsR
     for (UITableViewCell *cell in self.tableView.visibleCells)
     {
         NSIndexPath *indexPath = [self.tableView indexPathForCell:cell];
-        id rowItem = [self getItemByIndexPath:indexPath];
+        id rowItem = [self isFiltering] ? [self searchResultAtIndexPath:indexPath] : [self getItemByIndexPath:indexPath];
         if ([rowItem isKindOfClass:OASearchResult.class])
             rowItem = ((OASearchResult *)rowItem).relatedObject;
         if (rowItem == item)

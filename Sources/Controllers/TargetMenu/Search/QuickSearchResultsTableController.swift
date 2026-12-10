@@ -65,13 +65,16 @@ final class QuickSearchResultsTableController: OAQuickSearchTableController {
 
     static func alternateTitle(for result: OASearchResult, title: String) -> String? {
         let alternateName = result.alternateName.flatMap { $0.isEmpty ? nil : $0 }
-        let mapLanguage = OAAppSettings.sharedManager().settingPrefMapLanguage.get()
+        let settings = OAAppSettings.sharedManager()
+        let mapLanguage = settings.settingPrefMapLanguage.get()
         var mainName = title
         let candidate: String?
         if mapLanguage.isEmpty {
             let names = otherNames(of: result.object)
             candidate = alternateName ?? alternativeNameTags.lazy.compactMap { names?[$0] }.first { !$0.isEmpty }
-        } else if let languageName = name(of: result.object, lang: mapLanguage) {
+        } else if OAQuickSearchTableController.isInterpolatedBuilding(result) {
+            return nil
+        } else if let languageName = name(of: result.object, lang: mapLanguage, transliterate: settings.settingMapLanguageTranslit.get()) {
             mainName = languageName
             candidate = alternateName ?? name(of: result.object, lang: nil)
         } else {
@@ -81,12 +84,12 @@ final class QuickSearchResultsTableController: OAQuickSearchTableController {
         return candidate
     }
 
-    private static func name(of object: Any?, lang: String?) -> String? {
+    private static func name(of object: Any?, lang: String?, transliterate: Bool = false) -> String? {
         if let mapObject = object as? OAMapObject {
-            return mapObject.getName(lang, transliterate: false)
+            return mapObject.getName(lang, transliterate: transliterate)
         }
         if let address = object as? OAAddress {
-            return address.getName(lang, transliterate: false)
+            return address.getName(lang, transliterate: transliterate)
         }
         return nil
     }

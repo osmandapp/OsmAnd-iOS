@@ -719,6 +719,11 @@
     return title.length > 0 ? [NSString stringWithFormat:@"%@, %@", title, streetName] : streetName;
 }
 
++ (BOOL)isInterpolatedBuildingSearchResult:(OASearchResult *)searchResult
+{
+    return [searchResult.object isKindOfClass:OABuilding.class] && ((OABuilding *)searchResult.object).isInterpolation;
+}
+
 + (NSString *)addressDescriptionForSearchResult:(OASearchResult *)searchResult
 {
     id object = searchResult.object;

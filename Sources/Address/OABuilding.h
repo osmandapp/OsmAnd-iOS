@@ -22,6 +22,7 @@
 @property (nonatomic, readonly) OACity *city;
 
 @property (nonatomic, readonly) NSString *postcode;
+@property (nonatomic, readonly, getter=isInterpolation) BOOL interpolation;
 
 - (instancetype)initWithBuilding:(const std::shared_ptr<const OsmAnd::Building>&)building;
 - (instancetype)initWithSharedBuilding:(OASBuilding *)building;

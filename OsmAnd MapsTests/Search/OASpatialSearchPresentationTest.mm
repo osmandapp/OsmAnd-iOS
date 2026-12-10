@@ -399,6 +399,7 @@ static CLLocation *hintTestLastKnownLocation(id object, SEL selector)
     searchController.searchBar.text = @"";
     [(id<UISearchResultsUpdating>)controller updateSearchResultsForSearchController:searchController];
     XCTAssertEqualObjects(searchTableResults(table), @[], @"a later search type must not reveal rows of a cleared query");
+    XCTAssertNil([helper getResultCollection], @"reopening search must not restore results of a cleared query");
 }
 
 - (void)testSearchBarHintMatchesAndroid

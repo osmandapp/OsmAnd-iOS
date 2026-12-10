@@ -856,11 +856,10 @@ final class QuickSearchViewController: OASuperViewController {
             resultsPreparer.cancel()
             searchQuery = newQueryText
             if searchQuery.isEmpty {
-                if addressSearch.isActive && addressSearch.needsFreshResults {
-                    searchRunner.invalidateRequest()
-                    searchRunner.setResultCollection(nil)
-                }
                 if !addressSearch.isActive || addressSearch.needsFreshResults {
+                    searchRunner.invalidateRequest()
+                    resultsPreparer.cancel()
+                    searchRunner.setResultCollection(nil)
                     updateData([], append: false)
                 }
                 restoreInputLayout()

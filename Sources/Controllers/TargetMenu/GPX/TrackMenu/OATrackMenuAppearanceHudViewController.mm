@@ -113,7 +113,6 @@ static const NSInteger kColorsSection = 1;
 @property (nonatomic) NSIndexPath *colorsCollectionIndexPath;
 @property (nonatomic) OAConcurrentArray<OASPaletteItemGradient *> *sortedPaletteColorItems;
 @property (nonatomic) NSIndexPath *paletteLegendIndexPath;
-@property (nonatomic) NSIndexPath *paletteNameIndexPath;
 @property (nonatomic) NSArray<OAGPXTableSectionData *> *tableData;
 
 @end
@@ -637,7 +636,7 @@ static const NSInteger kColorsSection = 1;
 {
     if ([self isSelectedTypeSpeed] && self.gradientAnalysis)
     {
-        NSArray<NSString *> *headlines = [GradientFormatter speedHeadlinesWithAnalysis:self.gradientAnalysis fixedValues:_selectedPaletteColorItem.isFixed];
+        NSArray<NSString *> *headlines = [GradientFormatter speedHeadlinesWithAnalysis:self.gradientAnalysis profileSpeed:self.legendProfileSpeed];
         if (headlines.count == 2)
         {
             NSString *format = OALocalizedString(@"ltr_or_rtl_combine_via_colon");
@@ -1119,7 +1118,6 @@ static const NSInteger kColorsSection = 1;
 - (void)generateColorsSection:(OAGPXTableSectionData *)section
 {
     _paletteLegendIndexPath = nil;
-    _paletteNameIndexPath = nil;
     _colorsCollectionIndexPath = nil;
     NSMutableArray<OAGPXTableCellData *> *colorsCells = section.subjects;
 
@@ -1142,7 +1140,6 @@ static const NSInteger kColorsSection = 1;
             [colorsCells addObject:[self generateGradientLegendCellData]];
             _paletteLegendIndexPath = [NSIndexPath indexPathForRow:colorsCells.count - 1 inSection:kColorsSection];
             [colorsCells addObject:[self generatePaletteNameCellData]];
-            _paletteNameIndexPath = [NSIndexPath indexPathForRow:colorsCells.count - 1 inSection:kColorsSection];
         }
         [colorsCells addObject:[self generateGridCellData]];
         _colorsCollectionIndexPath = [NSIndexPath indexPathForRow:colorsCells.count - 1 inSection:kColorsSection];
@@ -1382,6 +1379,11 @@ static const NSInteger kColorsSection = 1;
 - (OASGpxTrackAnalysis *)gradientAnalysis
 {
     return [self isSelectedTypeSpeed] && _recordingSpeedAnalysis ? _recordingSpeedAnalysis : self.analysis;
+}
+
+- (double)legendProfileSpeed
+{
+    return _selectedPaletteColorItem.isFixed ? 0 : _settings.defaultSpeed.get;
 }
 
 - (void)onRecordingSpeedAnalysis:(NSNotification *)notification
@@ -2123,7 +2125,8 @@ static const NSInteger kColorsSection = 1;
         if ([_selectedPaletteColorItem isFixed])
             colorPalette = [GradientFormatter getAdjustedPaletteWithOriginalPalette:colorPalette analysis:analysis fileType:fileType];
 
-        cell.chartView.data = [GpxUIHelper buildGradientChartWithChart:cell.chartView colorPalette:colorPalette valueFormatter:[GradientFormatter getAxisFormatterWithFileType:fileType analysis:analysis]];
+        id<ChartAxisValueFormatter> formatter = [GradientFormatter axisFormatterWithFileType:fileType analysis:analysis profileSpeed:self.legendProfileSpeed];
+        cell.chartView.data = [GpxUIHelper buildGradientChartWithChart:cell.chartView colorPalette:colorPalette valueFormatter:formatter];
         [cell.chartView notifyDataSetChanged];
         [cell.chartView setNeedsDisplay];
         return cell;
@@ -2423,12 +2426,6 @@ static const NSInteger kColorsSection = 1;
                 @"has_top_labels": @YES,
                 @"has_bottom_labels": @YES
             }
-        }];
-    }
-    else if ([tableData.key isEqualToString:@"paletteName"])
-    {
-        [tableData setData:@{
-            kCellTitle: _selectedPaletteColorItem.displayName ?: @""
         }];
     }
 }

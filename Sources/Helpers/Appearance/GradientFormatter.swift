@@ -107,9 +107,13 @@ final class GradientFormatter: NSObject {
     }
 
     static func getAxisFormatter(fileType: GradientFileType, analysis: GpxTrackAnalysis?) -> AxisValueFormatter {
+        axisFormatter(fileType: fileType, analysis: analysis, profileSpeed: 0)
+    }
+
+    static func axisFormatter(fileType: GradientFileType, analysis: GpxTrackAnalysis?, profileSpeed: Double) -> AxisValueFormatter {
         let unitType = fileType.category.measureUnitType
         let limits = analysis.flatMap {
-            calculateRealDataLimits(analysis: $0, unitType: unitType, profileSpeed: OAAppSettings.sharedManager().defaultSpeed.get())
+            calculateRealDataLimits(analysis: $0, unitType: unitType, profileSpeed: profileSpeed)
         }
 
         return getAxisFormatter(fileType: fileType, realDataLimits: limits)
@@ -182,8 +186,7 @@ final class GradientFormatter: NSObject {
         return limits.maxValue <= limits.minValue ? originalPalette : originalPalette.adjustToRange(min: Double(limits.minValue), max: Double(limits.maxValue))
     }
 
-    static func speedHeadlines(analysis: GpxTrackAnalysis, fixedValues: Bool) -> [String] {
-        let profileSpeed = fixedValues ? 0 : OAAppSettings.sharedManager().defaultSpeed.get()
+    static func speedHeadlines(analysis: GpxTrackAnalysis, profileSpeed: Double) -> [String] {
         guard let limits = calculateRealDataLimits(analysis: analysis, unitType: .speed, profileSpeed: profileSpeed) else { return [] }
         return [limits.minValue, limits.maxValue].map {
             formatValue(value: $0, fileType: .speedFixed, showUnits: true)

@@ -1411,7 +1411,7 @@ static BOOL OAProfilesContain(OASKotlinArray<NSString *> *profiles, NSString *pr
     OASRoutingConfiguration *cf = [builder buildRouter:routingProfile
                                              direction:direction
                                           memoryLimits:memoryLimits
-                                                params:(OASMutableDictionary<NSString *, NSString *> *) paramsR];
+                                                params:[OASMutableDictionary dictionaryWithDictionary:paramsR]];
     if ([settings.enableTimeConditionalRouting get:params.mode])
         cf.routeCalculationTime = (int64_t) (NSDate.date.timeIntervalSince1970 * 1000); // java reads the conditions off a millisecond clock
     cf.showMinorTurns = [settings.showMinorTurns get:params.mode];

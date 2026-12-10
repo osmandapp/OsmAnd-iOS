@@ -957,7 +957,7 @@
 		CE8215E52FFF6376002A8617 /* StarMapArControlCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE8215E42FFF6376002A8617 /* StarMapArControlCard.swift */; };
 		CE8215E72FFF6AF9002A8617 /* StarMapPlainButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE8215E62FFF6AF9002A8617 /* StarMapPlainButton.swift */; };
 		CE826BA1301B5B5700BD0DCE /* OARoutingParamsDeepLinkBridge.mm in Sources */ = {isa = PBXBuildFile; fileRef = CE826BA0301B5B5700BD0DCE /* OARoutingParamsDeepLinkBridge.mm */; };
-		CE83DB4A2FEE4B20002D7685 /* StarMapSearchSortFilterChipsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE83DB492FEE4B20002D7685 /* StarMapSearchSortFilterChipsView.swift */; };
+		CE83DB4A2FEE4B20002D7685 /* SortFilterChipsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE83DB492FEE4B20002D7685 /* SortFilterChipsView.swift */; };
 		CE83DB4C2FEE4B20002D7685 /* StarMapSearchSortFilterChipsProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE83DB4B2FEE4B20002D7685 /* StarMapSearchSortFilterChipsProvider.swift */; };
 		CE8A82A92FCFE11F00EADFD8 /* MapVariantReplacementManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE8A82A82FCFE11F00EADFD8 /* MapVariantReplacementManager.swift */; };
 		CE948E792FEA5EAB0023FA12 /* WikipediaContextMenuView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE948E782FEA5EAB0023FA12 /* WikipediaContextMenuView.swift */; };
@@ -1607,6 +1607,13 @@
 		DA5A83EA26C563A800F274C7 /* OACollapsableWaypointsView.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7E2426C563A400F274C7 /* OACollapsableWaypointsView.mm */; };
 		D4D42C4A3BE8E73AC0BC82DC /* QuickSearchViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BCFF1D4E5495ED95AD153E4 /* QuickSearchViewController.swift */; };
 		52DE4D3A7E0E0F8BA9255002 /* QuickSearchResultsTableController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C53411B23BC6937644624AFF /* QuickSearchResultsTableController.swift */; };
+		39B3FCEEA795F802680F656F /* QuickSearchChipsModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD6D2E2C16E49B3F1D42BF4C /* QuickSearchChipsModel.swift */; };
+		6756331ED81083AD896E08E8 /* QuickSearchMapPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF05CD03CC3DC3BE5A21AA4A /* QuickSearchMapPresenter.swift */; };
+		657FBC91EE48BEDD4C67C125 /* QuickSearchResultsPreparer.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9AF17C8F245BC1E46C2B4A9 /* QuickSearchResultsPreparer.swift */; };
+		DB926ABC5FD6DB1521D9E070 /* QuickSearchRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4909880B19ABB28B0CF5FC79 /* QuickSearchRunner.swift */; };
+		B2F5EACCEE1FE861517D6EE5 /* QuickSearchAddressSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EE9F2E30CEA9E3F336AF4C9 /* QuickSearchAddressSearch.swift */; };
+		E7CF14267AE772718F10EC55 /* QuickSearchPoiFilters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09F5B05524E73B84873DB565 /* QuickSearchPoiFilters.swift */; };
+		2EC0F7D02D7BD057952FCBD6 /* QuickSearchAroundLocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38AA99DCEE8CD5903100575F /* QuickSearchAroundLocation.swift */; };
 		76494F44ABB82039A11537A4 /* QuickSearchEmptyStateCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 816D903650812F2B644BE2A6 /* QuickSearchEmptyStateCell.swift */; };
 		80973201263DE2A95FE126A6 /* QuickSearchPresentationController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A457B3AF96DD1BD716F8053E /* QuickSearchPresentationController.swift */; };
 		3471D4338BFC963ADB698A54 /* SearchPlacesOnMapViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1B4C5D6BB236CFAEAD8DE1B /* SearchPlacesOnMapViewController.swift */; };
@@ -3789,7 +3796,7 @@
 		CE8215E62FFF6AF9002A8617 /* StarMapPlainButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarMapPlainButton.swift; sourceTree = "<group>"; };
 		CE826B9F301B5B4500BD0DCE /* OARoutingParamsDeepLinkBridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = OARoutingParamsDeepLinkBridge.h; sourceTree = "<group>"; };
 		CE826BA0301B5B5700BD0DCE /* OARoutingParamsDeepLinkBridge.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = OARoutingParamsDeepLinkBridge.mm; sourceTree = "<group>"; };
-		CE83DB492FEE4B20002D7685 /* StarMapSearchSortFilterChipsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarMapSearchSortFilterChipsView.swift; sourceTree = "<group>"; };
+		CE83DB492FEE4B20002D7685 /* SortFilterChipsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SortFilterChipsView.swift; sourceTree = "<group>"; };
 		CE83DB4B2FEE4B20002D7685 /* StarMapSearchSortFilterChipsProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarMapSearchSortFilterChipsProvider.swift; sourceTree = "<group>"; };
 		CE8A82A82FCFE11F00EADFD8 /* MapVariantReplacementManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapVariantReplacementManager.swift; sourceTree = "<group>"; };
 		CE948E782FEA5EAB0023FA12 /* WikipediaContextMenuView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WikipediaContextMenuView.swift; sourceTree = "<group>"; };
@@ -4910,6 +4917,13 @@
 		DA5A7E2826C563A400F274C7 /* OAQuickSearchButtonListItem.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAQuickSearchButtonListItem.h; sourceTree = "<group>"; };
 		8BCFF1D4E5495ED95AD153E4 /* QuickSearchViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickSearchViewController.swift; sourceTree = "<group>"; };
 		C53411B23BC6937644624AFF /* QuickSearchResultsTableController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickSearchResultsTableController.swift; sourceTree = "<group>"; };
+		FD6D2E2C16E49B3F1D42BF4C /* QuickSearchChipsModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickSearchChipsModel.swift; sourceTree = "<group>"; };
+		EF05CD03CC3DC3BE5A21AA4A /* QuickSearchMapPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickSearchMapPresenter.swift; sourceTree = "<group>"; };
+		D9AF17C8F245BC1E46C2B4A9 /* QuickSearchResultsPreparer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickSearchResultsPreparer.swift; sourceTree = "<group>"; };
+		4909880B19ABB28B0CF5FC79 /* QuickSearchRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickSearchRunner.swift; sourceTree = "<group>"; };
+		2EE9F2E30CEA9E3F336AF4C9 /* QuickSearchAddressSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickSearchAddressSearch.swift; sourceTree = "<group>"; };
+		09F5B05524E73B84873DB565 /* QuickSearchPoiFilters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickSearchPoiFilters.swift; sourceTree = "<group>"; };
+		38AA99DCEE8CD5903100575F /* QuickSearchAroundLocation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickSearchAroundLocation.swift; sourceTree = "<group>"; };
 		816D903650812F2B644BE2A6 /* QuickSearchEmptyStateCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickSearchEmptyStateCell.swift; sourceTree = "<group>"; };
 		A457B3AF96DD1BD716F8053E /* QuickSearchPresentationController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickSearchPresentationController.swift; sourceTree = "<group>"; };
 		E1B4C5D6BB236CFAEAD8DE1B /* SearchPlacesOnMapViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchPlacesOnMapViewController.swift; sourceTree = "<group>"; };
@@ -6875,7 +6889,6 @@
 				A5A503062F51000200000306 /* StarMapSearchViewController.swift */,
 				CE7CE0ED2FED645D001709F0 /* StarMapMyDataViewController.swift */,
 				CE7CE0EF2FED8435001709F0 /* StarMapSearchExploreAdapter.swift */,
-				CE83DB492FEE4B20002D7685 /* StarMapSearchSortFilterChipsView.swift */,
 				CE83DB4B2FEE4B20002D7685 /* StarMapSearchSortFilterChipsProvider.swift */,
 				CE71B88B2FEFAB0C008B0759 /* StarMapSearchEmptyView.swift */,
 				CE7F960B30025BA0000F2F22 /* StarMapObjectContextMenuBuilder.swift */,
@@ -9390,6 +9403,13 @@
 				DA5A7E2C26C563A400F274C7 /* OAQuickSearchTableController.mm */,
 				8BCFF1D4E5495ED95AD153E4 /* QuickSearchViewController.swift */,
 				C53411B23BC6937644624AFF /* QuickSearchResultsTableController.swift */,
+				FD6D2E2C16E49B3F1D42BF4C /* QuickSearchChipsModel.swift */,
+				EF05CD03CC3DC3BE5A21AA4A /* QuickSearchMapPresenter.swift */,
+				D9AF17C8F245BC1E46C2B4A9 /* QuickSearchResultsPreparer.swift */,
+				4909880B19ABB28B0CF5FC79 /* QuickSearchRunner.swift */,
+				2EE9F2E30CEA9E3F336AF4C9 /* QuickSearchAddressSearch.swift */,
+				09F5B05524E73B84873DB565 /* QuickSearchPoiFilters.swift */,
+				38AA99DCEE8CD5903100575F /* QuickSearchAroundLocation.swift */,
 				816D903650812F2B644BE2A6 /* QuickSearchEmptyStateCell.swift */,
 				A457B3AF96DD1BD716F8053E /* QuickSearchPresentationController.swift */,
 				E1B4C5D6BB236CFAEAD8DE1B /* SearchPlacesOnMapViewController.swift */,
@@ -10199,6 +10219,7 @@
 			children = (
 				D7EE67193017818E0047F171 /* CancelableTableView.swift */,
 				C5A70DF73025CF6B00EDD44B /* SeparatorView.swift */,
+				CE83DB492FEE4B20002D7685 /* SortFilterChipsView.swift */,
 				FA4768B02A66E6DB00D533E8 /* Banners */,
 				DA5A804526C563A500F274C7 /* OAButton.h */,
 				DA5A806626C563A500F274C7 /* OAButton.m */,
@@ -12483,7 +12504,7 @@
 				465DB48929AF9F6C007F5989 /* OACarPlayFavoriteResultListController.mm in Sources */,
 				FAF6C8A02AD014C900A3ED94 /* Theme.swift in Sources */,
 				326C0BA02A5D531700CC8BC5 /* GeomagnetismObjCBridge.swift in Sources */,
-				CE83DB4A2FEE4B20002D7685 /* StarMapSearchSortFilterChipsView.swift in Sources */,
+				CE83DB4A2FEE4B20002D7685 /* SortFilterChipsView.swift in Sources */,
 				CE83DB4C2FEE4B20002D7685 /* StarMapSearchSortFilterChipsProvider.swift in Sources */,
 				DA45B2422A30B6BF0055055A /* MapillaryWidget.swift in Sources */,
 				DA5A825C26C563A700F274C7 /* OAProfileAppearanceViewController.mm in Sources */,
@@ -13854,6 +13875,13 @@
 				DA5A81C926C563A700F274C7 /* OAPointIContainer.mm in Sources */,
 				D4D42C4A3BE8E73AC0BC82DC /* QuickSearchViewController.swift in Sources */,
 				52DE4D3A7E0E0F8BA9255002 /* QuickSearchResultsTableController.swift in Sources */,
+				39B3FCEEA795F802680F656F /* QuickSearchChipsModel.swift in Sources */,
+				6756331ED81083AD896E08E8 /* QuickSearchMapPresenter.swift in Sources */,
+				657FBC91EE48BEDD4C67C125 /* QuickSearchResultsPreparer.swift in Sources */,
+				DB926ABC5FD6DB1521D9E070 /* QuickSearchRunner.swift in Sources */,
+				B2F5EACCEE1FE861517D6EE5 /* QuickSearchAddressSearch.swift in Sources */,
+				E7CF14267AE772718F10EC55 /* QuickSearchPoiFilters.swift in Sources */,
+				2EC0F7D02D7BD057952FCBD6 /* QuickSearchAroundLocation.swift in Sources */,
 				76494F44ABB82039A11537A4 /* QuickSearchEmptyStateCell.swift in Sources */,
 				80973201263DE2A95FE126A6 /* QuickSearchPresentationController.swift in Sources */,
 				3471D4338BFC963ADB698A54 /* SearchPlacesOnMapViewController.swift in Sources */,

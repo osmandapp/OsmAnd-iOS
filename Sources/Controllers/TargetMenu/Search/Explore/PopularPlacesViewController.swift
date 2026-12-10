@@ -55,8 +55,8 @@ final class PopularPlacesViewController: OABaseNavbarViewController {
     private let placeTypeNames: [ObjectIdentifier: String]
     private let sortChipsHeaderView = UIView()
     private let chipsStackView = UIStackView()
-    private let sortChipsView = StarMapSearchSortFilterChipsView()
-    private let typeChipsView = StarMapSearchSortFilterChipsView()
+    private let sortChipsView = SortFilterChipsView()
+    private let typeChipsView = SortFilterChipsView()
     private let showOnMapButton = UIButton(type: .system)
     private let searchController = UISearchController(searchResultsController: nil)
 
@@ -402,32 +402,32 @@ extension PopularPlacesViewController: UISearchResultsUpdating {
     }
 }
 
-extension PopularPlacesViewController: StarMapSearchSortFilterChipsDataSource, StarMapSearchSortFilterChipsDelegate {
-    func chipGroups(for chipsView: StarMapSearchSortFilterChipsView) -> [SearchSortFilterChipGroup] {
+extension PopularPlacesViewController: SortFilterChipsDataSource, SortFilterChipsDelegate {
+    func chipGroups(for chipsView: SortFilterChipsView) -> [SortFilterChipGroup] {
         guard chipsView !== typeChipsView else {
             return typeNames.map { name in
-                SearchSortFilterChipGroup(id: name,
-                                          chipTitle: name,
-                                          chipImage: nil,
-                                          selectionMode: .toggle,
-                                          isToggleOn: selectedTypeNames.contains(name))
+                SortFilterChipGroup(id: name,
+                                    chipTitle: name,
+                                    chipImage: nil,
+                                    selectionMode: .toggle,
+                                    isToggleOn: selectedTypeNames.contains(name))
             }
         }
         let options = SortMode.allCases.map { mode in
-            StarMapSearchSortFilterChipOption(id: mode.rawValue,
-                                              title: mode.title,
-                                              image: mode.icon.resizedTemplateImage(with: Layout.chipIconSize),
-                                              originalSizeImage: mode.icon.withRenderingMode(.alwaysTemplate),
-                                              isSelected: mode == sortMode)
+            SortFilterChipOption(id: mode.rawValue,
+                                 title: mode.title,
+                                 image: mode.icon.resizedTemplateImage(with: Layout.chipIconSize),
+                                 originalSizeImage: mode.icon.withRenderingMode(.alwaysTemplate),
+                                 isSelected: mode == sortMode)
         }
-        return [SearchSortFilterChipGroup(id: Self.sortGroupId,
-                                          chipTitle: sortMode.title,
-                                          chipImage: sortMode.icon.resizedTemplateImage(with: Layout.chipIconSize),
-                                          selectionMode: .single,
-                                          sections: [StarMapSearchSortFilterChipSection(options: options)])]
+        return [SortFilterChipGroup(id: Self.sortGroupId,
+                                    chipTitle: sortMode.title,
+                                    chipImage: sortMode.icon.resizedTemplateImage(with: Layout.chipIconSize),
+                                    selectionMode: .single,
+                                    sections: [SortFilterChipSection(options: options)])]
     }
 
-    func chipsView(_ chipsView: StarMapSearchSortFilterChipsView, didSelectOption optionId: String, inGroup groupId: String) {
+    func chipsView(_ chipsView: SortFilterChipsView, didSelectOption optionId: String, inGroup groupId: String) {
         guard groupId == Self.sortGroupId, let mode = SortMode(rawValue: optionId), mode != sortMode else { return }
         sortMode = mode
         chipsView.reloadData()
@@ -435,7 +435,7 @@ extension PopularPlacesViewController: StarMapSearchSortFilterChipsDataSource, S
         tableView.setContentOffset(CGPoint(x: 0, y: -tableView.adjustedContentInset.top), animated: false)
     }
 
-    func chipsView(_ chipsView: StarMapSearchSortFilterChipsView, didToggleGroup groupId: String, isOn: Bool) {
+    func chipsView(_ chipsView: SortFilterChipsView, didToggleGroup groupId: String, isOn: Bool) {
         guard chipsView === typeChipsView else { return }
         if isOn {
             selectedTypeNames.insert(groupId)

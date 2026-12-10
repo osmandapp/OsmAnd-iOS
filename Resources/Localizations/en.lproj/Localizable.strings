@@ -1633,7 +1633,7 @@
 "export_profile_descr" = "You can export all profile settings, copy all settings from another profile or reset all profile settings to default state.";
 "new_plugin_added" = "New plugin added";
 "screen_elements" = "Screen elements";
-"screen_elements_descr" = "Landscape uses the same screen elements as Portrait. Changes in one orientation apply to both.";
+"screen_elements_shared_descr" = "%@ uses the same screen element settings as %@. Changes in one orientation apply to both, but default widgets may differ.";
 "switch_to_independent" = "Switch to Independent";
 "screen_elements_mode_descr" = "Choose whether Portrait and Landscape share the same screen elements or have independent sets.";
 "screen_elements_shared" = "Shared";
@@ -2423,6 +2423,7 @@
 "help_legend_descr" = "The guide to map's symbols";
 "other_location" = "Other";
 "help_what_is_new" = "What\'s new";
+"whats_new" = "What\'s new in";
 "instalation_troubleshooting_item" = "Installation and troubleshooting";
 "techical_articles_item" = "Technical articles";
 "versions_item" = "Versions";
@@ -5168,3 +5169,4 @@
 "increase_search_radius_to" = "Extend search radius to %@";
 "dist_away_from_my_location" = "Search %@ away";
 "restart_search" = "Restart search";
+"favorite_folder_invalid_name" = "Folder name can't contain / or %@";

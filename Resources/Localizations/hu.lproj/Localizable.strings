@@ -4519,7 +4519,6 @@
 "tracks_stats_are_being_calculated_left" = "%1$@ %2$@ van hátra";
 "routing_engine_shared" = "Útvonal az OsmAndShared segítségével";
 "screen_elements" = "Képernyőelemek";
-"screen_elements_descr" = "A fekvő elrendezés ugyanazokat a képernyőelemeket használja, mint az álló. Az egyik elrendezés módosításai mindkettőre vonatkoznak.";
 "screen_elements_mode_descr" = "Válassza ki, hogy az álló és a fekvő elrendezés ugyanazokat a képernyőelemeket használja-e, vagy külön készlettel rendelkezzen.";
 "screen_elements_shared" = "Megosztott";
 "copy_from_portrait_layout" = "Másolás az álló elrendezésből";

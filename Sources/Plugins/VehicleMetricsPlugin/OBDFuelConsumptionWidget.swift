@@ -64,7 +64,6 @@ private enum FuelConsumptionMode: String, CaseIterable {
 @objcMembers
 final class OBDFuelConsumptionWidget: OBDTextWidget {
     private static let obdFuelConsumptionModeKey = "obd_fuel_consumption_mode"
-    private static let fuelConsumptionAverageTimeSeconds: Int32 = 5 * 60
     private var fuelConsumptionModePref: OACommonString?
     private var defaultMode: FuelConsumptionMode {
         OAAppSettings.sharedManager().volumeUnits.get() == .LITRES ? .volumePer100Units : .unitsPerVolume
@@ -77,7 +76,7 @@ final class OBDFuelConsumptionWidget: OBDTextWidget {
         super.configurePrefs(withId: customId, appMode: appMode, widgetParams: widgetParams)
         self.fuelConsumptionModePref = registerFuelConsumptionPref(customId, widgetParams: widgetParams, appMode: appMode)
         let typeWidget = getFieldType()
-        self.widgetComputer = OBDDataComputer.shared.registerWidget(type: typeWidget, averageTimeSeconds: getAverageTime(for: typeWidget))
+        self.widgetComputer = OBDDataComputer.shared.registerWidget(type: typeWidget, averageTimeSeconds: typeWidget.defaultAverageTime)
         updateInfo()
         setIconFor(widgetType)
         onClickFunction = { [weak self] _ in
@@ -127,11 +126,11 @@ final class OBDFuelConsumptionWidget: OBDTextWidget {
         super.updatePrefs(prefsChanged: prefsChanged)
         let typeWidget = getFieldType()
         if prefsChanged {
-            if let widgetComputer, widgetComputer.type != typeWidget, widgetComputer.averageTimeSeconds != 0, widgetComputer.averageTimeSeconds != typeWidget.defaultAverageTime, typeWidget != .fuelConsumptionRatePercentHour, typeWidget != .fuelConsumptionRateLiterHour, typeWidget != .fuelConsumptionRateLiterKm {
+            if let widgetComputer, widgetComputer.type != typeWidget, widgetComputer.averageTimeSeconds != 0, widgetComputer.averageTimeSeconds != typeWidget.defaultAverageTime, typeWidget.defaultAverageTime == 0 {
                 OBDDataComputer.shared.removeWidget(w: widgetComputer)
             }
             
-            widgetComputer = OBDDataComputer.shared.registerWidget(type: typeWidget, averageTimeSeconds: getAverageTime(for: typeWidget))
+            widgetComputer = OBDDataComputer.shared.registerWidget(type: typeWidget, averageTimeSeconds: typeWidget.defaultAverageTime)
         }
         
         updateInfo()
@@ -153,15 +152,6 @@ final class OBDFuelConsumptionWidget: OBDTextWidget {
         let nextMode = modes[(currentIndex + 1) % modes.count]
         fuelConsumptionModePref.set(nextMode.rawValue)
         updatePrefs(prefsChanged: true)
-    }
-    
-    private func getAverageTime(for type: OBDDataComputer.OBDTypeWidget) -> Int32 {
-        switch type {
-        case .fuelConsumptionRatePercentHour, .fuelConsumptionRateLiterHour, .fuelConsumptionRateLiterKm:
-            return Self.fuelConsumptionAverageTimeSeconds
-        default:
-            return 0
-        }
     }
     
     private func registerFuelConsumptionPref(_ customId: String?, widgetParams: [String: Any]?, appMode: OAApplicationMode) -> OACommonString {

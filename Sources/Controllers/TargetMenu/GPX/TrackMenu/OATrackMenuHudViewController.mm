@@ -386,7 +386,9 @@
 {
     [super viewWillDisappear:animated];
     _isViewVisible = YES;
-    [self restoreNavControllerHistoryIfNeeded];
+    // Moving to another scene also calls viewWillDisappear; it must not restore the Tracks list.
+    if (![OARootViewController instance].movingBetweenWindowScenes)
+        [self restoreNavControllerHistoryIfNeeded];
 }
 
 - (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection
@@ -574,6 +576,38 @@
         [self fetchDescriptionImageIfNeeded];
 }
 
+- (NSString *)normalizedImageUrl:(NSString *)url
+{
+    NSString *prefix = [OATravelArticle.IMAGE_ROOT_URL stringByAppendingString:@"thumb/"];
+    if (![url hasPrefix:prefix])
+        return url;
+
+    NSRange suffixRange = [url rangeOfCharacterFromSet:[NSCharacterSet characterSetWithCharactersInString:@"?#"]];
+    NSUInteger pathEnd = suffixRange.location == NSNotFound ? url.length : suffixRange.location;
+    NSString *path = [url substringWithRange:NSMakeRange(prefix.length, pathEnd - prefix.length)];
+    NSMutableArray<NSString *> *segments = [[path componentsSeparatedByString:@"/"] mutableCopy];
+
+    // Match TravelArticle's iOS encoding so Android URLs reuse existing HTTP cache entries.
+    // Decode each segment once, then re-encode delimiters and '%' to preserve the URL structure.
+    NSMutableCharacterSet *allowedCharacters = [NSCharacterSet.URLQueryAllowedCharacterSet mutableCopy];
+    [allowedCharacters removeCharactersInString:@"/?#%"];
+    for (NSUInteger i = 0; i < segments.count; i++)
+    {
+        NSString *decodedSegment = [segments[i] stringByRemovingPercentEncoding];
+        if (!decodedSegment)
+            return url;
+        // Keep encoded dot segments from becoming path traversal components.
+        if ([decodedSegment isEqualToString:@"."] || [decodedSegment isEqualToString:@".."])
+            continue;
+        NSString *encodedSegment = [decodedSegment stringByAddingPercentEncodingWithAllowedCharacters:allowedCharacters];
+        if (!encodedSegment)
+            return url;
+        segments[i] = encodedSegment;
+    }
+    return [[prefix stringByAppendingString:[segments componentsJoinedByString:@"/"]]
+            stringByAppendingString:[url substringFromIndex:pathEnd]];
+}
+
 - (void)fetchDescriptionImageIfNeeded
 {
     OAGPXTableSectionData *sectionData = [_tableData getSubject:@"section_description"];
@@ -582,7 +616,17 @@
         OAGPXTableCellData *cellData = [sectionData getSubject:@"image"];
         if (cellData)
         {
-            NSString *url = cellData.values[@"img"];
+            NSString *imageLink = cellData.values[@"img"];
+            NSString *url = imageLink.length > 0 ? [self normalizedImageUrl:imageLink] : nil;
+            NSURL *imageURL = url.length > 0 ? [NSURL URLWithString:url] : nil;
+            if (!imageURL)
+            {
+                _isImageDownloadFinished = YES;
+                _isImageDownloadSucceed = NO;
+                _cachedImage = nil;
+                _cachedImageURL = nil;
+                return;
+            }
             if (!_cachedImage || ![url isEqualToString:_cachedImageURL])
             {
                 _isImageDownloadFinished = NO;
@@ -590,23 +634,34 @@
                 _cachedImageURL = url;
 
                 __weak __typeof(self) weakSelf = self;
-                dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_BACKGROUND, 0), ^{
-                    NSData *data = [NSData dataWithContentsOfURL:[NSURL URLWithString: url]];
-                    UIImage *image = [UIImage imageWithData:data];
-                    weakSelf.isImageDownloadFinished = YES;
-                    weakSelf.isImageDownloadSucceed = image != nil;
+                // NSURLSession defaults to NSURLRequestUseProtocolCachePolicy, reusing fresh cached images
+                // according to HTTP cache headers to avoid downloading the same image on every opening.
+                [[[NSURLSession sharedSession] dataTaskWithURL:imageURL
+                                            completionHandler:^(NSData *data, NSURLResponse *response, NSError *error)
+                {
+                    if (!weakSelf)
+                        return;
 
+                    BOOL successfulResponse = ![response isKindOfClass:NSHTTPURLResponse.class]
+                        || (((NSHTTPURLResponse *)response).statusCode >= 200 && ((NSHTTPURLResponse *)response).statusCode < 300);
+                    UIImage *image = !error && successfulResponse ? [UIImage imageWithData:data] : nil;
                     dispatch_async(dispatch_get_main_queue(), ^{
-                        if (!weakSelf.isViewVisible)
+                        __strong __typeof(weakSelf) strongSelf = weakSelf;
+                        if (!strongSelf)
+                            return;
+
+                        strongSelf.isImageDownloadFinished = YES;
+                        strongSelf.isImageDownloadSucceed = image != nil;
+                        if (!strongSelf.isViewVisible)
                         {
-                            weakSelf.cachedImage = image;
+                            strongSelf.cachedImage = image;
                             NSIndexPath *imageCellIndex = [NSIndexPath indexPathForRow:[sectionData.subjects indexOfObject:cellData]
-                                                                             inSection:[weakSelf.tableData.subjects indexOfObject:sectionData]];
-                            [weakSelf.tableView reloadRowsAtIndexPaths:@[imageCellIndex]
+                                                                             inSection:[strongSelf.tableData.subjects indexOfObject:sectionData]];
+                            [strongSelf.tableView reloadRowsAtIndexPaths:@[imageCellIndex]
                                                       withRowAnimation:UITableViewRowAnimationAutomatic];
                         }
                     });
-                });
+                }] resume];
             }
         }
     }
@@ -701,6 +756,7 @@
         for (OASWptPt *gpxWpt in self.doc.getPointsList)
         {
             OAGpxWptItem *gpxWptItem = [OAGpxWptItem withGpxWpt:gpxWpt];
+            gpxWptItem.gpxFile = self.doc;
             if (!self.isCurrentTrack)
                 gpxWptItem.docPath = self.doc.path;
             if (gpxWpt.category.length == 0)
@@ -739,6 +795,7 @@
         for (OASWptPt *rtePt in [self.doc getRoutePoints])
         {
             OAGpxWptItem *rtePtItem = [OAGpxWptItem withGpxWpt:rtePt];
+            rtePtItem.gpxFile = self.doc;
             if (!self.isCurrentTrack)
                 rtePtItem.docPath = self.doc.path;
             rtePtItem.routePoint = YES;
@@ -901,6 +958,8 @@
 
 - (IBAction)onBackButtonPressed:(id)sender
 {
+    if (_reopeningState.temporarilyShown && self.isShown && !self.isCurrentTrack)
+        [self.settings hideGpx:@[self.gpx.gpxFilePath] update:YES];
     [self hide];
 }
 
@@ -996,7 +1055,7 @@
 
 - (void)deleteAndSaveSegment:(OASTrkSegment *)segment
 {
-    if (self.doc && segment && [self.doc removeTrkSegmentSegment:segment])
+    if (self.doc && segment && (self.isCurrentTrack ? [self.savingHelper removeSegment:segment fromCurrentTrack:self.doc] : [self.doc removeTrkSegmentSegment:segment]))
     {
         OASKFile *file = [[OASKFile alloc] initWithFilePath:self.doc.path];
         [OASGpxUtilities.shared writeGpxFileFile:file gpxFile:self.doc];
@@ -1228,6 +1287,7 @@
     }
 
     OAGPXAppearanceCollection *appearanceCollection = [OAGPXAppearanceCollection sharedInstance];
+    NSMutableArray<OASWptPt *> *changedRecordingPoints = [NSMutableArray array];
     NSMutableArray<OAGpxWptItem *> *waypoints = _waypointGroups[groupName];
     for (OAGpxWptItem *waypoint in waypoints)
     {
@@ -1247,7 +1307,7 @@
         {
             OAGPXAppearanceCollection *appearanceCollection = [OAGPXAppearanceCollection sharedInstance];
             [appearanceCollection selectColor:[appearanceCollection getColorItemWithValue:[waypoint.point getColor]]];
-            [self.savingHelper saveWpt:waypoint.point];
+            [changedRecordingPoints addObject:waypoint.point];
         }
     }
 
@@ -1268,7 +1328,7 @@
                     {
                         OAGPXAppearanceCollection *appearanceCollection = [OAGPXAppearanceCollection sharedInstance];
                         [appearanceCollection selectColor:[appearanceCollection getColorItemWithValue:[existWaypoint.point getColor]]];
-                        [self.savingHelper saveWpt:existWaypoint.point];
+                        [changedRecordingPoints addObject:existWaypoint.point];
                     }
                     else
                     {
@@ -1307,10 +1367,15 @@
     }
     else
     {
-        __weak __typeof(self) weakSelf = self;
-        dispatch_async(dispatch_get_main_queue(), ^{
-            [weakSelf.mapViewController.mapLayers.gpxRecMapLayer refreshGpxWaypoints];
-        });
+        OAMapViewController *mapViewController = self.mapViewController;
+        [self.savingHelper saveWpts:changedRecordingPoints completion:^(BOOL saved) {
+            if (!saved)
+            {
+                NSLog(@"Failed to save recording waypoint group");
+                return;
+            }
+            [mapViewController.mapLayers.gpxRecMapLayer refreshGpxWaypoints];
+        }];
     }
 
     if (newGroupName)
@@ -1590,6 +1655,7 @@
 
 - (BOOL)changeTrackVisible
 {
+    _reopeningState.temporarilyShown = NO;
     BOOL visible = [super changeTrackVisible];
     [_uiBuilder resetDataInTab:_selectedTab == EOATrackMenuHudOverviewTab ? EOATrackMenuHudActionsTab : EOATrackMenuHudOverviewTab];
     return visible;
@@ -1737,7 +1803,7 @@
                    shownTrack:self.isShown
                isNetworkRoute:_isNewRoute
                     routeIcon:_reopeningState.trackIcon
-                        title:self.gpx.gpxFileNameWithoutExtension
+                        title:[self getGpxName]
                   nearestCity:self.gpx.nearestCity];
     [self setupUIBuilder];
     [_uiBuilder setupTabBar:self.tabBarView
@@ -2221,8 +2287,7 @@
                   deleteOriginalFile:NO
                            openTrack:YES
                            trackItem:self.gpx
-                             gpxFile:self.doc
-            updatedTrackItemСallback:nil];
+                          completion:nil];
 }
 
 #pragma mark - OASegmentSelectionDelegate
@@ -3132,7 +3197,7 @@
     if ([self shouldScrollInAllModes])
         return;
 
-    if (scrollView.contentOffset.y <= 0 || self.contentContainer.frame.origin.y != [OAUtilities getStatusBarHeight])
+    if (scrollView.contentOffset.y <= 0 || self.contentContainer.frame.origin.y != self.view.safeAreaInsets.top)
         [scrollView setContentOffset:CGPointZero animated:NO];
 
     BOOL shouldShow = self.tableView.contentOffset.y > 0;

@@ -13,6 +13,7 @@ final class WidgetPageViewController: UIViewController {
     var widgetViews: [OABaseWidgetView] = []
     // At the moment, it's for the top panel and bottom panel
     var isMultipleWidgetsInRow = false
+    var isSpecial = false
     var simpleWidgetViews: [[OABaseWidgetView]] = []
     var isHiddenPageControl = true
     
@@ -21,7 +22,7 @@ final class WidgetPageViewController: UIViewController {
     private var bottomStackViewConstraint: NSLayoutConstraint!
     // swiftlint:enable all
     private var heightStackViewConstraint: NSLayoutConstraint?
-    private var appearanceDividerColor: UIColor?
+    private var panelAppearance: ResolvedWidgetPanelAppearance?
     
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -41,6 +42,9 @@ final class WidgetPageViewController: UIViewController {
                         $0.isFullRow = false
                         configureSimple(widget: $0)
                         multipleWidgetsInRowStackView.addArrangedSubview($0)
+                        // Pixel rounding can overlap adjacent widgets. Keep each trailing
+                        // separator above the next widget without changing arranged order.
+                        multipleWidgetsInRowStackView.sendSubviewToBack($0)
                     }
                     stackView.addArrangedSubview(multipleWidgetsInRowStackView)
                 } else {
@@ -71,9 +75,11 @@ final class WidgetPageViewController: UIViewController {
         view.addSubview(stackView)
         stackView.translatesAutoresizingMaskIntoConstraints = false
         
+        let trailingStackViewConstraint = stackView.trailingAnchor.constraint(equalTo: view.trailingAnchor)
+        trailingStackViewConstraint.priority = isMultipleWidgetsInRow ? .required : UILayoutPriority(999)
         NSLayoutConstraint.activate([
             stackView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            stackView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            trailingStackViewConstraint,
             stackView.topAnchor.constraint(equalTo: view.topAnchor)
         ])
         bottomStackViewConstraint = stackView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
@@ -85,6 +91,10 @@ final class WidgetPageViewController: UIViewController {
         } else {
             bottomStackViewConstraint.isActive = isHiddenPageControl
             heightStackViewConstraint?.isActive = true
+        }
+
+        if let panelAppearance {
+            applyAppearance(panelAppearance)
         }
     }
     
@@ -103,7 +113,7 @@ final class WidgetPageViewController: UIViewController {
             // Regular top/bottom panel widths are determined by OAMapInfoController, not this measurement.
             let fittingSize = stackView.systemLayoutSizeFitting(
                 UIView.layoutFittingCompressedSize,
-                withHorizontalFittingPriority: UILayoutPriority(999),
+                withHorizontalFittingPriority: isSpecial ? .fittingSizeLevel : UILayoutPriority(999),
                 verticalFittingPriority: .fittingSizeLevel
             )
             width = fittingSize.width
@@ -111,10 +121,11 @@ final class WidgetPageViewController: UIViewController {
         } else {
             let lastVisibleWidget = widgetViews.last(where: { !$0.isHidden })
             let isCompactPanelsLayout = OAAppSettings.sharedManager().isCompactPanelsLayout()
+            let isPortrait = !ScreenOrientationHelper.sharedInstance.isLandscapeForWidgetLayout()
             let widgetsContainerWidth = OARootViewController.instance().mapPanel?.hudViewController?.widgetsView?.bounds.width ?? 0
             let availableWidth = widgetsContainerWidth > 0 ? widgetsContainerWidth : OAUtilities.calculateScreenWidth()
             let maxSidePanelWidth: CGFloat
-            if isCompactPanelsLayout && OAUtilities.isPortrait() && !OAUtilities.isiOSAppOnMac() {
+            if isCompactPanelsLayout && isPortrait && !OAUtilities.isiOSAppOnMac() {
                 maxSidePanelWidth = availableWidth * 0.35
             } else if isCompactPanelsLayout && OARootViewController.instance().mapPanel.hasTopWidget() {
                 maxSidePanelWidth = 120
@@ -160,7 +171,9 @@ final class WidgetPageViewController: UIViewController {
     }
 
     func applyAppearance(_ appearance: ResolvedWidgetPanelAppearance) {
-        appearanceDividerColor = appearance.dividerColor
+        panelAppearance = appearance
+        // Offscreen pages apply their saved appearance after building the widget views.
+        guard isViewLoaded else { return }
         view.backgroundColor = appearance.backgroundColor
         for arrangedSubview in stackView.arrangedSubviews {
             if let widget = arrangedSubview as? OABaseWidgetView {
@@ -230,22 +243,31 @@ extension WidgetPageViewController {
                 }
             }
             // show right separator
-            items.enumerated().forEach { idx, widget in
-                widget.showRightSeparator(idx != items.count - 1)
+            let lastVisibleWidget = visibleWidgets.last
+            items.forEach { widget in
+                widget.showRightSeparator(!widget.isHidden && widget !== lastVisibleWidget)
             }
         }
-        updateHorizontalSeparatorVisibility(for: stackView.subviews)
+        updateHorizontalSeparatorVisibility(for: stackView.arrangedSubviews)
     }
     
-    // stackView.subviews = [widgetView] -> [horizontalSeparatorView] -> ... [widgetView] -> [horizontalSeparatorView]
+    // Rows and horizontal separators alternate in arrangedSubviews.
     private func updateHorizontalSeparatorVisibility(for views: [UIView]) {
+        for case let row as UIStackView in views {
+            row.isHidden = row.arrangedSubviews.allSatisfy { $0.isHidden }
+        }
+
         guard views.count >= 2 else { return }
-        
+
+        let lastVisibleRowIndex = views.indices.last {
+            $0.isMultiple(of: 2) && !views[$0].isHidden
+        } ?? -1
+
         for i in 1..<views.count where !i.isMultiple(of: 2) {
             let horizontalSeparatorView = views[i]
-            horizontalSeparatorView.isHidden = views[i - 1].isHidden
+            horizontalSeparatorView.isHidden = views[i - 1].isHidden || i > lastVisibleRowIndex
             if !horizontalSeparatorView.isHidden {
-                horizontalSeparatorView.backgroundColor = appearanceDividerColor
+                horizontalSeparatorView.backgroundColor = panelAppearance?.dividerColor
                     ?? (OAAppSettings.sharedManager().isAppMapNightMode ? .widgetSeparator.dark : .widgetSeparator.light)
             }
         }

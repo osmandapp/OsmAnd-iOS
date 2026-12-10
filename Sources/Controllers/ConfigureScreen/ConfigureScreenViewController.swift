@@ -21,6 +21,7 @@ class ConfigureScreenViewController: OABaseNavbarSubviewViewController, AppModeS
     private enum RawKey: String {
         case screenElements
         case panelsLayout
+        case unfoldedScreen
         case appearance
         case transparentWidgets
         case customButtons
@@ -33,6 +34,8 @@ class ConfigureScreenViewController: OABaseNavbarSubviewViewController, AppModeS
     private let selectedKey = "selected"
     private let separatorHorizontalInset: CGFloat = 16
     private let screenElementsDetentHeightRatio: CGFloat = 0.8
+    private let sheetCornerRadius: CGFloat = 20
+    private let segmentedControlMaximumFontSize: CGFloat = 20
 
     private var settings: OAAppSettings!
     private var appMode: OAApplicationMode!
@@ -78,7 +81,7 @@ class ConfigureScreenViewController: OABaseNavbarSubviewViewController, AppModeS
     override func createSubview() -> UIView {
         let segmentedControl = UISegmentedControl(items: ScreenLayoutMode.allCases.map { $0.title })
         let titleAttributes: [NSAttributedString.Key: Any] = [
-            .font: UIFont.scaledSystemFont(ofSize: 15, weight: .medium)
+            .font: UIFont.scaledSystemFont(ofSize: 15, weight: .medium, maximumSize: segmentedControlMaximumFontSize)
         ]
         segmentedControl.setTitleTextAttributes(titleAttributes, for: .normal)
         segmentedControl.selectedSegmentIndex = Int(screenLayoutMode.rawValue)
@@ -135,7 +138,7 @@ class ConfigureScreenViewController: OABaseNavbarSubviewViewController, AppModeS
         let sheet = navigationController.sheetPresentationController
         if let sheet {
             sheet.detents = [.medium(), .large()]
-            sheet.preferredCornerRadius = 20
+            sheet.preferredCornerRadius = sheetCornerRadius
         }
         self.navigationController?.present(navigationController, animated: true)
     }
@@ -195,6 +198,18 @@ class ConfigureScreenViewController: OABaseNavbarSubviewViewController, AppModeS
         panelsLayoutRow.accessibilityValue = panelsLayoutRow.descr
         if !isSharedLandscapeLayout {
             panelsLayoutRow.setObj(NSNumber(true), forKey: "isCustomLeftSeparatorInset")
+        }
+
+        if OAUtilities.isPhoneDuo() {
+            let unfoldedScreenRow = widgetsSection.createNewRow()
+            unfoldedScreenRow.key = RawKey.unfoldedScreen.rawValue
+            unfoldedScreenRow.title = localizedString("unfolded_screen")
+            unfoldedScreenRow.descr = (UnfoldedScreenMode(rawValue: settings.unfoldedScreenMode.get(appMode)) ?? .defaultMode).title
+            unfoldedScreenRow.icon = .icCustomUnfoldedScreen
+            unfoldedScreenRow.iconTintColor = appMode.getProfileColor()
+            unfoldedScreenRow.cellType = OAValueTableViewCell.reuseIdentifier
+            unfoldedScreenRow.accessibilityLabel = unfoldedScreenRow.title
+            unfoldedScreenRow.accessibilityValue = unfoldedScreenRow.descr
         }
 
         let appearanceRow = widgetsSection.createNewRow()
@@ -505,6 +520,17 @@ extension ConfigureScreenViewController {
         } else if data.key == RawKey.appearance.rawValue {
             show(WidgetsAppearanceViewController(appMode: appMode,
                                                  layoutMode: screenLayoutMode))
+        } else if data.key == RawKey.unfoldedScreen.rawValue {
+            let vc = UnfoldedScreenViewController(appMode: appMode)
+            vc.delegate = self
+            let sheetNavigationController = UINavigationController(rootViewController: vc)
+            sheetNavigationController.modalPresentationStyle = .pageSheet
+            if let sheet = sheetNavigationController.sheetPresentationController {
+                sheet.detents = [.large()]
+                sheet.prefersGrabberVisible = true
+                sheet.preferredCornerRadius = sheetCornerRadius
+            }
+            (navigationController ?? self).present(sheetNavigationController, animated: true)
         } else if data.key == RawKey.panelsLayout.rawValue {
             let vc = PanelsLayoutViewController(screenLayoutMode: screenLayoutMode,
                                                 screenElementsMode: screenElementsMode,

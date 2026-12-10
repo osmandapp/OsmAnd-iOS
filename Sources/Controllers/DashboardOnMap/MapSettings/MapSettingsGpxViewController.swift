@@ -56,7 +56,7 @@ final class MapSettingsGpxViewController: OABaseNavbarSubviewViewController {
         config.imagePlacement = .leading
         config.baseForegroundColor = .iconColorActive
         let button = UIButton(configuration: config, primaryAction: nil)
-        button.setImage(UIImage(resource: .icCustomLastModified), for: .normal)
+        button.setImage(currentSortMode.image, for: .normal)
         button.menu = createSortMenu()
         button.showsMenuAsPrimaryAction = true
         button.changesSelectionAsPrimaryAction = true
@@ -66,6 +66,9 @@ final class MapSettingsGpxViewController: OABaseNavbarSubviewViewController {
 
     override func commonInit() {
         settings = OAAppSettings.sharedManager()
+        sortModeForAllTracks = tracksSortMode(for: TracksSortModeHelper.allTracksSortModeKey)
+        sortModeForVisibleTracks = tracksSortMode(for: TracksSortModeHelper.visibleTracksSortModeKey)
+        currentSortMode = sortModeForVisibleTracks
         importHelper = OAGPXImportUIHelper(hostViewController: self)
         rootVC = OARootViewController.instance()
         routingHelper = OARoutingHelper.sharedInstance()
@@ -145,15 +148,14 @@ final class MapSettingsGpxViewController: OABaseNavbarSubviewViewController {
     }
     
     override func createSubview() -> UIView? {
-        segmentedControl = UISegmentedControl(items: [localizedString("shared_string_visible"), localizedString("shared_string_all")])
-        if !isSearchActive {
-            segmentedControl?.selectedSegmentIndex = 0
-            isShowingVisibleTracks = true
+        guard !isSearchActive else { return nil }
+
+        if segmentedControl == nil {
+            segmentedControl = UISegmentedControl(items: [localizedString("shared_string_visible"), localizedString("shared_string_all")])
+            segmentedControl?.selectedSegmentIndex = isShowingVisibleTracks ? 0 : 1
             segmentedControl?.addTarget(self, action: #selector(segmentChanged(_:)), for: .valueChanged)
-            return segmentedControl
-        } else {
-            return nil
         }
+        return segmentedControl
     }
     
     override func hideFirstHeader() -> Bool {
@@ -516,10 +518,11 @@ final class MapSettingsGpxViewController: OABaseNavbarSubviewViewController {
                            renameToNewName: track.gpxFileName,
                            deleteOriginalFile: false,
                            openTrack: false,
-                           trackItem: track)
-        updateContent()
-        updateBottomButtons()
-        delegate?.onVisibleTracksUpdate()
+                           trackItem: track) { [weak self] _ in
+            self?.updateContent()
+            self?.updateBottomButtons()
+            self?.delegate?.onVisibleTracksUpdate()
+        }
     }
     
     private func updateContent() {
@@ -645,18 +648,21 @@ final class MapSettingsGpxViewController: OABaseNavbarSubviewViewController {
     }
     
     private func getGpxForSelectedRow(at indexPath: IndexPath) -> GpxDataItem? {
+        let gpxList: [GpxDataItem]
         if isSearchActive {
-            return filteredGpxList[indexPath.row]
+            gpxList = filteredGpxList
         } else {
             switch indexPath.section {
             case 0:
-                return isShowingVisibleTracks ? visibleGpxList[indexPath.row] : allGpxList[indexPath.row]
+                gpxList = isShowingVisibleTracks ? visibleGpxList : allGpxList
             case 1 where isShowingVisibleTracks:
-                return recentlyVisibleGpxList[indexPath.row]
+                gpxList = recentlyVisibleGpxList
             default:
                 return nil
             }
         }
+        guard gpxList.indices.contains(indexPath.row) else { return nil }
+        return gpxList[indexPath.row]
     }
     
     private func getSelectedTrackPaths() -> [String] {
@@ -712,6 +718,21 @@ final class MapSettingsGpxViewController: OABaseNavbarSubviewViewController {
         ])
         
         return headerView
+    }
+    
+    private func tracksSortMode(for tabId: String) -> TracksSortMode {
+        if let sortModeValue = settings?.getTracksSortModes()[tabId] {
+            return TracksSortMode.getByValue(sortModeValue)
+        }
+        // Match Android's initial sort mode for the built-in tracks tabs.
+        return .lastModified
+    }
+
+    private func updateTracksSortMode(_ sortMode: TracksSortMode, for tabId: String) {
+        guard let settings else { return }
+        var sortModes = settings.getTracksSortModes()
+        sortModes[tabId] = sortMode.value
+        settings.saveTracksSortModes(sortModes)
     }
     
     private func sortTracks() {
@@ -770,8 +791,8 @@ final class MapSettingsGpxViewController: OABaseNavbarSubviewViewController {
         isSearchActive = true
         isShowingVisibleTracks = false
         previousSelectedSegmentIndex = segmentedControl?.selectedSegmentIndex ?? 0
-        currentSortMode = .nameAZ
-        sortModeForSearch = .nameAZ
+        sortModeForSearch = TracksSortMode.getByValue(settings?.searchTracksSortModes.get() ?? TracksSortModeHelper.defaultSortMode(for: nil).value)
+        currentSortMode = sortModeForSearch
         filteredGpxList = allGpxList
         sortTracks()
         DispatchQueue.main.async {
@@ -813,10 +834,9 @@ final class MapSettingsGpxViewController: OABaseNavbarSubviewViewController {
               let duration = userInfo[UIResponder.keyboardAnimationDurationUserInfoKey] as? TimeInterval,
               let curve = userInfo[UIResponder.keyboardAnimationCurveUserInfoKey] as? UInt else { return }
         let keyboardHeight = keyboardFrame.height - view.safeAreaInsets.bottom
-        let contentInsets = UIEdgeInsets(top: 0, left: 0, bottom: keyboardHeight, right: 0)
         UIView.animate(withDuration: duration, delay: 0, options: UIView.AnimationOptions(rawValue: curve), animations: {
-            self.tableView.contentInset = contentInsets
-            self.tableView.scrollIndicatorInsets = contentInsets
+            self.tableView.contentInset.bottom = keyboardHeight
+            self.tableView.verticalScrollIndicatorInsets.bottom = keyboardHeight
             self.buttonsBottomOffsetConstraint.constant = keyboardHeight
             self.view.layoutIfNeeded()
         }, completion: nil)
@@ -826,10 +846,9 @@ final class MapSettingsGpxViewController: OABaseNavbarSubviewViewController {
         guard let userInfo = notification.userInfo,
               let duration = userInfo[UIResponder.keyboardAnimationDurationUserInfoKey] as? TimeInterval,
               let curve = userInfo[UIResponder.keyboardAnimationCurveUserInfoKey] as? UInt else { return }
-        let contentInsets = UIEdgeInsets.zero
         UIView.animate(withDuration: duration, delay: 0, options: UIView.AnimationOptions(rawValue: curve), animations: {
-            self.tableView.contentInset = contentInsets
-            self.tableView.scrollIndicatorInsets = contentInsets
+            self.tableView.contentInset.bottom = 0
+            self.tableView.verticalScrollIndicatorInsets.bottom = 0
             self.buttonsBottomOffsetConstraint.constant = 0
             self.view.layoutIfNeeded()
         }, completion: nil)
@@ -894,7 +913,7 @@ extension MapSettingsGpxViewController: OASelectTrackFolderDelegate {
                 let trackItem = TrackItem(file: selectedTrack.file)
                 trackItem.dataItem = selectedTrack
                 
-                gpxHelper?.copyGPX(toNewFolder: selectedFolderName, renameToNewName: nil, deleteOriginalFile: true, openTrack: false, trackItem: trackItem)
+                gpxHelper?.copyGPX(toNewFolder: selectedFolderName, renameToNewName: nil, deleteOriginalFile: true, openTrack: false, trackItem: trackItem, completion: nil)
                 updateContent()
                 delegate?.onVisibleTracksUpdate()
             }
@@ -965,10 +984,13 @@ extension MapSettingsGpxViewController {
             guard let self else { return }
             if self.isSearchActive {
                 self.sortModeForSearch = sortType
+                self.settings?.searchTracksSortModes.set(sortType.value)
             } else if self.isShowingVisibleTracks {
                 self.sortModeForVisibleTracks = sortType
+                self.updateTracksSortMode(sortType, for: TracksSortModeHelper.visibleTracksSortModeKey)
             } else {
                 self.sortModeForAllTracks = sortType
+                self.updateTracksSortMode(sortType, for: TracksSortModeHelper.allTracksSortModeKey)
             }
             
             self.currentSortMode = sortType

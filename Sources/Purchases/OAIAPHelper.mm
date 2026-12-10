@@ -37,6 +37,7 @@ NSString *const OAIAPRequestPurchaseProductNotification = @"OAIAPRequestPurchase
 #define kInconsistentReceiptStatus 200
 #define kUserNotFoundStatus 300
 
+#define CARPLAY_FREE YES
 #define CARPLAY_START_DATE_SEC (10L * 60L * 60L * 24L) // 10 days
 #define PURCHASE_VALIDATION_PERIOD_SEC 60 * 60 * 24 // daily
 
@@ -181,44 +182,6 @@ static OASubscriptionState *EXPIRED;
     
     NSTimeInterval _lastBackupPurchaseCheckTime;
     BOOL _backupPurchaseRequested;
-}
-
-+ (int) freeMapsAvailable
-{
-    int freeMaps = kFreeMapsAvailableTotal;
-    if ([[NSUserDefaults standardUserDefaults] objectForKey:@"freeMapsAvailable"]) {
-        freeMaps = (int)[[NSUserDefaults standardUserDefaults] integerForKey:@"freeMapsAvailable"];
-    } else {
-        [[NSUserDefaults standardUserDefaults] setInteger:kFreeMapsAvailableTotal forKey:@"freeMapsAvailable"];
-    }
-
-    NSLog(@"Free maps available: %d", freeMaps);
-    return freeMaps;
-}
-
-+ (void) decreaseFreeMapsCount
-{
-    int freeMaps = kFreeMapsAvailableTotal;
-    if ([[NSUserDefaults standardUserDefaults] objectForKey:@"freeMapsAvailable"]) {
-        freeMaps = (int)[[NSUserDefaults standardUserDefaults] integerForKey:@"freeMapsAvailable"];
-    }
-    [[NSUserDefaults standardUserDefaults] setInteger:--freeMaps forKey:@"freeMapsAvailable"];
-    [[NSUserDefaults standardUserDefaults] synchronize];
-    
-    NSLog(@"Free maps left: %d", freeMaps);
-}
-
-+ (void) increaseFreeMapsCount:(int)count
-{
-    int freeMaps = kFreeMapsAvailableTotal;
-    if ([[NSUserDefaults standardUserDefaults] objectForKey:@"freeMapsAvailable"]) {
-        freeMaps = (int)[[NSUserDefaults standardUserDefaults] integerForKey:@"freeMapsAvailable"];
-    }
-    freeMaps += count;
-    [[NSUserDefaults standardUserDefaults] setInteger:freeMaps forKey:@"freeMapsAvailable"];
-    [[NSUserDefaults standardUserDefaults] synchronize];
-    
-    NSLog(@"Free maps left: %d", freeMaps);
 }
 
 + (BOOL) isPaidVersion
@@ -397,6 +360,12 @@ static OASubscriptionState *EXPIRED;
     return res;
 }
 
+- (void) resetPurchases
+{
+    _subscriptionStateMap = nil;
+    _inAppStateMap = nil;
+}
+
 - (NSNumber *) getInAppPurchaseTime:(NSString *)sku
 {
     OAInAppStateHolder *holder = _inAppStateMap[sku];
@@ -421,6 +390,9 @@ static OASubscriptionState *EXPIRED;
 
 - (BOOL)isCarPlayAvailable
 {
+    if (CARPLAY_FREE)
+        return YES;
+
     NSTimeInterval time = NSDate.date.timeIntervalSince1970;
     NSTimeInterval installTime = [[self class] installTime];
     if (time >= installTime + CARPLAY_START_DATE_SEC)
@@ -675,8 +647,6 @@ static OASubscriptionState *EXPIRED;
 {
     if (TEST_LOCAL_PURCHASE)
     {
-        [[NSUserDefaults standardUserDefaults] setInteger:kFreeMapsAvailableTotal forKey:@"freeMapsAvailable"];
-
         [_settings.liveUpdatesPurchased set:NO];
         [_settings.osmandProPurchased set:NO];
         [_settings.osmandMapsPurchased set:NO];
@@ -1600,6 +1570,7 @@ static OASubscriptionState *EXPIRED;
     [params setObject:[NSString stringWithFormat:@"%d", app.getAppInstalledDays] forKey:@"nd"];
     [params setObject:[NSString stringWithFormat:@"%d", app.getAppExecCount] forKey:@"ns"];
     [params setObject:app.getLanguageCode forKey:@"lang"];
+    [InstallAttribution addParams:params];
     NSString *aid = app.getUserIosId;
     if (aid.length > 0)
         [params setObject:aid forKey:@"aid"];

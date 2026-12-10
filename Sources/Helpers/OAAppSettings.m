@@ -93,6 +93,8 @@ static NSString * const lastReceiptValidationDateKey = @"lastReceiptValidationDa
 static NSString * const eligibleForIntroductoryPriceKey = @"eligibleForIntroductoryPriceKey";
 static NSString * const eligibleForSubscriptionOfferKey = @"eligibleForSubscriptionOfferKey";
 static NSString * const shouldShowWhatsNewScreenKey = @"shouldShowWhatsNewScreenKey";
+static NSString * const shouldShowOutdatedMapsWarningKey = @"shouldShowOutdatedMapsWarningKey";
+static NSString * const lastShownReleaseNotesKey = @"lastShownReleaseNotesKey";
 
 static NSString * const mapSettingTrackRecordingKey = @"mapSettingTrackRecordingKey";
 
@@ -185,6 +187,7 @@ static NSString * const followTheRouteKey = @"followTheRoute";
 static NSString * const followTheGpxRouteKey = @"followTheGpxRoute";
 static NSString * const arrivalDistanceFactorKey = @"arrivalDistanceFactor";
 static NSString * const enableTimeConditionalRoutingKey = @"enableTimeConditionalRouting";
+static NSString * const showMinorTurnsKey = @"showMinorTurns";
 static NSString * const useIntermediatePointsNavigationKey = @"useIntermediatePointsNavigation";
 static NSString * const disableOffrouteRecalcKey = @"disableOffrouteRecalc";
 static NSString * const disableWrongDirectionRecalcKey = @"disableWrongDirectionRecalc";
@@ -493,9 +496,11 @@ static NSString * const bottomWidgetPanelOrderKeyOld = @"bottom_widget_panel_ord
 
 static NSString * const useOldRoutingKey = @"useOldRoutingKey";
 static NSString * const useSharedRoutingKey = @"useSharedRoutingKey";
+static NSString * const useSharedSearchKey = @"useSharedSearchKey";
 static NSString * const simulateOBDDataKey = @"simulateOBDDataKey";
 
 static NSString * const useSeparateLayoutsKey = @"use_separate_layouts";
+static NSString * const unfoldedScreenModeKey = @"unfolded_screen_mode";
 
 @interface OAMetricsConstant()
 
@@ -2397,6 +2402,32 @@ static NSString * const useSeparateLayoutsKey = @"use_separate_layouts";
 
 @end
 
+@implementation OACommonDefaultSpeed
+
++ (instancetype)withKey:(NSString *)key defValue:(double)defValue
+{
+    OACommonDefaultSpeed *obj = [[OACommonDefaultSpeed alloc] init];
+    if (obj)
+    {
+        obj.key = key;
+        obj.defValue = defValue;
+    }
+    return obj;
+}
+
+- (instancetype)copyWithKey:(NSString *)key
+{
+    return (OACommonDefaultSpeed *)[self setupCopy:[OACommonDefaultSpeed withKey:key defValue:self.defValue]];
+}
+
+- (NSString *)toStringValue:(OAApplicationMode *)mode
+{
+    // Preserve the Float precision used by Android and the speed tolerance limits.
+    return [NSString stringWithFormat:@"%.9g", (float)[self get:mode]];
+}
+
+@end
+
 @interface OACommonStringList ()
 
 @property (nonatomic) NSArray<NSString *> *defValue;
@@ -2488,6 +2519,48 @@ static NSString * const useSeparateLayoutsKey = @"use_separate_layouts";
 {
     NSArray<NSString *> *value = [self get:mode];
     return value ? [value componentsJoinedByString:@","] : @"";
+}
+
+@end
+
+@implementation OACommonLastUsedFavoriteIcons
+
++ (instancetype)withKey:(NSString *)key defValue:(NSArray<NSString *> *)defValue
+{
+    OACommonLastUsedFavoriteIcons *obj = [[OACommonLastUsedFavoriteIcons alloc] init];
+    if (obj)
+    {
+        obj.key = key;
+        obj.defValue = defValue;
+    }
+    return obj;
+}
+
+- (instancetype)copyWithKey:(NSString *)key
+{
+    return (OACommonLastUsedFavoriteIcons *)[self setupCopy:[OACommonLastUsedFavoriteIcons withKey:key defValue:self.defValue]];
+}
+
+- (NSArray<NSString *> *)normalizedIcons:(NSArray<NSString *> *)storedIcons
+{
+    NSMutableArray<NSString *> *icons = [NSMutableArray new];
+    // Older iOS builds stored resource names alongside icon keys. Keep the newest occurrence.
+    for (NSString *storedIcon in storedIcons)
+    {
+        NSString *iconKey = [storedIcon hasPrefix:@"mx_"] ? [storedIcon substringFromIndex:3] : storedIcon;
+        if (iconKey.length > 0 && ![icons containsObject:iconKey])
+        {
+            [icons addObject:iconKey];
+            if (icons.count == 12)
+                break;
+        }
+    }
+    return [icons copy];
+}
+
+- (void)setValueFromString:(NSString *)strValue appMode:(OAApplicationMode *)mode
+{
+    [self set:[self normalizedIcons:[strValue componentsSeparatedByString:@","]] mode:mode];
 }
 
 @end
@@ -5395,6 +5468,107 @@ static NSString *kPanelsLayoutCompactKey = @"COMPACT";
 
 @end
 
+@implementation OACommonUnfoldedScreenMode
+
+static NSString * const kUnfoldedScreenNeverKey = @"NEVER";
+static NSString * const kUnfoldedScreenHeldUprightKey = @"HELD_UPRIGHT";
+static NSString * const kUnfoldedScreenHeldSidewaysKey = @"HELD_SIDEWAYS";
+static NSString * const kUnfoldedScreenAlwaysKey = @"ALWAYS";
+
+@dynamic defValue;
+
++ (instancetype)withKey:(NSString *)key defValue:(int)defValue
+{
+    OACommonUnfoldedScreenMode *obj = [[OACommonUnfoldedScreenMode alloc] init];
+    if (obj)
+    {
+        obj.key = key;
+        obj.defValue = defValue;
+    }
+    return obj;
+}
+
+- (int)get
+{
+    return [super get];
+}
+
+- (int)get:(OAApplicationMode *)mode
+{
+    return [super get:mode];
+}
+
+- (void)set:(int)unfoldedScreenMode
+{
+    [super set:unfoldedScreenMode];
+}
+
+- (void)set:(int)unfoldedScreenMode mode:(OAApplicationMode *)mode
+{
+    [super set:unfoldedScreenMode mode:mode];
+}
+
+- (void)resetToDefault
+{
+    UnfoldedScreenMode defaultValue = self.defValue;
+    NSNumber *profileDefault = (NSNumber *)[self profileDefaultValue:self.appMode];
+    if ([profileDefault isKindOfClass:[NSNumber class]])
+        defaultValue = (UnfoldedScreenMode)profileDefault.intValue;
+
+    [self set:defaultValue];
+}
+
+- (void)setValueFromString:(NSString *)string appMode:(OAApplicationMode *)mode
+{
+    NSNumber *value = [self valueFromString:string appMode:mode];
+    if (value)
+        [super set:value.intValue mode:mode];
+}
+
+- (NSNumber *)valueFromString:(NSString *)string appMode:(OAApplicationMode *)mode
+{
+    static NSDictionary<NSString *, NSNumber *> *unfoldedScreenModeMap;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        unfoldedScreenModeMap = @{
+            kUnfoldedScreenNeverKey: @(UnfoldedScreenModeNever),
+            kUnfoldedScreenHeldUprightKey: @(UnfoldedScreenModeHeldUpright),
+            kUnfoldedScreenHeldSidewaysKey: @(UnfoldedScreenModeHeldSideways),
+            kUnfoldedScreenAlwaysKey: @(UnfoldedScreenModeAlways)
+        };
+    });
+    return unfoldedScreenModeMap[string];
+}
+
+- (NSString *)toStringValue:(OAApplicationMode *)mode
+{
+    UnfoldedScreenMode unfoldedScreenMode = [self get:mode];
+    return [self toStringFromValue:@(unfoldedScreenMode)];
+}
+
+- (NSString *)toStringFromValue:(id)value
+{
+    if (![value isKindOfClass:[NSNumber class]])
+        return @"";
+
+    UnfoldedScreenMode unfoldedScreenMode = (UnfoldedScreenMode)[value intValue];
+    switch (unfoldedScreenMode)
+    {
+        case UnfoldedScreenModeNever:
+            return kUnfoldedScreenNeverKey;
+        case UnfoldedScreenModeHeldUpright:
+            return kUnfoldedScreenHeldUprightKey;
+        case UnfoldedScreenModeHeldSideways:
+            return kUnfoldedScreenHeldSidewaysKey;
+        case UnfoldedScreenModeAlways:
+            return kUnfoldedScreenAlwaysKey;
+        default:
+            return @"";
+    }
+}
+
+@end
+
 @implementation OACommonWidgetDefaultView
 
 static NSString *kArrivalTimeKey = @"ARRIVAL_TIME";
@@ -5846,7 +6020,7 @@ static NSString *kOfflineKey = @"OFFLINE";
 
 - (NSObject *)profileDefaultValue:(OAApplicationMode *)mode {
     BOOL paidVersion = [OAIAPHelper isPaidVersion];
-    return paidVersion ? @(0): @(1) ;
+    return paidVersion ? @(EOAWikiDataSourceTypeOffline) : @(EOAWikiDataSourceTypeOnline);
 }
 
 - (void)resetToDefault
@@ -6203,6 +6377,8 @@ static NSString *kOfflineKey = @"OFFLINE";
         [_globalPreferences setObject:_mapperLiveUpdatesExpireTime forKey:@"mapper_live_updates_expire_time"];
         
         _shouldShowWhatsNewScreen = [[NSUserDefaults standardUserDefaults] objectForKey:shouldShowWhatsNewScreenKey] ? [[NSUserDefaults standardUserDefaults] boolForKey:shouldShowWhatsNewScreenKey] : YES;
+        _shouldShowOutdatedMapsWarning = [[NSUserDefaults standardUserDefaults] boolForKey:shouldShowOutdatedMapsWarningKey];
+        _lastShownReleaseNotes = [[NSUserDefaults standardUserDefaults] stringForKey:lastShownReleaseNotesKey];
         
         // Widgets
         _leftWidgetPanelOrder = [OACommonListOfStringList withKey:leftWidgetPanelOrderKey defValue:@[[[WidgetsPanel leftPanel] originalOrder]]];
@@ -6430,7 +6606,7 @@ static NSString *kOfflineKey = @"OFFLINE";
         [_profilePreferences setObject:_viewAngleVisibility forKey:@"view_angle_visibility"];
         [_profilePreferences setObject:_locationRadiusVisibility forKey:@"location_radius_visibility"];
 
-        _defaultSpeed = [OACommonDouble withKey:defaultSpeedKey defValue:10.];
+        _defaultSpeed = [OACommonDefaultSpeed withKey:defaultSpeedKey defValue:10.];
         [_defaultSpeed setModeDefaultValue:@1.5 mode:OAApplicationMode.DEFAULT];
         [_defaultSpeed setModeDefaultValue:@12.5 mode:OAApplicationMode.CAR];
         [_defaultSpeed setModeDefaultValue:@2.77 mode:OAApplicationMode.BICYCLE];
@@ -6453,6 +6629,9 @@ static NSString *kOfflineKey = @"OFFLINE";
 
         _useSeparateLayouts = [OACommonBoolean withKey:useSeparateLayoutsKey defValue:NO];
         [_profilePreferences setObject:_useSeparateLayouts forKey:useSeparateLayoutsKey];
+
+        _unfoldedScreenMode = [OACommonUnfoldedScreenMode withKey:unfoldedScreenModeKey defValue:UnfoldedScreenModeAlways];
+        [_profilePreferences setObject:_unfoldedScreenMode forKey:unfoldedScreenModeKey];
 
         _showDistanceRuler = [OACommonBoolean withKey:showDistanceRulerKey defValue:NO];
         [_profilePreferences setObject:_showDistanceRuler forKey:@"show_distance_ruler"];
@@ -6533,6 +6712,9 @@ static NSString *kOfflineKey = @"OFFLINE";
         _firstMapIsDownloaded = [[NSUserDefaults standardUserDefaults] objectForKey:firstMapIsDownloadedKey] ? [[NSUserDefaults standardUserDefaults] boolForKey:firstMapIsDownloadedKey] : NO;
 
         // trip recording settings
+        _recordingLiveActivityEnabled = [[OACommonBoolean withKey:@"recording_live_activity_enabled" defValue:YES] makeProfile];
+        [_profilePreferences setObject:_recordingLiveActivityEnabled forKey:@"recording_live_activity_enabled"];
+
         _saveTrackToGPX = [OACommonBoolean withKey:saveTrackToGPXKey defValue:NO];
         [_profilePreferences setObject:_saveTrackToGPX forKey:@"save_track_to_gpx"];
 
@@ -6553,6 +6735,9 @@ static NSString *kOfflineKey = @"OFFLINE";
         [_profilePreferences setObject:_autoSplitRecording forKey:@"auto_split_recording"];
 
         // navigation settings
+        _navigationLiveActivityEnabled = [[OACommonBoolean withKey:@"navigation_live_activity_enabled" defValue:YES] makeProfile];
+        [_profilePreferences setObject:_navigationLiveActivityEnabled forKey:@"navigation_live_activity_enabled"];
+
         _useFastRecalculation = [[NSUserDefaults standardUserDefaults] objectForKey:useFastRecalculationKey] ? [[NSUserDefaults standardUserDefaults] boolForKey:useFastRecalculationKey] : YES;
         _forcePrivateAccessRoutingAsked = [OACommonBoolean withKey:forcePrivateAccessRoutingAskedKey defValue:NO];
         [_profilePreferences setObject:_forcePrivateAccessRoutingAsked forKey:@"force_private_access_routing"];
@@ -6567,6 +6752,8 @@ static NSString *kOfflineKey = @"OFFLINE";
         [_profilePreferences setObject:_arrivalDistanceFactor forKey:@"arrival_distance_factor"];
         _enableTimeConditionalRouting = [OACommonBoolean withKey:enableTimeConditionalRoutingKey defValue:YES];
         [_profilePreferences setObject:_enableTimeConditionalRouting forKey:@"enable_time_conditional_routing"];
+        _showMinorTurns = [OACommonBoolean withKey:showMinorTurnsKey defValue:YES];
+        [_profilePreferences setObject:_showMinorTurns forKey:@"show_minor_turns"];
         _useIntermediatePointsNavigation = [[OACommonBoolean withKey:useIntermediatePointsNavigationKey defValue:NO] makeGlobal];
         [_globalPreferences setObject:_useIntermediatePointsNavigation forKey:@"use_intermediate_points_navigation"];
 
@@ -6918,6 +7105,8 @@ static NSString *kOfflineKey = @"OFFLINE";
         _searchHistory = [[[OACommonBoolean withKey:searchHistoryKey defValue:YES] makeGlobal] makeShared];
         _navigationHistory = [[[OACommonBoolean withKey:navigationHistoryKey defValue:YES] makeGlobal] makeShared];
         _mapMarkersHistory = [[[OACommonBoolean withKey:mapMarkersHistoryKey defValue:YES] makeGlobal] makeShared];
+        _exploreNearbyItemsCollapsed = [[OACommonBoolean withKey:@"exploreNearbyItemsCollapsed" defValue:NO] makeGlobal];
+        _exploreHistoryCollapsed = [[OACommonBoolean withKey:@"exploreHistoryCollapsed" defValue:NO] makeGlobal];
 
         [_globalPreferences setObject:_numberOfStartsFirstXmasShown forKey:@"number_of_starts_first_xmas_shown"];
         [_globalPreferences setObject:_lastFavCategoryEntered forKey:@"last_fav_category"];
@@ -6927,6 +7116,8 @@ static NSString *kOfflineKey = @"OFFLINE";
         [_globalPreferences setObject:_searchHistory forKey:@"search_history"];
         [_globalPreferences setObject:_navigationHistory forKey:@"navigation_history"];
         [_globalPreferences setObject:_mapMarkersHistory forKey:@"map_markers_history"];
+        [_globalPreferences setObject:_exploreNearbyItemsCollapsed forKey:@"explore_nearby_items_menu_collapsed"];
+        [_globalPreferences setObject:_exploreHistoryCollapsed forKey:@"explore_history_menu_collapsed"];
         
         _userIosId = [[OACommonString withKey:userIosIdKey defValue:@""] makeGlobal];
 
@@ -7052,7 +7243,7 @@ static NSString *kOfflineKey = @"OFFLINE";
         [_currentTrackRouteActivity setModeDefaultValue:@"truck_hgv" mode:OAApplicationMode.TRUCK];
         [_currentTrackRouteActivity setModeDefaultValue:@"adventure_motorcycling" mode:OAApplicationMode.MOTORCYCLE];
         
-        _lastUsedFavIcons = [[[OACommonStringList withKey:lastUsedFavIconsKey defValue:@[]] makeGlobal] makeShared];
+        _lastUsedFavIcons = [[[OACommonLastUsedFavoriteIcons withKey:lastUsedFavIconsKey defValue:@[]] makeGlobal] makeShared];
         _lastUsedProfileIcons = [[[OACommonStringList withKey:lastUsedProfileIconsKey defValue:@[]] makeGlobal] makeShared];
 
         [_globalPreferences setObject:_currentTrackColor forKey:@"current_track_color"];
@@ -7205,7 +7396,10 @@ static NSString *kOfflineKey = @"OFFLINE";
         
         _useSharedRouting = [[[OACommonBoolean withKey:useSharedRoutingKey defValue:NO] makeGlobal] makeShared];
         [_globalPreferences setObject:_useSharedRouting forKey:@"use_shared_routing"];
-        
+
+        _useSharedSearch = [[[OACommonBoolean withKey:useSharedSearchKey defValue:NO] makeGlobal] makeShared];
+        [_globalPreferences setObject:_useSharedSearch forKey:@"use_shared_search"];
+
         _simulateOBDData = [[[OACommonBoolean withKey:simulateOBDDataKey defValue:NO] makeGlobal] makeShared];
         [_globalPreferences setObject:_simulateOBDData forKey:@"simulate_obd_data"];
         
@@ -7265,9 +7459,7 @@ static NSString *kOfflineKey = @"OFFLINE";
     ScreenElementsMode screenElementsMode = [_useSeparateLayouts get:appMode]
         ? ScreenElementsModeIndependent
         : ScreenElementsModeShared;
-    ScreenLayoutMode screenLayoutMode = [OAUtilities isLandscape]
-        ? ScreenLayoutModeLandscape
-        : ScreenLayoutModePortrait;
+    ScreenLayoutMode screenLayoutMode = [ScreenLayoutModeWrapper currentForAppMode:appMode];
     return [self panelsLayoutMode:screenLayoutMode screenElementsMode:screenElementsMode];
 }
 
@@ -7722,6 +7914,18 @@ static NSString *kOfflineKey = @"OFFLINE";
     [[NSUserDefaults standardUserDefaults] setBool:_shouldShowWhatsNewScreen forKey:shouldShowWhatsNewScreenKey];
 }
 
+- (void)setShouldShowOutdatedMapsWarning:(BOOL)shouldShowOutdatedMapsWarning
+{
+    _shouldShowOutdatedMapsWarning = shouldShowOutdatedMapsWarning;
+    [[NSUserDefaults standardUserDefaults] setBool:_shouldShowOutdatedMapsWarning forKey:shouldShowOutdatedMapsWarningKey];
+}
+
+- (void)setLastShownReleaseNotes:(nullable NSString *)lastShownReleaseNotes
+{
+    _lastShownReleaseNotes = lastShownReleaseNotes;
+    [[NSUserDefaults standardUserDefaults] setObject:_lastShownReleaseNotes forKey:lastShownReleaseNotesKey];
+}
+
 // Map Settings
 - (void) setShowFavorites:(BOOL)mapSettingShowFavorites
 {
@@ -8152,8 +8356,11 @@ static NSString *kOfflineKey = @"OFFLINE";
 
 - (void)saveTracksSortModes:(NSDictionary<NSString *, NSString *> *)tabsSortModes
 {
+    BOOL modesChanged = ![self.getTracksSortModes isEqualToDictionary:tabsSortModes];
     NSArray<NSString *> *sortModes = [self getPlainSortModesFromDictionary:tabsSortModes];
     [_tracksSortModes set:sortModes];
+    if (modesChanged)
+        [self setLastGlobalModifiedTime:NSDate.date.timeIntervalSince1970];
 }
 
 - (void)saveFavoriteSortModes:(NSDictionary<NSString *, NSString *> *)favoriteSortModes

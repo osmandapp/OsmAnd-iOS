@@ -43,9 +43,9 @@
 - (UIImage *) getImage:(int)x y:(int)y zoom:(int)zoom timeHolder:(NSNumber**)timeHolder;
 - (void) deleteImage:(int)x y:(int)y zoom:(int)zoom;
 - (void) deleteCache:(dispatch_block_t)block;
-- (void) deleteImages:(OsmAnd::AreaI)area zoom:(int)zoom;
+- (void)deleteTiles:(const QList<OsmAnd::TileId>&)tileIds zoom:(OsmAnd::ZoomLevel)zoom;
 - (void) insertImage:(int)x y:(int)y zoom:(int)zoom filePath:(NSString *)filePath;
-- (void) insertImage:(int)x y:(int)y zoom:(int)zoom data:(NSData *)data;
+- (BOOL)insertImage:(int)x y:(int)y zoom:(int)zoom data:(NSData *)data;
 - (NSString *) getUrlToLoad:(int) x y:(int) y zoom:(int) zoom;
 - (int) getFileZoom:(int)zoom;
 - (BOOL) isEllipticYTile;

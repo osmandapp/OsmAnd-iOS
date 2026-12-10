@@ -8,8 +8,6 @@
 
 #import <StoreKit/StoreKit.h>
 
-#define kFreeMapsAvailableTotal 7
-
 @class OAProduct, OASubscription, OASubscriptionList, OAFunctionalAddon, OAExportSettingsType, OAExternalSubscription, OAExternalProduct;
 @class OAWidgetType;
 
@@ -151,6 +149,7 @@ typedef NS_ENUM(NSInteger, EOASubscriptionDuration) {
 - (NSArray<OAProduct *> *)getEverMadeMainPurchases;
 - (NSArray<OASubscriptionStateHolder *> *)getExternalSubscriptions;
 - (NSArray<OAInAppStateHolder *> *)getExternalInApps;
+- (void)resetPurchases;
 - (NSNumber *)getInAppPurchaseTime:(NSString *)sku;
 + (BOOL)isWidgetPurchased:(OAWidgetType *)widgetType;
 - (NSNumber *)getInAppExpireTime:(NSString *)sku;
@@ -173,10 +172,6 @@ typedef NS_ENUM(NSInteger, EOASubscriptionDuration) {
 - (void)checkBackupPurchase;
 
 - (BOOL)isCarPlayAvailable;
-
-+ (int)freeMapsAvailable;
-+ (void)increaseFreeMapsCount:(int)count;
-+ (void)decreaseFreeMapsCount;
 
 + (BOOL)isPaidVersion;
 

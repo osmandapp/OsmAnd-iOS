@@ -33,6 +33,8 @@
 #import "OAClickableWayMenuProvider.h"
 #import "OATravelSelectionLayer.h"
 #import "OAAmenitySearcher.h"
+#import "OAPOILayer.h"
+#import "OASearchResult.h"
 #import "OsmAnd_Maps-Swift.h"
 
 #include <OsmAndCore/Map/AmenitySymbolsProvider.h>
@@ -65,26 +67,31 @@ static int TILE_SIZE = 256;
 
 - (MapSelectionResult *)collectObjectsFromMap:(CGPoint)point showUnknownLocation:(BOOL)showUnknownLocation
 {
+    return [self collectObjectsFromMap:point showUnknownLocation:showUnknownLocation excludeUntouchableObjects:NO];
+}
+
+- (MapSelectionResult *)collectObjectsFromMap:(CGPoint)point showUnknownLocation:(BOOL)showUnknownLocation excludeUntouchableObjects:(BOOL)excludeUntouchableObjects
+{
     if (!_provider)
         _provider = OARootViewController.instance.mapPanel.mapViewController.mapLayers.poiLayer;
     
     MapSelectionResult *result = [[MapSelectionResult alloc] initWithPoint:point];
-    [self collectObjectsFromLayers:result unknownLocation:showUnknownLocation secondaryObjects:NO];
-    [self collectObjectsFromMap:result point:point];
+    [self collectObjectsFromLayers:result unknownLocation:showUnknownLocation secondaryObjects:NO excludeUntouchableObjects:excludeUntouchableObjects];
+    [self collectObjectsFromMap:result point:point excludeUntouchableObjects:excludeUntouchableObjects];
     
     if ([result isEmpty])
-        [self collectObjectsFromLayers:result unknownLocation:showUnknownLocation secondaryObjects:YES];
+        [self collectObjectsFromLayers:result unknownLocation:showUnknownLocation secondaryObjects:YES excludeUntouchableObjects:excludeUntouchableObjects];
     
     [result groupByOsmIdAndWikidataId];
     return result;
 }
 
-- (void)collectObjectsFromMap:(MapSelectionResult *)result point:(CGPoint)point
+- (void)collectObjectsFromMap:(MapSelectionResult *)result point:(CGPoint)point excludeUntouchableObjects:(BOOL)excludeUntouchableObjects
 {
-    [self selectObjectsFromOpenGl:result point:point];
+    [self selectObjectsFromOpenGl:result point:point excludeUntouchableObjects:excludeUntouchableObjects];
 }
 
-- (void)collectObjectsFromLayers:(MapSelectionResult *)result unknownLocation:(BOOL)unknownLocation secondaryObjects:(BOOL)secondaryObjects
+- (void)collectObjectsFromLayers:(MapSelectionResult *)result unknownLocation:(BOOL)unknownLocation secondaryObjects:(BOOL)secondaryObjects excludeUntouchableObjects:(BOOL)excludeUntouchableObjects
 {
     OAMapViewController *mapViewController = OARootViewController.instance.mapPanel.mapViewController;
     
@@ -104,14 +111,14 @@ static int TILE_SIZE = 256;
             {
                 if ([provider respondsToSelector:@selector(collectObjectsFromPoint:unknownLocation:excludeUntouchableObjects:)])
                 {
-                    [provider collectObjectsFromPoint:result unknownLocation:unknownLocation excludeUntouchableObjects:NO];
+                    [provider collectObjectsFromPoint:result unknownLocation:unknownLocation excludeUntouchableObjects:excludeUntouchableObjects];
                 }
             }
         }
     }
 }
 
-- (void)selectObjectsFromOpenGl:(MapSelectionResult *)result point:(CGPoint)point
+- (void)selectObjectsFromOpenGl:(MapSelectionResult *)result point:(CGPoint)point excludeUntouchableObjects:(BOOL)excludeUntouchableObjects
 {
     OAMapViewController *mapVc = OARootViewController.instance.mapPanel.mapViewController;
     OAMapRendererView *rendererView = (OAMapRendererView *) mapVc.view;
@@ -125,6 +132,7 @@ static int TILE_SIZE = 256;
         
         const auto& symbols = [rendererView getSymbolsIn:area strict:NO];
         OAAmenitySearcher *amenitySearcher = [[OAAmenitySearcher alloc] init];
+        BOOL onlyPoints = excludeUntouchableObjects || [mapVc.mapLayers.routePlanningLayer isInMeasurementMode];
 
         for (const auto symbolInfo : symbols)
         {
@@ -158,11 +166,30 @@ static int TILE_SIZE = 256;
             else
             {
                 CLLocation *clickLatLon = [mapVc getLatLonFromElevatedPixel:point.x y:point.y];
-                result.objectLatLon = [self snapLatLonToWayGeometry:clickLatLon mapSymbol:symbolInfo.mapSymbol];
+                result.objectLatLon = excludeUntouchableObjects
+                    ? clickLatLon
+                    : [self snapLatLonToWayGeometry:clickLatLon mapSymbol:symbolInfo.mapSymbol];
             }
             
             if (cppAmenity != nullptr)
             {
+                OAPOILayer *poiLayer = mapVc.mapLayers.poiLayer;
+                OASearchResult *addressResult = [poiLayer customAddressResultWithAmenityId:cppAmenity->id.id];
+                if (addressResult)
+                {
+                    if (![self isCollected:addressResult result:result])
+                        [result collect:addressResult provider:poiLayer];
+                    continue;
+                }
+
+                OAPOI *customPoi = [poiLayer customPoiWithAmenityId:cppAmenity->id.id];
+                if (customPoi)
+                {
+                    if (![self isCollected:customPoi result:result])
+                        [result collect:customPoi provider:poiLayer];
+                    continue;
+                }
+
                 NSMutableArray<NSString *> *names = [NSMutableArray new];
                 for (const auto& entry : OsmAnd::rangeOf(OsmAnd::constOf(cppAmenity->localizedNames)))
                 {
@@ -197,6 +224,10 @@ static int TILE_SIZE = 256;
 
                         NSString *routeId = tags[ROUTE_ID];
                         BOOL isNewOsmRoute = [self.class isNewOsmRoute:routeId isTravelGpx:isTravelGpx];
+                        BOOL isSpecial = isOldOsmRoute || isNewOsmRoute || isTravelGpx || isClickableWay;
+                        if (onlyPoints && isSpecial)
+                            continue;
+
                         CLLocation *objectLatLon = result.objectLatLon;
 
                         if (isNewOsmRoute || isOldOsmRoute)
@@ -217,7 +248,8 @@ static int TILE_SIZE = 256;
 
                         auto onPathMapSymbol =
                             std::dynamic_pointer_cast<const OsmAnd::IOnPathMapSymbol>(symbolInfo.mapSymbol);
-                        BOOL allowMapObjects = onPathMapSymbol == nullptr &&
+                        // a route segment (its shield) is the route itself, already added by addFilteredOsmRoutes
+                        BOOL allowMapObjects = !isNewOsmRoute && onPathMapSymbol == nullptr &&
                             !OsmAnd::NetworkRouteKey::containsUnclickableRouteTags([self toQHash:tags]);
 
                         if (allowMapObjects)
@@ -239,6 +271,16 @@ static int TILE_SIZE = 256;
             }
         }
     }
+}
+
+- (BOOL)isCollected:(id)object result:(MapSelectionResult *)result
+{
+    for (SelectedMapObject *selectedObject in result.allObjects)
+    {
+        if (selectedObject.object == object)
+            return YES;
+    }
+    return NO;
 }
 
 - (CLLocation *)parsePoiLatLon:(NSString *)value
@@ -293,13 +335,28 @@ static int TILE_SIZE = 256;
         {
             [renderedObject setIconRes:symbolIcon->content.toNSString()];
         }
-        if (symbolCaption != nullptr)
-        {
-            [renderedObject setName:symbolCaption->content.toNSString()];
-        }
+        BOOL stubCaption = NO;
         for (NSString *key in tags)
         {
             renderedObject.tags[key] = tags[key];
+            if ([key hasPrefix:@"osmand_"] && [key hasSuffix:@"_stub"])
+                stubCaption = YES;
+        }
+        if (symbolCaption != nullptr)
+        {
+            if (stubCaption)
+            {
+                const auto names = obfMapObject->getCaptionsInAllLanguages();
+                for (const auto& name : OsmAnd::rangeOf(OsmAnd::constOf(names)))
+                {
+                    [renderedObject setName:name.key().toNSString() name:name.value().toNSString()];
+                }
+                [renderedObject setName:obfMapObject->getCaptionInNativeLanguage().toNSString()];
+            }
+            else
+            {
+                [renderedObject setName:symbolCaption->content.toNSString()];
+            }
         }
         return renderedObject;
     }
@@ -712,17 +769,14 @@ static int TILE_SIZE = 256;
             return NO;
         }
         [OATravelObfHelper.shared openTrackMenuWithArticle:travelGpx
-                                               gpxFileName:[poi getGpxFileName:nil]
+                                               gpxFileName:[travelGpx getGpxFileName]
                                                     latLon:[poi getLocation]
                                          adjustMapPosition:YES];
         return YES;
     }
 
     if ([_clickableWayHelper isClickableWayAmenity:poi])
-    {
-        [ClickableWayHelper openClickableWayAmenityWithAmenity:poi adjustMapPosition:YES];
-        return YES;
-    }
+        return [ClickableWayHelper openClickableWayAmenityWithAmenity:poi adjustMapPosition:YES];
 
     return NO;
 }

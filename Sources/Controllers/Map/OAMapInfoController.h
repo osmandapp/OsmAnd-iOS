@@ -61,6 +61,7 @@
 - (void) updateRuler;
 
 - (void)updateWidgetsInfo;
+- (void)updateWidgetsForScreenLayout;
 
 - (void)applyTextState:(OATextState *)textState
              toWidgets:(NSArray<OABaseWidgetView *> *)widgets;

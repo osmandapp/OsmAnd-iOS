@@ -11,7 +11,6 @@
 #import "OATargetPointViewCell.h"
 #import "OARootViewController.h"
 #import "OAMapPanelViewController.h"
-#import "OATargetPointsHelper.h"
 #import "OAMapViewController.h"
 #import "OAMapRendererView.h"
 #import "OAContextMenuLayer.h"
@@ -23,13 +22,20 @@
 #define kOATargetPointViewCellHeight 60.0
 #define kMaxRowCount 4
 
+static const CGFloat kDefaultIconWidth = 25.0;
+
 @interface OATargetMultiView ()<UITableViewDelegate, UITableViewDataSource>
 
 @property (weak, nonatomic) IBOutlet UITableView *tableView;
+@property (nonatomic) CGFloat iconColumnWidth;
 
 @end
 
 @implementation OATargetMultiView
+{
+    NSObject *_hideAnimationToken;
+    void (^_hideCompletion)(BOOL hidden);
+}
 
 - (instancetype) init
 {
@@ -104,23 +110,18 @@
         NSArray *nib = [[NSBundle mainBundle] loadNibNamed:[OATargetPointViewCell getCellIdentifier] owner:self options:nil];
         cell = (OATargetPointViewCell *)[nib objectAtIndex:0];
     }
+    cell.iconWidthConstraint.constant = self.iconColumnWidth;
     cell.targetPoint = targetPoint;
-    cell.separatorInset = UIEdgeInsetsMake(0., [OAUtilities getLeftMargin] + 60, 0., 0.);
+    cell.separatorInset = UIEdgeInsetsMake(0., [OAUtilities getLeftMargin] + 60 + self.iconColumnWidth - kDefaultIconWidth, 0., 0.);
     return cell;
 }
 
 -(void) tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath
 {
     OATargetPoint *targetPoint = self.targetPoints[indexPath.row];
-    
-    if (_activeTargetType == OATargetRouteIntermediateSelection)
-    {
-        [[OATargetPointsHelper sharedInstance] navigateToPoint:[[CLLocation alloc] initWithLatitude:targetPoint.location.latitude longitude:targetPoint.location.longitude] updateRoute:YES intermediate:(_activeTargetType != OATargetRouteIntermediateSelection ? -1 : (int)[[OATargetPointsHelper sharedInstance] getIntermediatePoints].count) historyName:targetPoint.pointDescription];
-        [self hide:YES duration:0.2 onComplete:^{
-            [[[OARootViewController instance] mapPanel] showRouteInfo];
-        }];
-    }
-    else
+    OAMapPanelViewController *mapPanel = OARootViewController.instance.mapPanel;
+
+    if (![mapPanel processNavigationPointSelection:@[targetPoint]])
     {
         if (_selectedMapObjects && _selectedMapObjects.count > indexPath.row)
         {
@@ -130,7 +131,7 @@
         }
         else
         {
-            [[[OARootViewController instance] mapPanel] showContextMenu:targetPoint];
+            [mapPanel showContextMenu:targetPoint];
         }
     }
 }
@@ -138,12 +139,11 @@
 -(void) setTargetPoints:(NSArray<OATargetPoint *> *)targetPoints
 {
     _targetPoints = targetPoints;
+    // Keep titles aligned using the widest icon in the list.
+    self.iconColumnWidth = kDefaultIconWidth;
+    for (OATargetPoint *targetPoint in targetPoints)
+        self.iconColumnWidth = MAX(self.iconColumnWidth, targetPoint.icon.size.width);
     [self.tableView reloadData];
-}
-
--(void) setActiveTargetType:(OATargetPointType)activeTargetType
-{
-    _activeTargetType = activeTargetType;
 }
 
 - (BOOL) isLandscapeSupported
@@ -187,12 +187,13 @@
 
 - (void) show:(BOOL)animated onComplete:(void (^)(void))onComplete
 {
+    [self cancelHide];
+    [self.layer removeAllAnimations];
     //[self applyMapInteraction:self.frame.size.height];
+    CGRect frame = [self getFrame];
     
     if (animated)
     {
-        CGRect frame = [self getFrame];
-        
         [UIView animateWithDuration:0.3 animations:^{
 
             self.frame = frame;
@@ -207,20 +208,6 @@
     }
     else
     {
-        CGRect frame = self.frame;
-        if ([self isLandscape])
-        {
-            frame.size.height = DeviceScreenHeight;
-            frame.size.width = kInfoViewLanscapeWidth;
-            frame.origin.y = 0.0;
-        }
-        else
-        {
-            frame.size.height = MIN(self.targetPoints.count, kMaxRowCount) * kOATargetPointViewCellHeight;
-            frame.size.width = DeviceScreenWidth;
-            frame.origin.y = DeviceScreenHeight - frame.size.height;
-        }
-        
         self.frame = frame;
         
         if (onComplete)
@@ -233,6 +220,24 @@
 
 - (void) hide:(BOOL)animated duration:(NSTimeInterval)duration onComplete:(void (^)(void))onComplete
 {
+    [self hide:animated duration:duration completion:^(BOOL hidden) {
+        if (hidden && onComplete)
+            onComplete();
+    }];
+}
+
+- (void)cancelHide
+{
+    _hideAnimationToken = nil;
+    void (^completion)(BOOL) = _hideCompletion;
+    _hideCompletion = nil;
+    if (completion)
+        completion(NO);
+}
+
+- (void)hide:(BOOL)animated duration:(NSTimeInterval)duration completion:(void (^)(BOOL hidden))completion
+{
+    [self cancelHide];
     if (self.superview)
     {
         CGRect frame = self.frame;
@@ -243,16 +248,23 @@
         
         if (animated && duration > 0.0)
         {
+            NSObject *hideAnimationToken = [NSObject new];
+            _hideAnimationToken = hideAnimationToken;
+            _hideCompletion = [completion copy];
             [UIView animateWithDuration:duration animations:^{
                 
                 self.frame = frame;
                 
             } completion:^(BOOL finished) {
-                
+                // A newer show or hide supersedes this request, even if its animation completes later.
+                if (_hideAnimationToken != hideAnimationToken)
+                    return;
+
+                _hideAnimationToken = nil;
+                _hideCompletion = nil;
                 [self removeFromSuperview];
-                
-                if (onComplete)
-                    onComplete();
+                if (completion)
+                    completion(YES);
             }];
         }
         else
@@ -261,14 +273,14 @@
             
             [self removeFromSuperview];
             
-            if (onComplete)
-                onComplete();
+            if (completion)
+                completion(YES);
         }
     }
 }
 
 - (IBAction)onCloseButtonClicked:(id)sender {
-    [self hide:YES duration:0.2 onComplete:nil];
+    [[[OARootViewController instance] mapPanel] hideTargetPointMenu];
 }
 
 @end

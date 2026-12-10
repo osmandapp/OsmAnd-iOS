@@ -262,7 +262,16 @@ static const int START_ZOOM = 10;
         [self hide];
         [self refreshOsmEditsCollection];
         if ([[OAAppSettings sharedManager].mapSettingShowOfflineEdits get])
+        {
             [self show];
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)((kSymbolsUpdateInterval + 100) * NSEC_PER_MSEC)), dispatch_get_main_queue(), ^{
+                if (![self isVisible])
+                    return;
+                [self.mapViewController runWithRenderSync:^{
+                    [self.mapView invalidateFrame];
+                }];
+            });
+        }
     });
 }
 
@@ -453,7 +462,7 @@ static const int START_ZOOM = 10;
     return [object isKindOfClass:OAOsmPoint.class];
 }
 
-- (void)applyNewObjectPosition:(id)object position:(CLLocationCoordinate2D)position
+- (BOOL)applyNewObjectPosition:(id)object position:(CLLocationCoordinate2D)position
 {
     if (object && [self isObjectMovable:object])
     {
@@ -469,7 +478,9 @@ static const int START_ZOOM = 10;
             [[OAOsmBugsDBHelper sharedDatabase] updateOsmBugLocation:point.getId newPosition:position];
         }
         [self.app.osmEditsChangeObservable notifyEvent];
+        return YES;
     }
+    return NO;
 }
 
 - (void)getOsmNoteBitmap:(sk_sp<SkImage> &)bitmap

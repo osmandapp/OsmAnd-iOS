@@ -8,7 +8,9 @@
 
 #import "OACity.h"
 #import "Localization.h"
+#import "OAPOIHelper.h"
 #import "GeneratedAssetSymbols.h"
+#import "OsmAndSharedWrapper.h"
 
 @interface OACity ()
 
@@ -41,9 +43,20 @@
     return self;
 }
 
+- (instancetype)initWithSharedCity:(OASCity *)city
+{
+    self = [super initWithSharedAddress:city type:ADDRESS_TYPE_CITY];
+    if (self)
+    {
+        _sharedCity = city;
+        _type = [OACity getType:[city getType].name.lowercaseString];
+    }
+    return self;
+}
+
 -(NSString *)iconName
 {
-    return ACImageNameIcActionBuildingNumber;
+    return _type == CITY_TYPE_POSTCODE ? ACImageNameIcActionPostcode : ACImageNameIcActionBuildingNumber;
 }
 
 + (NSString *)getLocalizedTypeStr:(EOACityType)type
@@ -61,11 +74,9 @@
         case CITY_TYPE_SUBURB:
             return OALocalizedString(@"city_type_suburb");
         case CITY_TYPE_BOROUGH:
-            return OALocalizedString(@"city_type_borough");
-        case CITY_TYPE_CENSUS:
-            return OALocalizedString(@"city_type_census");
+            return [OAPOIHelper.sharedInstance getPhraseByName:@"borough"];
         case CITY_TYPE_POSTCODE:
-            return OALocalizedString(@"city_type_postcode");
+            return OALocalizedString(@"postcode");
         case CITY_TYPE_BOUNDARY:
             return OALocalizedString(@"city_type_boundary");
         case CITY_TYPE_DISTRICT:

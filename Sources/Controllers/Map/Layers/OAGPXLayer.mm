@@ -9,6 +9,7 @@
 #import "OAGPXLayer.h"
 #import "OAAppData.h"
 #import "OAMapViewController.h"
+#import "OAMapLayers.h"
 #import "OAMapRendererView.h"
 #import "OARootViewController.h"
 #import "OAMapPanelViewController.h"
@@ -1645,6 +1646,19 @@ colorizationScheme:(int)colorizationScheme
     }
 }
 
+- (BOOL)isDisplayingGpxFiles:(NSDictionary<NSString *, OASGpxFile *> *)gpxFiles
+{
+    if (_gpxFiles.count != gpxFiles.count)
+        return NO;
+
+    for (NSString *path in gpxFiles)
+    {
+        if (_gpxFiles[path] != gpxFiles[path])
+            return NO;
+    }
+    return YES;
+}
+
 - (void) refreshGpxWaypoints
 {
     [self refreshGpxWaypoints:[self collectVisibleWaypoints]];
@@ -1896,16 +1910,15 @@ colorizationScheme:(int)colorizationScheme
         }
         // NOTE: The old logic called processPoints during each initialization of the document (OAGPXDocument -> OASGpxFile). This was necessary for the correct recalculation for getPointsToDisplay. Now this is handled by recalculateProcessPoint. If recalculation is needed, call [document recalculateProcessPoint
         [document recalculateProcessPoint];
-        NSArray<OASWptPt *> *points;
+        NSArray<OASWptPt *> *points = nil;
         for (OASTrkSegment *segment in [document getPointsToDisplayWithIsJoinSegments:isJointSegments])
         {
-            points = [self findLineInPolygon31:touchPolygon31 points:[segment points]];
+            points = [self findLineInPolygon31:touchPolygon31 points:segment.points];
             if (points)
                 break;
         }
-        
         if (points)
-            [result collect:gpxDataItem ? : [OASavingTrackHelper sharedInstance].currentTrack provider:self];
+            [result collect:gpxDataItem ?: currentTrackGpxFile provider:self];
     }
 }
 
@@ -2132,6 +2145,7 @@ colorizationScheme:(int)colorizationScheme
 
         OAGpxWptItem *wptItem = [[OAGpxWptItem alloc] init];
         wptItem.point = item;
+        wptItem.gpxFile = gpxFile;
         wptItem.groups = [self visibleWaypointGroupNames:gpxFile];
         wptItem.docPath = docPath;
         return [self getTargetPoint:wptItem touchLocation:nil];
@@ -2161,7 +2175,7 @@ colorizationScheme:(int)colorizationScheme
         return;
     
     [self collectWptFromPoint:result unknownLocation:unknownLocation excludeUntouchableObjects:excludeUntouchableObjects];
-    if (!excludeUntouchableObjects)
+    if (!excludeUntouchableObjects && ![self.mapViewController.mapLayers.routePlanningLayer isInMeasurementMode])
         [self collectTracksFromPoint:result showTrackPointMenu:NO];
 }
 
@@ -2303,37 +2317,34 @@ colorizationScheme:(int)colorizationScheme
     return NO;
 }
 
-- (void) applyNewObjectPosition:(id)object position:(CLLocationCoordinate2D)position
+- (BOOL)applyNewObjectPosition:(id)object position:(CLLocationCoordinate2D)position
 {
     if (object && [self isObjectMovable:object])
     {
         OAGpxWptItem *item = (OAGpxWptItem *)object;
         
-        if (item.docPath)
+        if (item.docPath.length > 0)
         {
-            item.point.lat = position.latitude;
-            item.point.lon = position.longitude;
+            [item prepareForEditing];
+            CLLocationCoordinate2D previousPosition = item.point.position;
             item.point.position = position;
-
-            OASGpxFile *gpxFile = [[OASelectedGPXHelper instance] getGpxFileFor:item.docPath];
-            if (gpxFile)
+            if (![self.mapViewController updateWpts:@[item] docPath:item.docPath updateMap:YES])
             {
-                OASKFile *file = [[OASKFile alloc] initWithFilePath:item.docPath];
-                gpxFile.author = [OAAppVersion getFullVersionWithAppName];
-                [OASGpxUtilities.shared writeGpxFileFile:file gpxFile:gpxFile];
-                
-                NSDictionary<NSString *, OASGpxFile *> *dic = @{ item.docPath : gpxFile };
-                [self refreshGpxTracks:dic reset:YES];
+                item.point.position = previousPosition;
+                return NO;
             }
         }
         else
         {
             OASavingTrackHelper *helper = [OASavingTrackHelper sharedInstance];
-            [helper updatePointCoordinates:item.point newLocation:position];
+            if (![helper updatePointCoordinates:item.originalPoint newLocation:position])
+                return NO;
             item.point.position = position;
             [self.app.updateRecTrackOnMapObservable notifyEventWithKey:@(YES)];
         }
+        return YES;
     }
+    return NO;
 }
 
 - (UIImage *)getPointIcon:(id)object

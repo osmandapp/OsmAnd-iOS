@@ -32,7 +32,7 @@ final class CardsViewController: UIView {
     private var collectionView: UICollectionView!
     // swiftlint:enable all
     private var imageDataSource: SimpleImageDatasource?
-    
+
     override init(frame: CGRect) {
         super.init(frame: frame)
         configureCollectionView()
@@ -50,16 +50,6 @@ final class CardsViewController: UIView {
 
     func setCardsFilter(_ cardsFilter: CardsFilter) {
         сardsFilter = cardsFilter
-    }
-    
-    func showSpinner(show: Bool) {
-        DispatchQueue.main.async { [weak self] in
-            guard let self else { return }
-            if show {
-                clearDataSource()
-            }
-            collectionView.showActivityIndicator(show: show)
-        }
     }
     
     func clearDataSource() {
@@ -233,7 +223,7 @@ extension CardsViewController: UICollectionViewDelegate {
         
         if card is WikiImageCard || card is UrlImageCard {
             let cards = dataSource.snapshot().itemIdentifiers
-                .filter { $0 is WikiImageCard || $0 is UrlImageCard }
+                .filter { $0 is WikiImageCard || $0 is UrlImageCard || $0 is MapillaryAmenityImageCard }
                 .compactMap { $0 as? ImageCard }
             guard let initialIndex = cards.firstIndex(where: { $0 === card }) else { return }
             let imageDataSource = SimpleImageDatasource(imageItems: cards.compactMap { ImageItem.card($0) }, placeholderImage: placeholderImage)
@@ -328,23 +318,5 @@ fileprivate extension CardsViewController {
             return 156.0
         }
         return cell.height()
-    }
-}
-
-// MARK: - UICollectionView
-
-fileprivate extension UICollectionView {
-    func showActivityIndicator(show: Bool) {
-        if show {
-            let indicator = UIActivityIndicatorView(style: .large)
-            indicator.hidesWhenStopped = true
-            backgroundView = indicator
-            indicator.startAnimating()
-        } else {
-            if let indicator = backgroundView as? UIActivityIndicatorView {
-                indicator.stopAnimating()
-                indicator.removeFromSuperview()
-            }
-        }
     }
 }

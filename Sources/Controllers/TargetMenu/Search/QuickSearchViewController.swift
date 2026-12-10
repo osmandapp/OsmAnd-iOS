@@ -88,6 +88,7 @@ final class QuickSearchViewController: OASuperViewController {
     private var runSearchFirstTime = true
     private var modalInput = false
     private var modalInputHint: String?
+    private var showsCloseButton: Bool?
 
     private let chipsModel = QuickSearchChipsModel()
     private let mapPresenter = QuickSearchMapPresenter()
@@ -157,6 +158,10 @@ final class QuickSearchViewController: OASuperViewController {
 
     private var tabsVisible: Bool {
         pageController?.parent != nil
+    }
+
+    private var backButtonClearsAddressWord: Bool {
+        addressSearch.isActive && !tabsVisible && !searchText.isEmpty
     }
 
     private var showsChips: Bool {
@@ -250,6 +255,7 @@ final class QuickSearchViewController: OASuperViewController {
         super.viewDidLayoutSubviews()
         updatePageSafeAreaInsets()
         updateChipsHeaderSize()
+        updateBackButton()
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -411,6 +417,9 @@ final class QuickSearchViewController: OASuperViewController {
             } else if searchRunner.interruptedSearch || isSearchMoreAvailable(searchUICore?.getPhrase()) {
                 addMoreButton()
             }
+        } else if searchRunner.interruptedSearch && !tabsVisible && !searchRunner.cancelPrev {
+            updateSearchResult(nil, append: false)
+            addMoreButton()
         }
         if !searchQuery.isEmpty {
             updateTextField(searchQuery)
@@ -423,21 +432,12 @@ final class QuickSearchViewController: OASuperViewController {
     private func setupNavigationItem() {
         navigationItem.title = localizedString("shared_string_search")
         navigationItem.largeTitleDisplayMode = .never
-        let backButton: UIBarButtonItem
-        if #available(iOS 26.0, *) {
-            backButton = UIBarButtonItem(image: UIImage(systemName: "chevron.backward"),
-                                         style: .plain,
-                                         target: self,
-                                         action: #selector(onBackButtonPressed))
-        } else {
-            backButton = UIBarButtonItem(image: UIImage.icNavbarChevron.imageFlippedForRightToLeftLayoutDirection(),
-                                         style: .plain,
-                                         target: self,
-                                         action: #selector(onBackButtonPressed))
+        let backButton = UIBarButtonItem(image: nil, style: .plain, target: self, action: #selector(onBackButtonPressed))
+        if #unavailable(iOS 26) {
             backButton.tintColor = .iconColorActive
         }
-        backButton.accessibilityLabel = localizedString("shared_string_back")
         navigationItem.leftBarButtonItem = backButton
+        updateBackButton()
 
         let appearance = UINavigationBarAppearance()
         if #unavailable(iOS 26) {
@@ -450,6 +450,19 @@ final class QuickSearchViewController: OASuperViewController {
         navigationItem.scrollEdgeAppearance = appearance
         navigationItem.compactAppearance = appearance
         navigationItem.compactScrollEdgeAppearance = appearance
+    }
+
+    private func updateBackButton() {
+        let fullScreen = view.window.map { !QuickSearchPresentationController.isSidePanel(in: $0) } ?? false
+        let showsCloseButton = fullScreen && !modalInput && !backButtonClearsAddressWord
+        guard showsCloseButton != self.showsCloseButton, let backButton = navigationItem.leftBarButtonItem else { return }
+        self.showsCloseButton = showsCloseButton
+        if #available(iOS 26.0, *) {
+            backButton.image = UIImage(systemName: showsCloseButton ? "xmark" : "chevron.backward")
+        } else {
+            backButton.image = showsCloseButton ? .icNavbarClose : UIImage.icNavbarChevron.imageFlippedForRightToLeftLayoutDirection()
+        }
+        backButton.accessibilityLabel = localizedString(showsCloseButton ? "shared_string_close" : "shared_string_back")
     }
 
     private func setupSearchController() {
@@ -732,7 +745,7 @@ final class QuickSearchViewController: OASuperViewController {
     }
 
     @objc private func onBackButtonPressed() {
-        if addressSearch.isActive && !tabsVisible && !searchText.isEmpty {
+        if backButtonClearsAddressWord {
             clearLastWord()
             return
         }
@@ -920,6 +933,7 @@ final class QuickSearchViewController: OASuperViewController {
         }
         updateChips()
         updateBottomToolbar(animated: view.window != nil)
+        updateBackButton()
     }
 
     private func updateChips() {
@@ -1088,6 +1102,7 @@ final class QuickSearchViewController: OASuperViewController {
             let now = Date().timeIntervalSince1970
             guard now - self.lastUpdate >= Self.distanceUpdateInterval else { return }
             self.lastUpdate = now
+            self.updateHint()
             if self.tableController?.searchNearMapCenter == false {
                 self.tableController?.updateDistanceAndDirection()
             }
@@ -1348,6 +1363,9 @@ final class QuickSearchViewController: OASuperViewController {
 
     private func increaseSearchButtonTitle() -> String {
         let phrase = searchUICore?.getPhrase()
+        if searchRunner.interruptedSearch && searchUICore?.isSearchMoreAvailable(phrase) != true {
+            return localizedString("restart_search")
+        }
         guard phrase?.getLastSelectedWord()?.getType() == .poiType,
               let radius = searchUICore?.getNextSearchRadius(phrase), radius != Int32.max,
               let formattedRadius = formattedSearchRadius(radius, phrase: phrase) else {

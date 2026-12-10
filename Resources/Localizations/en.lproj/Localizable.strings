@@ -1633,7 +1633,7 @@
 "export_profile_descr" = "You can export all profile settings, copy all settings from another profile or reset all profile settings to default state.";
 "new_plugin_added" = "New plugin added";
 "screen_elements" = "Screen elements";
-"screen_elements_descr" = "Landscape uses the same screen elements as Portrait. Changes in one orientation apply to both.";
+"screen_elements_shared_descr" = "%@ uses the same screen element settings as %@. Changes in one orientation apply to both, but default widgets may differ.";
 "switch_to_independent" = "Switch to Independent";
 "screen_elements_mode_descr" = "Choose whether Portrait and Landscape share the same screen elements or have independent sets.";
 "screen_elements_shared" = "Shared";
@@ -5165,6 +5165,7 @@
 "free_region_other_regions_need_maps_plus" = "Other regions need Maps+: %@";
 "free_version_title" = "Free version";
 "get_unlimited_downloads" = "Get unlimited downloads";
+"favorite_folder_invalid_name" = "Folder name can't contain / or %@";
 
 "upload_local_versions" = "Upload local versions";
 "download_cloud_versions" = "Download cloud versions";

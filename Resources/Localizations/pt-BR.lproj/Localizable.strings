@@ -4502,7 +4502,6 @@
 "plan_route_segment_recalculate_format" = "%@ será recalculado com base no perfil selecionado.";
 "ais_use_nmea_location" = "Usar NMEA como fonte de localização";
 "screen_elements" = "Elementos da tela";
-"screen_elements_descr" = "O modo paisagem utiliza os mesmos elementos de tela que o modo retrato. As alterações feitas em uma das orientações se aplicam a ambas.";
 "switch_to_independent" = "Mudar para Independente";
 "screen_elements_mode_descr" = "Escolha se os modos Retrato e Paisagem compartilham os mesmos elementos da tela ou se possuem conjuntos independentes.";
 "copy_from_portrait_layout" = "Copiar do layout Retrato";

@@ -4550,7 +4550,6 @@
 "tracks_stats_are_being_calculated" = "מתבצע חישוב סטטיסטיקת המסלולים…";
 "routing_engine_shared" = "ניתוב באמצעות OsmAndShared";
 "screen_elements" = "רכיבי מסך";
-"screen_elements_descr" = "מצב לרוחב משתמש באותם רכיבי מסך כמו מצב לאורך. שינויים בכיוון אחד חלים על שניהם.";
 "switch_to_independent" = "מעבר לעצמאי";
 "screen_elements_mode_descr" = "יש לבחור אם מצב לאורך ומצב לרוחב יחלקו את אותם רכיבי מסך או יהיו להם ערכות עצמאיות.";
 "screen_elements_shared" = "משותף";

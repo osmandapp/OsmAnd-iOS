@@ -14694,8 +14694,12 @@
 					"-lz",
 				);
 				INFOPLIST_PREPROCESS = NO;
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Development";
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "$(OSMAND_RELEASE_SIGN_IDENTITY)";
+				"CODE_SIGN_STYLE[sdk=iphoneos*]" = "$(OSMAND_LIVE_ACTIVITIES_SIGN_STYLE)";
 				CODE_SIGN_STYLE = Automatic;
+				OSMAND_LIVE_ACTIVITIES_SIGN_STYLE = Automatic;
+				OSMAND_RELEASE_SIGN_IDENTITY = "Apple Development";
+				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = "$(PROFILE_LiveActivities)";
 				LIBRARY_SEARCH_PATHS = "";
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -15154,7 +15158,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = "OsmAnd Maps.entitlements";
 				CODE_SIGN_IDENTITY = "iPhone Distribution";
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "$(OSMAND_RELEASE_SIGN_IDENTITY)";
 				CODE_SIGN_STYLE = Manual;
 				CURRENT_PROJECT_VERSION = 4.7.4.2;
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = LM67P5MQ23;
@@ -15226,9 +15230,11 @@
 					libGLESv2,
 				);
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				OSMAND_RELEASE_SIGN_IDENTITY = "iPhone Developer";
+				PROFILE_OsmAnd_Maps = "Dev OsmAnd Profile";
 				PROVISIONING_PROFILE = "";
 				PROVISIONING_PROFILE_SPECIFIER = "Generic OsmAnd Profile";
-				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = "Dev OsmAnd Profile";
+				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = "$(PROFILE_OsmAnd_Maps)";
 				SUPPORTS_MACCATALYST = NO;
 				SWIFT_OBJC_BRIDGING_HEADER = "Sources/OsmAnd Maps-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;

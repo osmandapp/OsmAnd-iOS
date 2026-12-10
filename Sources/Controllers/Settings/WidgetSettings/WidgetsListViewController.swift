@@ -23,9 +23,10 @@ final class WidgetsListViewController: OABaseNavbarSubviewViewController {
     private let kWidgetAddParamsKey = "widget_add_params"
     
     private let panels = WidgetsPanel.values
-    private let screenLayoutMode: ScreenLayoutMode
+    private var screenLayoutMode: ScreenLayoutMode
     
     private var editingComplexWidget: MapWidgetInfo?
+    private var hasEnabledWidgets = false
     
     private(set) var widgetPanel: WidgetsPanel! {
         didSet {
@@ -37,7 +38,7 @@ final class WidgetsListViewController: OABaseNavbarSubviewViewController {
     private var editMode: Bool = false {
         didSet {
             tableView.setEditing(editMode, animated: true)
-            if tableData.hasChanged || tableData.sectionCount() == 0 {
+            if tableData.hasChanged || tableData.sectionCount() == 0 || needsWidgetLayoutUpdate {
                 updateUIAnimated { [weak self] _ in
                     self?.applyRowStyle()
                 }
@@ -57,6 +58,12 @@ final class WidgetsListViewController: OABaseNavbarSubviewViewController {
         OAAppSettings.sharedManager().useSeparateLayouts.get(selectedAppMode)
             ? NSNumber(value: screenLayoutMode.rawValue)
             : nil
+    }
+
+    private var needsWidgetLayoutUpdate: Bool {
+        // Keep the draft's orientation until editing finishes, even if the device rotates.
+        !editMode && !OAAppSettings.sharedManager().useSeparateLayouts.get(selectedAppMode)
+            && screenLayoutMode != .current(forAppMode: selectedAppMode)
     }
     
     private lazy var widgetRegistry = OARootViewController.instance().mapPanel.mapWidgetRegistry
@@ -81,14 +88,28 @@ final class WidgetsListViewController: OABaseNavbarSubviewViewController {
     }
     
     // MARK: - Base setup UI
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        if needsWidgetLayoutUpdate {
+            updateUIAnimated(nil)
+        }
+    }
+
+    override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
+        super.viewWillTransition(to: size, with: coordinator)
+        coordinator.animate(alongsideTransition: nil) { [weak self] _ in
+            guard let self, self.needsWidgetLayoutUpdate,
+                  self.navigationController == nil || self.navigationController?.topViewController === self else { return }
+            self.updateUIAnimated(nil)
+        }
+    }
     
     override func createSubview() -> UIView! {
         if editMode {
             return nil
         }
-        let useLandscapeIcons = screenLayoutMode == .landscape
-            && OAAppSettings.sharedManager().useSeparateLayouts.get(selectedAppMode)
-        let icons: [UIImage] = useLandscapeIcons
+        let icons: [UIImage] = screenLayoutMode == .landscape
             ? [.icCustom20ScreenSideLandscapeLeft,
                .icCustom20ScreenSideLandscapeRight,
                .icCustom20ScreenSideLandscapeTop,
@@ -306,13 +327,16 @@ final class WidgetsListViewController: OABaseNavbarSubviewViewController {
 
     private func applyWidgetsConfiguration(orderedWidgetPages: [[String]],
                                            widgetParamsArray: [[String: Any]]?) {
-        let configuration = prepareWidgetsConfiguration(orderedWidgetPages: orderedWidgetPages,
-                                                        widgetParamsArray: widgetParamsArray)
-        let enabledWidgetIds = configuration.pagedOrder.flatMap { $0 }
-        applyWidgetsPanel(configuration.newWidgetInfos)
-        applyWidgetsVisibility(enabledWidgetIds)
-        applyWidgetsOrder(configuration.pagedOrder)
-        OARootViewController.instance().mapPanel.recreateControls()
+        // Visibility notifications must not change the list's orientation midway through saving.
+        performSettingsUpdate {
+            let configuration = self.prepareWidgetsConfiguration(orderedWidgetPages: orderedWidgetPages,
+                                                                 widgetParamsArray: widgetParamsArray)
+            let enabledWidgetIds = configuration.pagedOrder.flatMap { $0 }
+            self.applyWidgetsPanel(configuration.newWidgetInfos)
+            self.applyWidgetsVisibility(enabledWidgetIds)
+            self.applyWidgetsOrder(configuration.pagedOrder)
+            OARootViewController.instance().mapPanel.recreateControls()
+        }
     }
 
     private func prepareWidgetsConfiguration(orderedWidgetPages: [[String]],
@@ -321,7 +345,8 @@ final class WidgetsListViewController: OABaseNavbarSubviewViewController {
         var currentWidgetInfos = widgetRegistry.widgets(forPanel: selectedAppMode,
                                                         filterModes: Int(kWidgetModeEnabled | kWidgetModeMatchingPanels),
                                                         panels: [widgetPanel],
-                                                        layoutMode: preferenceLayoutMode)?.array as? [MapWidgetInfo] ?? []
+                                                        layoutMode: preferenceLayoutMode,
+                                                        screenLayoutMode: screenLayoutMode.rawValue)?.array as? [MapWidgetInfo] ?? []
         var widgetParamsArray = widgetParamsArray
         var pagedOrder = [[String]]()
         var newWidgetInfos = [MapWidgetInfo]()
@@ -368,7 +393,8 @@ final class WidgetsListViewController: OABaseNavbarSubviewViewController {
         let widgetInfos = widgetRegistry.widgets(forPanel: selectedAppMode,
                                                  filterModes: Int(kWidgetModeMatchingPanels),
                                                  panels: [widgetPanel],
-                                                 layoutMode: preferenceLayoutMode)?.array as? [MapWidgetInfo] ?? []
+                                                 layoutMode: preferenceLayoutMode,
+                                                 screenLayoutMode: screenLayoutMode.rawValue)?.array as? [MapWidgetInfo] ?? []
         let widgetsVisibility = MapWidgetInfo.widgetsVisibility(selectedAppMode,
                                                                 screenLayoutMode: preferenceLayoutMode)
         for widgetInfo in widgetInfos {
@@ -398,6 +424,11 @@ final class WidgetsListViewController: OABaseNavbarSubviewViewController {
 extension WidgetsListViewController {
     
     override func generateData() {
+        if needsWidgetLayoutUpdate {
+            screenLayoutMode = .current(forAppMode: selectedAppMode)
+            widgetsSettingsHelper.setLayoutMode(screenLayoutMode)
+            updateSubview(true)
+        }
         tableData.clearAllData()
         updateEnabledWidgets()
         tableData.resetChanges()
@@ -660,14 +691,12 @@ extension WidgetsListViewController {
     }
     
     private func updateEnabledWidgets() {
-        let enabledWidgets = widgetRegistry.widgets(forPanel: selectedAppMode,
-                                                               filterModes: Self.enabledWidgetsFilter,
-                                                               panels: [widgetPanel],
-                                                               layoutMode: OAAppSettings.sharedManager().useSeparateLayouts.get(selectedAppMode)
-                                                                   ? NSNumber(value: screenLayoutMode.rawValue)
-                                                                   : nil)!
-        let noEnabledWidgets = enabledWidgets.count == 0
-        if noEnabledWidgets && !editMode {
+        let pagedWidgets = widgetRegistry.pagedWidgets(forPanel: selectedAppMode,
+                                                       panel: widgetPanel,
+                                                       filterModes: Self.enabledWidgetsFilter,
+                                                       screenLayoutMode: screenLayoutMode.rawValue)!
+        hasEnabledWidgets = !pagedWidgets.isEmpty
+        if !hasEnabledWidgets && !editMode {
             var iconName = "ic_custom_screen_side_left_48"
             if widgetPanel == .topPanel {
                 iconName = "ic_custom_screen_side_top_48"
@@ -686,10 +715,6 @@ extension WidgetsListViewController {
             row.iconTintColor = .iconColorDefault
             row.setObj(localizedString("add_widget"), forKey: "buttonTitle")
         } else {
-            let pagedWidgets = widgetRegistry.pagedWidgets(forPanel: selectedAppMode,
-                                                           panel: widgetPanel,
-                                                           filterModes: Self.enabledWidgetsFilter,
-                                                           screenLayoutMode: screenLayoutMode.rawValue)!
             tableData.clearAllData()
             tableData.createNewSection()
             for i in 0..<pagedWidgets.count {
@@ -825,23 +850,11 @@ extension WidgetsListViewController {
     }
     
     override func getTopButtonTitle() -> String {
-        let enabledWidgets = widgetRegistry.widgets(forPanel: selectedAppMode,
-                                                               filterModes: Self.enabledWidgetsFilter,
-                                                               panels: [widgetPanel],
-                                                               layoutMode: OAAppSettings.sharedManager().useSeparateLayouts.get(selectedAppMode)
-                                                                   ? NSNumber(value: screenLayoutMode.rawValue)
-                                                                   : nil)!
-        return editMode || enabledWidgets.count > 0 ? localizedString("add_widget") : ""
+        editMode || hasEnabledWidgets ? localizedString("add_widget") : ""
     }
     
     override func getBottomButtonTitle() -> String {
-        let enabledWidgets = widgetRegistry.widgets(forPanel: selectedAppMode,
-                                                               filterModes: Self.enabledWidgetsFilter,
-                                                               panels: [widgetPanel],
-                                                               layoutMode: OAAppSettings.sharedManager().useSeparateLayouts.get(selectedAppMode)
-                                                                   ? NSNumber(value: screenLayoutMode.rawValue)
-                                                                   : nil)!
-        return enabledWidgets.count == 0 ? "" : editMode ? localizedString(widgetPanel.isPanelVertical ? "add_row" : "add_page") : localizedString("shared_string_edit")
+        !hasEnabledWidgets ? "" : editMode ? localizedString(widgetPanel.isPanelVertical ? "add_row" : "add_page") : localizedString("shared_string_edit")
     }
     
     override func getTopButtonColorScheme() -> EOABaseButtonColorScheme {
@@ -957,14 +970,21 @@ extension WidgetsListViewController {
             return nil
         }
         
-        if simpleWidget.widgetSizeStyle != addWidgetSizeStyle {
+        let lastWidgetParams = lastWidgetInRow.obj(forKey: kWidgetAddParamsKey) as? [String: Any]
+        let lastWidgetSizeStyle = (lastWidgetParams?["widgetSizeStyle"] as? Int)
+            .flatMap(EOAWidgetSizeStyle.init) ?? simpleWidget.widgetSizeStyle
+        if lastWidgetSizeStyle != addWidgetSizeStyle {
             var dataArray = [OATableRowData]()
             for row in 0..<sectionData.rowCount() {
                 dataArray.append(sectionData.getRow(row))
             }
             let itemsInLastPage = getRowsInLastPage(dataArray: dataArray)
-            itemsInLastPage.forEach {
-                if let widgetInRow = ($0.obj(forKey: kWidgetsInfoKey) as? MapWidgetInfo)?.widget as? OATextInfoWidget {
+            itemsInLastPage.forEach { row in
+                if var widgetParams = row.obj(forKey: kWidgetAddParamsKey) as? [String: Any] {
+                    // Pending additions still reference the original widget, not the new copy.
+                    widgetParams["widgetSizeStyle"] = addWidgetSizeStyle.rawValue
+                    row.setObj(widgetParams, forKey: kWidgetAddParamsKey)
+                } else if let widgetInRow = (row.obj(forKey: kWidgetsInfoKey) as? MapWidgetInfo)?.widget as? OATextInfoWidget {
                     widgetInRow.updateWith(style: addWidgetSizeStyle, appMode: selectedAppMode)
                 }
             }

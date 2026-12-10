@@ -39,6 +39,10 @@
 #include <OsmAndCore/Data/ObfPoiSectionInfo.h>
 #include <OsmAndCore/Data/Road.h>
 #include <OsmAndCore/ObfDataInterface.h>
+#include <OsmAndCore/ObfsCollection.h>
+#include <OsmAndCore/Data/ObfInfo.h>
+#include <OsmAndCore/Data/ObfReader.h>
+#include <OsmAndCore/Data/ObfPoiSectionReader.h>
 #include <OsmAndCore/FunctorQueryController.h>
 #include <OsmAndCore/Utilities.h>
 #include <OsmAndCore/Search/ISearch.h>
@@ -72,6 +76,7 @@ static NSString * const kOsmandPhrasePrefix = @"poi_osmand_";
     NSMutableArray<NSString *> *_publicTransportTypes;
 
     BOOL _isInit;
+    dispatch_queue_t _mapPoiTypesQueue;
 }
 
 + (OAPOIHelper *)sharedInstance {
@@ -185,6 +190,95 @@ static NSString * const kOsmandPhrasePrefix = @"poi_osmand_";
         }
     }
     return _publicTransportTypes;
+}
+
+- (void) addPoiTypesFromMaps
+{
+    // As android's ResourceManager.indexingMaps: a custom map (e.g. the US maps plugin) can carry poi types
+    // that poi_types.xml does not know. Without them such pois have no type, and filters and search miss them.
+    if (!_mapPoiTypesQueue)
+        _mapPoiTypesQueue = dispatch_queue_create("net.osmand.mapPoiTypes", DISPATCH_QUEUE_SERIAL);
+    dispatch_async(_mapPoiTypesQueue, ^{
+        const auto& obfsCollection = OsmAndApp.instance.resourcesManager->obfsCollection;
+        if (!obfsCollection)
+            return;
+        NSTimeInterval start = CACurrentMediaTime();
+        NSMutableDictionary<NSString *, NSMutableOrderedSet<NSString *> *> *deltaTypes = [NSMutableDictionary dictionary];
+        int files = 0;
+        const auto dataInterface = obfsCollection->obtainDataInterface();
+        for (const auto& obfReader : dataInterface->obfReaders)
+        {
+            const auto& obfInfo = obfReader->obtainInfo();
+            if (!obfInfo)
+                continue;
+            files++;
+            for (const auto& poiSection : obfInfo->poiSections)
+            {
+                std::shared_ptr<const OsmAnd::ObfPoiSectionCategories> categories;
+                OsmAnd::ObfPoiSectionReader::loadCategories(obfReader, poiSection, categories);
+                if (!categories)
+                    continue;
+                for (int i = 0; i < categories->mainCategories.size() && i < categories->subCategories.size(); i++)
+                {
+                    NSString *categoryName = categories->mainCategories[i].toNSString();
+                    for (const auto& subcategory : categories->subCategories[i])
+                    {
+                        NSString *typeName = subcategory.toNSString();
+                        if (typeName.length == 0 || [self getPoiTypeByCategory:categoryName name:typeName] || [_poiTypesByName objectForKey:typeName])
+                            continue;
+                        NSMutableOrderedSet<NSString *> *types = deltaTypes[categoryName];
+                        if (!types)
+                            deltaTypes[categoryName] = types = [NSMutableOrderedSet orderedSet];
+                        [types addObject:typeName];
+                    }
+                }
+            }
+        }
+        NSLog(@"[MapPoiTypes] read %d maps in %.0f ms, new types: %@", files, (CACurrentMediaTime() - start) * 1000, deltaTypes);
+        if (deltaTypes.count == 0)
+            return;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self addExtraPoiTypes:deltaTypes];
+        });
+    });
+}
+
+- (void) addExtraPoiTypes:(NSDictionary<NSString *, NSOrderedSet<NSString *> *> *)deltaTypes
+{
+    for (NSString *categoryName in deltaTypes)
+    {
+        OAPOICategory *category = [self getPoiCategoryByName:categoryName create:YES];
+        if (!category.nameLocalized)
+        {
+            category.nameLocalized = [self getPhrase:category];
+            category.nameLocalizedEN = [self getPhraseEN:category];
+        }
+        OASPoiCategory *sharedCategory = [_kPoiTypes getPoiCategoryByNameName:categoryName create:YES];
+        NSMutableDictionary<NSString *, OASPoiType *> *sharedTypes = [NSMutableDictionary dictionary];
+        for (NSString *typeName in deltaTypes[categoryName])
+        {
+            if (![category getPoiTypeByKeyName:typeName])
+            {
+                OAPOIType *pt = [[OAPOIType alloc] initWithName:typeName category:category];
+                pt.tag = @"";
+                pt.value = @"";
+                pt.nonEditableOsm = YES;
+                pt.nameLocalized = [self getPhrase:pt];
+                pt.nameLocalizedEN = [self getPhraseEN:pt];
+                [category addPoiType:pt];
+            }
+            if (sharedCategory)
+            {
+                OASPoiType *sharedType = [[OASPoiType alloc] initWithPoiTypes:_kPoiTypes category:sharedCategory filter:nil keyName:typeName iconName:nil];
+                [sharedType setOsmTagOsmTag:@""];
+                [sharedType setOsmValueOsmValue:@""];
+                [sharedType setNotEditableOsmNotEditableOsm:YES];
+                sharedTypes[typeName] = sharedType;
+            }
+        }
+        if (sharedCategory && sharedTypes.count > 0)
+            [sharedCategory addExtraPoiTypesPoiTypesToAdd:sharedTypes];
+    }
 }
 
 - (NSArray<OAPOICategory *> *) getCategories:(BOOL)includeMapCategory

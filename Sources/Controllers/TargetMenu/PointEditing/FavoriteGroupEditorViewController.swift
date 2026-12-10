@@ -10,6 +10,7 @@ import UIKit
 
 final class FavoriteGroupEditorViewController: OAGroupEditorViewController {
     var parentGroupName: String?
+    @objc var isFavoriteFolder = true
     
     private var favoriteGroup: OAFavoriteGroup?
     private var applyToExistingIndexPath: IndexPath?
@@ -57,6 +58,12 @@ final class FavoriteGroupEditorViewController: OAGroupEditorViewController {
     
     override func allowsValidationForGroupName() -> Bool {
         !isNewItem
+    }
+    
+    override func isGroupNameValid(_ name: String) -> Bool {
+        guard super.isGroupNameValid(name) else { return false }
+        guard isNewItem && isFavoriteFolder else { return true }
+        return FavoriteFolderPath.shared.isValidSegment(segment: name.trimmingCharacters(in: .whitespacesAndNewlines))
     }
     
     override func registerCells() {

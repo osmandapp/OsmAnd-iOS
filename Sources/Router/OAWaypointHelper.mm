@@ -963,8 +963,13 @@
         const auto& region = ro->region;
         if (!pointTypes.empty())
         {
-            // the way can be long: show only the points that route mode would show at this distance
-            float distance = [OAMapUtils getDistance:loc.coordinate.latitude lon1:loc.coordinate.longitude lat2:get31LatitudeY(ro->pointsY[i]) lon2:get31LongitudeX(ro->pointsX[i])];
+            // the way can be long: show only the points ahead that route mode would show at this distance
+            double distance, bearing;
+            [OALocationServices computeDistanceAndBearing:loc.coordinate.latitude lon1:loc.coordinate.longitude lat2:get31LatitudeY(ro->pointsY[i]) lon2:get31LongitudeX(ro->pointsX[i]) distance:&distance initialBearing:&bearing];
+            BOOL isBehind = loc.course >= 0 && ABS(degreesDiff(loc.course, bearing)) > 90;
+            if (isBehind)
+                continue;
+            
             float time = speed > 0 ? distance / speed : INT_MAX;
             for (int r = 0; r < pointTypes.size(); r++)
             {

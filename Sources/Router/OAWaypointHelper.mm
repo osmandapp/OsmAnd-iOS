@@ -938,6 +938,7 @@
         [[self getVoiceRouter] announceSpeedAlarm:speedAlarm.intValue speed:loc.speed];
         return speedAlarm;
     }
+    float speed = loc.speed >= 0 ? loc.speed : 0;
     for (int i = 0; i < ro->pointsX.size(); i++)
     {
         if (i >= ro->pointTypes.size())
@@ -947,6 +948,9 @@
         const auto& region = ro->region;
         if (!pointTypes.empty())
         {
+            // the way can be long: show only the points that route mode would show at this distance
+            float distance = [OAMapUtils getDistance:loc.coordinate.latitude lon1:loc.coordinate.longitude lat2:get31LatitudeY(ro->pointsY[i]) lon2:get31LongitudeX(ro->pointsX[i])];
+            float time = speed > 0 ? distance / speed : INT_MAX;
             for (int r = 0; r < pointTypes.size(); r++)
             {
                 // The road under the user still comes from the C++ library, so its rule is handed
@@ -955,7 +959,7 @@
                 OASRouteTypeRule *rule = [[OASRouteTypeRule alloc] initWithT:[NSString stringWithUTF8String:typeRule.getTag().c_str()]
                                                                            v:[NSString stringWithUTF8String:typeRule.getValue().c_str()]];
                 OAAlarmInfo *info = [OAAlarmInfo createAlarmInfo:rule locInd:0 coordinate:loc.coordinate];
-                if (info)
+                if (info && [info updateDistanceAndGetPriority:time distance:distance] != INT_MAX)
                 {
                     if ((info.type != AIT_SPEED_CAMERA && info.type != AIT_RED_LIGHT_CAMERA) || showCameras)
                     {

@@ -197,5 +197,65 @@
 			<string>Dataja %2$@ wobsahuje %3$@ wosebitych čarow. Wubjerće te, kotrež chceće importować.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Rozrisać %2$@ konflikt</string>
+			<key>two</key>
+			<string>Rozrisać %2$@ konfliktaj</string>
+			<key>few</key>
+			<string>Rozrisać %2$@ konflikty</string>
+			<key>other</key>
+			<string>Rozrisać %2$@ konfliktow</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Lokalne změny w %2$@ elemenće so z wersiju z OsmAnd Cloud narunaja.</string>
+			<key>two</key>
+			<string>Lokalne změny w %2$@ elementomaj so z wersijomaj z OsmAnd Cloud narunaja.</string>
+			<key>few</key>
+			<string>Lokalne změny w %2$@ elementach so z wersijemi z OsmAnd Cloud narunaja.</string>
+			<key>other</key>
+			<string>Lokalne změny w %2$@ elementach so z wersijemi z OsmAnd Cloud narunaja.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Wersija %2$@ elementa w mróčelu so z wersiju z tutoho grata naruna.</string>
+			<key>two</key>
+			<string>Wersiji %2$@ elementow w mróčelu so z wersijomaj z tutoho grata narunatej.</string>
+			<key>few</key>
+			<string>Wersije %2$@ elementow w mróčelu so z wersijemi z tutoho grata narunaja.</string>
+			<key>other</key>
+			<string>Wersije %2$@ elementow w mróčelu so z wersijemi z tutoho grata narunaja.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

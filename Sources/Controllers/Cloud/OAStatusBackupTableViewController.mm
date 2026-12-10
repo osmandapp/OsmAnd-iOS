@@ -399,8 +399,8 @@
         _itemsSection = _data.sectionCount;
         [_data addSection:itemsSection];
     }
-    if (_tableType == EOARecentChangesConflicts && itemsSection.rowCount > 1)
-        statusSection.footerText = OALocalizedString(@"backup_conflicts_descr");
+    if (_tableType == EOARecentChangesConflicts && info.filteredFilesToMerge.count > 0)
+        itemsSection.footerText = OALocalizedString(@"backup_conflicts_descr");
 }
 
 - (BOOL) hasItems
@@ -411,6 +411,8 @@
             return [BackupUtils getItemsMapForRestore:_backupHelper.backup.backupInfo settingsItems:_backupHelper.backup.settingsItems].count > 0;
         case EOARecentChangesLocal:
             return _backupHelper.backup.backupInfo.filteredFilesToDelete.count + _backupHelper.backup.backupInfo.filteredFilesToUpload.count > 0;
+        case EOARecentChangesConflicts:
+            return _backupHelper.backup.backupInfo.filteredFilesToMerge.count > 0;
         default:
             return NO;
     }

@@ -137,5 +137,47 @@
 			<string>Tệp %2$@ chứa %3$@ hành trình riêng biệt. Chọn những hành trình bạn muốn nhập.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>other</key>
+			<string>Giải quyết %2$@ xung đột</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>other</key>
+			<string>Các thay đổi cục bộ trong %2$@ mục sẽ được thay bằng phiên bản từ OsmAnd Cloud.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>other</key>
+			<string>Phiên bản đám mây của %2$@ mục sẽ được thay bằng phiên bản trên thiết bị này.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

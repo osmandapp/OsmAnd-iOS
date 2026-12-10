@@ -197,5 +197,65 @@
 			<string>Datoteka %2$@ vsebuje %3$@ ločenih sledi. Izberite tiste, ki jih želite uvoziti.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Razreši %2$@ spor</string>
+			<key>two</key>
+			<string>Razreši %2$@ spora</string>
+			<key>few</key>
+			<string>Razreši %2$@ spore</string>
+			<key>other</key>
+			<string>Razreši %2$@ sporov</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Lokalne spremembe v %2$@ elementu bodo zamenjane z različico iz OsmAnd Cloud.</string>
+			<key>two</key>
+			<string>Lokalne spremembe v %2$@ elementih bodo zamenjane z različicama iz OsmAnd Cloud.</string>
+			<key>few</key>
+			<string>Lokalne spremembe v %2$@ elementih bodo zamenjane z različicami iz OsmAnd Cloud.</string>
+			<key>other</key>
+			<string>Lokalne spremembe v %2$@ elementih bodo zamenjane z različicami iz OsmAnd Cloud.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ element v oblaku bo zamenjan z različico iz te naprave.</string>
+			<key>two</key>
+			<string>%2$@ elementa v oblaku bosta zamenjana z različicama iz te naprave.</string>
+			<key>few</key>
+			<string>%2$@ elementi v oblaku bodo zamenjani z različicami iz te naprave.</string>
+			<key>other</key>
+			<string>%2$@ elementov v oblaku bo zamenjanih z različicami iz te naprave.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -157,5 +157,53 @@
 			<string>%2$@ dosyası %3$@ ayrı yol içeriyor. İçe aktarmak istediklerinizi seçin.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ çakışmayı çöz</string>
+			<key>other</key>
+			<string>%2$@ çakışmayı çöz</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ ögedeki yerel değişiklikler OsmAnd Cloud'daki sürümle değiştirilecek.</string>
+			<key>other</key>
+			<string>%2$@ ögedeki yerel değişiklikler OsmAnd Cloud'daki sürümlerle değiştirilecek.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ ögenin buluttaki sürümü bu cihazdaki sürümle değiştirilecek.</string>
+			<key>other</key>
+			<string>%2$@ ögenin buluttaki sürümleri bu cihazdaki sürümlerle değiştirilecek.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

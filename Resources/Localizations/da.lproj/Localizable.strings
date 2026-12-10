@@ -2485,7 +2485,7 @@
 "backup_pause_all" = "Sæt alle på pause";
 "cloud_all_changes_uploaded_descr" = "Alle ændringer foretaget på denne enhed er synkroniseret med OsmAnd Cloud.";
 "cloud_no_conflicts_descr" = "Dataene på enheden og i OsmAnd Cloud er de samme.";
-"backup_conflicts_descr" = "Nyere version af disse filer er gemt på serveren. Du skal vælge en handling";
+"backup_conflicts_descr" = "Tryk på et element for at vælge en version for det, eller brug \"Løs alle\" til at vælge én version for alle elementer.";
 "cloud_contains_newer_changes" = "OsmAnd Cloud-version indeholder nyere ændringer.";
 "cloud_all_changes_uploaded" = "Alle ændringer er uploadet";
 "shared_string_recorded" = "Optaget";

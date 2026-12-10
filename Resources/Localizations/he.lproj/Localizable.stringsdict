@@ -179,5 +179,59 @@
 			<string>הקובץ %2$@ מכיל %3$@ מסלולים נפרדים. יש לבחור את המסלולים לייבוא.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>לפתור %2$@ סתירה</string>
+			<key>two</key>
+			<string>לפתור %2$@ סתירות</string>
+			<key>other</key>
+			<string>לפתור %2$@ סתירות</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>השינויים המקומיים ב־%2$@ פריט יוחלפו בגרסה מ־OsmAnd Cloud.</string>
+			<key>two</key>
+			<string>השינויים המקומיים ב־%2$@ פריטים יוחלפו בגרסאות מ־OsmAnd Cloud.</string>
+			<key>other</key>
+			<string>השינויים המקומיים ב־%2$@ פריטים יוחלפו בגרסאות מ־OsmAnd Cloud.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>גרסת הענן של %2$@ פריט תוחלף בגרסה מהמכשיר הזה.</string>
+			<key>two</key>
+			<string>גרסאות הענן של %2$@ פריטים יוחלפו בגרסאות מהמכשיר הזה.</string>
+			<key>other</key>
+			<string>גרסאות הענן של %2$@ פריטים יוחלפו בגרסאות מהמכשיר הזה.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

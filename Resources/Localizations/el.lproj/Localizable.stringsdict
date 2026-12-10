@@ -157,5 +157,53 @@
 			<string>Το αρχείο %2$@ περιέχει %3$@ ξεχωριστά ίχνη. Επιλέξτε αυτά που θέλετε να εισάγετε.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Επίλυση %2$@ σύγκρουσης</string>
+			<key>other</key>
+			<string>Επίλυση %2$@ συγκρούσεων</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Οι τοπικές αλλαγές σε %2$@ αντικείμενο θα αντικατασταθούν με την έκδοση από το OsmAnd Cloud.</string>
+			<key>other</key>
+			<string>Οι τοπικές αλλαγές σε %2$@ αντικείμενα θα αντικατασταθούν με τις εκδόσεις από το OsmAnd Cloud.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Η cloud έκδοση %2$@ αντικειμένου θα αντικατασταθεί με την έκδοση από αυτή τη συσκευή.</string>
+			<key>other</key>
+			<string>Οι cloud εκδόσεις %2$@ αντικειμένων θα αντικατασταθούν με τις εκδόσεις από αυτή τη συσκευή.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

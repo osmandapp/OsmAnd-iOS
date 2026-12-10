@@ -157,5 +157,53 @@
 			<string>%2$@ ֆայլը պարունակում է %3$@ առանձին տրեկ։ Ընտրեք այն, ինչ ցանկանում եք ներմուծել։</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Լուծել %2$@ հակասություն</string>
+			<key>other</key>
+			<string>Լուծել %2$@ հակասություն</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ տարրի տեղային փոփոխությունները կփոխարինվեն OsmAnd Cloud-ի տարբերակով։</string>
+			<key>other</key>
+			<string>%2$@ տարրի տեղային փոփոխությունները կփոխարինվեն OsmAnd Cloud-ի տարբերակներով։</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ տարրի ամպային տարբերակը կփոխարինվի այս սարքի տարբերակով։</string>
+			<key>other</key>
+			<string>%2$@ տարրի ամպային տարբերակները կփոխարինվեն այս սարքի տարբերակներով։</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

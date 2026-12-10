@@ -2459,7 +2459,7 @@
 "map_widget_rendering_fps" = "FPS randare hartă";
 "shared_string_contributions" = "Contribuții";
 "shared_string_profile" = "Profil";
-"backup_conflicts_descr" = "Versiunea mai nouă a acestor fișiere este stocată pe server. Trebuie să selectați acțiunea";
+"backup_conflicts_descr" = "Atingeți un element pentru a alege versiunea acestuia sau folosiți „Rezolvă toate” pentru a alege o singură versiune pentru toate elementele.";
 "backup_conflicts_action_descr" = "O altă versiune a acestui fișier este stocată pe server. Trebuie să selectați acțiunea";
 "cloud_contains_newer_changes" = "Versiunea OsmAnd Cloud conține modificări mai noi.";
 "dowload_cloud_version" = "Descărcați versiunea cloud";

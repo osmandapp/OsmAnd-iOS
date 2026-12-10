@@ -233,5 +233,77 @@
 			<string>يحتوي الملف %2$@ على %3$@ مسار منفصل. حدد ما تريد استيراده.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>zero</key>
+			<string>حل %2$@ تعارض</string>
+			<key>one</key>
+			<string>حل %2$@ تعارض</string>
+			<key>two</key>
+			<string>حل %2$@ تعارضين</string>
+			<key>few</key>
+			<string>حل %2$@ تعارضات</string>
+			<key>many</key>
+			<string>حل %2$@ تعارضًا</string>
+			<key>other</key>
+			<string>حل %2$@ تعارض</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>zero</key>
+			<string>سيتم استبدال التغييرات المحلية في %2$@ عنصر بالنسخ من سحابة أوسماند.</string>
+			<key>one</key>
+			<string>سيتم استبدال التغييرات المحلية في %2$@ عنصر بالنسخة من سحابة أوسماند.</string>
+			<key>two</key>
+			<string>سيتم استبدال التغييرات المحلية في %2$@ عنصرين بالنسخ من سحابة أوسماند.</string>
+			<key>few</key>
+			<string>سيتم استبدال التغييرات المحلية في %2$@ عناصر بالنسخ من سحابة أوسماند.</string>
+			<key>many</key>
+			<string>سيتم استبدال التغييرات المحلية في %2$@ عنصرًا بالنسخ من سحابة أوسماند.</string>
+			<key>other</key>
+			<string>سيتم استبدال التغييرات المحلية في %2$@ عنصر بالنسخ من سحابة أوسماند.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>zero</key>
+			<string>سيتم استبدال النسخ السحابية لـ %2$@ عنصر بالنسخ الموجودة على هذا الجهاز.</string>
+			<key>one</key>
+			<string>سيتم استبدال النسخة السحابية لـ %2$@ عنصر بالنسخة الموجودة على هذا الجهاز.</string>
+			<key>two</key>
+			<string>سيتم استبدال النسخ السحابية لـ %2$@ عنصرين بالنسخ الموجودة على هذا الجهاز.</string>
+			<key>few</key>
+			<string>سيتم استبدال النسخ السحابية لـ %2$@ عناصر بالنسخ الموجودة على هذا الجهاز.</string>
+			<key>many</key>
+			<string>سيتم استبدال النسخ السحابية لـ %2$@ عنصرًا بالنسخ الموجودة على هذا الجهاز.</string>
+			<key>other</key>
+			<string>سيتم استبدال النسخ السحابية لـ %2$@ عنصر بالنسخ الموجودة على هذا الجهاز.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

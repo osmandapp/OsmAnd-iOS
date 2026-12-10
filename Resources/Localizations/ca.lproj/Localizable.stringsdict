@@ -175,5 +175,59 @@
 			<string>El fitxer %2$@ conté %3$@ pistes separades. Seleccioneu les que voleu importar.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Resol %2$@ conflicte</string>
+			<key>many</key>
+			<string>Resol %2$@ conflictes</string>
+			<key>other</key>
+			<string>Resol %2$@ conflictes</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Els canvis locals en %2$@ element se substituiran per la versió d'OsmAnd Cloud.</string>
+			<key>many</key>
+			<string>Els canvis locals en %2$@ elements se substituiran per les versions d'OsmAnd Cloud.</string>
+			<key>other</key>
+			<string>Els canvis locals en %2$@ elements se substituiran per les versions d'OsmAnd Cloud.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>La versió al núvol de %2$@ element se substituirà per la versió d'aquest dispositiu.</string>
+			<key>many</key>
+			<string>Les versions al núvol de %2$@ elements se substituiran per les versions d'aquest dispositiu.</string>
+			<key>other</key>
+			<string>Les versions al núvol de %2$@ elements se substituiran per les versions d'aquest dispositiu.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

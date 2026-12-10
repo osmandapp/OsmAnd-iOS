@@ -177,5 +177,59 @@
 			<string>Fajl %2$@ sadrži %3$@ odvojenih putanja. Izaberite one koje želite da uvezete.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Razreši %2$@ konflikt</string>
+			<key>few</key>
+			<string>Razreši %2$@ konflikta</string>
+			<key>other</key>
+			<string>Razreši %2$@ konflikata</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Lokalne izmene za %2$@ stavku biće zamenjene verzijom iz OsmAnd Oblaka.</string>
+			<key>few</key>
+			<string>Lokalne izmene za %2$@ stavke biće zamenjene verzijama iz OsmAnd Oblaka.</string>
+			<key>other</key>
+			<string>Lokalne izmene za %2$@ stavki biće zamenjene verzijama iz OsmAnd Oblaka.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ stavka u oblaku biće zamenjena verzijom sa ovog uređaja.</string>
+			<key>few</key>
+			<string>%2$@ stavke u oblaku biće zamenjene verzijama sa ovog uređaja.</string>
+			<key>other</key>
+			<string>%2$@ stavki u oblaku biće zamenjeno verzijama sa ovog uređaja.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

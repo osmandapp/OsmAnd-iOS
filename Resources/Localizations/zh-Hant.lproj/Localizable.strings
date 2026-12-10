@@ -2855,7 +2855,7 @@
 "error_contact_support" = "如果問題持續存在，請聯絡我們的支援團隊。";
 "backup_remove_old_versions_finished" = "從 OsmAnd 雲端成功刪除了舊版本。";
 "cloud_contains_newer_changes" = "OsmAnd 雲端版本包含較新的變更。";
-"backup_conflicts_descr" = "這些檔案的更新版本已儲存在伺服器上。您需要選擇操作";
+"backup_conflicts_descr" = "點選項目即可為其選擇版本，或使用「全部解決」為所有項目選擇同一個版本。";
 "open_street_map_login_mode_simple" = "您需要登入才能上傳您的變更。";
 "points_count" = "點：";
 "weather_pressure_enable_descr" = "啟用以在地圖上檢視壓力圖層。";

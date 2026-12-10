@@ -2487,7 +2487,7 @@
 "cloud_no_conflicts" = "Il n\'y a aucun conflit.";
 "track_has_no_needed_data" = "La trace ne contient pas ces données.";
 "select_another_colorization" = "Veuillez sélectionner un autre type de coloration.";
-"backup_conflicts_descr" = "La version la plus récente de ces fichiers est stockée sur le serveur. Vous devez sélectionner une action";
+"backup_conflicts_descr" = "Appuyez sur un élément pour choisir sa version, ou utilisez « Tout résoudre » pour choisir une même version pour tous les éléments.";
 "recalc_angle_dialog_title" = "Angle minimal entre ma position et mon itinéraire";
 "dowload_cloud_version" = "Télécharger la version cloud";
 "shared_string_cross_buy" = "Achat multi-plateformes";

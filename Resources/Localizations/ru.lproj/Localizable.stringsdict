@@ -197,5 +197,65 @@
 			<string>Файл %2$@ содержит %3$@ отдельных треков. Выберите те, которые хотите импортировать.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Разрешить %2$@ конфликт</string>
+			<key>few</key>
+			<string>Разрешить %2$@ конфликта</string>
+			<key>many</key>
+			<string>Разрешить %2$@ конфликтов</string>
+			<key>other</key>
+			<string>Разрешить %2$@ конфликта</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Локальные изменения в %2$@ элементе будут заменены версией из OsmAnd Cloud.</string>
+			<key>few</key>
+			<string>Локальные изменения в %2$@ элементах будут заменены версиями из OsmAnd Cloud.</string>
+			<key>many</key>
+			<string>Локальные изменения в %2$@ элементах будут заменены версиями из OsmAnd Cloud.</string>
+			<key>other</key>
+			<string>Локальные изменения в %2$@ элемента будут заменены версиями из OsmAnd Cloud.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ элемент в облаке будет заменён версией с этого устройства.</string>
+			<key>few</key>
+			<string>%2$@ элемента в облаке будут заменены версиями с этого устройства.</string>
+			<key>many</key>
+			<string>%2$@ элементов в облаке будут заменены версиями с этого устройства.</string>
+			<key>other</key>
+			<string>%2$@ элемента в облаке будут заменены версиями с этого устройства.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

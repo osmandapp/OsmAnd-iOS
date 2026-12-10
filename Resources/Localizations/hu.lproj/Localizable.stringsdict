@@ -157,5 +157,53 @@
 			<string>A(z) %2$@ fájl %3$@ különálló nyomvonalat tartalmaz. Válassza ki azokat, amelyeket importálni szeretne.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ konfliktus feloldása</string>
+			<key>other</key>
+			<string>%2$@ konfliktus feloldása</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ elem helyi módosításait az OsmAnd Cloudban lévő verzió váltja fel.</string>
+			<key>other</key>
+			<string>%2$@ elem helyi módosításait az OsmAnd Cloudban lévő verziók váltják fel.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ elem felhőbeli verzióját az erről az eszközről származó verzió váltja fel.</string>
+			<key>other</key>
+			<string>%2$@ elem felhőbeli verzióit az erről az eszközről származó verziók váltják fel.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

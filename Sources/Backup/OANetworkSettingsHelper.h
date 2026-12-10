@@ -68,6 +68,10 @@ typedef NS_ENUM(NSInteger, EOABackupSyncOperationType) {
 
 - (void) syncSettingsItems:(NSString *)key operation:(EOABackupSyncOperationType)operation;
 
+- (void)syncSettingsItems:(NSString *)key
+                    items:(NSArray<OASettingsItem *> *)items
+                operation:(EOABackupSyncOperationType)operation;
+
 - (void) syncSettingsItems:(NSString *)key
                  localFile:(OALocalFile *)localFile
                 remoteFile:(OARemoteFile *)remoteFile

@@ -217,5 +217,71 @@
 			<string>Ar restr %2$@ ez eus enni %3$@ roud disrannet. Dibabit ar re a fell deoc'h enporzhiañ.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Diskoulmañ %2$@ tabut</string>
+			<key>two</key>
+			<string>Diskoulmañ %2$@ tabut</string>
+			<key>few</key>
+			<string>Diskoulmañ %2$@ tabut</string>
+			<key>many</key>
+			<string>Diskoulmañ %2$@ tabut</string>
+			<key>other</key>
+			<string>Diskoulmañ %2$@ tabut</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Ar c'hemmoù lec'hel e %2$@ elfenn a vo erlec'hiet gant stumm OsmAnd Cloud.</string>
+			<key>two</key>
+			<string>Ar c'hemmoù lec'hel e %2$@ elfenn a vo erlec'hiet gant stummoù OsmAnd Cloud.</string>
+			<key>few</key>
+			<string>Ar c'hemmoù lec'hel e %2$@ elfenn a vo erlec'hiet gant stummoù OsmAnd Cloud.</string>
+			<key>many</key>
+			<string>Ar c'hemmoù lec'hel e %2$@ elfenn a vo erlec'hiet gant stummoù OsmAnd Cloud.</string>
+			<key>other</key>
+			<string>Ar c'hemmoù lec'hel e %2$@ elfenn a vo erlec'hiet gant stummoù OsmAnd Cloud.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Stumm %2$@ elfenn er goumoulenn a vo erlec'hiet gant stumm an trevnad-mañ.</string>
+			<key>two</key>
+			<string>Stummoù %2$@ elfenn er goumoulenn a vo erlec'hiet gant stummoù an trevnad-mañ.</string>
+			<key>few</key>
+			<string>Stummoù %2$@ elfenn er goumoulenn a vo erlec'hiet gant stummoù an trevnad-mañ.</string>
+			<key>many</key>
+			<string>Stummoù %2$@ elfenn er goumoulenn a vo erlec'hiet gant stummoù an trevnad-mañ.</string>
+			<key>other</key>
+			<string>Stummoù %2$@ elfenn er goumoulenn a vo erlec'hiet gant stummoù an trevnad-mañ.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

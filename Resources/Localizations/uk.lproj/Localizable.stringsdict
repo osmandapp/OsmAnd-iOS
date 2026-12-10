@@ -197,5 +197,65 @@
 			<string>Файл %2$@ містить %3$@ окремого трека. Оберіть ті, які хочете імпортувати.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Вирішити %2$@ неузгодженість</string>
+			<key>few</key>
+			<string>Вирішити %2$@ неузгодженості</string>
+			<key>many</key>
+			<string>Вирішити %2$@ неузгодженостей</string>
+			<key>other</key>
+			<string>Вирішити %2$@ неузгодженості</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Локальні зміни в %2$@ елементі буде замінено версією з OsmAnd Cloud.</string>
+			<key>few</key>
+			<string>Локальні зміни в %2$@ елементах буде замінено версіями з OsmAnd Cloud.</string>
+			<key>many</key>
+			<string>Локальні зміни в %2$@ елементах буде замінено версіями з OsmAnd Cloud.</string>
+			<key>other</key>
+			<string>Локальні зміни в %2$@ елемента буде замінено версіями з OsmAnd Cloud.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ елемент у хмарі буде замінено версією з цього пристрою.</string>
+			<key>few</key>
+			<string>%2$@ елементи у хмарі буде замінено версіями з цього пристрою.</string>
+			<key>many</key>
+			<string>%2$@ елементів у хмарі буде замінено версіями з цього пристрою.</string>
+			<key>other</key>
+			<string>%2$@ елемента у хмарі буде замінено версіями з цього пристрою.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -157,5 +157,53 @@
 			<string>Le file %2$@ contine %3$@ tracias separate. Selige illos que tu vole importar.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Resolver %2$@ conflicto</string>
+			<key>other</key>
+			<string>Resolver %2$@ conflictos</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Le modificationes local in %2$@ elemento essera reimplaciate per le version de OsmAnd Cloud.</string>
+			<key>other</key>
+			<string>Le modificationes local in %2$@ elementos essera reimplaciate per le versiones de OsmAnd Cloud.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Le version in le nube de %2$@ elemento essera reimplaciate per le version de iste apparato.</string>
+			<key>other</key>
+			<string>Le versiones in le nube de %2$@ elementos essera reimplaciate per le versiones de iste apparato.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -197,5 +197,65 @@
 			<string>Файл %2$@ змяшчае %3$@ асобнага трэка. Абярыце тыя, якія хочаце імпартаваць.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Вырашыць %2$@ канфлікт</string>
+			<key>few</key>
+			<string>Вырашыць %2$@ канфлікты</string>
+			<key>many</key>
+			<string>Вырашыць %2$@ канфліктаў</string>
+			<key>other</key>
+			<string>Вырашыць %2$@ канфлікту</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Лакальныя змены ў %2$@ элеменце будуць заменены версіяй з OsmAnd Cloud.</string>
+			<key>few</key>
+			<string>Лакальныя змены ў %2$@ элементах будуць заменены версіямі з OsmAnd Cloud.</string>
+			<key>many</key>
+			<string>Лакальныя змены ў %2$@ элементах будуць заменены версіямі з OsmAnd Cloud.</string>
+			<key>other</key>
+			<string>Лакальныя змены ў %2$@ элемента будуць заменены версіямі з OsmAnd Cloud.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ элемент у воблаку будзе заменены версіяй з гэтай прылады.</string>
+			<key>few</key>
+			<string>%2$@ элементы ў воблаку будуць заменены версіямі з гэтай прылады.</string>
+			<key>many</key>
+			<string>%2$@ элементаў у воблаку будуць заменены версіямі з гэтай прылады.</string>
+			<key>other</key>
+			<string>%2$@ элемента ў воблаку будуць заменены версіямі з гэтай прылады.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

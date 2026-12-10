@@ -157,5 +157,53 @@
 			<string>Datotekata %2$@ sodrži %3$@ oddelni sledenja. Izberete gi onie što sakate da gi uvezete.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Разреши %2$@ конфликт</string>
+			<key>other</key>
+			<string>Разреши %2$@ конфликти</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Локалните промени во %2$@ ставка ќе бидат заменети со верзијата од OsmAnd Cloud.</string>
+			<key>other</key>
+			<string>Локалните промени во %2$@ ставки ќе бидат заменети со верзиите од OsmAnd Cloud.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Верзијата во облакот на %2$@ ставка ќе биде заменета со верзијата од овој уред.</string>
+			<key>other</key>
+			<string>Верзиите во облакот на %2$@ ставки ќе бидат заменети со верзиите од овој уред.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

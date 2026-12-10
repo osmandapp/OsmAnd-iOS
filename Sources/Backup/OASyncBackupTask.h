@@ -27,11 +27,13 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void) execute;
 - (void)uploadLocalItem:(OASettingsItem *)item;
+- (void)uploadLocalItems:(NSArray<OASettingsItem *> *)items;
 
 - (void)downloadItem:(OASettingsItem *)item
                 type:(EOARemoteFilesType)filesType
        shouldReplace:(BOOL)shouldReplace
       restoreDeleted:(BOOL)restoreDeleted;
+- (void)downloadItems:(NSArray<OASettingsItem *> *)items;
 
 - (void)deleteItem:(OASettingsItem *)item;
 - (void)deleteLocalItem:(OASettingsItem *)item;

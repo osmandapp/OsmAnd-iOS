@@ -157,5 +157,53 @@
 			<string>Su file %2$@ cuntenet %3$@ rastas separadas. Seletziona sas chi boles importare.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Risolve %2$@ cunflitu</string>
+			<key>other</key>
+			<string>Risolve %2$@ cunflitos</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Sas modìficas locales in %2$@ elementu ant a èssere sostituidas dae sa versione de OsmAnd Cloud.</string>
+			<key>other</key>
+			<string>Sas modìficas locales in %2$@ elementos ant a èssere sostituidas dae sas versiones de OsmAnd Cloud.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Sa versione de sa nue de %2$@ elementu at a èssere sostituida dae sa versione de custu dispositivu.</string>
+			<key>other</key>
+			<string>Sas versiones de sa nue de %2$@ elementos ant a èssere sostituidas dae sas versiones de custu dispositivu.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

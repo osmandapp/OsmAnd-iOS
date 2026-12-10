@@ -157,5 +157,53 @@
 			<string>%2$@ fitxategiak %3$@ arrasto bereizi ditu. Hautatu inportatu nahi dituzunak.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Ebatzi %2$@ gatazka</string>
+			<key>other</key>
+			<string>Ebatzi %2$@ gatazka</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ elementutako aldaketa lokalak OsmAnd Cloud-eko bertsioarekin ordeztuko dira.</string>
+			<key>other</key>
+			<string>%2$@ elementutako aldaketa lokalak OsmAnd Cloud-eko bertsioekin ordeztuko dira.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ elementuren hodeiko bertsioa gailu honetako bertsioarekin ordeztuko da.</string>
+			<key>other</key>
+			<string>%2$@ elementuren hodeiko bertsioak gailu honetako bertsioekin ordeztuko dira.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

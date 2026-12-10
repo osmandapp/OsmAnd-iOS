@@ -20,7 +20,7 @@
 @implementation OABaseCarPlayListController
 {
     BOOL _templateDismissed;
-    OAAutoObserverProxy *_locationObserver;
+    NSArray<OAAutoObserverProxy *> *_locationObservers;
     CPListItem *_nearestItem;
     NSArray<CPListItem *> *_rootItems;
     BOOL _showsNearest;
@@ -71,7 +71,7 @@
     _nearestItem.userInfo = nearestItems;
     __weak __typeof(self) weakSelf = self;
     _nearestItem.handler = ^(id<CPSelectableListItem> item, dispatch_block_t completion) {
-        CLLocation *location = OsmAndApp.instance.locationServices.lastKnownLocation;
+        CLLocation *location = [weakSelf locationForNearest];
         if (location)
             selectionHandler(item, location);
         else
@@ -79,13 +79,25 @@
 
         completion();
     };
-    if (!_locationObserver)
+    OsmAndAppInstance app = OsmAndApp.instance;
+    OALocationServices *services = app.locationServices;
+    if (!_locationObservers && services)
     {
-        _locationObserver = [[OAAutoObserverProxy alloc] initWith:self
-                                                     withHandler:@selector(onLocationUpdate)
-                                                      andObserve:OsmAndApp.instance.locationServices.updateLocationObserver];
+        NSMutableArray<OAAutoObserverProxy *> *observers = [NSMutableArray array];
+        for (OAObservable *observable in @[services.updateLocationObserver, services.stateObservable, services.statusObservable, app.simulateRoutingObservable])
+            [observers addObject:[[OAAutoObserverProxy alloc] initWith:self withHandler:@selector(onLocationUpdate) andObserve:observable]];
+        _locationObservers = observers;
     }
-    return [self rootSectionsWithLocationAvailable:OsmAndApp.instance.locationServices.lastKnownLocation != nil];
+    return [self rootSectionsWithLocationAvailable:[self locationForNearest] != nil];
+}
+
+- (CLLocation *)locationForNearest
+{
+    OALocationServices *services = OsmAndApp.instance.locationServices;
+    if (services.externalProviderActive || services.isRouteAnimating || services.isInLocationSimulation
+        || (services.status == OALocationServicesStatusActive && services.allowed))
+        return services.lastKnownLocation;
+    return nil;
 }
 
 - (NSArray<CPListSection *> *)rootSectionsWithLocationAvailable:(BOOL)available
@@ -110,8 +122,8 @@
 
 - (void)updateNearestVisibility
 {
-    BOOL available = OsmAndApp.instance.locationServices.lastKnownLocation != nil;
-    if (_locationObserver && available != _showsNearest)
+    BOOL available = [self locationForNearest] != nil;
+    if (_locationObservers && available != _showsNearest)
         [self updateSections:[self rootSectionsWithLocationAvailable:available]];
 }
 
@@ -120,7 +132,7 @@
     if (_templateDismissed)
         return;
     _templateDismissed = YES;
-    _locationObserver = nil;
+    _locationObservers = nil;
     _nearestItem = nil;
     _rootItems = nil;
     [self onTemplateDismissed];

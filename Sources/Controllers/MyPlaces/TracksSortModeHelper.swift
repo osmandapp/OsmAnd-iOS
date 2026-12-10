@@ -187,7 +187,7 @@ protocol SortableFolder {
         }
     }
 
-    @objc static func sortTracksWithMode(_ tracks: [TrackItem], mode: TracksSortMode, from location: CLLocation? = nil) -> [TrackItem] {
+    static func sortTracksWithMode(_ tracks: [TrackItem], mode: TracksSortMode) -> [TrackItem] {
         switch mode {
         case .nameAZ:
             return tracks.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
@@ -196,8 +196,7 @@ protocol SortableFolder {
         case .lastModified:
             return tracks.sorted { $0.lastModified > $1.lastModified }
         case .nearestToCurrentLocation, .nearestToMapCenter:
-            let currentLocation = mode.isCurrentLocationDistanceOriented ? location : nil
-            let referenceLocation = currentLocation ?? referenceLocation(for: mode)
+            let referenceLocation = referenceLocation(for: mode)
             return sortByDataItem(tracks) {
                 distanceToGPX(gpx: $0, from: referenceLocation)
                     < distanceToGPX(gpx: $1, from: referenceLocation)

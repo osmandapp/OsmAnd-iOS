@@ -26,7 +26,7 @@
 @implementation OACarPlayTrackResultListController
 {
     NSString *_folderName;
-    CLLocation *_referenceLocation;
+    NSMapTable<OASTrackItem *, NSNumber *> *_distancesToStart;
     NSArray<OASTrackItem *> *_trackItems;
 }
 
@@ -39,10 +39,32 @@
     if (self)
     {
         _folderName = folderName;
-        _referenceLocation = location;
-        _trackItems = location ? [TracksSortModeHelper sortTracksWithMode:trackItems mode:TracksSortModeNearestToCurrentLocation from:location] : trackItems;
+        _trackItems = location ? [self tracksSortedByDistance:trackItems from:location] : trackItems;
     }
     return self;
+}
+
+- (NSArray<OASTrackItem *> *)tracksSortedByDistance:(NSArray<OASTrackItem *> *)tracks from:(CLLocation *)location
+{
+    _distancesToStart = [NSMapTable mapTableWithKeyOptions:NSPointerFunctionsObjectPointerPersonality valueOptions:NSPointerFunctionsStrongMemory];
+    for (OASTrackItem *track in tracks)
+    {
+        OASGpxDataItem *gpx = track.dataItem;
+        if (gpx)
+            [_distancesToStart setObject:@([TracksSortModeHelper distanceToGPX:gpx from:location]) forKey:track];
+    }
+
+    return [tracks sortedArrayWithOptions:NSSortStable usingComparator:^NSComparisonResult(OASTrackItem *first, OASTrackItem *second) {
+        NSNumber *firstDistance = [_distancesToStart objectForKey:first];
+        NSNumber *secondDistance = [_distancesToStart objectForKey:second];
+        if (firstDistance && secondDistance)
+            return [firstDistance compare:secondDistance];
+        if (firstDistance)
+            return NSOrderedAscending;
+        if (secondDistance)
+            return NSOrderedDescending;
+        return [first.name localizedCaseInsensitiveCompare:second.name];
+    }];
 }
 
 - (NSString *)screenTitle
@@ -63,7 +85,7 @@
                 break;
 
             CPListItem *listItem = [[CPListItem alloc] initWithText:trackItem.gpxFileNameWithoutExtension
-                                                         detailText:[self getTrackDescription:trackItem]
+                                                         detailText:[self trackDescription:trackItem]
                                                               image:[UIImage imageNamed:ACImageNameIcCustomTrip]
                                                      accessoryImage:nil
                                                       accessoryType:CPListItemAccessoryTypeDisclosureIndicator];
@@ -82,19 +104,16 @@
     }
 }
 
-- (NSString *)getTrackDescription:(OASTrackItem *)trackItem
+- (NSString *)trackDescription:(OASTrackItem *)trackItem
 {
     OASGpxDataItem *gpx = trackItem.dataItem;
     NSMutableString *res = [NSMutableString new];
     BOOL needsSeparator = NO;
-    if (_referenceLocation && gpx)
+    NSNumber *distance = [_distancesToStart objectForKey:trackItem];
+    if (distance && distance.doubleValue != CGFLOAT_MAX)
     {
-        CGFloat distance = [TracksSortModeHelper distanceToGPX:gpx from:_referenceLocation];
-        if (distance != CGFLOAT_MAX)
-        {
-            [res appendString:[OAOsmAndFormatter getFormattedDistance:distance]];
-            needsSeparator = YES;
-        }
+        [res appendString:[OAOsmAndFormatter getFormattedDistance:distance.floatValue]];
+        needsSeparator = YES;
     }
     if (!isnan(gpx.totalDistance) && gpx.totalDistance > 0)
     {

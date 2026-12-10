@@ -382,6 +382,42 @@ static CLLocation *hintTestLastKnownLocation(id object, SEL selector)
     XCTAssertTrue(controller.isResultEmpty, @"tracks alone leave Home search empty");
 }
 
+- (void)testRestartSearchSurvivesReopeningAtTheRadiusLimit
+{
+    OAQuickSearchHelper *helper;
+    QuickSearchViewController *controller = loadSearchScreen(self.core, &helper);
+    controller.searchQuery = @"restaurant ";
+    transitionSearchScreen(controller, YES);
+    XCTAssertEqual(self.core.searchCount, 1u);
+    OAQuickSearchTableController *table = controller.tableController;
+    OASearchResult *place = [self result:@"place" level:0];
+    OASearchResultCollection *collection = [self spatialCollection:@[place]];
+    [helper setResultCollection:collection];
+    [self.core updateSettings:[self.core.getSearchSettings setRadiusLevel:3]];
+    [controller updateSearchResult:collection append:NO];
+    XCTAssertEqual(waitForSearchResults(table, @[place]), XCTWaiterResultCompleted);
+
+    NSIndexPath *moreIndex = [NSIndexPath indexPathForRow:1 inSection:0];
+    for (NSInteger reopen = 0; reopen < 2; reopen++)
+    {
+        OAQuickSearchListItem *previousItem = [table itemAtIndexPath:moreIndex];
+        transitionSearchScreen(controller, NO);
+        transitionSearchScreen(controller, YES);
+        XCTNSPredicateExpectation *restartShown = [[XCTNSPredicateExpectation alloc] initWithPredicate:
+            [NSPredicate predicateWithBlock:^BOOL(id object, NSDictionary *bindings) {
+                OAQuickSearchListItem *currentItem = [table itemAtIndexPath:moreIndex];
+                return currentItem != previousItem && [currentItem.getName isEqualToString:OALocalizedString(@"restart_search")];
+            }] object:nil];
+        XCTAssertEqual([XCTWaiter waitForExpectations:@[restartShown] timeout:5], XCTWaiterResultCompleted, @"reopen %ld keeps Restart search", (long)reopen + 1);
+    }
+    XCTAssertEqual(self.core.searchCount, 1u, @"reopening does not start a new search");
+
+    [table tableView:table.tableView didSelectRowAtIndexPath:moreIndex];
+    XCTAssertEqual(self.core.searchCount, 2u);
+    XCTAssertEqualObjects(self.core.lastSearchText, @"restaurant ");
+    XCTAssertEqual([self.core.getSearchSettings getRadiusLevel], 3, @"Restart search keeps the radius");
+}
+
 - (void)testClearingTheQueryDropsShownResults
 {
     OAQuickSearchHelper *helper;

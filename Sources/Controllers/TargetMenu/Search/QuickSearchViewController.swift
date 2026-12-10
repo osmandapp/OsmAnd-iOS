@@ -268,7 +268,7 @@ final class QuickSearchViewController: OASuperViewController {
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         searchRunner.paused = true
-        searchRunner.interruptedSearch = resultsPreparer.searching
+        searchRunner.interruptedSearch = searchRunner.interruptedSearch || resultsPreparer.searching
         resultsPreparer.searching = false
         resultsPreparer.cancel()
         unregisterKeyboardNotifications()
@@ -858,6 +858,7 @@ final class QuickSearchViewController: OASuperViewController {
             resultsPreparer.cancel()
             searchQuery = newQueryText
             if searchQuery.isEmpty {
+                searchRunner.interruptedSearch = false
                 if !addressSearch.isActive || addressSearch.needsFreshResults {
                     searchRunner.invalidateRequest()
                     resultsPreparer.cancel()
@@ -1310,7 +1311,7 @@ final class QuickSearchViewController: OASuperViewController {
     private func showMoreSpatialSearchResults() -> Bool {
         guard let collection = searchRunner.currentResultCollection(), collection.showMoreSpatialSearchResults() else { return false }
         updateSearchResult(collection, append: false)
-        if isSearchMoreAvailable(collection.phrase) {
+        if searchRunner.interruptedSearch || isSearchMoreAvailable(collection.phrase) {
             addMoreButton()
         }
         return true
@@ -1336,12 +1337,15 @@ final class QuickSearchViewController: OASuperViewController {
         guard searchRunner.interruptedSearch || !isResultEmpty() else { return }
         let name = searchRunner.currentResultCollection()?.hasMoreSpatialSearchResults() == true ? localizedString("show_more") : increaseSearchButtonTitle()
         let moreListItem = OAQuickSearchMoreListItem(name: name) { [weak self] _ in
-            self?.increaseSearchRadius()
+            guard let self, self.searchRunner.interruptedSearch || self.isSearchMoreAvailable(self.searchUICore?.getPhrase()) else { return }
+            self.increaseSearchRadius()
         }
         if !searchRunner.paused && !searchRunner.cancelPrev, let moreListItem {
             tableController?.appendItem(moreListItem)
             tableController?.reloadData()
-            searchRunner.interruptedSearch = false
+            if searchUICore?.isSearchMoreAvailable(searchUICore?.getPhrase()) == true {
+                searchRunner.interruptedSearch = false
+            }
         }
     }
 
@@ -1429,7 +1433,7 @@ final class QuickSearchViewController: OASuperViewController {
         resultsPreparer.togglePoiType(name)
         renderResults(append: false)
         updateBarActionView()
-        if isSearchMoreAvailable(searchRunner.currentResultCollection()?.phrase) {
+        if searchRunner.interruptedSearch || isSearchMoreAvailable(searchRunner.currentResultCollection()?.phrase) {
             addMoreButton()
         }
     }
@@ -1789,6 +1793,11 @@ extension QuickSearchViewController: QuickSearchRunnerDelegate {
     }
 
     func searchRunnerWillFinishSearch(_ runner: QuickSearchRunner) {
+        if runner.interruptedSearch {
+            runner.interruptedSearch = false
+            renderResults(append: false)
+            updateSearchResult(runner.currentResultCollection(), append: false)
+        }
         addressSearch.needsFreshResults = false
         finishResultPoiTypes()
     }

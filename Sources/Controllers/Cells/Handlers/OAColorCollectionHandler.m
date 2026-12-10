@@ -49,6 +49,28 @@ static OAColorCollectionHandler *ColorHandlerInTableRowScrollingIfNeeded(UITable
     return ColorHandlerInTableRow(tableView, indexPath);
 }
 
+static UIViewController *PresentationRootViewController(UIViewController *viewController)
+{
+    while (viewController.parentViewController)
+        viewController = viewController.parentViewController;
+    return viewController;
+}
+
+static UIViewController *ViewControllerOwningView(UIView *view)
+{
+    UIResponder *responder = view;
+    while (responder && ![responder isKindOfClass:UIViewController.class])
+        responder = responder.nextResponder;
+    return (UIViewController *)responder;
+}
+
+static BOOL IsAccessibilityElementInView(id element, UIView *view)
+{
+    while ([element isKindOfClass:UIAccessibilityElement.class])
+        element = ((UIAccessibilityElement *)element).accessibilityContainer;
+    return view.window != nil && [element isKindOfClass:UIView.class] && [(UIView *)element isDescendantOfView:view];
+}
+
 @interface OAColorCollectionHandler () <ColorCollectionViewControllerDelegate, OAColorPickerViewControllerDelegate, UIColorPickerViewControllerDelegate>
 
 @property(nonatomic) NSIndexPath *selectedIndexPath;
@@ -682,23 +704,26 @@ static OAColorCollectionHandler *ColorHandlerInTableRowScrollingIfNeeded(UITable
 
 - (void (^)(UIViewController *))accessibilityFocusMoverToColorItem:(OASPaletteItemSolid *)colorItem
 {
-    return [self.class accessibilityFocusMover:[self accessibilityFocusMover] afterDismissingToColorItem:colorItem];
+    return [self.class accessibilityFocusMover:[self accessibilityFocusMover] paletteView:[self getCollectionView] afterDismissingToColorItem:colorItem];
 }
 
 + (void (^)(UIViewController *))accessibilityFocusMoverToColorItem:(OASPaletteItemSolid *)colorItem inTableView:(UITableView *)tableView atIndexPath:(NSIndexPath *)indexPath
 {
-    return [self accessibilityFocusMover:[self accessibilityFocusMoverInTableView:tableView atIndexPath:indexPath fallbackHandler:nil] afterDismissingToColorItem:colorItem];
+    return [self accessibilityFocusMover:[self accessibilityFocusMoverInTableView:tableView atIndexPath:indexPath fallbackHandler:nil] paletteView:tableView afterDismissingToColorItem:colorItem];
 }
 
-+ (void (^)(UIViewController *))accessibilityFocusMover:(OAColorAccessibilityFocusMover)moveAccessibilityFocus afterDismissingToColorItem:(OASPaletteItemSolid *)colorItem
++ (void (^)(UIViewController *))accessibilityFocusMover:(OAColorAccessibilityFocusMover)moveAccessibilityFocus paletteView:(UIView *)paletteView afterDismissingToColorItem:(OASPaletteItemSolid *)colorItem
 {
+    __weak UIView *weakPaletteView = paletteView;
     return ^(UIViewController *dismissedViewController) {
         if (!colorItem || !UIAccessibilityIsVoiceOverRunning())
             return;
 
+        UIViewController *paletteScreenViewController = PresentationRootViewController(ViewControllerOwningView(weakPaletteView)) ?: PresentationRootViewController(dismissedViewController.presentingViewController);
         dispatch_block_t moveAfterFocusRestored = ^{
-            [self performAfterAccessibilityFocusRestored:^{
-                moveAccessibilityFocus(colorItem, nil);
+            [self performAfterAccessibilityFocusReturnsToViewController:paletteScreenViewController block:^{
+                id focusedElement = UIAccessibilityFocusedElement(UIAccessibilityNotificationVoiceOverIdentifier);
+                moveAccessibilityFocus(colorItem, [focusedElement isKindOfClass:UIView.class] ? focusedElement : nil);
             }];
         };
         id<UIViewControllerTransitionCoordinator> transitionCoordinator = dismissedViewController.transitionCoordinator;
@@ -716,23 +741,35 @@ static OAColorCollectionHandler *ColorHandlerInTableRowScrollingIfNeeded(UITable
     };
 }
 
-+ (void)performAfterAccessibilityFocusRestored:(dispatch_block_t)block
++ (void)performAfterAccessibilityFocusReturnsToViewController:(UIViewController *)paletteScreenViewController block:(dispatch_block_t)block
 {
+    if (IsAccessibilityElementInView(UIAccessibilityFocusedElement(UIAccessibilityNotificationVoiceOverIdentifier), paletteScreenViewController.viewIfLoaded))
+    {
+        block();
+        return;
+    }
+
+    __weak UIViewController *weakPaletteScreenViewController = paletteScreenViewController;
     __block id<NSObject> observer = nil;
-    __block BOOL performed = NO;
-    dispatch_block_t performOnce = ^{
-        if (performed)
+    __block BOOL finished = NO;
+    void (^finish)(BOOL) = ^(BOOL shouldPerform) {
+        if (finished)
             return;
 
-        performed = YES;
+        finished = YES;
         [[NSNotificationCenter defaultCenter] removeObserver:observer];
         observer = nil;
-        block();
+        if (shouldPerform)
+            block();
     };
     observer = [[NSNotificationCenter defaultCenter] addObserverForName:UIAccessibilityElementFocusedNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification * _Nonnull notification) {
-        performOnce();
+        if ([notification.userInfo[UIAccessibilityAssistiveTechnologyKey] isEqualToString:UIAccessibilityNotificationVoiceOverIdentifier] && IsAccessibilityElementInView(notification.userInfo[UIAccessibilityFocusedElementKey], weakPaletteScreenViewController.viewIfLoaded))
+            finish(YES);
     }];
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kAccessibilityFocusRestoreTimeout * NSEC_PER_SEC)), dispatch_get_main_queue(), performOnce);
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kAccessibilityFocusRestoreTimeout * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        UIViewController *screenViewController = weakPaletteScreenViewController;
+        finish(screenViewController.viewIfLoaded.window != nil && !screenViewController.presentedViewController);
+    });
 }
 
 - (UIView *)accessibilityFocusTargetForColorItem:(OASPaletteItemSolid *)colorItem

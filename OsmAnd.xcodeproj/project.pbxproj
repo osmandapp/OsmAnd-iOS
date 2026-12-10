@@ -99,6 +99,9 @@
 		274C43F12DEDBA7100585952 /* OANextTurnWidget.xib in Resources */ = {isa = PBXBuildFile; fileRef = 274C43F02DEDBA7100585952 /* OANextTurnWidget.xib */; };
 		2753876E2ECDD0AD000CF0F3 /* VehicleAlgorithms.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2753876D2ECDD0AD000CF0F3 /* VehicleAlgorithms.swift */; };
 		27584BF6302DE44B009AC53F /* DoubleImageHeaderCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27584BF4302DE44B009AC53F /* DoubleImageHeaderCell.swift */; };
+		95B1D799C7F04F119ADC6301 /* UnfoldedScreenPreviewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95B1D799C7F04F119ADC6302 /* UnfoldedScreenPreviewCell.swift */; };
+		95B1D799C7F04F119ADC6303 /* UnfoldedScreenPreviewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = 95B1D799C7F04F119ADC6304 /* UnfoldedScreenPreviewCell.xib */; };
+		95B1D799C7F04F119ADC6305 /* UnfoldedScreenDiagramView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95B1D799C7F04F119ADC6306 /* UnfoldedScreenDiagramView.swift */; };
 		27584BF7302DE44B009AC53F /* DoubleImageHeaderCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = 27584BF5302DE44B009AC53F /* DoubleImageHeaderCell.xib */; };
 		2758DD522E5CBABD00051096 /* MainExternalInputDeviceViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2758DD512E5CBABD00051096 /* MainExternalInputDeviceViewController.swift */; };
 		2758DD572E5EFAD700051096 /* EditKeyAssignmentController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2758DD562E5EFAD700051096 /* EditKeyAssignmentController.swift */; };
@@ -2477,6 +2480,9 @@
 		274C43F02DEDBA7100585952 /* OANextTurnWidget.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = OANextTurnWidget.xib; sourceTree = "<group>"; };
 		2753876D2ECDD0AD000CF0F3 /* VehicleAlgorithms.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleAlgorithms.swift; sourceTree = "<group>"; };
 		27584BF4302DE44B009AC53F /* DoubleImageHeaderCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DoubleImageHeaderCell.swift; sourceTree = "<group>"; };
+		95B1D799C7F04F119ADC6302 /* UnfoldedScreenPreviewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnfoldedScreenPreviewCell.swift; sourceTree = "<group>"; };
+		95B1D799C7F04F119ADC6304 /* UnfoldedScreenPreviewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = UnfoldedScreenPreviewCell.xib; sourceTree = "<group>"; };
+		95B1D799C7F04F119ADC6306 /* UnfoldedScreenDiagramView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnfoldedScreenDiagramView.swift; sourceTree = "<group>"; };
 		27584BF5302DE44B009AC53F /* DoubleImageHeaderCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = DoubleImageHeaderCell.xib; sourceTree = "<group>"; };
 		2758DD512E5CBABD00051096 /* MainExternalInputDeviceViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainExternalInputDeviceViewController.swift; sourceTree = "<group>"; };
 		2758DD562E5EFAD700051096 /* EditKeyAssignmentController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditKeyAssignmentController.swift; sourceTree = "<group>"; };
@@ -6087,6 +6093,7 @@
 			children = (
 				2745FEF62F3A1207004F6AB4 /* PreviewImageView.swift */,
 				2745FEF82F3A1216004F6AB4 /* PreviewImageView.xib */,
+				95B1D799C7F04F119ADC6306 /* UnfoldedScreenDiagramView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -8798,6 +8805,7 @@
 				2702BC5F2EF98AD900A545A2 /* TopBottomValuesSliderTableViewCell.swift */,
 				C5A466BB2D2E69B6008E0C87 /* ImageHeaderCell.swift */,
 				27584BF4302DE44B009AC53F /* DoubleImageHeaderCell.swift */,
+				95B1D799C7F04F119ADC6302 /* UnfoldedScreenPreviewCell.swift */,
 				B247455427E6470900C18C3F /* OATwoFilledButtonsTableViewCell.h */,
 				B247455527E6470900C18C3F /* OATwoFilledButtonsTableViewCell.m */,
 				C589BC9E2C610560002769F6 /* OATwoIconsButtonTableViewCell.swift */,
@@ -8841,6 +8849,7 @@
 			isa = PBXGroup;
 			children = (
 				27584BF5302DE44B009AC53F /* DoubleImageHeaderCell.xib */,
+				95B1D799C7F04F119ADC6304 /* UnfoldedScreenPreviewCell.xib */,
 				272AFBAB2FD810CC006C2E21 /* EmptyStateCollectionViewCell.xib */,
 				2702BC602EF98AD900A545A2 /* TopBottomValuesSliderTableViewCell.xib */,
 				27291B602EE81169005D0B0A /* PreviewImageViewTableViewCell.xib */,
@@ -12182,6 +12191,7 @@
 				DA5A84FA26C563A900F274C7 /* OARouteInfoLegendItemView.xib in Resources */,
 				DA5A82AB26C563A700F274C7 /* OAFoldersCell.xib in Resources */,
 				27584BF7302DE44B009AC53F /* DoubleImageHeaderCell.xib in Resources */,
+				95B1D799C7F04F119ADC6303 /* UnfoldedScreenPreviewCell.xib in Resources */,
 				C5A466BE2D2E6B41008E0C87 /* ImageHeaderCell.xib in Resources */,
 				32B7DC382C762BCC00E5E8BD /* OAColorsPaletteCell.xib in Resources */,
 				272AFBAD2FD810CC006C2E21 /* EmptyStateCollectionViewCell.xib in Resources */,
@@ -13110,6 +13120,8 @@
 				DAD3FD152A4984C300BFA03A /* WidgetParameterViewController.swift in Sources */,
 				DA14DC922A31D76A002A91BC /* OAWeatherWidget.mm in Sources */,
 				27584BF6302DE44B009AC53F /* DoubleImageHeaderCell.swift in Sources */,
+				95B1D799C7F04F119ADC6301 /* UnfoldedScreenPreviewCell.swift in Sources */,
+				95B1D799C7F04F119ADC6305 /* UnfoldedScreenDiagramView.swift in Sources */,
 				DA08A14A2A41DA7400205D7E /* RulerDistanceWidget.swift in Sources */,
 				321C83982F33CB7E0028FCCC /* MaxWeightRowBehaviour.swift in Sources */,
 				32119B3D28477142005E1E0C /* OAOsmandDevelopmentPlugin.mm in Sources */,

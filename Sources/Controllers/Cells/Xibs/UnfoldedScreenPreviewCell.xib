@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<document type="com.apple.InterfaceBuilder3.CocoaTouch.XIB" version="3.0" toolsVersion="24765" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" useTraitCollections="YES" useSafeAreas="YES" colorMatched="YES">
+    <device id="retina6_12" orientation="portrait" appearance="light"/>
+    <dependencies>
+        <deployment identifier="iOS"/>
+        <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="24743"/>
+        <capability name="Named colors" minToolsVersion="9.0"/>
+        <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
+    </dependencies>
+    <objects>
+        <placeholder placeholderIdentifier="IBFilesOwner" id="-1" userLabel="File's Owner"/>
+        <placeholder placeholderIdentifier="IBFirstResponder" id="-2" customClass="UIResponder"/>
+        <tableViewCell contentMode="scaleToFill" preservesSuperviewLayoutMargins="YES" selectionStyle="none" indentationWidth="10" reuseIdentifier="UnfoldedScreenPreviewCell" rowHeight="196" id="preview-cell" customClass="UnfoldedScreenPreviewCell" customModule="OsmAnd_Maps" customModuleProvider="target">
+            <rect key="frame" x="0.0" y="0.0" width="380" height="196"/>
+            <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>
+            <tableViewCellContentView key="contentView" opaque="NO" clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="center" tableViewCell="preview-cell" id="preview-content">
+                <rect key="frame" x="0.0" y="0.0" width="380" height="196"/>
+                <autoresizingMask key="autoresizingMask"/>
+                <subviews>
+                    <stackView opaque="NO" contentMode="scaleToFill" distribution="fillEqually" alignment="top" spacing="16" translatesAutoresizingMaskIntoConstraints="NO" id="preview-columns">
+                        <rect key="frame" x="0.0" y="24" width="380" height="150"/>
+                        <subviews>
+                            <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="left-column" userLabel="leftPreviewColumn">
+                                <rect key="frame" x="0" y="0.0" width="182" height="150"/>
+                                <subviews>
+                                    <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="left-diagram" userLabel="leftDiagramContainer">
+                                        <rect key="frame" x="41" y="0.0" width="100" height="100"/>
+                                        <constraints>
+                                            <constraint firstAttribute="width" priority="999" constant="100" id="left-diagram-width"/>
+                                            <constraint firstAttribute="height" secondItem="left-diagram" secondAttribute="width" id="left-diagram-aspect"/>
+                                        </constraints>
+                                    </view>
+                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" verticalCompressionResistancePriority="1000" text="Held upright" textAlignment="center" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="left-title">
+                                        <rect key="frame" x="16" y="108" width="150" height="16"/>
+                                        <fontDescription key="fontDescription" style="UICTFontTextStyleFootnote"/>
+                                        <color key="textColor" name="textColorSecondary"/>
+                                        <nil key="highlightedColor"/>
+                                    </label>
+                                    <view clipsSubviews="YES" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="left-badge" userLabel="leftLayoutBadge">
+                                        <rect key="frame" x="41" y="128" width="100" height="22"/>
+                                        <subviews>
+                                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" verticalCompressionResistancePriority="1000" text="Portrait layout" textAlignment="center" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="left-badge-label">
+                                                <rect key="frame" x="10" y="4" width="80" height="14"/>
+                                                <fontDescription key="fontDescription" style="UICTFontTextStyleCaption1"/>
+                                                <color key="textColor" name="textColorPrimary"/>
+                                                <nil key="highlightedColor"/>
+                                            </label>
+                                        </subviews>
+                                        <color key="backgroundColor" name="buttonBgColorSecondary"/>
+                                        <constraints>
+                                            <constraint firstItem="left-badge-label" firstAttribute="leading" secondItem="left-badge" secondAttribute="leading" constant="10" id="left-badge-leading"/>
+                                            <constraint firstAttribute="trailing" secondItem="left-badge-label" secondAttribute="trailing" constant="10" id="left-badge-trailing"/>
+                                            <constraint firstItem="left-badge-label" firstAttribute="top" secondItem="left-badge" secondAttribute="top" constant="4" id="left-badge-top"/>
+                                            <constraint firstAttribute="bottom" secondItem="left-badge-label" secondAttribute="bottom" constant="4" id="left-badge-bottom"/>
+                                        </constraints>
+                                        <userDefinedRuntimeAttributes>
+                                            <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
+                                                <real key="value" value="11"/>
+                                            </userDefinedRuntimeAttribute>
+                                        </userDefinedRuntimeAttributes>
+                                    </view>
+                                </subviews>
+                                <constraints>
+                                    <constraint firstItem="left-diagram" firstAttribute="top" secondItem="left-column" secondAttribute="top" id="left-diagram-top"/>
+                                    <constraint firstItem="left-diagram" firstAttribute="centerX" secondItem="left-column" secondAttribute="centerX" id="left-diagram-center"/>
+                                    <constraint firstItem="left-diagram" firstAttribute="width" relation="lessThanOrEqual" secondItem="left-column" secondAttribute="width" id="left-diagram-max-width"/>
+                                    <constraint firstItem="left-title" firstAttribute="top" secondItem="left-diagram" secondAttribute="bottom" constant="8" id="left-title-top"/>
+                                    <constraint firstItem="left-title" firstAttribute="centerX" secondItem="left-column" secondAttribute="centerX" id="left-title-center"/>
+                                    <constraint firstItem="left-title" firstAttribute="width" secondItem="left-column" secondAttribute="width" priority="999" constant="-32" id="left-title-width"/>
+                                    <constraint firstItem="left-badge" firstAttribute="top" secondItem="left-title" secondAttribute="bottom" constant="4" id="left-badge-spacing"/>
+                                    <constraint firstItem="left-badge" firstAttribute="centerX" secondItem="left-column" secondAttribute="centerX" id="left-badge-center"/>
+                                    <constraint firstAttribute="bottom" secondItem="left-badge" secondAttribute="bottom" id="left-column-bottom"/>
+                                    <constraint firstItem="left-badge" firstAttribute="width" relation="lessThanOrEqual" secondItem="left-column" secondAttribute="width" priority="999" constant="-32" id="left-badge-max-width"/>
+                                </constraints>
+                            </view>
+                            <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="right-column" userLabel="rightPreviewColumn">
+                                <rect key="frame" x="198" y="0.0" width="182" height="150"/>
+                                <subviews>
+                                    <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="right-diagram" userLabel="rightDiagramContainer">
+                                        <rect key="frame" x="41" y="0.0" width="100" height="100"/>
+                                        <constraints>
+                                            <constraint firstAttribute="width" priority="999" constant="100" id="right-diagram-width"/>
+                                            <constraint firstAttribute="height" secondItem="right-diagram" secondAttribute="width" id="right-diagram-aspect"/>
+                                        </constraints>
+                                    </view>
+                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" verticalCompressionResistancePriority="1000" text="Held sideways" textAlignment="center" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="right-title">
+                                        <rect key="frame" x="16" y="108" width="150" height="16"/>
+                                        <fontDescription key="fontDescription" style="UICTFontTextStyleFootnote"/>
+                                        <color key="textColor" name="textColorSecondary"/>
+                                        <nil key="highlightedColor"/>
+                                    </label>
+                                    <view clipsSubviews="YES" contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="right-badge" userLabel="rightLayoutBadge">
+                                        <rect key="frame" x="41" y="128" width="100" height="22"/>
+                                        <subviews>
+                                            <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" verticalCompressionResistancePriority="1000" text="Landscape layout" textAlignment="center" numberOfLines="0" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="right-badge-label">
+                                                <rect key="frame" x="10" y="4" width="80" height="14"/>
+                                                <fontDescription key="fontDescription" style="UICTFontTextStyleCaption1"/>
+                                                <color key="textColor" name="textColorPrimary"/>
+                                                <nil key="highlightedColor"/>
+                                            </label>
+                                        </subviews>
+                                        <color key="backgroundColor" name="buttonBgColorSecondary"/>
+                                        <constraints>
+                                            <constraint firstItem="right-badge-label" firstAttribute="leading" secondItem="right-badge" secondAttribute="leading" constant="10" id="right-badge-leading"/>
+                                            <constraint firstAttribute="trailing" secondItem="right-badge-label" secondAttribute="trailing" constant="10" id="right-badge-trailing"/>
+                                            <constraint firstItem="right-badge-label" firstAttribute="top" secondItem="right-badge" secondAttribute="top" constant="4" id="right-badge-top"/>
+                                            <constraint firstAttribute="bottom" secondItem="right-badge-label" secondAttribute="bottom" constant="4" id="right-badge-bottom"/>
+                                        </constraints>
+                                        <userDefinedRuntimeAttributes>
+                                            <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
+                                                <real key="value" value="11"/>
+                                            </userDefinedRuntimeAttribute>
+                                        </userDefinedRuntimeAttributes>
+                                    </view>
+                                </subviews>
+                                <constraints>
+                                    <constraint firstItem="right-diagram" firstAttribute="top" secondItem="right-column" secondAttribute="top" id="right-diagram-top"/>
+                                    <constraint firstItem="right-diagram" firstAttribute="centerX" secondItem="right-column" secondAttribute="centerX" id="right-diagram-center"/>
+                                    <constraint firstItem="right-diagram" firstAttribute="width" relation="lessThanOrEqual" secondItem="right-column" secondAttribute="width" id="right-diagram-max-width"/>
+                                    <constraint firstItem="right-title" firstAttribute="top" secondItem="right-diagram" secondAttribute="bottom" constant="8" id="right-title-top"/>
+                                    <constraint firstItem="right-title" firstAttribute="centerX" secondItem="right-column" secondAttribute="centerX" id="right-title-center"/>
+                                    <constraint firstItem="right-title" firstAttribute="width" secondItem="right-column" secondAttribute="width" priority="999" constant="-32" id="right-title-width"/>
+                                    <constraint firstItem="right-badge" firstAttribute="top" secondItem="right-title" secondAttribute="bottom" constant="4" id="right-badge-spacing"/>
+                                    <constraint firstItem="right-badge" firstAttribute="centerX" secondItem="right-column" secondAttribute="centerX" id="right-badge-center"/>
+                                    <constraint firstAttribute="bottom" secondItem="right-badge" secondAttribute="bottom" id="right-column-bottom"/>
+                                    <constraint firstItem="right-badge" firstAttribute="width" relation="lessThanOrEqual" secondItem="right-column" secondAttribute="width" priority="999" constant="-32" id="right-badge-max-width"/>
+                                </constraints>
+                            </view>
+                        </subviews>
+                    </stackView>
+                </subviews>
+                <color key="backgroundColor" name="groupBg"/>
+                <constraints>
+                    <constraint firstItem="preview-columns" firstAttribute="leading" secondItem="preview-content" secondAttribute="leading" id="columns-leading"/>
+                    <constraint firstAttribute="trailing" secondItem="preview-columns" secondAttribute="trailing" id="columns-trailing"/>
+                    <constraint firstItem="preview-columns" firstAttribute="top" secondItem="preview-content" secondAttribute="top" constant="24" id="columns-top"/>
+                    <constraint firstAttribute="bottom" secondItem="preview-columns" secondAttribute="bottom" priority="999" constant="22" id="columns-bottom"/>
+                </constraints>
+                <userDefinedRuntimeAttributes>
+                    <userDefinedRuntimeAttribute type="number" keyPath="layer.cornerRadius">
+                        <real key="value" value="26"/>
+                    </userDefinedRuntimeAttribute>
+                </userDefinedRuntimeAttributes>
+            </tableViewCellContentView>
+            <connections>
+                <outlet property="leftDiagramContainer" destination="left-diagram" id="left-diagram-outlet"/>
+                <outlet property="leftTitleLabel" destination="left-title" id="left-title-outlet"/>
+                <outlet property="leftBadgeLabel" destination="left-badge-label" id="left-badge-label-outlet"/>
+                <outlet property="rightDiagramContainer" destination="right-diagram" id="right-diagram-outlet"/>
+                <outlet property="rightTitleLabel" destination="right-title" id="right-title-outlet"/>
+                <outlet property="rightBadgeLabel" destination="right-badge-label" id="right-badge-label-outlet"/>
+            </connections>
+            <point key="canvasLocation" x="0.0" y="0.0"/>
+        </tableViewCell>
+    </objects>
+    <resources>
+        <namedColor name="buttonBgColorSecondary">
+            <color red="0.8941176470588236" green="0.8784313725490196" blue="0.9215686274509803" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="groupBg">
+            <color red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="textColorPrimary">
+            <color red="0.0" green="0.0" blue="0.0" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+        <namedColor name="textColorSecondary">
+            <color red="0.4901960784313725" green="0.4509803921568628" blue="0.5490196078431373" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+        </namedColor>
+    </resources>
+</document>

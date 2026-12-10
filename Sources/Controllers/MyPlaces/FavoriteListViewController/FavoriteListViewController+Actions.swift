@@ -116,7 +116,7 @@ extension FavoriteListViewController {
         let applyAction = UIAlertAction(title: localizedString("shared_string_apply"), style: .default) { [weak self, weak alert] _ in
             guard let self, let text = alert?.textFields?.first?.text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return }
             guard FavoriteFolderPath.shared.isValidSegment(segment: text) else {
-                OAUtilities.showToast(String(format: localizedString("favorite_folder_invalid_name"), FavoriteFolderPath.shared.SUBFOLDER_PLACEHOLDER), details: nil, duration: 4, in: self.view)
+                OAUtilities.showToast("", details: String(format: localizedString("favorite_folder_invalid_name"), FavoriteFolderPath.shared.SUBFOLDER_PLACEHOLDER), duration: 4, in: self.view)
                 return
             }
             let oldGroupName = folder.fullPath

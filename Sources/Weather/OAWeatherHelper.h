@@ -43,13 +43,13 @@ NS_ASSUME_NONNULL_BEGIN
 @property (readonly) OAObservable *weatherSizeCalculatedObserver;
 @property (readonly) OAObservable *weatherForecastDownloadingObserver;
 
-+ (OAWeatherHelper *) sharedInstance;
++ (OAWeatherHelper *)sharedInstance;
 
-- (void) updateMapPresentationEnvironment:(OAMapPresentationEnvironment *)mapPresentationEnvironment;
+- (void)updateMapPresentationEnvironment:(OAMapPresentationEnvironment *)mapPresentationEnvironment;
 
-- (QList<OsmAnd::BandIndex>) getVisibleBands;
+- (QList<OsmAnd::BandIndex>)getVisibleBands;
 - (nullable OAWeatherBand *)getWeatherBand:(EOAWeatherBand)bandIndex;
-- (QHash<OsmAnd::BandIndex, std::shared_ptr<const OsmAnd::GeoBandSettings>>) getBandSettings;
+- (QHash<OsmAnd::BandIndex, std::shared_ptr<const OsmAnd::GeoBandSettings>>)getBandSettings;
 
 + (BOOL)shouldHaveWeatherForecast:(OAWorldRegion *)region;
 + (NSString *)checkAndGetRegionId:(OAWorldRegion *)region;
@@ -102,7 +102,8 @@ NS_ASSUME_NONNULL_BEGIN
 + (NSArray<NSString *> *)getPreferenceKeys:(NSString *)regionId;
 + (void)removePreferences:(NSString *)regionId;
 
-+ (NSDate *) roundForecastTimeToHour:(NSDate *)date;
++ (NSDate *)roundForecastTimeToHour:(NSDate *)date;
++ (NSDate *)roundForecastTimeToDataStep:(NSDate *)date;
 - (BOOL)allLayersAreDisabled;
 
 - (BOOL)isProcessingTiles;

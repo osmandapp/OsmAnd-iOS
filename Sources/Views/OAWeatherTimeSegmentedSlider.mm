@@ -7,7 +7,6 @@
 //
 
 #import "OAWeatherTimeSegmentedSlider.h"
-#import "OAWeatherHelper.h"
 #import "OARootViewController.h"
 #import "OAMapViewController.h"
 #import "OAMapPanelViewController.h"
@@ -106,8 +105,7 @@ static const int kForecastWholeDayMarksCount = 24 * kForecastStepsPerHour + 1; /
 
 - (NSInteger) getSelectedTimeIndex:(NSDate *)date
 {
-    NSDate *roundedDate = [OAWeatherHelper roundForecastTimeToHour:date];
-    return [_currentTimezoneCalendar components:NSCalendarUnitHour fromDate:roundedDate].hour;
+    return [_currentTimezoneCalendar components:NSCalendarUnitHour fromDate:date].hour;
 }
 
 - (NSDate *) getSelectedGMTDate

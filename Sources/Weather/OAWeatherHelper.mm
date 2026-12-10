@@ -59,7 +59,7 @@
 @synthesize weatherSizeCalculatedObserver = _weatherSizeCalculatedObserver;
 @synthesize weatherForecastDownloadingObserver = _weatherForecastDownloadingObserver;
 
-+ (OAWeatherHelper *) sharedInstance
++ (OAWeatherHelper *)sharedInstance
 {
     static OAWeatherHelper *_sharedInstance = nil;
     static dispatch_once_t onceToken;
@@ -69,7 +69,7 @@
     return _sharedInstance;
 }
 
-- (instancetype) init
+- (instancetype)init
 {
     self = [super init];
     if (self)
@@ -96,12 +96,12 @@
     return self;
 }
 
-- (void) updateMapPresentationEnvironment:(OAMapPresentationEnvironment *)mapPresentationEnvironment
+- (void)updateMapPresentationEnvironment:(OAMapPresentationEnvironment *)mapPresentationEnvironment
 {
     _mapPresentationEnvironment = mapPresentationEnvironment;
 }
 
-- (QList<OsmAnd::BandIndex>) getVisibleBands
+- (QList<OsmAnd::BandIndex>)getVisibleBands
 {
     QList<OsmAnd::BandIndex> res;
     for (OAWeatherBand *band in _bands)
@@ -123,7 +123,7 @@
     return nil;
 }
 
-- (QHash<OsmAnd::BandIndex, std::shared_ptr<const OsmAnd::GeoBandSettings>>) getBandSettings
+- (QHash<OsmAnd::BandIndex, std::shared_ptr<const OsmAnd::GeoBandSettings>>)getBandSettings
 {
     QHash<OsmAnd::BandIndex, std::shared_ptr<const OsmAnd::GeoBandSettings>> result;
     for (OAWeatherBand *band in _bands)
@@ -216,7 +216,7 @@
     }
 }
 
-- (id<OADownloadTask>) getDownloadTaskFor:(NSString*)resourceId
+- (id<OADownloadTask>)getDownloadTaskFor:(NSString*)resourceId
 {
     return [[_app.downloadsManager downloadTasksWithKey:[@"resource:" stringByAppendingString:resourceId]] firstObject];
 }
@@ -841,10 +841,30 @@
     }
 }
 
-+ (NSDate *) roundForecastTimeToHour:(NSDate *)date
++ (NSDate *)roundForecastTimeToHour:(NSDate *)date
 {
-    NSTimeInterval hour = 3600.0;
-    return [NSDate dateWithTimeIntervalSince1970:round(date.timeIntervalSince1970 / hour) * hour];
+    NSDate *roundedDate;
+    [NSCalendar.autoupdatingCurrentCalendar rangeOfUnit:NSCalendarUnitHour startDate:&roundedDate interval:NULL forDate:date];
+    return roundedDate;
+}
+
++ (NSDate *)roundForecastTimeToDataStep:(NSDate *)date
+{
+    NSTimeInterval minUTCHoursOffset = 24 * 60 * 60;
+    NSDate *roundedDate = [self roundForecastTimeToHour:date];
+    NSDate *currentDate = [self roundForecastTimeToHour:[NSDate date]];
+    if ([roundedDate timeIntervalSinceDate:currentDate] < minUTCHoursOffset)
+        return roundedDate;
+    
+    NSCalendar *utcCalendar = [NSCalendar calendarWithIdentifier:NSCalendarIdentifierGregorian];
+    utcCalendar.timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0];
+    NSInteger offset = [utcCalendar component:NSCalendarUnitHour fromDate:roundedDate] % 3;
+    if (offset == 2)
+        return [utcCalendar dateByAddingUnit:NSCalendarUnitHour value:1 toDate:roundedDate options:0];
+    else if (offset == 1)
+        return [utcCalendar dateByAddingUnit:NSCalendarUnitHour value:-1 toDate:roundedDate options:0];
+    
+    return roundedDate;
 }
 
 - (BOOL)allLayersAreDisabled

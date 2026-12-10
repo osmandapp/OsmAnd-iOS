@@ -84,6 +84,7 @@ final class QuickSearchViewController: OASuperViewController {
     @objc var onCloseCallback: (() -> Void)?
 
     private var lastUpdate: TimeInterval = 0
+    private var lastHintUpdate: TimeInterval = 0
     private var mapsWithoutSpatialSearchChanged = false
     private var runSearchFirstTime = true
     private var modalInput = false
@@ -424,6 +425,7 @@ final class QuickSearchViewController: OASuperViewController {
         if !searchQuery.isEmpty {
             updateTextField(searchQuery)
         }
+        runSearchFirstTime = false
         if mapsWithoutSpatialSearchChanged {
             rerunSearchForUpdatedMaps()
         }
@@ -1097,11 +1099,14 @@ final class QuickSearchViewController: OASuperViewController {
 
     @objc private func updateDistanceAndDirection() {
         DispatchQueue.main.async { [weak self] in
-            guard let self, !self.searchRunner.paused, !self.searchRunner.cancelPrev else { return }
+            guard let self, !self.searchRunner.paused else { return }
             let now = Date().timeIntervalSince1970
-            guard now - self.lastUpdate >= Self.distanceUpdateInterval else { return }
+            if now - self.lastHintUpdate >= Self.distanceUpdateInterval {
+                self.lastHintUpdate = now
+                self.updateHint()
+            }
+            guard !self.searchRunner.cancelPrev, now - self.lastUpdate >= Self.distanceUpdateInterval else { return }
             self.lastUpdate = now
-            self.updateHint()
             if self.tableController?.searchNearMapCenter == false {
                 self.tableController?.updateDistanceAndDirection()
             }

@@ -53,5 +53,7 @@
 - (void)openColorPickerWithColor:(OASPaletteItemSolid *)colorItem sourceView:(UIView *)sourceView newColorAdding:(BOOL)newColorAdding;
 - (void)openAllColorsScreen;
 - (void)moveAccessibilityFocusToColorItem:(OASPaletteItemSolid *)colorItem afterDismissingViewController:(UIViewController *)viewController NS_SWIFT_NAME(moveAccessibilityFocus(to:afterDismissing:));
+- (void (^)(UIViewController *dismissedViewController))accessibilityFocusMoverToColorItem:(OASPaletteItemSolid *)colorItem NS_SWIFT_NAME(accessibilityFocusMover(to:));
++ (void (^)(UIViewController *dismissedViewController))accessibilityFocusMoverToColorItem:(OASPaletteItemSolid *)colorItem inTableView:(UITableView *)tableView atIndexPath:(NSIndexPath *)indexPath NS_SWIFT_NAME(accessibilityFocusMover(to:in:at:));
 
 @end

@@ -691,6 +691,8 @@ extension MapSettingsBuildings3DParametersViewController: UITableViewDelegate {
             guard let selectedItem else { return }
             let colorCollectionViewController = ItemsCollectionViewController(collectionType: .colorItems, items: allColors, selectedItem: selectedItem)
             colorCollectionViewController.delegate = self
+            colorCollectionViewController.hostPaletteTableView = tableView
+            colorCollectionViewController.hostPaletteIndexPath = colorsCollectionIndexPath
             if let colorsCollectionIndexPath, let colorCell = tableView.cellForRow(at: colorsCollectionIndexPath) as? OACollectionSingleLineTableViewCell, let colorHandler = colorCell.getCollectionHandler() as? OAColorCollectionHandler {
                 colorCollectionViewController.hostColorHandler = colorHandler
             }

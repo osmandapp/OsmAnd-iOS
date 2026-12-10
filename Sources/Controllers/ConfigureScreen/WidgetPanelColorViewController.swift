@@ -708,6 +708,8 @@ extension WidgetPanelColorViewController: UITableViewDataSource, UITableViewDele
                                                        items: sortedColorItems,
                                                        selectedItem: currentColorItem)
         controller.delegate = self
+        controller.hostPaletteTableView = tableView
+        controller.hostPaletteIndexPath = IndexPath(row: Row.palette.rawValue, section: 0)
         if let colorCell = tableView.cellForRow(at: IndexPath(row: Row.palette.rawValue, section: 0))
                 as? OACollectionSingleLineTableViewCell,
            let colorHandler = colorCell.getCollectionHandler() as? OAColorCollectionHandler {

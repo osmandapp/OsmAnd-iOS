@@ -48,6 +48,8 @@ final class ItemsCollectionViewController: OABaseNavbarViewController {
     weak var delegate: ColorCollectionViewControllerDelegate?
     weak var iconsDelegate: IconsCollectionViewControllerDelegate?
     weak var hostColorHandler: OAColorCollectionHandler?
+    weak var hostPaletteTableView: UITableView?
+    var hostPaletteIndexPath: IndexPath?
 
     private let iconNamesKey = "iconNamesKey"
     private let poiCategoryNameKey = "poiCategoryNameKey"
@@ -788,6 +790,7 @@ extension ItemsCollectionViewController: UISearchBarDelegate {
 extension ItemsCollectionViewController: OACollectionCellDelegate {
     
     func onCollectionItemSelected(_ indexPath: IndexPath, selectedItem: Any?, collectionView: UICollectionView, shouldDismiss: Bool) {
+        var moveAccessibilityFocusAfterDismissing: ((UIViewController?) -> Void)?
         if collectionType == .iconItems || collectionType == .bigIconItems {
             selectedIconItem = iconItems[indexPath.row]
             if let selectedIconItem {
@@ -816,6 +819,11 @@ extension ItemsCollectionViewController: OACollectionCellDelegate {
         } else {
             selectedColorItem = colorCollectionHandler?.getSelectedItem()
             if let selectedColorItem {
+                if let hostColorHandler {
+                    moveAccessibilityFocusAfterDismissing = hostColorHandler.accessibilityFocusMover(to: selectedColorItem)
+                } else if let hostPaletteTableView, let hostPaletteIndexPath {
+                    moveAccessibilityFocusAfterDismissing = OAColorCollectionHandler.accessibilityFocusMover(to: selectedColorItem, in: hostPaletteTableView, at: hostPaletteIndexPath)
+                }
                 delegate?.selectColorItem(selectedColorItem)
             }
         }
@@ -823,6 +831,7 @@ extension ItemsCollectionViewController: OACollectionCellDelegate {
         if shouldDismiss {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                 super.onLeftNavbarButtonPressed()
+                moveAccessibilityFocusAfterDismissing?(self)
             }
         }
     }

@@ -2584,6 +2584,8 @@ static const NSInteger kColorsSection = 1;
         {
             colorCollectionViewController = [[ItemsCollectionViewController alloc] initWithCollectionType:ColorCollectionTypeColorItems items:[_appearanceCollection getAvailableColorsSortingByLastUsed] selectedItem:_selectedColorItem];
             colorCollectionViewController.delegate = self;
+            colorCollectionViewController.hostPaletteTableView = self.tableView;
+            colorCollectionViewController.hostPaletteIndexPath = _colorsCollectionIndexPath;
             
             OACollectionSingleLineTableViewCell *colorCell = [self.tableView cellForRowAtIndexPath:_colorsCollectionIndexPath];
             OAColorCollectionHandler *colorHandler = (OAColorCollectionHandler *) [colorCell getCollectionHandler];

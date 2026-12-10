@@ -1391,7 +1391,10 @@ static NSArray<OARouteWidthMode *> * WIDTH_MODES = @[OARouteWidthMode.THIN, OARo
         if ([_selectedType.coloringType isCustomColor])
         {
             vc = [[ItemsCollectionViewController alloc] initWithCollectionType:ColorCollectionTypeColorItems items:[_appearanceCollection getAvailableColorsSortingByLastUsed] selectedItem:_selectedColorItem];
-            OACollectionSingleLineTableViewCell *cell = (OACollectionSingleLineTableViewCell *)[self.tableView cellForRowAtIndexPath:[NSIndexPath indexPathForRow:_cellColorGridIndex inSection:_sectionColors]];
+            NSIndexPath *colorsIndexPath = [NSIndexPath indexPathForRow:_cellColorGridIndex inSection:_sectionColors];
+            vc.hostPaletteTableView = self.tableView;
+            vc.hostPaletteIndexPath = colorsIndexPath;
+            OACollectionSingleLineTableViewCell *cell = (OACollectionSingleLineTableViewCell *)[self.tableView cellForRowAtIndexPath:colorsIndexPath];
             OAColorCollectionHandler *handler = (OAColorCollectionHandler *)[cell getCollectionHandler];
             vc.hostColorHandler = handler;
         }

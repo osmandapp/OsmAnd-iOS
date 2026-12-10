@@ -22,6 +22,7 @@
 
 static NSString * const kOriginalKey = @"original";
 static NSString * const kSolidColorKey = @"solid_color";
+static const NSTimeInterval kAccessibilityFocusRestoreTimeout = 1.0;
 
 typedef void (^OAColorAccessibilityFocusMover)(OASPaletteItemSolid *colorItem, UIView *focusedView);
 
@@ -36,6 +37,17 @@ static OAColorCollectionHandler *ColorHandlerInTableRow(UITableView *tableView, 
 
     OABaseCollectionHandler *handler = [(OACollectionSingleLineTableViewCell *)cell getCollectionHandler];
     return [handler isKindOfClass:OAColorCollectionHandler.class] ? (OAColorCollectionHandler *)handler : nil;
+}
+
+static OAColorCollectionHandler *ColorHandlerInTableRowScrollingIfNeeded(UITableView *tableView, NSIndexPath *indexPath)
+{
+    OAColorCollectionHandler *handler = ColorHandlerInTableRow(tableView, indexPath);
+    if (handler || !tableView.window || !indexPath || indexPath.section >= tableView.numberOfSections || indexPath.row >= [tableView numberOfRowsInSection:indexPath.section])
+        return handler;
+
+    [tableView scrollToRowAtIndexPath:indexPath atScrollPosition:UITableViewScrollPositionNone animated:NO];
+    [tableView layoutIfNeeded];
+    return ColorHandlerInTableRow(tableView, indexPath);
 }
 
 @interface OAColorCollectionHandler () <ColorCollectionViewControllerDelegate, OAColorPickerViewControllerDelegate, UIColorPickerViewControllerDelegate>
@@ -633,18 +645,22 @@ static OAColorCollectionHandler *ColorHandlerInTableRow(UITableView *tableView, 
     OACollectionSingleLineTableViewCell *hostTableCell = (OACollectionSingleLineTableViewCell *)view;
     UITableView *tableView = [hostTableCell getTableView];
     NSIndexPath *hostIndexPath = hostTableCell ? [tableView indexPathForCell:hostTableCell] : nil;
+    return [self.class accessibilityFocusMoverInTableView:tableView atIndexPath:hostIndexPath fallbackHandler:self];
+}
 
-    __weak __typeof(self) weakSelf = self;
++ (OAColorAccessibilityFocusMover)accessibilityFocusMoverInTableView:(UITableView *)tableView atIndexPath:(NSIndexPath *)hostIndexPath fallbackHandler:(OAColorCollectionHandler *)fallbackHandler
+{
+    __weak OAColorCollectionHandler *weakFallbackHandler = fallbackHandler;
     __weak UITableView *weakTableView = tableView;
     return ^(OASPaletteItemSolid *colorItem, UIView *focusedView) {
         if (!UIAccessibilityIsVoiceOverRunning())
             return;
 
         dispatch_async(dispatch_get_main_queue(), ^{
-            OAColorCollectionHandler *rowHandler = ColorHandlerInTableRow(weakTableView, hostIndexPath) ?: weakSelf;
+            OAColorCollectionHandler *rowHandler = ColorHandlerInTableRowScrollingIfNeeded(weakTableView, hostIndexPath) ?: weakFallbackHandler;
             [rowHandler performAfterBatchUpdates:^{
                 [weakTableView layoutIfNeeded];
-                OAColorCollectionHandler *handler = ColorHandlerInTableRow(weakTableView, hostIndexPath) ?: weakSelf;
+                OAColorCollectionHandler *handler = ColorHandlerInTableRow(weakTableView, hostIndexPath) ?: weakFallbackHandler;
                 UIView *focusTarget = [handler accessibilityFocusTargetForColorItem:colorItem];
                 if (!focusTarget.window || (focusedView && focusTarget == focusedView))
                     return;
@@ -662,22 +678,62 @@ static OAColorCollectionHandler *ColorHandlerInTableRow(UITableView *tableView, 
 
 - (void)moveAccessibilityFocusToColorItem:(OASPaletteItemSolid *)colorItem afterDismissingViewController:(UIViewController *)viewController
 {
-    if (!colorItem || !UIAccessibilityIsVoiceOverRunning())
-        return;
+    [self accessibilityFocusMoverToColorItem:colorItem](viewController);
+}
 
-    __weak __typeof(self) weakSelf = self;
-    id<UIViewControllerTransitionCoordinator> transitionCoordinator = viewController.transitionCoordinator;
-    if (transitionCoordinator)
-    {
-        [transitionCoordinator animateAlongsideTransition:nil completion:^(id<UIViewControllerTransitionCoordinatorContext> _Nonnull context) {
-            if (!context.isCancelled)
-                [weakSelf moveAccessibilityFocusToColorItem:colorItem];
-        }];
-    }
-    else
-    {
-        [self moveAccessibilityFocusToColorItem:colorItem];
-    }
+- (void (^)(UIViewController *))accessibilityFocusMoverToColorItem:(OASPaletteItemSolid *)colorItem
+{
+    return [self.class accessibilityFocusMover:[self accessibilityFocusMover] afterDismissingToColorItem:colorItem];
+}
+
++ (void (^)(UIViewController *))accessibilityFocusMoverToColorItem:(OASPaletteItemSolid *)colorItem inTableView:(UITableView *)tableView atIndexPath:(NSIndexPath *)indexPath
+{
+    return [self accessibilityFocusMover:[self accessibilityFocusMoverInTableView:tableView atIndexPath:indexPath fallbackHandler:nil] afterDismissingToColorItem:colorItem];
+}
+
++ (void (^)(UIViewController *))accessibilityFocusMover:(OAColorAccessibilityFocusMover)moveAccessibilityFocus afterDismissingToColorItem:(OASPaletteItemSolid *)colorItem
+{
+    return ^(UIViewController *dismissedViewController) {
+        if (!colorItem || !UIAccessibilityIsVoiceOverRunning())
+            return;
+
+        dispatch_block_t moveAfterFocusRestored = ^{
+            [self performAfterAccessibilityFocusRestored:^{
+                moveAccessibilityFocus(colorItem, nil);
+            }];
+        };
+        id<UIViewControllerTransitionCoordinator> transitionCoordinator = dismissedViewController.transitionCoordinator;
+        if (transitionCoordinator)
+        {
+            [transitionCoordinator animateAlongsideTransition:nil completion:^(id<UIViewControllerTransitionCoordinatorContext> _Nonnull context) {
+                if (!context.isCancelled)
+                    moveAfterFocusRestored();
+            }];
+        }
+        else
+        {
+            moveAfterFocusRestored();
+        }
+    };
+}
+
++ (void)performAfterAccessibilityFocusRestored:(dispatch_block_t)block
+{
+    __block id<NSObject> observer = nil;
+    __block BOOL performed = NO;
+    dispatch_block_t performOnce = ^{
+        if (performed)
+            return;
+
+        performed = YES;
+        [[NSNotificationCenter defaultCenter] removeObserver:observer];
+        observer = nil;
+        block();
+    };
+    observer = [[NSNotificationCenter defaultCenter] addObserverForName:UIAccessibilityElementFocusedNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification * _Nonnull notification) {
+        performOnce();
+    }];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kAccessibilityFocusRestoreTimeout * NSEC_PER_SEC)), dispatch_get_main_queue(), performOnce);
 }
 
 - (UIView *)accessibilityFocusTargetForColorItem:(OASPaletteItemSolid *)colorItem

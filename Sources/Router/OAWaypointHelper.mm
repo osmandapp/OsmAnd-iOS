@@ -94,6 +94,11 @@
 {
     return 150.0;
 }
+
++ (double) DISTANCE_IGNORE_DOUBLE_RAILWAYS
+{
+    return 50.0;
+}
    
 - (instancetype) init
 {
@@ -445,11 +450,6 @@
                                         announceRadius = kStateShortAlarmAnnounce;
                                         filter = YES;
                                         break;
-                                    case AIT_TRAM:
-                                        // one announcement for several tracks of one junction
-                                        announceRadius = kStateLongAlarmAnnounce;
-                                        filter = YES;
-                                        break;
                                     case AIT_PEDESTRIAN:
                                         announceRadius = (nextRoute != nil
                                                           && [nextRoute.turnType isRoundAbout]
@@ -706,6 +706,8 @@
         return;
 
     OAAlarmInfo *prevSpeedCam = nil;
+    OAAlarmInfo *prevRailway = nil;
+    OAAlarmInfo *prevTram = nil;
     for (OAAlarmInfo *i in route.alarmInfo)
     {
         if (i.type == AIT_SPEED_CAMERA || i.type == AIT_RED_LIGHT_CAMERA)
@@ -726,6 +728,19 @@
         {
             if ([settings.showTrafficWarnings get:mode] || [settings.speakTrafficWarnings get:mode])
             {
+                // ignore double railways and trams: one crossing often has several tracks
+                if (i.type == AIT_RAILWAY)
+                {
+                    if (prevRailway && [OAMapUtils getDistance:prevRailway.coordinate second:i.coordinate] < [self.class DISTANCE_IGNORE_DOUBLE_RAILWAYS])
+                        continue;
+                    prevRailway = i;
+                }
+                else if (i.type == AIT_TRAM)
+                {
+                    if (prevTram && [OAMapUtils getDistance:prevTram.coordinate second:i.coordinate] < [self.class DISTANCE_IGNORE_DOUBLE_RAILWAYS])
+                        continue;
+                    prevTram = i;
+                }
                 OALocationPointWrapper *lw = [[OALocationPointWrapper alloc] initWithRouteCalculationResult:route type:LPW_ALARMS point:i deviationDistance:0 routeIndex:i.locationIndex];
                 [lw setAnnounce:[settings.speakTrafficWarnings get:mode]];
                 [array addObject:lw];

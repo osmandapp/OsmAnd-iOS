@@ -547,7 +547,8 @@ extension TripRecordingViewController: UITableViewDataSource, UITableViewDelegat
 
 // MARK: - Statistics cell
 
-// Row of value/title pairs, like the Activity or Workout summary on iOS.
+// Horizontally scrolling row of value/title pairs (Android: GpxBlockStatisticsBuilder).
+// Fixed text size: long values push the row wider instead of shrinking.
 private struct StatisticsContentConfiguration: UIContentConfiguration, Equatable {
 
     struct Item: Equatable {
@@ -568,7 +569,10 @@ private struct StatisticsContentConfiguration: UIContentConfiguration, Equatable
 
 private final class StatisticsContentView: UIView, UIContentView {
 
+    private let scrollView = UIScrollView()
     private let stack = UIStackView()
+    private var leadingConstraint: NSLayoutConstraint?
+    private var trailingConstraint: NSLayoutConstraint?
 
     var configuration: UIContentConfiguration {
         didSet { apply() }
@@ -580,18 +584,54 @@ private final class StatisticsContentView: UIView, UIContentView {
         // Same insets as the other rows: a plain UIView has 8 pt margins, the cell's content view 20 pt.
         preservesSuperviewLayoutMargins = true
         directionalLayoutMargins = NSDirectionalEdgeInsets(top: 10, leading: 0, bottom: 10, trailing: 0)
+
+        // The scroll view spans the whole cell, so values scroll out under the card edge;
+        // the first value starts at the row margin.
+        scrollView.showsHorizontalScrollIndicator = false
+        scrollView.alwaysBounceHorizontal = true
+        scrollView.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(scrollView)
+
         stack.axis = .horizontal
-        stack.distribution = .fillEqually
-        stack.spacing = 8
+        stack.alignment = .top
+        stack.spacing = 24
         stack.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(stack)
+        scrollView.addSubview(stack)
+
+        let content = scrollView.contentLayoutGuide
+        let leading = stack.leadingAnchor.constraint(equalTo: content.leadingAnchor)
+        let trailing = content.trailingAnchor.constraint(equalTo: stack.trailingAnchor)
+        leadingConstraint = leading
+        trailingConstraint = trailing
         NSLayoutConstraint.activate([
-            stack.topAnchor.constraint(equalTo: layoutMarginsGuide.topAnchor),
-            stack.bottomAnchor.constraint(equalTo: layoutMarginsGuide.bottomAnchor),
-            stack.leadingAnchor.constraint(equalTo: layoutMarginsGuide.leadingAnchor),
-            stack.trailingAnchor.constraint(equalTo: layoutMarginsGuide.trailingAnchor)
+            scrollView.topAnchor.constraint(equalTo: layoutMarginsGuide.topAnchor),
+            scrollView.bottomAnchor.constraint(equalTo: layoutMarginsGuide.bottomAnchor),
+            scrollView.leadingAnchor.constraint(equalTo: leadingAnchor),
+            scrollView.trailingAnchor.constraint(equalTo: trailingAnchor),
+
+            leading, trailing,
+            stack.topAnchor.constraint(equalTo: content.topAnchor),
+            stack.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+            stack.heightAnchor.constraint(equalTo: scrollView.frameLayoutGuide.heightAnchor)
         ])
         apply()
+    }
+
+    override func layoutSubviews() {
+        // Effective margins include the cell's (preservesSuperviewLayoutMargins).
+        let margins = layoutMarginsGuide.layoutFrame
+        let leading = effectiveUserInterfaceLayoutDirection == .rightToLeft ? bounds.maxX - margins.maxX : margins.minX
+        let trailing = effectiveUserInterfaceLayoutDirection == .rightToLeft ? margins.minX : bounds.maxX - margins.maxX
+        if leadingConstraint?.constant != leading || trailingConstraint?.constant != trailing {
+            leadingConstraint?.constant = leading
+            trailingConstraint?.constant = trailing
+        }
+        super.layoutSubviews()
+    }
+
+    // Keep this view (and its scroll position) when the values are refreshed every second.
+    func supports(_ configuration: UIContentConfiguration) -> Bool {
+        configuration is StatisticsContentConfiguration
     }
 
     required init?(coder: NSCoder) {
@@ -619,13 +659,9 @@ private final class StatisticsContentView: UIView, UIContentView {
     private func makeItemView() -> UIStackView {
         let valueLabel = UILabel()
         valueLabel.font = UIFont.monospacedDigitSystemFont(ofSize: UIFont.preferredFont(forTextStyle: .title3).pointSize, weight: .semibold)
-        valueLabel.adjustsFontSizeToFitWidth = true
-        valueLabel.minimumScaleFactor = 0.6
         let titleLabel = UILabel()
         titleLabel.font = .preferredFont(forTextStyle: .caption1)
         titleLabel.textColor = .secondaryLabel
-        titleLabel.adjustsFontSizeToFitWidth = true
-        titleLabel.minimumScaleFactor = 0.7
         let itemStack = UIStackView(arrangedSubviews: [valueLabel, titleLabel])
         itemStack.axis = .vertical
         itemStack.spacing = 2

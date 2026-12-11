@@ -25,7 +25,7 @@ final class FinishTripRecordingAction: BaseMonitoringAction {
         guard let plugin = getPlugin() else { return }
         if isRecordingTrack() && hasDataToSave() {
             OAAppSettings.sharedManager().mapSettingTrackRecording = false
-            plugin.saveTrack(false)
+            plugin.saveTrack()
         }
     }
 }

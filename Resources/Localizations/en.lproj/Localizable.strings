@@ -5190,3 +5190,4 @@
 "track_recording_description" = "Stop recording?\nAll unsaved data will be lost.";
 "recording_default_name" = "Recording";
 "shared_string_resume" = "Resume";
+"trip_recording_logging_interval_info" = "The logging interval sets the time period in which OsmAnd will request the current position data.";

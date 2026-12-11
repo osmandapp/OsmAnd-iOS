@@ -332,14 +332,14 @@ final class TripRecordingViewController: UIViewController {
         guard let plugin, savingHelper.hasDataToSave() else { return }
         dismiss(animated: true) { [weak self] in
             self?.settings.mapSettingTrackRecording = false
-            plugin.saveTrack(false)
+            plugin.saveTrack()
         }
     }
 
     private func saveAndContinue() {
         guard let plugin, savingHelper.hasDataToSave() else { return }
         dismiss(animated: true) {
-            plugin.saveTrack(false)
+            plugin.saveTrack()
         }
     }
 

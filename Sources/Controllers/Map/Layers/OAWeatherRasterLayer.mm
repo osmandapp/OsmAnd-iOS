@@ -208,9 +208,9 @@
     
     int64_t dayStart = [OAOsmAndFormatter getStartOfDayForTime:_timePeriodStart / 1000] * 1000;
     int64_t dayEnd = dayStart + DAY_IN_MILLISECONDS;
-    if (dateTime < dayStart || dayStart > dayEnd)
+    if (dateTime < dayStart || dateTime > dayEnd)
     {
-        dayStart = [OAOsmAndFormatter getStartOfDayForTime:dayStart];
+        dayStart = [OAOsmAndFormatter getStartOfDayForTime:dateTime / 1000] * 1000;
         dayEnd = dayStart + DAY_IN_MILLISECONDS;
     }
     

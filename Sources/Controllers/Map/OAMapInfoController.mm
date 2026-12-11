@@ -783,7 +783,8 @@ static const CGFloat kCompactPortraitPanelWidthRatio = 0.5;
     BOOL needsSettingsForToolbar = mapPanel.hudViewController.weatherToolbar.needsSettingsForToolbar;
     if (!needsSettingsForToolbar)
     {
-        mapPanel.mapViewController.mapLayers.weatherDate = [NSDate date];
+        [_weatherToolbar stopAnimation];
+        [(OAWeatherPlugin *) [OAPluginsHelper getPlugin:OAWeatherPlugin.class] setForecastDate:nil forAnimation:NO resetPeriod:NO];
         [mapPanel targetUpdateControlsLayout:NO customStatusBarStyle:UIStatusBarStyleDefault];
     }
     [mapPanel.weatherToolbarStateChangeObservable notifyEvent];

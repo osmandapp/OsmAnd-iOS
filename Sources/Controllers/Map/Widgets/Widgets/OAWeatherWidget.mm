@@ -75,7 +75,8 @@
     OsmAnd::PointI fixedPixel = mapCtrl.mapView.fixedPixel;
     OsmAnd::PointI centerPixel = mapCtrl.mapView.getCenterPixel;
     OsmAnd::ZoomLevel zoom = mapCtrl.mapView.zoomLevel;
-    NSDate *date = [OAWeatherHelper roundForecastTimeToDataStep:mapCtrl.mapLayers.weatherDate];
+    BOOL weatherToolbarVisible = [OARootViewController instance].mapPanel.hudViewController.mapInfoController.weatherToolbarVisible;
+    NSDate *date = [OAWeatherHelper roundForecastTimeToDataStep:weatherToolbarVisible ? mapCtrl.mapLayers.weatherDate : [NSDate date]];
     NSString *bandUnit = [_formatter displayStringFromUnit:[[OAWeatherBand withWeatherBand:_band] getBandUnit]];
     BOOL needToUpdate = ![_cachedBandUnit isEqualToString:bandUnit];
     CGSize viewFrame = mapCtrl.view.frame.size;
@@ -91,6 +92,8 @@
     {
         if (_band == WEATHER_BAND_CLOUD || _band == WEATHER_BAND_WIND_SPEED)
         {
+            _cachedWeatherSource = nil;
+            _cachedValue = _undefined;
             [self setText:@"-" subtext:nil];
             return NO;
         }

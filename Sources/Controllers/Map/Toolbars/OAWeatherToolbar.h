@@ -26,5 +26,6 @@
 - (void)updateWidgetsInfo;
 
 - (void)onFrameAnimatorsUpdated;
+- (void)stopAnimation;
 
 @end

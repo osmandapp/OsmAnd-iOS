@@ -11,7 +11,7 @@
 #import "OADiscountHelper.h"
 #import <AFNetworking/AFNetworkReachabilityManager.h>
 #import "OAAppSettings.h"
-#import "OADiscountToolbarViewController.h"
+#import "OARoutingHelper.h"
 #import "OARootViewController.h"
 #import "OAMapPanelViewController.h"
 #import "OAMapViewController.h"
@@ -28,20 +28,40 @@
 #import "OAPOIFilter.h"
 #import "OAPOIUIFilter.h"
 #import "OAChoosePlanHelper.h"
+#import "OAChoosePlanViewController.h"
 #import "OAAppVersion.h"
 #import "OAPOIType.h"
 #import "OAPOICategory.h"
 #import "OASearchResult.h"
 #import "OsmAndApp.h"
 #import "GeneratedAssetSymbols.h"
+#import "OsmAnd_Maps-Swift.h"
 
-const static NSString *URL = @"https://osmand.net/api/motd";
+static NSString * const URL = @"https://osmand.net/api/motd";
+static NSString * const choosePlanRoute = @"show-choose-plan:";
+static NSString * const unlimitedMapDownloadsURL = @"show-choose-plan:unlimited-map-downloads";
+static NSString * const freeVersionSaleURL = @"show-choose-plan:free-version";
+static NSString * const proSaleURL = @"show-choose-plan:osmand-pro";
+static NSString * const mapsPlusSaleURL = @"show-choose-plan:osmand-maps-plus";
+NSNotificationName const OADiscountInfoUpdatedNotification = @"OADiscountInfoUpdatedNotification";
 
-static NSString *FEATURE_PRO = @"pro";
-static NSString *FEATURE_MAPS = @"maps";
-static NSString *FEATURE_LIVE = @"live_maps";
-static NSString *FEATURE_CONTOURS = @"contours";
-static NSString *FEATURE_NAUTICAL = @"nautical";
+static NSString * const FEATURE_PRO = @"pro";
+static NSString * const FEATURE_MAPS = @"maps";
+static NSString * const FEATURE_LIVE = @"live_maps";
+static NSString * const FEATURE_CONTOURS = @"contours";
+static NSString * const FEATURE_NAUTICAL = @"nautical";
+
+@interface OADiscountNavigationController : UINavigationController
+@end
+
+@implementation OADiscountNavigationController
+
+- (UIViewController *)childViewControllerForStatusBarHidden
+{
+    return self.topViewController;
+}
+
+@end
 
 @implementation OAPurchaseCondition
 
@@ -185,10 +205,6 @@ static NSString *FEATURE_NAUTICAL = @"nautical";
 
 @end
 
-@interface OADiscountHelper () <OADiscountToolbarViewControllerProtocol>
-
-@end
-
 @implementation OADiscountHelper
 {
     NSTimeInterval _lastCheckTime;
@@ -198,14 +214,26 @@ static NSString *FEATURE_NAUTICAL = @"nautical";
     NSString *_icon;
     NSString *_url;
     NSArray *_conditions;
-    NSArray<NSString *> *_purchasedInApps;
+    NSSet<OAProduct *> *_purchaseExclusions;
+    UIColor *_titleColor;
+    UIColor *_descriptionColor;
+    UIColor *_buttonTitleColor;
 
-    NSDictionary<NSString *, UIColor *> *_colors;
-    
     OAProduct *_product;
-    BOOL _bannerVisible;
-    
-    OADiscountToolbarViewController *_discountToolbar;
+    NSDate *_saleStart;
+    NSDate *_saleEnd;
+    int _saleId;
+    int _maxTotalShow;
+    int _showStartFrequency;
+    double _showDayFrequency;
+    NSUInteger _campaignGeneration;
+    BOOL _shownThisSession;
+    BOOL _testSaleShown;
+    BOOL _startupRequest;
+    BOOL _presentationPending;
+    BOOL _presentationDeferred;
+    BOOL _testSaleLoaded;
+    NSString *_currentSaleDiscount;
 }
 
 + (OADiscountHelper *) instance
@@ -218,21 +246,31 @@ static NSString *FEATURE_NAUTICAL = @"nautical";
     return sharedInstance;
 }
 
-- (void) checkAndDisplay
+- (NSString *)simulatedSaleRoute
 {
-    if (_bannerVisible)
+    OAAppSettings *settings = OAAppSettings.sharedManager;
+    if (!settings.isSaleSimulationEnabled.get)
+        return nil;
+    return settings.simulateMapsPlusDiscount.get ? mapsPlusSaleURL : proSaleURL;
+}
+
+- (void)checkAndDisplay
+{
+    NSString *testURL = self.simulatedSaleRoute;
+    if (_testSaleLoaded && ![_url isEqualToString:testURL])
+        [self clearTestSale];
+    if ([self arePromotionsDisabled])
+        return;
+    [self retryDeferredPresentation];
+    if (testURL)
     {
-        if ([self canShowBannerAgain])
-            [self showDiscountBanner];
-        else
-            [self discountToolbarClose];
-    }
-    
-    NSTimeInterval currentTime = [[NSDate date] timeIntervalSince1970];
-    if ([OAAppSettings sharedManager].settingDoNotShowPromotions.get || currentTime - _lastCheckTime < 60 * 60 * 24 || !AFNetworkReachabilityManager.sharedManager.isReachable)
-    {
+        [self loadTestSaleForURL:testURL];
         return;
     }
+    NSTimeInterval currentTime = NSDate.date.timeIntervalSince1970;
+    if (currentTime - _lastCheckTime < 60 * 60 * 24 || !AFNetworkReachabilityManager.sharedManager.isReachable)
+        return;
+    _startupRequest = _lastCheckTime == 0;
     _lastCheckTime = currentTime;
     
     OsmAndAppInstance app = OsmAndApp.instance;
@@ -252,22 +290,68 @@ static NSString *FEATURE_NAUTICAL = @"nautical";
                                                        timeoutInterval:30.0];
     [request setHTTPMethod:@"GET"];
     [request addValue:@"OsmAndiOS" forHTTPHeaderField:@"User-Agent"];
+    NSUInteger generation = _campaignGeneration;
     NSURLSessionDataTask *downloadTask = [[NSURLSession sharedSession] dataTaskWithRequest:request completionHandler:^(NSData * _Nullable data, NSURLResponse * _Nullable response, NSError * _Nullable error) {
         
-        if (response)
+        if (!error && data.length > 0 && [(NSHTTPURLResponse *)response statusCode] == 200)
         {
-            @try
-            {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (generation != _campaignGeneration || _testSaleLoaded || OAAppSettings.sharedManager.isSaleSimulationEnabled.get)
+                    return;
                 [self processDiscountResponse:data];
-            }
-            @catch (NSException *e)
-            {
-                // ignore
-            }
+                [self notifySaleChanged];
+            });
         }
     }];
     
     [downloadTask resume];
+}
+
+- (void)retryDeferredPresentation
+{
+    if (_presentationDeferred)
+        [self tryPresentSaleSheet];
+}
+
+- (void)loadTestSaleForURL:(NSString *)testURL
+{
+    if (_testSaleLoaded)
+        return;
+    _testSaleLoaded = YES;
+    _testSaleShown = NO;
+    _startupRequest = YES;
+    NSDateFormatter *formatter = [NSDateFormatter new];
+    formatter.locale = [[NSLocale alloc] initWithLocaleIdentifier:@"en_US_POSIX"];
+    formatter.dateFormat = @"dd-MM-yyyy HH:mm";
+    NSDate *date = NSDate.date;
+    NSDictionary *campaign = @{
+        @"message" : @"First-year offer!",
+        @"description" : @"Subscribe to the annual Maps+, Pro subscription with a 50% discount for the first year!",
+        @"icon" : @"ic_action_gift",
+        @"url" : testURL,
+        @"discount" : @"-50%",
+        @"start" : [formatter stringFromDate:[date dateByAddingTimeInterval:-60 * 60 * 24]],
+        @"end" : [formatter stringFromDate:[date dateByAddingTimeInterval:60 * 60 * 24 * 30]],
+        @"show_start_frequency" : @0,
+        @"show_day_frequency" : @0,
+        @"max_total_show" : @1000
+    };
+    [self processDiscountResponse:[NSJSONSerialization dataWithJSONObject:campaign options:0 error:nil]];
+    [self notifySaleChanged];
+}
+
+- (void)clearTestSale
+{
+    _campaignGeneration++;
+    _testSaleLoaded = NO;
+    _presentationDeferred = NO;
+    _saleStart = nil;
+    _saleEnd = nil;
+    _title = @"";
+    _url = @"";
+    _product = nil;
+    _lastCheckTime = 0;
+    [self notifySaleChanged];
 }
 
 - (NSArray<NSString *> *)getFeatures
@@ -287,139 +371,273 @@ static NSString *FEATURE_NAUTICAL = @"nautical";
     return [res copy];
 }
 
-- (void) processDiscountResponse:(NSData *)data
+- (void)processDiscountResponse:(NSData *)data
 {
-    NSMutableDictionary *map = [NSJSONSerialization JSONObjectWithData:data options:NSJSONReadingMutableContainers error:nil];
-    
-    if (map)
+    _campaignGeneration++;
+    _presentationDeferred = NO;
+    _saleStart = nil;
+    NSDictionary *map = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
+    if (![map isKindOfClass:NSDictionary.class]
+        || ![map[@"start"] isKindOfClass:NSString.class] || ![map[@"end"] isKindOfClass:NSString.class])
+        return;
+    if ((map[@"show_start_frequency"] && ![map[@"show_start_frequency"] respondsToSelector:@selector(intValue)])
+        || (map[@"show_day_frequency"] && ![map[@"show_day_frequency"] respondsToSelector:@selector(doubleValue)])
+        || (map[@"max_total_show"] && ![map[@"max_total_show"] respondsToSelector:@selector(intValue)]))
+        return;
+
+    NSDateFormatter *formatter = [NSDateFormatter new];
+    formatter.locale = [[NSLocale alloc] initWithLocaleIdentifier:@"en_US_POSIX"];
+    formatter.dateFormat = @"dd-MM-yyyy HH:mm";
+    NSDate *start = [formatter dateFromString:map[@"start"]];
+    NSDate *end = [formatter dateFromString:map[@"end"]];
+    NSDate *date = NSDate.date;
+    if (!start || !end || [date compare:start] == NSOrderedAscending || [date compare:end] != NSOrderedAscending
+        || ![self matchesOneOfConditions:map[@"oneOfConditions"]])
+        return;
+
+    OAIAPHelper *helper = OAIAPHelper.sharedInstance;
+    NSString *inAppId = [map[@"in_app"] isKindOfClass:NSString.class] ? map[@"in_app"] : nil;
+    NSArray *purchasedInApps = [map[@"purchased_in_apps"] isKindOfClass:NSArray.class] ? map[@"purchased_in_apps"] : nil;
+    OAProduct *product = nil;
+    NSMutableSet<OAProduct *> *exclusions = [NSMutableSet set];
+    for (OAProduct *item in helper.inApps)
     {
-        int execCount = (int)[[NSUserDefaults standardUserDefaults] integerForKey:kAppExecCounter];
-
-        NSString *message = [map objectForKey:@"message"];
-        NSString *description = [map objectForKey:@"description"];
-        NSString *icon = [map objectForKey:@"icon"];
-        NSString *url = [map objectForKey:@"url"];
-        NSString *inAppId = [map objectForKey:@"in_app"];
-        NSArray *purchasedInApps = [map objectForKey:@"purchased_in_apps"];
-        NSString *textButtonTitle = [map objectForKey:@"button_title"];
-        
-        NSMutableDictionary<NSString *, UIColor *> *mutableDictionary = [NSMutableDictionary new];
-        NSString *bgColor = [map objectForKey:@"bg_color"];
-        NSString *titleColor = [map objectForKey:@"title_color"];
-        NSString *descrColor = [map objectForKey:@"description_color"];
-        NSString *statusBarColor = [map objectForKey:@"status_bar_color"];
-        NSString *buttonTitleColor = [map objectForKey:@"button_title_color"];
-
-        if (bgColor)
-            [mutableDictionary setObject:[UIColor colorFromString:bgColor] forKey:@"bg_color"];
-        if (titleColor)
-            [mutableDictionary setObject:[UIColor colorFromString:titleColor] forKey:@"title_color"];
-        if (descrColor)
-            [mutableDictionary setObject:[UIColor colorFromString:descrColor] forKey:@"description_color"];
-        if (statusBarColor)
-            [mutableDictionary setObject:[UIColor colorFromString:statusBarColor] forKey:@"status_bar_color"];
-        if (buttonTitleColor)
-            [mutableDictionary setObject:[UIColor colorFromString:buttonTitleColor] forKey:@"button_title_color"];
-        
-        _colors = [NSDictionary dictionaryWithDictionary:mutableDictionary];
-        
-        NSDateFormatter *df = [[NSDateFormatter alloc] init];
-        [df setDateFormat:@"dd-MM-yyyy HH:mm"];
-        NSDate *start = [df dateFromString:[map objectForKey:@"start"]];
-        NSDate *end = [df dateFromString:[map objectForKey:@"end"]];
-        
-        int showStartFrequency = [[map objectForKey:@"show_start_frequency"] intValue];
-        double showDayFrequency = [[map objectForKey:@"show_day_frequency"] doubleValue];
-        int maxTotalShow = [[map objectForKey:@"max_total_show"] intValue];
-        
-        OAIAPHelper *helper = [OAIAPHelper sharedInstance];
-        NSArray *conditions = [map objectForKey:@"oneOfConditions"];
-        if (![self matchesOneOfConditions:conditions])
-            return;
-
-        NSDate *date = [NSDate date];
-        if ([date timeIntervalSinceDate:start] > 0 && [date timeIntervalSinceDate:end] < 0)
+        if (inAppId.length > 0 && [item.productIdentifier hasSuffix:inAppId])
         {
-            dispatch_async(dispatch_get_main_queue(), ^{
-                
-                OAAppSettings *settings = [OAAppSettings sharedManager];
-                int discountId = [self getDiscountId:message description:description start:start end:end];
-                BOOL discountChanged = settings.discountId.get != discountId;
-                if (discountChanged)
-                    [settings.discountTotalShow set:0];
-                
-                if (discountChanged
-                    || execCount - settings.discountShowNumberOfStarts.get >= showStartFrequency
-                    || [date timeIntervalSince1970] - settings.discountShowDatetime.get > 60 * 60 * 24 * showDayFrequency)
-                {
-                    if (settings.discountTotalShow.get < maxTotalShow)
-                    {
-                        [settings.discountId set:discountId];
-                        [settings.discountTotalShow set:settings.discountTotalShow.get + 1];
-                        [settings.discountShowNumberOfStarts set:execCount];
-                        [settings.discountShowDatetime set:[date timeIntervalSince1970]];
-                        
-                        _title = message ? message : @"";
-                        _description = description ? description : @"";
-                        _icon = icon;
-                        _url = url ? url : @"";
-                        _textButtonTitle = textButtonTitle ? textButtonTitle : @"";
-                        
-                        NSArray<OAProduct *> *inApps = helper.inApps;
-                        OAProduct *product = nil;
-                        for (OAProduct *p in inApps)
-                        {
-                            NSString *identifier = p.productIdentifier;
-                            if (!product && inAppId && [identifier hasSuffix:inAppId])
-                            {
-                                product = p;
-                                if ([p isPurchased])
-                                    return;
-                            }
-                        }
-                        if ([self isAnyInAppPurchased:purchasedInApps])
-                            return;
-                        
-                        if (AFNetworkReachabilityManager.sharedManager.isReachable)
-                        {
-                            [helper requestProductsWithCompletionHandler:^(BOOL success) {
-                                
-                                dispatch_async(dispatch_get_main_queue(), ^{
-                                    _conditions = conditions;
-                                    _purchasedInApps = purchasedInApps;
-                                    _product = product;
-                                    [self showDiscountBanner];
-                                });
-                            }];
-                        }
-                    }
-                }
-            });
+            [exclusions addObject:item];
+            product = item;
         }
+        for (NSString *purchased in purchasedInApps)
+            if ([purchased isKindOfClass:NSString.class] && [item.productIdentifier hasSuffix:purchased])
+                [exclusions addObject:item];
+    }
+    _purchaseExclusions = [exclusions copy];
+    if ([self hasExcludedPurchase])
+        return;
+
+    _title = [map[@"message"] isKindOfClass:NSString.class] ? map[@"message"] : @"";
+    _description = [map[@"description"] isKindOfClass:NSString.class] ? map[@"description"] : @"";
+    _url = [map[@"url"] isKindOfClass:NSString.class] ? map[@"url"] : @"";
+    _icon = [map[@"icon"] isKindOfClass:NSString.class] ? map[@"icon"] : nil;
+    _textButtonTitle = [map[@"button_title"] isKindOfClass:NSString.class] ? map[@"button_title"] : @"";
+    _titleColor = [self colorForKey:@"title_color" inCampaign:map];
+    _descriptionColor = [self colorForKey:@"description_color" inCampaign:map];
+    _buttonTitleColor = [self colorForKey:@"button_title_color" inCampaign:map];
+    _conditions = map[@"oneOfConditions"];
+    _saleStart = start;
+    _saleEnd = end;
+    _saleId = [self getDiscountId:_title description:_description start:start end:end];
+    _currentSaleDiscount = [map[@"discount"] isKindOfClass:NSString.class] ? map[@"discount"] : @"";
+    _maxTotalShow = [map[@"max_total_show"] intValue];
+    _showStartFrequency = [map[@"show_start_frequency"] intValue];
+    _showDayFrequency = [map[@"show_day_frequency"] doubleValue];
+    _product = _url.length > 0 ? product : nil;
+    if ([_url isEqualToString:proSaleURL])
+        _product = helper.proMonthly;
+    else if ([_url isEqualToString:mapsPlusSaleURL] || [_url isEqualToString:freeVersionSaleURL])
+        _product = helper.mapsAnnually;
+
+    if (![self isDiscountAllowed])
+        return;
+
+    if (!_product)
+    {
+        [self tryPresentSaleSheet];
+    }
+    else
+    {
+        NSUInteger generation = _campaignGeneration;
+        [helper requestProductsWithCompletionHandler:^(BOOL success) {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (generation != _campaignGeneration)
+                    return;
+                [self notifySaleChanged];
+                if (success || _testSaleLoaded)
+                    [self tryPresentSaleSheet];
+            });
+        }];
     }
 }
 
-- (BOOL) canShowBannerAgain
+- (UIColor *)colorForKey:(NSString *)key inCampaign:(NSDictionary *)campaign
 {
-    return ![OAAppSettings sharedManager].settingDoNotShowPromotions.get
-        && [self matchesOneOfConditions:_conditions]
-        && ![_product isPurchased]
-        && ![self isAnyInAppPurchased:_purchasedInApps];
+    NSString *value = campaign[key];
+    return [value isKindOfClass:NSString.class] && value.length > 0 ? [UIColor colorFromString:value] : nil;
 }
 
-- (BOOL) isAnyInAppPurchased:(NSArray<NSString *> *)inAppIds
+- (BOOL)hasExcludedPurchase
 {
-    for (OAProduct *p in [OAIAPHelper sharedInstance].inApps)
-        for (NSString *inAppId in inAppIds)
-            if ([p.productIdentifier hasSuffix:inAppId] && [p isPurchased])
-                return YES;
+    for (OAProduct *item in _purchaseExclusions)
+        if (item.isPurchased)
+            return YES;
     return NO;
+}
+
+- (BOOL)hasActiveSale
+{
+    NSDate *date = NSDate.date;
+    NSString *testURL = self.simulatedSaleRoute;
+    return (_testSaleLoaded ? [_url isEqualToString:testURL] : !testURL)
+        && ![self arePromotionsDisabled] && _title.length > 0 && _saleStart && _saleEnd
+        && [date compare:_saleStart] != NSOrderedAscending && [date compare:_saleEnd] == NSOrderedAscending
+        && ![self hasExcludedPurchase] && [self matchesOneOfConditions:_conditions];
+}
+
+- (BOOL)arePromotionsDisabled
+{
+    return OAAppSettings.sharedManager.settingDoNotShowPromotions.get && OAIAPHelper.isPaidVersion;
+}
+
+- (NSString *)currentSaleTitle
+{
+    return [self hasActiveSale] ? _title : @"";
+}
+
+- (NSString *)currentSaleDiscount
+{
+    if (![self hasActiveSale])
+        return @"";
+    return _currentSaleDiscount.length > 0 ? _currentSaleDiscount : [self currentPlanOfferDiscount];
+}
+
+- (NSString *)currentPlanOfferDiscount
+{
+    OAIAPHelper *helper = OAIAPHelper.sharedInstance;
+    NSArray<OAProduct *> *products;
+    if ([self.currentSalePlan isEqualToString:FEATURE_PRO])
+        products = @[helper.proMonthly, helper.proAnnually];
+    else if ([self.currentSalePlan isEqualToString:FEATURE_MAPS])
+        products = @[helper.mapsAnnually];
+    else
+        return @"";
+    for (OAProduct *product in products)
+    {
+        OAProductDiscount *offer = product.eligibleDiscountOffer;
+        if (offer.originalPrice.doubleValue > 0 && offer.paymentMode != OAProductDiscountPaymentModeFreeTrial
+            && offer.discountPercent > 0)
+            return offer.getDescriptionTitle;
+    }
+    return @"";
+}
+
+- (NSString *)currentProSaleDiscount
+{
+    return [self.currentSalePlan isEqualToString:FEATURE_PRO] ? self.currentSaleDiscount : @"";
+}
+
+- (BOOL)opensUnlimitedMapDownloads
+{
+    return [_url isEqualToString:choosePlanRoute] || [_url isEqualToString:unlimitedMapDownloadsURL];
+}
+
+- (NSString *)currentUnlimitedMapDownloadsDiscount
+{
+    if ([self opensUnlimitedMapDownloads] && !_product)
+        return self.currentSaleDiscount;
+    if (![self hasActiveSale] || OAIAPHelper.isOsmAndProAvailable
+        || ([self.currentSalePlan isEqualToString:FEATURE_MAPS] && OAIAPHelper.isMapsPlusAvailable))
+        return @"";
+    return [self currentPlanOfferDiscount];
+}
+
+- (void)notifySaleChanged
+{
+    [OARootViewController.instance updateLeftPanelMenu];
+    [NSNotificationCenter.defaultCenter postNotificationName:OADiscountInfoUpdatedNotification object:self];
+}
+
+- (instancetype)init
+{
+    self = [super init];
+    if (self)
+        [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(productsRequested) name:OAIAPProductsRequestSucceedNotification object:nil];
+    return self;
+}
+
+- (void)productsRequested
+{
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [self notifySaleChanged];
+    });
+}
+
+- (NSString *)currentSalePlan
+{
+    if ([_url isEqualToString:proSaleURL])
+        return FEATURE_PRO;
+    if ([_url isEqualToString:mapsPlusSaleURL] || [_url isEqualToString:freeVersionSaleURL])
+        return FEATURE_MAPS;
+    return @"";
+}
+
+- (BOOL)shouldShowCurrentSaleInMenu
+{
+    return _url.length > 0 && [self hasActiveSale] && !OAIAPHelper.isPaidVersion;
+}
+
+- (BOOL)isDiscountAllowed
+{
+    OAAppSettings *settings = OAAppSettings.sharedManager;
+    BOOL hasPurchases = OAIAPHelper.isPaidVersion;
+    BOOL canShowThisSession = _testSaleLoaded ? !_testSaleShown : (!_shownThisSession || hasPurchases);
+    NSString *plan = self.currentSalePlan;
+    BOOL purchased = (plan.length > 0 && OAIAPHelper.isOsmAndProAvailable)
+        || ([plan isEqualToString:FEATURE_MAPS] && OAIAPHelper.isMapsPlusAvailable);
+    return (_startupRequest || hasPurchases) && [self hasActiveSale] && [self isDiscountFrequencyAllowed]
+        && canShowThisSession
+        && !_presentationPending && (!purchased || _testSaleLoaded)
+        && !settings.followTheRoute.get && !OARoutingHelper.sharedInstance.isFollowingMode
+        && !UIApplication.sharedApplication.isCarPlayConnected;
+}
+
+- (BOOL)isDiscountFrequencyAllowed
+{
+    if (_testSaleLoaded)
+        return YES;
+
+    OAAppSettings *settings = OAAppSettings.sharedManager;
+    BOOL changed = settings.discountId.get != _saleId;
+    int totalShow = changed ? 0 : settings.discountTotalShow.get;
+    int execCount = (int)[NSUserDefaults.standardUserDefaults integerForKey:kAppExecCounter];
+    BOOL frequencyReached = changed
+        || execCount - settings.discountShowNumberOfStarts.get >= _showStartFrequency
+        || NSDate.date.timeIntervalSince1970 - settings.discountShowDatetime.get > 60 * 60 * 24 * _showDayFrequency;
+    return totalShow < _maxTotalShow && frequencyReached;
+}
+
+- (BOOL)isMapReadyForDiscount
+{
+    OARootViewController *root = OARootViewController.instance;
+    return root.view.window && root.navigationController.topViewController == root
+        && !root.presentedViewController && !root.navigationController.presentedViewController;
+}
+
+- (void)recordDiscountShownForSaleId:(int)saleId testSale:(BOOL)testSale generation:(NSUInteger)generation
+{
+    if (testSale)
+    {
+        if (generation == _campaignGeneration)
+            _testSaleShown = YES;
+    }
+    else
+    {
+        _shownThisSession = YES;
+        OAAppSettings *settings = OAAppSettings.sharedManager;
+        BOOL changed = settings.discountId.get != saleId;
+        [settings.discountTotalShow set:changed ? 1 : settings.discountTotalShow.get + 1];
+        [settings.discountId set:saleId];
+        [settings.discountShowNumberOfStarts set:(int)[NSUserDefaults.standardUserDefaults integerForKey:kAppExecCounter]];
+        [settings.discountShowDatetime set:NSDate.date.timeIntervalSince1970];
+    }
+    _presentationPending = NO;
 }
 
 - (BOOL) matchesOneOfConditions:(NSArray *)conditions
 {
-    if (!conditions)
+    if (!conditions || [conditions isKindOfClass:NSNull.class])
         return YES;
+    if (![conditions isKindOfClass:NSArray.class])
+        return NO;
 
     OAIAPHelper *helper = [OAIAPHelper sharedInstance];
     NSArray <id<OACondition>> *purchaseConditions = [NSArray arrayWithObjects:[[OAPurchasedPluginCondition alloc] initWithIAPHelper:helper],
@@ -432,8 +650,10 @@ static NSString *FEATURE_NAUTICAL = @"nautical";
     BOOL oneOfConditionsMatch = NO;
     for (NSDictionary *conditionDictionary in conditions)
     {
-        NSArray *conditionsArray = [conditionDictionary valueForKey:@"condition"];
-        if (conditionsArray && [conditionsArray count] > 0)
+        if (![conditionDictionary isKindOfClass:NSDictionary.class])
+            continue;
+        NSArray *conditionsArray = conditionDictionary[@"condition"];
+        if ([conditionsArray isKindOfClass:NSArray.class] && conditionsArray.count > 0)
         {
             BOOL conditionMatch = YES;
             for (NSDictionary *condition in conditionsArray)
@@ -450,10 +670,12 @@ static NSString *FEATURE_NAUTICAL = @"nautical";
 
 - (BOOL) matchesCondition:(NSArray<id<OACondition>> *)purchaseConditions condition:(NSDictionary *)condition
 {
+    if (![condition isKindOfClass:NSDictionary.class])
+        return NO;
     for (id<OACondition> purchaseCondition : purchaseConditions)
     {
         NSString *value = [condition valueForKey:[purchaseCondition getId]];
-        if (value && [value length] > 0)
+        if ([value isKindOfClass:NSString.class] && value.length > 0)
             return [purchaseCondition matches:value];
     }
     return NO;
@@ -468,23 +690,66 @@ static NSString *FEATURE_NAUTICAL = @"nautical";
     return (int)result;
 }
 
-- (void) showDiscountBanner
+- (void)tryPresentSaleSheet
 {
-    if (!_discountToolbar)
-    {
-        _discountToolbar = [[OADiscountToolbarViewController alloc] initWithNibName:@"OADiscountToolbarViewController" bundle:nil];
-        _discountToolbar.discountDelegate = self;
-    }
-    
-    UIImage *icon = _icon ? [OAUtilities getTintableImageNamed:_icon] : nil;
+    BOOL allowed = [self isDiscountAllowed];
+    _presentationDeferred = allowed && ![self isMapReadyForDiscount];
+    if (!allowed || _presentationDeferred)
+        return;
+
+    UIImage *icon = _icon ? [OAUtilities getTintableImageNamed:_icon] : [UIImage imageNamed:ACImageNameIcActionGift];
     if (!icon)
-        icon = [OAUtilities getTintableImageNamed:ACImageNameIcActionGift];
-    
-    [_discountToolbar setTitle:_title description:_description icon:icon buttonText:_textButtonTitle colors:_colors];
-    
-    _bannerVisible = YES;
-    
-    [[OARootViewController instance].mapPanel showToolbar:_discountToolbar];
+        icon = [UIImage imageNamed:ACImageNameIcActionGift];
+    OADiscountBottomSheetViewController *controller = [[OADiscountBottomSheetViewController alloc]
+        initWithSaleTitle:_title description:_description discount:self.currentSaleDiscount product:_product icon:icon buttonTitle:_textButtonTitle
+        titleColor:_titleColor descriptionColor:_descriptionColor buttonTitleColor:_buttonTitleColor];
+    if (_url.length > 0)
+    {
+        __weak __typeof(self) weakSelf = self;
+        controller.onOpen = ^{
+            [weakSelf openCurrentSale];
+        };
+    }
+    UINavigationController *navigation = [[OADiscountNavigationController alloc] initWithRootViewController:controller];
+    navigation.modalPresentationStyle = UIModalPresentationPageSheet;
+    navigation.modalPresentationCapturesStatusBarAppearance = YES;
+    UISheetPresentationController *sheet = navigation.sheetPresentationController;
+    sheet.detents = @[UISheetPresentationControllerDetent.mediumDetent, UISheetPresentationControllerDetent.largeDetent];
+    sheet.selectedDetentIdentifier = UISheetPresentationControllerDetentIdentifierLarge;
+    sheet.prefersGrabberVisible = YES;
+    sheet.preferredCornerRadius = 28;
+    int saleId = _saleId;
+    BOOL testSale = _testSaleLoaded;
+    NSUInteger generation = _campaignGeneration;
+    _presentationPending = YES;
+    [OARootViewController.instance presentViewController:navigation animated:YES completion:^{
+        [self recordDiscountShownForSaleId:saleId testSale:testSale generation:generation];
+    }];
+    if (!navigation.presentingViewController)
+        _presentationPending = NO;
+}
+
+- (void)openCurrentSale
+{
+    if (_url.length == 0 || ![self hasActiveSale])
+        return;
+
+    UINavigationController *presenter = OARootViewController.instance.navigationController;
+    if (self.currentSalePlan.length > 0 && _product)
+    {
+        OAChoosePlanViewController *controller = [[OAChoosePlanViewController alloc] initWithProduct:_product type:EOAChooseSubscription];
+        UINavigationController *navigation = [[UINavigationController alloc] initWithRootViewController:controller];
+        navigation.navigationBarHidden = YES;
+        [presenter presentViewController:navigation animated:YES completion:nil];
+    }
+    else if ([self opensUnlimitedMapDownloads])
+    {
+        [OAChoosePlanHelper showChoosePlanScreenWithFeature:OAFeature.UNLIMITED_MAP_DOWNLOADS navController:presenter];
+    }
+    else
+    {
+        [self openUrl];
+    }
 }
 
 - (void) openUrl
@@ -569,10 +834,10 @@ static NSString *FEATURE_NAUTICAL = @"nautical";
                 });
             }
         }
-        else if ([_url hasPrefix:@"show-choose-plan:"])
+        else if ([_url hasPrefix:choosePlanRoute])
         {
             OAMapPanelViewController *mapPanel = [OARootViewController instance].mapPanel;
-            NSString *featureSuffix = [_url substringFromIndex:[@"show-choose-plan:" length]];
+            NSString *featureSuffix = [_url substringFromIndex:[choosePlanRoute length]];
             if ([featureSuffix isEqualToString:@"free-version"] || [featureSuffix isEqualToString:@"osmand-maps-plus"])
                 [OAChoosePlanHelper showChoosePlanScreenWithSuffix:@"maps.plus" navController:mapPanel.navigationController];
             else if ([featureSuffix isEqualToString:@"osmand-pro"])
@@ -593,8 +858,6 @@ static NSString *FEATURE_NAUTICAL = @"nautical";
                 [OAChoosePlanHelper showChoosePlanScreenWithFeature:[OAFeature HOURLY_MAP_UPDATES] navController:mapPanel.navigationController];
             else if ([featureSuffix isEqualToString:@"monthly-map-updates"])
                 [OAChoosePlanHelper showChoosePlanScreenWithFeature:[OAFeature MONTHLY_MAP_UPDATES] navController:mapPanel.navigationController];
-            else if ([featureSuffix isEqualToString:@"unlimited-map-downloads"])
-                [OAChoosePlanHelper showChoosePlanScreenWithFeature:[OAFeature UNLIMITED_MAP_DOWNLOADS] navController:mapPanel.navigationController];
             else if ([featureSuffix isEqualToString:@"combined-wiki"])
                 [OAChoosePlanHelper showChoosePlanScreenWithFeature:[OAFeature COMBINED_WIKI] navController:mapPanel.navigationController];
             else if ([featureSuffix isEqualToString:@"carplay"])
@@ -609,21 +872,6 @@ static NSString *FEATURE_NAUTICAL = @"nautical";
             [OAUtilities callUrl:_url];
         }
     }
-}
-
-#pragma mark - OADiscountToolbarViewControllerProtocol
-
-- (void) discountToolbarPress
-{
-    _bannerVisible = NO;
-    [self openUrl];
-    [[OARootViewController instance].mapPanel hideToolbar:_discountToolbar];
-}
-
-- (void) discountToolbarClose
-{
-    _bannerVisible = NO;
-    [[OARootViewController instance].mapPanel hideToolbar:_discountToolbar];
 }
 
 @end

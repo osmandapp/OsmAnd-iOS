@@ -17,6 +17,7 @@
 #import "OALocationServices.h"
 #import "OAMapViewState.h"
 #import "OADownloadMapWidget.h"
+#import "OADiscountHelper.h"
 #import <JASidePanelController.h>
 #import <UIViewController+JASidePanel.h>
 #import "OsmAndApp.h"
@@ -896,9 +897,13 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
     weatherLayerSettingsViewController.onChangeSwitchLayerAction = ^{
         [weakSelf updateStateWeatherLayersButton];
     };
+    weatherLayerSettingsViewController.onCloseAction = ^{
+        [OADiscountHelper.instance retryDeferredPresentation];
+    };
 
     UINavigationController *navigationController = [[UINavigationController alloc] initWithRootViewController:weatherLayerSettingsViewController];
     navigationController.modalPresentationStyle = UIModalPresentationPageSheet;
+    navigationController.presentationController.delegate = weatherLayerSettingsViewController;
 
     UISheetPresentationController *sheet = navigationController.sheetPresentationController;
     if (sheet)
@@ -980,8 +985,12 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
 - (void)handleLongPressCompass
 {
     OAProfileGeneralSettingsParametersViewController *settingsViewController = [[OAProfileGeneralSettingsParametersViewController alloc] initMapOrientationFromMap];
+    settingsViewController.onCloseAction = ^{
+        [OADiscountHelper.instance retryDeferredPresentation];
+    };
     UINavigationController *navigationController = [[UINavigationController alloc] initWithRootViewController:settingsViewController];
     navigationController.modalPresentationStyle = UIModalPresentationPageSheet;
+    navigationController.presentationController.delegate = settingsViewController;
     UISheetPresentationController *sheet = navigationController.sheetPresentationController;
     if (sheet)
     {
@@ -1518,7 +1527,7 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
     BOOL isToolbarVisible = _toolbarViewController && _toolbarViewController.view.superview;
     if (isToolbarVisible)
     {
-        BOOL isAllowToolbarsVisible = (isToolbarVisible && ([_mapPanelViewController isTopToolbarSearchVisible] || [_mapPanelViewController isTopToolbarDiscountVisible]));
+        BOOL isAllowToolbarsVisible = (isToolbarVisible && [_mapPanelViewController isTopToolbarSearchVisible]);
         if (isAllowToolbarsVisible)
             self.topWidgetsViewYConstraint.constant = _toolbarViewController.view.frame.size.height;
         else
@@ -1592,7 +1601,7 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
         ctxToolbarH = [_mapPanelViewController getTargetToolbarHeight];
     
     BOOL isToolbarVisible = !_mapInfoController.weatherToolbarVisible && _toolbarViewController && _toolbarViewController.view.superview;
-    BOOL isAllowToolbarsVisible = isToolbarVisible && ([_mapPanelViewController isTopToolbarSearchVisible] || [_mapPanelViewController isTopToolbarDiscountVisible]);
+    BOOL isAllowToolbarsVisible = isToolbarVisible && [_mapPanelViewController isTopToolbarSearchVisible];
     CGFloat classicToolbarH = 0.0;
     if (isAllowToolbarsVisible)
         classicToolbarH = _toolbarViewController.view.frame.size.height;
@@ -1992,7 +2001,7 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
     BOOL isTargetBackButtonVisible = [_mapPanelViewController isTargetBackButtonVisible];
     BOOL isToolbarAllowed = !contextMenuMode && !isDashboardVisible && !isWeatherToolbarVisible;
     BOOL isToolbarVisible = isToolbarAllowed && _toolbarViewController && _toolbarViewController.view.superview;
-    BOOL isAllowToolbarsVisible = (isToolbarVisible && ([_mapPanelViewController isTopToolbarSearchVisible] || [_mapPanelViewController isTopToolbarDiscountVisible]));
+    BOOL isAllowToolbarsVisible = (isToolbarVisible && [_mapPanelViewController isTopToolbarSearchVisible]);
     BOOL isButtonsVisible = isToolbarVisible ? isAllowToolbarsVisible
         : (isInContextMenuVisible || (!isWeatherToolbarVisible && !isDashboardVisible && !isRouteInfoVisible && !isTargetToHideVisible));
     BOOL isPanelAllowed = isButtonsVisible && !contextMenuMode && !isScrollableHudVisible && _mapPanelViewController.activeTargetType != OATargetChangePosition;

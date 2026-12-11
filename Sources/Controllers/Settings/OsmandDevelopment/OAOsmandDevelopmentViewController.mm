@@ -56,6 +56,8 @@ NSString *const kAisTrackerSimulationKey = @"kAisTrackerSimulationKey";
 NSString *const kAisTrackerDebugLoggingKey = @"kAisTrackerDebugLoggingKey";
 NSString *const kTraceRenderingKey = @"kTraceRenderingKey";
 NSString *const kSimulateOBDDataKey = @"kSimulateOBDDataKey";
+NSString *const kShowFreeVersionBannerKey = @"kShowFreeVersionBannerKey";
+NSString *const kShowDiscountBottomSheetKey = @"kShowDiscountBottomSheetKey";
 NSString *const kImageCacheKey = @"kImageCacheKey";
 NSString *const kBLEScanerKey = @"kBLEScanerKey";
 NSString *const kShowPrimitivesDebugInfoKey = @"kShowPrimitivesDebugInfoKey";
@@ -115,6 +117,22 @@ NSString *const kSpatialTextSearchKey = @"kSpatialTextSearchKey";
         kCellTitleKey : OALocalizedString(@"simulate_obd"),
         @"isOn" : @([[OAAppSettings sharedManager].simulateOBDData get])
     }];
+
+    [simulationSection addRowFromDictionary:@{
+        kCellTypeKey : [OASwitchTableViewCell getCellIdentifier],
+        kCellKeyKey : kShowFreeVersionBannerKey,
+        kCellTitleKey : OALocalizedString(@"show_free_version_banner"),
+        @"isOn" : @([[OAAppSettings sharedManager].shouldShowFreeVersionBanner get])
+    }];
+
+    [simulationSection addRowFromDictionary:@{
+        kCellTypeKey : [OASwitchTableViewCell getCellIdentifier],
+        kCellKeyKey : kShowDiscountBottomSheetKey,
+        kCellTitleKey : OALocalizedString(@"show_discount_bottom_sheet"),
+        @"isOn" : @([[OAAppSettings sharedManager].isSaleSimulationEnabled get])
+    }];
+    if (OAAppSettings.sharedManager.isSaleSimulationEnabled.get)
+        [simulationSection addRowFromDictionary:@{kCellTypeKey : SegmentTextTableViewCell.reuseIdentifier}];
 
     AisTrackerPlugin *aisPlugin = (AisTrackerPlugin *)[OAPluginsHelper getPlugin:AisTrackerPlugin.class];
     
@@ -249,6 +267,20 @@ NSString *const kSpatialTextSearchKey = @"kSpatialTextSearchKey";
     OATableRowData *item = [_data itemForIndexPath:indexPath];
     NSString *type = item.cellType;
     
+    if ([type isEqualToString:SegmentTextTableViewCell.reuseIdentifier])
+    {
+        SegmentTextTableViewCell *cell = [self.tableView dequeueReusableCellWithIdentifier:type];
+        if (!cell)
+            cell = [NSBundle.mainBundle loadNibNamed:type owner:self options:nil].firstObject;
+        OAAppSettings *settings = OAAppSettings.sharedManager;
+        [cell configureSegmentedControlWithTitles:@[OALocalizedString(@"product_title_pro"), OALocalizedString(@"product_title_plus")]
+                             selectedSegmentIndex:settings.simulateMapsPlusDiscount.get ? 1 : 0 selectedTitles:nil];
+        cell.didSelectSegmentIndex = ^(NSInteger index) {
+            [settings.simulateMapsPlusDiscount set:index == 1];
+        };
+        cell.selectionStyle = UITableViewCellSelectionStyleNone;
+        return cell;
+    }
     if ([type isEqualToString:[OAValueTableViewCell getCellIdentifier]])
     {
         OAValueTableViewCell* cell = [self.tableView dequeueReusableCellWithIdentifier:[OAValueTableViewCell getCellIdentifier]];
@@ -323,6 +355,16 @@ NSString *const kSpatialTextSearchKey = @"kSpatialTextSearchKey";
         [[OAAppSettings sharedManager].simulateOBDData set:sender.isOn];
         if (!sender.isOn)
             [[DeviceHelper shared] disconnectOBDSimulator];
+    }
+    else if ([item.key isEqualToString:kShowFreeVersionBannerKey])
+    {
+        [[OAAppSettings sharedManager].shouldShowFreeVersionBanner set:sender.isOn];
+    }
+    else if ([item.key isEqualToString:kShowDiscountBottomSheetKey])
+    {
+        [[OAAppSettings sharedManager].isSaleSimulationEnabled set:sender.isOn];
+        [self generateData];
+        [self.tableView reloadData];
     }
     else if ([item.key isEqualToString:kAisTrackerDebugLoggingKey])
     {

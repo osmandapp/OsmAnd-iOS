@@ -498,6 +498,8 @@ static NSString * const useOldRoutingKey = @"useOldRoutingKey";
 static NSString * const useSharedRoutingKey = @"useSharedRoutingKey";
 static NSString * const useSharedSearchKey = @"useSharedSearchKey";
 static NSString * const simulateOBDDataKey = @"simulateOBDDataKey";
+static NSString * const isSaleSimulationEnabledKey = @"shouldShowDiscountBottomSheetKey";
+static NSString * const simulateMapsPlusDiscountKey = @"simulate_maps_plus_discount";
 
 static NSString * const useSeparateLayoutsKey = @"use_separate_layouts";
 static NSString * const unfoldedScreenModeKey = @"unfolded_screen_mode";
@@ -7402,6 +7404,11 @@ static NSString *kOfflineKey = @"OFFLINE";
 
         _simulateOBDData = [[[OACommonBoolean withKey:simulateOBDDataKey defValue:NO] makeGlobal] makeShared];
         [_globalPreferences setObject:_simulateOBDData forKey:@"simulate_obd_data"];
+
+        _isSaleSimulationEnabled = [[[OACommonBoolean withKey:isSaleSimulationEnabledKey defValue:NO] makeGlobal] makeShared];
+        [_globalPreferences setObject:_isSaleSimulationEnabled forKey:@"should_show_discount_bottom_sheet"];
+        _simulateMapsPlusDiscount = [[[OACommonBoolean withKey:simulateMapsPlusDiscountKey defValue:NO] makeGlobal] makeShared];
+        [_globalPreferences setObject:_simulateMapsPlusDiscount forKey:simulateMapsPlusDiscountKey];
         
         _wikiShowImagePreviews = [[OACommonBoolean withKey:@"wikiShowImagePreviews" defValue:YES] makeGlobal];
         [_globalPreferences setObject:_wikiShowImagePreviews forKey:@"wiki_show_image_previews"];

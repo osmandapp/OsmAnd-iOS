@@ -429,6 +429,7 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
         tableView.register(UINib(nibName: OATwoButtonsTableViewCell.reuseIdentifier, bundle: nil), forCellReuseIdentifier: OATwoButtonsTableViewCell.reuseIdentifier)
         tableView.register(UINib(nibName: OASimpleTableViewCell.reuseIdentifier, bundle: nil), forCellReuseIdentifier: OASimpleTableViewCell.reuseIdentifier)
         tableView.register(UINib(nibName: OALargeImageTitleDescrTableViewCell.reuseIdentifier, bundle: nil), forCellReuseIdentifier: OALargeImageTitleDescrTableViewCell.reuseIdentifier)
+        tableView.register(FreeBackupBannerCell.self, forCellReuseIdentifier: FreeBackupBannerCell.reuseIdentifier)
         
         registerObservers()
     }
@@ -458,7 +459,7 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
         }
         indexingProgressTimer?.invalidate()
         loaderRefreshTimer?.invalidate()
-        unregisterNotificationsAndObservers()
+        observers.forEach { $0.detach() }
     }
     
     func setFolderToOpenAfterLoad(_ selectedFolderPath: String) {
@@ -498,10 +499,25 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
         openSubfolderIfNeeded()
     }
     
+    private func addBackupPromoSectionIfNeeded(isEditing: Bool) {
+        guard isRootFolder, !isEditing, !isSearchActive, !isSelectionModeInSearch, !isEditFilterActive,
+              !OAIAPHelper.isBackupAvailable(),
+              !UserDefaults.standard.bool(for: .tracksBackupPromoDismissed),
+              !rootFolder.getFlattenedTrackItems().isEmpty else { return }
+        let section = OATableSectionData()
+        section.createNewRow().cellType = FreeBackupBannerCell.reuseIdentifier
+        tableData.addSection(section, at: 0)
+    }
+
     private func registerObservers() {
         addObserver(OAAutoObserverProxy(self, withHandler: #selector(onObservedRecordedTrackChanged), andObserve: app.trackRecordingObservable))
         addObserver(OAAutoObserverProxy(self, withHandler: #selector(onObservedRecordedTrackChanged), andObserve: app.trackStartStopRecObservable))
         NotificationCenter.default.addObserver(self, selector: #selector(didFinishImport), name: NSNotification.Name.OAGPXImportUIHelperDidFinishImport, object: nil)
+        if isRootFolder {
+            for name in [Notification.Name.OAIAPProductPurchased, .OAIAPProductsRestored, .OADiscountInfoUpdated] {
+                NotificationCenter.default.addObserver(self, selector: #selector(refreshBackupPromo), name: name, object: nil)
+            }
+        }
         let updateDistanceAndDirectionSelector = #selector(updateDistanceAndDirection as () -> Void)
         addObserver(OAAutoObserverProxy(self, withHandler: updateDistanceAndDirectionSelector, andObserve: app.locationServices.updateLocationObserver))
         addObserver(OAAutoObserverProxy(self, withHandler: updateDistanceAndDirectionSelector, andObserve: app.locationServices.updateHeadingObserver))
@@ -509,10 +525,6 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
     
     private func addObserver(_ observer: OAAutoObserverProxy) {
         observers.append(observer)
-    }
-    
-    private func unregisterNotificationsAndObservers() {
-        observers.forEach { $0.detach() }
     }
     
     private func reloadTableViewOnAppearIfNeeded() {
@@ -736,6 +748,7 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
         }
 
         addCalculatingStatsSectionIfNeeded(isEditing: isEditing)
+        addBackupPromoSectionIfNeeded(isEditing: isEditing)
 
         let lastNonEmptySection = mainSection.rowCount() > 0 ? mainSection : recordingTracksSection
         if let lastNonEmptySection, lastNonEmptySection.rowCount() > 0 {
@@ -2141,44 +2154,31 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
     }
     
     @objc private func onObservedRecordedTrackChanged() {
-         guard isRootFolder else { return }
-         DispatchQueue.main.async { [weak self] in
-             guard let self else { return }
-             if self.isContextMenuVisible {
-                 self.shouldReloadTableView = true
-                 return
-             }
+        guard isRootFolder else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            guard view.window != nil, !isContextMenuVisible else {
+                shouldReloadTableView = true
+                return
+            }
 
-             guard view.window != nil else {
-                 shouldReloadTableView = true
-                 return
-             }
-             let wasIndexingRowShown = isIndexingRowShown
-             generateData()
-             guard wasIndexingRowShown == isIndexingRowShown else {
-                 tableView.reloadData()
-                 return
-             }
-             
-             let section = 0
-             guard tableView.numberOfSections > section else {
-                 return
-             }
-             
-             let numberOfRows = tableView.numberOfRows(inSection: section)
-             if numberOfRows > 0 {
-                 let indexPath = IndexPath(row: 0, section: section)
-                 
-                 if tableView.indexPathsForVisibleRows?.contains(indexPath) == true {
-                     tableView.reloadRows(at: [indexPath], with: .none)
-                 } else {
-                     tableView.reloadData()
-                 }
-             } else {
-                 tableView.reloadData()
-             }
-         }
-     }
+            let wasIndexingRowShown = isIndexingRowShown
+            generateData()
+            let sectionCount = Int(tableData.sectionCount())
+            guard wasIndexingRowShown == isIndexingRowShown,
+                  tableView.numberOfSections == sectionCount,
+                  (0..<sectionCount).allSatisfy({ section in
+                      self.tableView.numberOfRows(inSection: section) == Int(self.tableData.rowCount(UInt(section)))
+                  }) else {
+                tableView.reloadData()
+                return
+            }
+
+            if let indexPath = tableView.indexPathsForVisibleRows?.first(where: { self.tableData.item(for: $0).key == self.recordingTrackKey }) {
+                tableView.reloadRows(at: [indexPath], with: .none)
+            }
+        }
+    }
     
     @objc private func didFinishImport() {
         guard view.window != nil else {
@@ -2480,7 +2480,20 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
         let item = tableData.item(for: indexPath)
         var outCell: UITableViewCell?
         
-        if item.cellType == OAButtonTableViewCell.reuseIdentifier {
+        if item.cellType == FreeBackupBannerCell.reuseIdentifier {
+            guard let cell = tableView.dequeueReusableCell(withIdentifier: FreeBackupBannerCell.reuseIdentifier, for: indexPath) as? FreeBackupBannerCell,
+                  let banner = cell.tracksBanner else { return UITableViewCell() }
+            banner.updateTracksDiscount()
+            banner.didCloseButtonAction = { [weak self] in
+                UserDefaults.standard.set(true, for: .tracksBackupPromoDismissed)
+                self?.updateData()
+            }
+            banner.didOsmAndCloudButtonAction = { [weak self] in
+                guard let navigationController = self?.navigationController else { return }
+                OAChoosePlanHelper.showChoosePlanScreen(with: OAFeature.osmand_CLOUD(), navController: navigationController)
+            }
+            return cell
+        } else if item.cellType == OAButtonTableViewCell.reuseIdentifier {
             let cell = tableView.dequeueReusableCell(withIdentifier: OAButtonTableViewCell.reuseIdentifier) as? OAButtonTableViewCell
             if let cell {
                 cell.leftIconView.contentMode = .center
@@ -3303,6 +3316,17 @@ extension TracksViewController {
     private func updateSortButtonAndMenu() {
         sortButton.setImage(sortButtonImage()?.resizedMenuImage(), for: .normal)
         sortButton.menu = createSortMenu(isSortingSubfolders: false)
+    }
+
+    @objc private func refreshBackupPromo() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            guard !isContextMenuVisible && !tableView.isEditing && view.window != nil else {
+                shouldReloadTableView = true
+                return
+            }
+            updateData()
+        }
     }
 }
 

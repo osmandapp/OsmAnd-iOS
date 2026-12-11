@@ -746,7 +746,8 @@ static NSArray<OASpecialPointType *> *_values = @[_home, _work, _parking];
         exts[osmUrlKey] = osmUrl;
 
     pt.name = self.getName;
-    pt.desc = self.getDescription;
+    NSString *description = self.getDescription;
+    pt.desc = description.length > 0 ? description : nil;
     if (self.getCategory.length > 0)
         pt.category = self.getCategory;
 

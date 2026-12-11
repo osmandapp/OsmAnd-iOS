@@ -184,12 +184,41 @@ struct FavoriteFolderStats: Hashable {
 
         parts.append("\(localizedString("shared_string_gpx_points").lowercased()) \(formattedPointsCount)")
         let firstLine = parts.joined(separator: ", ")
-        let secondLine = "\(localizedString("shared_string_size").lowercased()) \(ByteCountFormatter.string(fromByteCount: fileSize, countStyle: .file))"
+        let secondLine = "\(localizedString("shared_string_size").lowercased()) \(formattedFileSize)"
         return [firstLine, secondLine].map { (OAUtilities.capitalizeFirstLetter($0) ?? "") + "." }.joined(separator: "\n")
     }
 
     private var formattedPointsCount: String {
         NumberFormatter.localizedCount(pointsCount)
+    }
+
+    private var formattedFileSize: String {
+        guard fileSize > 0 else { return "" }
+
+        // Match AndroidUtils.formatSize, including rounded KiB for the GB boundary.
+        let roundedKilobytes = fileSize / 1024 + (fileSize % 1024 >= 512 ? 1 : 0)
+        let value: Float
+        let unit: String
+        if roundedKilobytes > 1 << 20 {
+            value = Float(roundedKilobytes) / Float(1 << 20)
+            unit = "GB"
+        } else if fileSize > 100 * 1024 {
+            value = Float(fileSize) / Float(1 << 20)
+            unit = "MB"
+        } else {
+            value = Float(fileSize) / 1024
+            unit = "kB"
+        }
+
+        let formatter = NumberFormatter()
+        // Android formats the numeric value with Locale.US regardless of the app language.
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.numberStyle = .decimal
+        formatter.usesGroupingSeparator = false
+        formatter.minimumFractionDigits = 0
+        formatter.maximumFractionDigits = unit == "GB" ? 2 : 1
+        let number = formatter.string(from: NSNumber(value: Double(value))) ?? String(Double(value))
+        return String(format: localizedString("ltr_or_rtl_combine_via_space"), number, unit)
     }
 }
 

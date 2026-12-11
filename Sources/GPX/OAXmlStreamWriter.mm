@@ -11,14 +11,74 @@
 #include <QBuffer>
 #include <QString>
 #include <QIODevice>
+#include <QScopedValueRollback>
 #include <QStack>
 #include <QXmlStreamWriter>
+#include <cstring>
 
 NSString * const OAXmlStreamWriterErrorDomain = @"OAXmlStreamWriterError";
+
+namespace {
+// Match Android's XML line endings without buffering an entire GPX file.
+class OAXmlOutputDevice : public QIODevice
+{
+public:
+    bool formatLineEndings = true;
+
+    void setOutput(QIODevice *output)
+    {
+        close();
+        _output = output;
+        _previousWasCR = false;
+        open(QIODevice::WriteOnly);
+    }
+
+    bool isSequential() const override { return true; }
+
+protected:
+    qint64 readData(char *, qint64) override { return -1; }
+
+    qint64 writeData(const char *data, qint64 length) override
+    {
+        if (length == 0)
+            return 0;
+        if (!formatLineEndings || !std::memchr(data, '\n', static_cast<size_t>(length)))
+        {
+            _previousWasCR = data[length - 1] == '\r';
+            return _output->write(data, length);
+        }
+        QByteArray formatted;
+        for (qint64 i = 0; i < length; i++)
+        {
+            if (data[i] == '\n' && !_previousWasCR)
+                formatted.append('\r');
+            formatted.append(data[i]);
+            _previousWasCR = data[i] == '\r';
+        }
+        qint64 written = 0;
+        while (written < formatted.size())
+        {
+            qint64 count = _output->write(formatted.constData() + written, formatted.size() - written);
+            if (count <= 0)
+            {
+                setErrorString(_output->errorString());
+                return -1;
+            }
+            written += count;
+        }
+        return length;
+    }
+
+private:
+    QIODevice *_output = nullptr;
+    bool _previousWasCR = false;
+};
+}
 
 @implementation OAXmlStreamWriter
 {
     QXmlStreamWriter _writer;
+    OAXmlOutputDevice _outputDevice;
     
     QFile _file;
     QByteArray _data;
@@ -34,6 +94,7 @@ NSString * const OAXmlStreamWriterErrorDomain = @"OAXmlStreamWriterError";
     if (self)
     {
         _writer.setAutoFormatting(true);
+        _writer.setAutoFormattingIndent(2);
         _tags = [NSMutableArray array];
     }
     return self;
@@ -73,7 +134,8 @@ NSString * const OAXmlStreamWriterErrorDomain = @"OAXmlStreamWriterError";
     if (!_file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text))
         return NO;
 
-    _writer.setDevice(&_file);
+    _outputDevice.setOutput(&_file);
+    _writer.setDevice(&_outputDevice);
     return YES;
 }
 
@@ -85,7 +147,8 @@ NSString * const OAXmlStreamWriterErrorDomain = @"OAXmlStreamWriterError";
     if (!_buffer.open(QIODevice::WriteOnly))
         return NO;
 
-    _writer.setDevice(&_buffer);
+    _outputDevice.setOutput(&_buffer);
+    _writer.setDevice(&_outputDevice);
     return YES;
 }
 
@@ -148,6 +211,7 @@ NSString * const OAXmlStreamWriterErrorDomain = @"OAXmlStreamWriterError";
 
 - (BOOL)textText:(NSString *)text error:(NSError * _Nullable * _Nullable)error __attribute__((swift_name("text(text:)")))
 {
+    QScopedValueRollback<bool> preserveLineEndings(_outputDevice.formatLineEndings, false);
     _writer.writeCharacters(QString::fromNSString(text));
     return YES;
 }
@@ -159,6 +223,7 @@ NSString * const OAXmlStreamWriterErrorDomain = @"OAXmlStreamWriterError";
 
 - (BOOL)cdsectText:(NSString *)text error:(NSError * _Nullable * _Nullable)error __attribute__((swift_name("cdsect(text:)")))
 {
+    QScopedValueRollback<bool> preserveLineEndings(_outputDevice.formatLineEndings, false);
     _writer.writeCDATA(QString::fromNSString(text));
     return YES;
 }

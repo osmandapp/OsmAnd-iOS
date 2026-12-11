@@ -71,7 +71,6 @@ typedef NS_ENUM(NSInteger, EOAWeatherToolbarAnimationState) {
     NSArray<OAWeatherWidget *> *_weatherWidgetControlsArray;
     
     NSInteger _lastUpdatedIndex;
-    NSDate *_currentDate;
     NSDate *_selectedDate;
     
     EOAWeatherToolbarAnimationState _animationState;
@@ -125,8 +124,7 @@ typedef NS_ENUM(NSInteger, EOAWeatherToolbarAnimationState) {
 
     self.dateCollectionView.foldersDelegate = _datesHandler;
     
-    _currentDate = [NSDate now];
-    _selectedDate = _currentDate;
+    _selectedDate = [NSDate now];
     _animationState = EOAWeatherToolbarAnimationStateIdle;
     
     [self.timeSliderView commonInit];

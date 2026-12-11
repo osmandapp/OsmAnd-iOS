@@ -102,7 +102,6 @@ NS_ASSUME_NONNULL_BEGIN
 + (NSArray<NSString *> *)getPreferenceKeys:(NSString *)regionId;
 + (void)removePreferences:(NSString *)regionId;
 
-+ (NSDate *)roundForecastTimeToHour:(NSDate *)date;
 + (NSDate *)roundForecastTimeToDataStep:(NSDate *)date;
 - (BOOL)allLayersAreDisabled;
 

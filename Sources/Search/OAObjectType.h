@@ -42,7 +42,8 @@ typedef NS_ENUM(NSInteger, EOAObjectType)
     EOAObjectTypeSearchApiRegionFinished,   // Represents a search api region finished message
     EOAObjectTypeUnknownNameFilter,         // Represents an unknown name filter
     EOAObjectTypeIndexItem,                 // Represents a resource item (region, city, etc.)
-    EOAObjectTypeSuggestion                 // Represents a corrected query to search
+    EOAObjectTypeSuggestion,                // Represents a corrected query to search
+    EOAObjectTypeOnlineSearch               // Online (Nominatim) search, only in the shared search
 };
 
 @interface OAObjectType : NSObject

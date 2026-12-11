@@ -132,7 +132,7 @@ static const NSArray<NSString *> *kPrefixTags = @[@"start_date"];
     NSString *name = amenity.nameFromType ? nil : [amenity getName:lang transliterate:transliterate];
     NSString *ref = [amenity getRef];
     if (!NSStringIsEmpty(ref) && ![ref isEqualToString:name])
-        return NSStringIsBlank(name) ? ref : [NSString stringWithFormat:@"%@ (%@)", name, ref];
+        return [OASKAlgorithms.shared isBlankS:name] ? ref : [NSString stringWithFormat:@"%@ (%@)", name, ref];
     name = [self getNameOrOperator:name subType:amenity.subType operatorName:[amenity getAdditionalInfo:OPERATOR_TAG]];
     if (NSStringIsEmpty(name) && [amenity isRouteTrack])
         name = [amenity getAdditionalInfo:ROUTE_ID];

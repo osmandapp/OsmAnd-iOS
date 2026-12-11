@@ -53,11 +53,6 @@ static inline BOOL NSStringIsEmpty(NSString * _Nullable string)
     return !string || string.length == 0;
 }
 
-static inline BOOL NSStringIsBlank(NSString * _Nullable string)
-{
-    return NSStringIsEmpty([string stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]]);
-}
-
 static inline BOOL NSArrayIsEmpty(NSArray * _Nullable array)
 {
     return !array || array.count == 0;

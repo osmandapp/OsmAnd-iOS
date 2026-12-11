@@ -819,10 +819,10 @@ extension ItemsCollectionViewController: OACollectionCellDelegate {
         } else {
             selectedColorItem = colorCollectionHandler?.getSelectedItem()
             if let selectedColorItem {
-                if let hostColorHandler {
-                    moveAccessibilityFocusAfterDismissing = hostColorHandler.accessibilityFocusMover(to: selectedColorItem)
-                } else if let hostPaletteTableView, let hostPaletteIndexPath {
+                if let hostPaletteTableView, let hostPaletteIndexPath {
                     moveAccessibilityFocusAfterDismissing = OAColorCollectionHandler.accessibilityFocusMover(to: selectedColorItem, in: hostPaletteTableView, at: hostPaletteIndexPath)
+                } else if let hostColorHandler {
+                    moveAccessibilityFocusAfterDismissing = hostColorHandler.accessibilityFocusMover(to: selectedColorItem)
                 }
                 delegate?.selectColorItem(selectedColorItem)
             }

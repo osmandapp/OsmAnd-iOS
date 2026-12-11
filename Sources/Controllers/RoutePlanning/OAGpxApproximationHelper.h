@@ -30,6 +30,9 @@
 /// above cannot be reached from Swift.
 - (instancetype)initWithAppMode:(OAApplicationMode *)appMode threshold:(float)threshold;
 
+/// Swift-friendly variant of `initWithLocations:`: one array of points per track segment.
+- (instancetype)initWithPointSegments:(NSArray<NSArray<OASWptPt *> *> *)pointSegments initialAppMode:(OAApplicationMode *)appMode initialThreshold:(float)threshold;
+
 - (void)calculateGpxApproximationAsync;
 - (void)cancelApproximation;
 - (OASGpxFile *)approximateGpxSync:(OASGpxFile *)gpxFile params:(OAGpxApproximationParams *)params;

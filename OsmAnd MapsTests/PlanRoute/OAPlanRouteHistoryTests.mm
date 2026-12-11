@@ -14,7 +14,7 @@
 #import "OASplitPointsCommand.h"
 #import "OAReversePointsCommand.h"
 #import "OAJoinPointsCommand.h"
-#import "OAPlanningPopupBaseViewController.h"
+#import "OAPlanningPopupDelegate.h"
 #import "OsmAndSharedWrapper.h"
 #import "OAGpxData.h"
 #import "OARouteImporter.h"
@@ -49,7 +49,8 @@
 
 @interface OAPlanRouteEditingBridge (HistoryTouchTesting)
 - (void)onTouch:(CLLocationCoordinate2D)coordinate longPress:(BOOL)longPress;
-- (void)onContinueSnapApproximation:(OAPlanningPopupBaseViewController *)approximationController;
+- (void)onContinueSnapApproximation:(UIViewController *)approximationController;
+- (void)onConnectWithStraightLine;
 - (void)onCancelSnapApproximation:(BOOL)hasApproximationStarted;
 - (void)onApplyGpxApproximation;
 - (void)onPopupDismissed;
@@ -2149,7 +2150,7 @@
 - (void)testApproximationCalculationAndPreviewBlockMapTaps
 {
     XCTAssertNotNil([self.bridge beginApproximationSession]);
-    [self.bridge onContinueSnapApproximation:[[OAPlanningPopupBaseViewController alloc] init]];
+    [self.bridge onContinueSnapApproximation:[[UIViewController alloc] init]];
     [self assertApproximationBlocksMapTaps];
     self.context.approximationMode = YES;
     [self assertApproximationBlocksMapTaps];
@@ -2165,7 +2166,7 @@
 {
     [self addPointNumber:0];
     XCTAssertNotNil([self.bridge beginApproximationSession]);
-    [self.bridge onContinueSnapApproximation:[[OAPlanningPopupBaseViewController alloc] init]];
+    [self.bridge onContinueSnapApproximation:[[UIViewController alloc] init]];
     [self.bridge onCancelSnapApproximation:NO];
     [self.bridge onPopupDismissed];
     XCTAssertEqual(self.context.getPointsCount, 9);
@@ -2174,6 +2175,22 @@
     [self.bridge undo];
     [self.bridge undo];
     [self assertFinishedPoints:[self latitudes:self.original]];
+}
+
+- (void)testConnectWithStraightLineStopsApproximationCheckAndIsUndoable
+{
+    XCTAssertNotNil([self.bridge beginApproximationSession]);
+    BOOL checkBefore = [self.context shouldCheckApproximation];
+    NSInteger pointsBefore = self.context.getPointsCount;
+    [self.bridge onConnectWithStraightLine];
+    [self.bridge onPopupDismissed];
+    XCTAssertFalse(self.context.approximationSessionActive);
+    XCTAssertFalse([self.context shouldCheckApproximation]);
+    XCTAssertEqual(self.context.getPointsCount, pointsBefore);
+    [self.bridge undo];
+    XCTAssertEqual([self.context shouldCheckApproximation], checkBefore);
+    [self.bridge redo];
+    XCTAssertFalse([self.context shouldCheckApproximation]);
 }
 
 - (void)testApproximationHidesCenterLineAndRestoresItWithoutMapMovement
@@ -2194,7 +2211,7 @@
         XCTAssertTrue(self.context.approximationSessionActive);
         [renderLayer drawBeforeAfterPath:center];
         XCTAssertEqual(renderLayer.centerLineCountForTesting, 0);
-        [self.bridge onContinueSnapApproximation:[[OAPlanningPopupBaseViewController alloc] init]];
+        [self.bridge onContinueSnapApproximation:[[UIViewController alloc] init]];
         [renderLayer drawBeforeAfterPath:OsmAnd::PointI(2000000, 2000000)];
         XCTAssertEqual(renderLayer.centerLineCountForTesting, 0);
         XCTAssertEqual(renderLayer.routeLineCountForTesting, routeLineCount);

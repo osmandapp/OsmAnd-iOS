@@ -68,11 +68,11 @@
             <constraints>
                 <constraint firstItem="5h6-7f-kpS" firstAttribute="top" secondItem="3Jh-1d-fNv" secondAttribute="bottom" constant="13" id="DU9-iY-SM1"/>
                 <constraint firstItem="TDO-rc-ik7" firstAttribute="trailing" secondItem="MkL-HH-9UN" secondAttribute="trailing" constant="20" id="SbL-fg-nDA"/>
-                <constraint firstItem="3Jh-1d-fNv" firstAttribute="leading" secondItem="iN0-l3-epB" secondAttribute="leading" id="XNh-sw-8Um"/>
+                <constraint firstItem="3Jh-1d-fNv" firstAttribute="leading" secondItem="TDO-rc-ik7" secondAttribute="leading" id="XNh-sw-8Um"/>
                 <constraint firstItem="3Jh-1d-fNv" firstAttribute="top" secondItem="iN0-l3-epB" secondAttribute="top" id="Zvz-s2-pCM"/>
                 <constraint firstItem="5h6-7f-kpS" firstAttribute="leading" secondItem="TDO-rc-ik7" secondAttribute="leading" constant="20" id="asq-Kx-HsM"/>
                 <constraint firstItem="MkL-HH-9UN" firstAttribute="leading" secondItem="TDO-rc-ik7" secondAttribute="leading" constant="20" id="cTE-v0-68t"/>
-                <constraint firstAttribute="trailing" secondItem="3Jh-1d-fNv" secondAttribute="trailing" id="l6g-cG-Mm6"/>
+                <constraint firstItem="TDO-rc-ik7" firstAttribute="trailing" secondItem="3Jh-1d-fNv" secondAttribute="trailing" id="l6g-cG-Mm6"/>
                 <constraint firstItem="MkL-HH-9UN" firstAttribute="top" secondItem="5h6-7f-kpS" secondAttribute="bottom" constant="6" id="xDf-Mb-e5r"/>
                 <constraint firstItem="TDO-rc-ik7" firstAttribute="trailing" secondItem="5h6-7f-kpS" secondAttribute="trailing" constant="20" id="zUP-TV-Xz8"/>
             </constraints>

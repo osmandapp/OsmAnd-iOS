@@ -533,7 +533,15 @@ static const CGFloat kDefaultBarButtonEdgeInset = 12.;
     BOOL isLongTitle = freeSpaceForNavbarButton < 50.;
 
     _leftNavbarButton = nil;
-    if (systemLeftItem)
+    UISplitViewController *split = self.splitViewController;
+    BOOL isSplitDetailRoot = split && !split.isCollapsed && isRootController
+        && self.navigationController == [split viewControllerForColumn:UISplitViewControllerColumnSecondary];
+    if (isSplitDetailRoot)
+    {
+        [self.navigationItem setLeftBarButtonItem:nil animated:NO];
+        self.navigationItem.hidesBackButton = YES;
+    }
+    else if (systemLeftItem)
     {
         _leftNavbarButton = systemLeftItem;
         [self.navigationItem setLeftBarButtonItem:systemLeftItem animated:YES];

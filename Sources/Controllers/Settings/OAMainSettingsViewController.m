@@ -391,7 +391,16 @@
 - (void)onBackupIntoFilePressed
 {
     OAExportItemsViewController *exportController = [[OAExportItemsViewController alloc] init];
-    [self.navigationController pushViewController:exportController animated:YES];
+    [self openDetail:exportController];
+}
+
+- (void)openDetail:(UIViewController *)viewController
+{
+    UISplitViewController *split = self.splitViewController;
+    if ([split isKindOfClass:OASettingsSplitViewController.class] && !split.isCollapsed)
+        [(OASettingsSplitViewController *)split showDetail:viewController];
+    else
+        [self.navigationController pushViewController:viewController animated:YES];
 }
 
 - (void)onRestoreFromFilePressed
@@ -409,7 +418,7 @@
     if ([name isEqualToString:@"osmand_settings"])
     {
         OAGlobalSettingsViewController* globalSettingsViewController = [[OAGlobalSettingsViewController alloc] initWithSettingsType:EOAGlobalSettingsMain];
-        [self.navigationController pushViewController:globalSettingsViewController animated:YES];
+        [self openDetail:globalSettingsViewController];
     }
     else if ([name isEqualToString:@"backup_restore"])
     {
@@ -418,29 +427,29 @@
             vc = [[OACloudBackupViewController alloc] init];
         else
             vc = [[OACloudIntroductionViewController alloc] init];
-        [self.navigationController pushViewController:vc animated:YES];
+        [self openDetail:vc];
     }
     else if ([name isEqualToString:@"purchases"])
     {
         OAPurchasesViewController *purchasesViewController = [[OAPurchasesViewController alloc] init];
-        [self.navigationController pushViewController:purchasesViewController animated:YES];
+        [self openDetail:purchasesViewController];
     }
     else if ([name isEqualToString:@"profile_val"] || [name isEqualToString:@"current_profile"])
     {
         OAApplicationMode *mode = item[@"app_mode"];
         OAConfigureProfileViewController *profileConf = [[OAConfigureProfileViewController alloc] initWithAppMode:mode
                                                                                                   targetScreenKey:nil];
-        [self.navigationController pushViewController:profileConf animated:YES];
+        [self openDetail:profileConf];
     }
     else if ([name isEqualToString:@"add_profile"])
     {
         OACreateProfileViewController* createProfileViewController = [[OACreateProfileViewController alloc] init];
-        [self.navigationController pushViewController:createProfileViewController animated:YES];
+        [self openDetail:createProfileViewController];
     }
     else if ([name isEqualToString:@"edit_profiles"])
     {
         OARearrangeProfilesViewController* rearrangeProfilesViewController = [[OARearrangeProfilesViewController alloc] init];
-        [self.navigationController pushViewController:rearrangeProfilesViewController animated:YES];
+        [self openDetail:rearrangeProfilesViewController];
     }
     else if ([name isEqualToString:@"backupIntoFile"])
     {
@@ -494,6 +503,46 @@
     NSString *extension = [[path pathExtension] lowercaseString];
     if ([extension caseInsensitiveCompare:@"osf"] == NSOrderedSame)
         [OASettingsHelper.sharedInstance collectSettings:urls[0].path latestChanges:@"" version:kVersion];
+}
+
+@end
+
+#pragma mark - OASettingsSplitViewController
+
+@implementation OASettingsSplitViewController
+
++ (BOOL)isAvailable
+{
+    return [OAUtilities isIPad];
+}
+
+- (instancetype)init
+{
+    self = [super initWithStyle:UISplitViewControllerStyleDoubleColumn];
+    if (self)
+    {
+        self.preferredDisplayMode = UISplitViewControllerDisplayModeOneBesideSecondary;
+        self.preferredSplitBehavior = UISplitViewControllerSplitBehaviorTile;
+        self.presentsWithGesture = NO;
+        self.preferredPrimaryColumnWidthFraction = 0.36;
+        self.minimumPrimaryColumnWidth = 320.;
+        self.maximumPrimaryColumnWidth = 420.;
+        self.modalPresentationStyle = UIModalPresentationFullScreen;
+
+        [self setViewController:[[UINavigationController alloc] initWithRootViewController:[[OAMainSettingsViewController alloc] init]]
+                      forColumn:UISplitViewControllerColumnPrimary];
+        [self setViewController:[[UINavigationController alloc] initWithRootViewController:[[OAMainSettingsViewController alloc] init]]
+                      forColumn:UISplitViewControllerColumnCompact];
+        [self showDetail:[[OAGlobalSettingsViewController alloc] initWithSettingsType:EOAGlobalSettingsMain]];
+    }
+    return self;
+}
+
+- (void)showDetail:(UIViewController *)viewController
+{
+    [self setViewController:[[UINavigationController alloc] initWithRootViewController:viewController]
+                  forColumn:UISplitViewControllerColumnSecondary];
+    [self showColumn:UISplitViewControllerColumnSecondary];
 }
 
 @end

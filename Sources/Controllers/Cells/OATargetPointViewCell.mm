@@ -50,11 +50,12 @@
     if (_targetPoint.type == OATargetParking)
     {
         _iconView.image = [UIImage imageNamed:ACImageNameMapParkingPin];
-        [_titleView setText:OALocalizedString(@"map_widget_parking")];
+        [self setTitleText:OALocalizedString(@"map_widget_parking")];
         [self updateDescriptionView];
         OAParkingPositionPlugin *plugin = (OAParkingPositionPlugin *)[OAPluginsHelper getPlugin:OAParkingPositionPlugin.class];
         if (plugin && plugin.getParkingType)
             [OADestinationCell setParkingTimerStr:[NSDate dateWithTimeIntervalSince1970:plugin.getParkingTime / 1000] creationDate:[NSDate dateWithTimeIntervalSince1970:plugin.getStartParkingTime / 1000] label:self.descriptionView shortText:NO];
+        [self updateDescriptionSpacing];
     }
     else
     {
@@ -71,31 +72,27 @@
         if ([_targetPoint.targetObj isKindOfClass:OAMapObject.class] || [_targetPoint.targetObj isKindOfClass:OAAddress.class])
             _iconView.tintColor = [UIColor colorNamed:ACColorNameIconColorSelected];
         
-        NSString *title;
-        if (_targetPoint.titleSecond)
-        {
-            title = [NSString stringWithFormat:@"%@ - %@", _targetPoint.title, _targetPoint.titleSecond];
-            CGFloat h = [OAUtilities calculateTextBounds:title width:_titleView.bounds.size.width font:_titleView.font].height;
-            if (h > 41.0)
-            {
-                title = _targetPoint.title;
-            }
-            else if (h > 21.0)
-            {
-                title = [NSString stringWithFormat:@"%@\n%@", _targetPoint.title, _targetPoint.titleSecond];
-                h = [OAUtilities calculateTextBounds:title width:_titleView.bounds.size.width font:_titleView.font].height;
-                if (h > 41.0)
-                    title = _targetPoint.title;
-            }
-        }
-        else
-        {
-            title = _targetPoint.title;
-        }
-        
-        [_titleView setText:title];
+        // The cell sizes to its content, so the full title wraps instead of being dropped.
+        NSString *title = _targetPoint.titleSecond
+            ? [NSString stringWithFormat:@"%@ - %@", _targetPoint.title, _targetPoint.titleSecond]
+            : _targetPoint.title;
+
+        [self setTitleText:title];
         [self updateDescriptionView];
+        [self updateDescriptionSpacing];
     }
+}
+
+- (void)setTitleText:(NSString *)title
+{
+    // Long words break with a hyphen at large text sizes, as in system lists.
+    NSMutableParagraphStyle *style = [[NSMutableParagraphStyle alloc] init];
+    style.hyphenationFactor = 1.0;
+    style.lineBreakMode = NSLineBreakByWordWrapping;
+    _titleView.attributedText = [[NSAttributedString alloc] initWithString:title ?: @""
+                                                                 attributes:@{ NSParagraphStyleAttributeName : style,
+                                                                               NSFontAttributeName : [UIFont preferredFontForTextStyle:UIFontTextStyleBody],
+                                                                               NSForegroundColorAttributeName : [UIColor colorNamed:ACColorNameTextColorPrimary] }];
 }
 
 - (void)updateDescriptionView
@@ -118,6 +115,8 @@
     if (targetPoint.ctrlTypeStr)
     {
         NSString *baseType = targetPoint.ctrlTypeStr;
+        // Fill the row at once, so its height is not measured on stale text.
+        self.descriptionView.text = [self buildTypeDescriptionWithTarget:targetPoint baseType:baseType];
         __weak __typeof(self) weakSelf = self;
 
         [targetPoint resolveAddressWithCompletion:^{
@@ -125,8 +124,13 @@
             if (!strongSelf || strongSelf.targetPoint != targetPoint)
                 return;
 
-            strongSelf.descriptionView.text = [strongSelf buildTypeDescriptionWithTarget:targetPoint
-                                                                                 baseType:baseType];
+            NSString *description = [strongSelf buildTypeDescriptionWithTarget:targetPoint baseType:baseType];
+            if ([description isEqualToString:strongSelf.descriptionView.text ?: @""])
+                return;
+
+            strongSelf.descriptionView.text = description;
+            [strongSelf updateDescriptionSpacing];
+            [strongSelf updateRowHeight];
         }];
         return;
     }
@@ -140,10 +144,32 @@
     self.descriptionView.text = targetPoint.titleAddress ?: @"";
 }
 
+- (void)updateDescriptionSpacing
+{
+    // Without a subtitle the title sits in the middle of the row.
+    _descriptionTopConstraint.constant = _descriptionView.text.length > 0 ? 3.0 : 0.0;
+}
+
+- (void)updateRowHeight
+{
+    // The address arrives after the row was laid out: let a self-sizing table measure it again.
+    UIView *view = self.superview;
+    while (view && ![view isKindOfClass:UITableView.class])
+        view = view.superview;
+    UITableView *tableView = (UITableView *)view;
+    if (!tableView || tableView.rowHeight != UITableViewAutomaticDimension)
+        return;
+
+    [UIView performWithoutAnimation:^{
+        [tableView performBatchUpdates:nil completion:nil];
+    }];
+}
+
 - (NSString *)buildTypeDescriptionWithTarget:(OATargetPoint *)targetPoint
                                     baseType:(NSString *)baseType
 {
-    NSString *typeStr = baseType;
+    // An object without a name already shows its type as the title.
+    NSString *typeStr = [targetPoint.title caseInsensitiveCompare:baseType] == NSOrderedSame ? @"" : baseType;
 
     if (targetPoint.titleAddress.length > 0 && ![targetPoint.title hasPrefix:targetPoint.titleAddress])
     {

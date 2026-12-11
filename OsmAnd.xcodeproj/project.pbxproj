@@ -1855,7 +1855,6 @@
 		DA5A851B26C563A900F274C7 /* OATargetPointView.xib in Resources */ = {isa = PBXBuildFile; fileRef = DA5A807E26C563A500F274C7 /* OATargetPointView.xib */; };
 		DA5A851C26C563A900F274C7 /* OptionsPanel.xib in Resources */ = {isa = PBXBuildFile; fileRef = DA5A807F26C563A500F274C7 /* OptionsPanel.xib */; };
 		DA5A851F26C563A900F274C7 /* OAAlarmWidget.xib in Resources */ = {isa = PBXBuildFile; fileRef = DA5A808226C563A500F274C7 /* OAAlarmWidget.xib */; };
-		DA5A852026C563A900F274C7 /* OATargetMultiView.xib in Resources */ = {isa = PBXBuildFile; fileRef = DA5A808326C563A500F274C7 /* OATargetMultiView.xib */; };
 		DA5A852426C563A900F274C7 /* OALanesControl.xib in Resources */ = {isa = PBXBuildFile; fileRef = DA5A808726C563A500F274C7 /* OALanesControl.xib */; };
 		DA5A852526C563A900F274C7 /* OATableViewCellWithSwitch.m in Sources */ = {isa = PBXBuildFile; fileRef = DA5A808926C563A500F274C7 /* OATableViewCellWithSwitch.m */; };
 		DA5A852626C563A900F274C7 /* OAFreeMemoryView.m in Sources */ = {isa = PBXBuildFile; fileRef = DA5A808A26C563A500F274C7 /* OAFreeMemoryView.m */; };
@@ -5368,7 +5367,6 @@
 		DA5A807E26C563A500F274C7 /* OATargetPointView.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = OATargetPointView.xib; sourceTree = "<group>"; };
 		DA5A807F26C563A500F274C7 /* OptionsPanel.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = OptionsPanel.xib; sourceTree = "<group>"; };
 		DA5A808226C563A500F274C7 /* OAAlarmWidget.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = OAAlarmWidget.xib; sourceTree = "<group>"; };
-		DA5A808326C563A500F274C7 /* OATargetMultiView.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = OATargetMultiView.xib; sourceTree = "<group>"; };
 		DA5A808726C563A500F274C7 /* OALanesControl.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = OALanesControl.xib; sourceTree = "<group>"; };
 		DA5A808826C563A500F274C7 /* OARangeSlider.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OARangeSlider.h; sourceTree = "<group>"; };
 		DA5A808926C563A500F274C7 /* OATableViewCellWithSwitch.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = OATableViewCellWithSwitch.m; sourceTree = "<group>"; };
@@ -10301,7 +10299,6 @@
 				DA5A807A26C563A500F274C7 /* OARoutingProgressView.xib */,
 				DA5A807726C563A500F274C7 /* OARulerWidget.xib */,
 				4611DF3928569C5000885FD1 /* OASubscriptionBannerCardView.xib */,
-				DA5A808326C563A500F274C7 /* OATargetMultiView.xib */,
 				DA5A807E26C563A500F274C7 /* OATargetPointView.xib */,
 				DA5A807C26C563A500F274C7 /* OATopTextView.xib */,
 				DA5A807F26C563A500F274C7 /* OptionsPanel.xib */,
@@ -11944,7 +11941,6 @@
 				46E9AD8E28DC85A700CC55F9 /* OARightIconTableViewCell.xib in Resources */,
 				DA5A840726C563A800F274C7 /* OAMyLocationViewController.xib in Resources */,
 				84630FF91A8E197E005B39F2 /* UniRS.render.xml in Resources */,
-				DA5A852026C563A900F274C7 /* OATargetMultiView.xib in Resources */,
 				DA5A836C26C563A800F274C7 /* OARoutingInfoCell.xib in Resources */,
 				DA5A82DB26C563A800F274C7 /* OATextInputFloatingCellWithIcon.xib in Resources */,
 				DA5A828D26C563A700F274C7 /* OABottomSheetHeaderIconCell.xib in Resources */,

@@ -305,7 +305,7 @@ typedef enum
     [self resetActiveTargetMenu];
 
     // Setup target multi menu
-    self.targetMultiMenuView = [[OATargetMultiView alloc] initWithFrame:CGRectMake(0.0, 0.0, DeviceScreenWidth, 140.0)];
+    self.targetMultiMenuView = [[OATargetMultiView alloc] init];
     self.targetMultiMenuView.accessibilityIdentifier = UITestAccessibilityIdentifier.multiContextMenuContainer;
     self.targetMultiMenuView.isAccessibilityElement = [self isContextMenuPresentationUITestingEnabled];
 
@@ -881,7 +881,7 @@ typedef enum
 
 - (BOOL) isTargetMultiMenuViewVisible
 {
-    return _targetMultiMenuView && _targetMultiMenuView.superview;
+    return _targetMultiMenuView.isVisible;
 }
 
 - (BOOL) isRouteInfoVisible
@@ -2721,7 +2721,7 @@ typedef enum
 }
 
 - (void)hideMultiMenuIfNeeded {
-    if (self.targetMultiMenuView.superview)
+    if (self.targetMultiMenuView.isVisible)
         [self.targetMultiMenuView hide:YES duration:.2 onComplete:^{
             [_hudViewController updateDependentButtonsVisibility];
         }];
@@ -2925,7 +2925,6 @@ typedef enum
     [self.targetMultiMenuView setSelectedMapObjects:selectedObjects];
     [self.targetMultiMenuView setTouchPoint:touchPointLatLon];
     
-    [self.view addSubview:self.targetMultiMenuView];
     
     if (onComplete)
         onComplete();
@@ -2978,7 +2977,7 @@ typedef enum
 
 - (void) hideTargetPointMenu:(CGFloat)animationDuration onComplete:(void (^)(void))onComplete hideActiveTarget:(BOOL)hideActiveTarget mapGestureAction:(BOOL)mapGestureAction
 {
-    if (self.targetMultiMenuView.superview)
+    if (self.targetMultiMenuView.isVisible)
     {
         [self.targetMultiMenuView hide:YES duration:animationDuration onComplete:^{
             if (_prevScrollableHudViewController && !hideActiveTarget)
@@ -3061,7 +3060,7 @@ typedef enum
 
 - (void) hideTargetPointMenuAndPopup:(CGFloat)animationDuration onComplete:(void (^)(void))onComplete
 {
-    if (self.targetMultiMenuView.superview)
+    if (self.targetMultiMenuView.isVisible)
     {
         [self.targetMultiMenuView hide:YES duration:animationDuration onComplete:^{
             if (_prevScrollableHudViewController)
@@ -3452,7 +3451,7 @@ typedef enum
         }],
         [[ContextMenuDismissHandler alloc] initWithHandler:^BOOL(void (^completion)(BOOL)) {
             __strong __typeof(weakSelf) strongSelf = weakSelf;
-            if (!strongSelf || !strongSelf.targetMultiMenuView.superview)
+            if (!strongSelf || !strongSelf.targetMultiMenuView.isVisible)
                 return NO;
 
             [strongSelf.targetMultiMenuView hide:YES duration:0.2 completion:completion];
@@ -4401,7 +4400,7 @@ typedef enum
 
 - (CGFloat) getTargetMenuHeight
 {
-    return [self isTargetMultiMenuViewVisible] ? _targetMultiMenuView.frame.size.height
+    return [self isTargetMultiMenuViewVisible] ? _targetMultiMenuView.visibleHeight
         : _targetMenuView ? [_targetMenuView getVisibleHeight] : 0.;
 }
 

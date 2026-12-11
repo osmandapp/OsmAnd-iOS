@@ -43,7 +43,9 @@ final class MapSelectionResult: NSObject {
         guard processedObjects.contains(where: {
             ($0.object as? [Any])?.first is TravelGpx
         }) else {
-            return processedObjects
+            // Match Android GPXLayer.getOrder: points go above local and recording tracks.
+            let isTrack: (SelectedMapObject) -> Bool = { $0.object is GpxDataItem || $0.object is GpxFile }
+            return processedObjects.filter { !isTrack($0) } + processedObjects.filter(isTrack)
         }
 
         let objectsWithKeys = processedObjects.map { object in

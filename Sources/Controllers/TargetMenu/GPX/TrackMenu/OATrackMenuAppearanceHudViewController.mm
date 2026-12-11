@@ -24,7 +24,8 @@
 #import "Localization.h"
 #import "OAColors.h"
 #import "OAGPXDatabase.h"
-#import "OAGPXLayer.h"
+#import "OASavingTrackHelper.h"
+#import "OAAutoObserverProxy.h"
 #import "OAGPXAppearanceCollection.h"
 #import "OsmAndApp.h"
 #import "OAMapPanelViewController.h"
@@ -121,6 +122,7 @@ static const NSInteger kColorsSection = 1;
 {
     OATrackAppearanceItem *_selectedItem;
     OASGpxTrackAnalysis *_recordingSpeedAnalysis;
+    OAAutoObserverProxy *_recordingObserver;
     NSArray<OATrackAppearanceItem *> *_availableColoringTypes;
 
     NSMutableArray<OASPaletteItemSolid *> *_sortedColorItems;
@@ -211,7 +213,11 @@ static const NSInteger kColorsSection = 1;
     [self updateAllValues];
 
     if (self.isCurrentTrack)
-        [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(onRecordingSpeedAnalysis:) name:OARecordingTrackSpeedAnalysisNotification object:self.doc];
+    {
+        OASavingTrackHelper *recorder = OASavingTrackHelper.sharedInstance;
+        [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(onRecordingAnalysisChanged:) name:OARecordingTrackAnalysisUpdatedNotification object:recorder];
+        _recordingObserver = [[OAAutoObserverProxy alloc] initWith:self withHandler:@selector(onRecordingAnalysisChanged:) andObserve:self.app.trackRecordingObservable];
+    }
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(onProfileSettingSet:) name:kNotificationSetProfileSetting object:nil];
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(productPurchased:)
@@ -1117,6 +1123,9 @@ static const NSInteger kColorsSection = 1;
 
 - (void)generateColorsSection:(OAGPXTableSectionData *)section
 {
+    if (self.isCurrentTrack && [self isSelectedTypeSpeed])
+        _recordingSpeedAnalysis = [OASavingTrackHelper.sharedInstance getCurrentTrackAnalysis];
+
     _paletteLegendIndexPath = nil;
     _colorsCollectionIndexPath = nil;
     NSMutableArray<OAGPXTableCellData *> *colorsCells = section.subjects;
@@ -1386,15 +1395,13 @@ static const NSInteger kColorsSection = 1;
     return _selectedPaletteColorItem.isFixed ? 0 : _settings.defaultSpeed.get;
 }
 
-- (void)onRecordingSpeedAnalysis:(NSNotification *)notification
+- (void)onRecordingAnalysisChanged:(id)sender
 {
-    OASGpxTrackAnalysis *analysis = notification.userInfo[OARecordingTrackSpeedAnalysisKey];
     dispatch_async(dispatch_get_main_queue(), ^{
-        if ((_recordingSpeedAnalysis ?: self.analysis).maxSpeed == analysis.maxSpeed)
+        if (!_paletteLegendIndexPath || ![self isSelectedTypeSpeed])
             return;
-
-        _recordingSpeedAnalysis = analysis;
-        if (_paletteLegendIndexPath && [self isSelectedTypeSpeed])
+        OASGpxTrackAnalysis *analysis = [OASavingTrackHelper.sharedInstance getCurrentTrackAnalysis];
+        if (analysis && (_recordingSpeedAnalysis ?: self.analysis).maxSpeed != analysis.maxSpeed)
             [self reloadColorsSection];
     });
 }

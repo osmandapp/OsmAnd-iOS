@@ -47,9 +47,6 @@
 #import "GeneratedAssetSymbols.h"
 
 
-NSNotificationName const OARecordingTrackSpeedAnalysisNotification = @"OARecordingTrackSpeedAnalysisNotification";
-NSString * const OARecordingTrackSpeedAnalysisKey = @"analysis";
-
 static const CGFloat kSpeedToHeightScale = 10.0;
 static const CGFloat kTemperatureToHeightOffset = 100.0;
 static const int START_ZOOM = 7;
@@ -150,7 +147,6 @@ namespace
     QHash< QString, QList<OsmAnd::FColorARGB> > _cachedWallColors;
     NSMutableDictionary<NSString *, NSNumber *> *_cachedTrackWidth;
     float _profileDefaultSpeed;
-    BOOL _usesProfileSpeed;
 
     NSOperationQueue *_splitLabelsQueue;
     NSObject* _splitLock;
@@ -247,9 +243,52 @@ namespace
         return;
 
     [self.mapViewController runWithRenderSync:^{
-        if (_gpxFiles.count > 0 && _usesProfileSpeed && _profileDefaultSpeed != (float)settings.defaultSpeed.get)
-            [self refreshGpxTracks:[_gpxFiles copy] reset:YES];
+        [self updateProfileSpeedColors];
     }];
+}
+
+- (void)updateProfileSpeedColors
+{
+    float previousSpeed = _profileDefaultSpeed;
+    _profileDefaultSpeed = (float)OAAppSettings.sharedManager.defaultSpeed.get;
+    if (previousSpeed == _profileDefaultSpeed)
+        return;
+
+    QHash<int, std::shared_ptr<OsmAnd::VectorLine>> linesById;
+    for (NSString *key in _gpxFiles)
+    {
+        NSMutableDictionary *track = _cachedTracks[key];
+        NSNumber *trackMax = track[@"speed_track_max"];
+        NSDictionary<NSNumber *, NSValue *> *ranges = track[@"speed_line_ranges"];
+        if (!ranges.count || !trackMax || MAX(previousSpeed, trackMax.floatValue) == MAX(_profileDefaultSpeed, trackMax.floatValue))
+            continue;
+
+        QString cacheKey = QString::fromNSString(key);
+        auto colors = [self colorsForType:OAColoringType.SPEED track:track analysis:nil gradientPalette:track[@"prev_color_palette"]];
+        BOOL speedLine = [track[@"prev_coloring_type"] isEqualToString:OAColoringType.SPEED.name];
+        BOOL speedWall = [track[@"prev_wall_coloring_type"] integerValue] == EOAGPX3DLineVisualizationWallColorTypeSpeed;
+        if (speedLine)
+            _cachedColors[cacheKey] = colors;
+        if (speedWall)
+            _cachedWallColors[cacheKey] = colors;
+        if (linesById.isEmpty())
+        {
+            for (const auto &line : _linesCollection->getLines())
+                linesById.insert(line->lineId, line);
+        }
+        for (NSNumber *lineId in ranges)
+        {
+            auto line = linesById.value(lineId.intValue);
+            if (!line)
+                continue;
+            NSRange range = ranges[lineId].rangeValue;
+            auto segmentColors = colors.mid((int)range.location, (int)range.length);
+            if (speedLine)
+                line->setColorizationMapping(segmentColors);
+            if (speedWall && !line->getHeights().isEmpty())
+                line->setOutlineColorizationMapping(segmentColors);
+        }
+    }
 }
 
 - (void)onPaletteChangedEvent:(OASPaletteChangeEvent *)event
@@ -294,17 +333,19 @@ namespace
 
 - (void) refreshGpxTracks:(NSDictionary<NSString *, OASGpxFile *> *)gpxFiles reset:(BOOL)reset
 {
-    float profileDefaultSpeed = (float)OAAppSettings.sharedManager.defaultSpeed.get;
-    if (reset || (_usesProfileSpeed && _profileDefaultSpeed != profileDefaultSpeed))
+    if (reset)
     {
-        _usesProfileSpeed = NO;
+        _profileDefaultSpeed = (float)OAAppSettings.sharedManager.defaultSpeed.get;
         [self resetLayer];
         [_cachedTracks removeAllObjects];
         _cachedColors.clear();
         _cachedWallColors.clear();
     }
+    else
+    {
+        [self updateProfileSpeedColors];
+    }
 
-    _profileDefaultSpeed = profileDefaultSpeed;
     _gpxFiles = (NSMutableDictionary *)[gpxFiles mutableCopy];
     [self refreshCachedTracks];
     [self refreshGpxTracks];
@@ -390,26 +431,29 @@ namespace
     }
 }
 
-- (OASColorPalette *)routeColorPalette:(OAColoringType *)type gradientPalette:(NSString *)gradientPalette fixedValues:(BOOL *)fixedValues
+- (QList<OsmAnd::FColorARGB>)colorsForType:(OAColoringType *)type
+                                    track:(NSMutableDictionary *)track
+                                 analysis:(OASGpxTrackAnalysis *)analysis
+                          gradientPalette:(NSString *)gradientPalette
 {
-    if (fixedValues)
-        *fixedValues = NO;
-    
+    OASGpxFile *gpxFile = track[@"gpxFile"];
+    if (!analysis)
+        analysis = [gpxFile getAnalysisFileTimestamp:0];
     OASGradientPaletteCategory *category = [[type toGradientScaleType] toPaletteCategory];
-    OASPaletteItemGradient *paletteItem = category ? [[GradientPaletteHelper shared] paletteItemWithCategory:category name:gradientPalette] : nil;
-    if (type.isSpeed && !paletteItem.isFixed)
-        _usesProfileSpeed = YES;
-    if (!paletteItem)
-        return nil;
-    
-    if (fixedValues)
-        *fixedValues = [paletteItem isFixed];
-    
-    return [paletteItem getColorPalette];
+    OASPaletteItemGradient *palette = category ? [GradientPaletteHelper.shared paletteItemWithCategory:category name:gradientPalette] : nil;
+    if (type.isSpeed)
+        track[@"speed_track_max"] = palette.isFixed ? nil : @(analysis.maxSpeed);
+
+    OARouteColorize *colorize = [[OARouteColorize alloc] initWithGpxFile:gpxFile
+                                                               analysis:analysis
+                                                                   type:[type toColorizationType]
+                                                                palette:[palette getColorPalette]
+                                                        maxProfileSpeed:_profileDefaultSpeed
+                                                            fixedValues:palette.isFixed];
+    return colorize ? [colorize getResultQList] : QList<OsmAnd::FColorARGB>();
 }
 
 - (void)configureCachedWallColorsFor:(OAColoringType *)type
-                                 gpxFile:(OASGpxFile *)gpxFile
                                  key:(QString)key
                             analysis:(OASGpxTrackAnalysis *_Nullable)analysis
                shouldCheckColorCache:(BOOL)shouldCheckColorCache
@@ -422,18 +466,7 @@ namespace
     }
     else
     {
-        BOOL fixedValues = NO;
-        OASColorPalette *palette = [self routeColorPalette:type gradientPalette:gradientPalette fixedValues:&fixedValues];
-        OARouteColorize *routeColorize =
-        [[OARouteColorize alloc] initWithGpxFile:gpxFile
-                                        analysis:analysis ?: [gpxFile getAnalysisFileTimestamp:0]
-                                            type:[type toColorizationType]
-                                         palette:palette
-                                 maxProfileSpeed:_profileDefaultSpeed
-                                     fixedValues:fixedValues];
-        _cachedWallColors[key].clear();
-        if (routeColorize)
-            _cachedWallColors[key].append([routeColorize getResultQList]);
+        _cachedWallColors[key] = [self colorsForType:type track:_cachedTracks[key.toNSString()] analysis:analysis gradientPalette:gradientPalette];
     }
 }
 
@@ -518,22 +551,7 @@ namespace
                 if (shouldCalculateColorCache)
                 {
                     analysis = [gpxFile getAnalysisFileTimestamp:0];
-                    if (isCurrentTrack && type.isSpeed)
-                        [NSNotificationCenter.defaultCenter postNotificationName:OARecordingTrackSpeedAnalysisNotification
-                                                                         object:gpxFile
-                                                                       userInfo:@{ OARecordingTrackSpeedAnalysisKey: analysis }];
-                    BOOL fixedValues = NO;
-                    OASColorPalette *palette = [self routeColorPalette:type gradientPalette:cachedTrack[@"prev_color_palette"] fixedValues:&fixedValues];
-                    OARouteColorize *routeColorize =
-                    [[OARouteColorize alloc] initWithGpxFile:gpxFile
-                                                    analysis:analysis
-                                                        type:[type toColorizationType]
-                                                     palette:palette
-                                             maxProfileSpeed:_profileDefaultSpeed
-                                                 fixedValues:fixedValues];
-                    _cachedColors[qKey].clear();
-                    if (routeColorize)
-                        _cachedColors[qKey].append([routeColorize getResultQList]);
+                    _cachedColors[qKey] = [self colorsForType:type track:cachedTrack analysis:analysis gradientPalette:gradientPaletteName];
                 }
                 else
                 {
@@ -583,7 +601,6 @@ namespace
                 {
                     case EOAGPX3DLineVisualizationWallColorTypeAltitude:
                         [self configureCachedWallColorsFor:OAColoringType.ALTITUDE
-                                                       gpxFile:gpxFile
                                                        key:qKey
                                                   analysis:analysis
                                      shouldCheckColorCache:[type isAltitude]
@@ -591,7 +608,6 @@ namespace
                         break;
                     case EOAGPX3DLineVisualizationWallColorTypeSlope:
                         [self configureCachedWallColorsFor:OAColoringType.SLOPE
-                                                       gpxFile:gpxFile
                                                        key:qKey
                                                   analysis:analysis
                                      shouldCheckColorCache:[type isSlope]
@@ -599,7 +615,6 @@ namespace
                         break;
                     case EOAGPX3DLineVisualizationWallColorTypeSpeed:
                         [self configureCachedWallColorsFor:OAColoringType.SPEED
-                                                       gpxFile:gpxFile
                                                        key:qKey
                                                   analysis:analysis
                                      shouldCheckColorCache:[type isSpeed]
@@ -612,6 +627,11 @@ namespace
                 cachedTrack[@"prev_wall_coloring_type"] = @(dataWrapper.visualization3dWallColorType);
             }
 
+            BOOL speedWall = dataWrapper.visualization3dWallColorType == EOAGPX3DLineVisualizationWallColorTypeSpeed;
+            NSMutableDictionary<NSNumber *, NSValue *> *speedLineRanges = nil;
+            if (cachedTrack[@"speed_track_max"] && (type.isSpeed || speedWall))
+                speedLineRanges = [NSMutableDictionary dictionary];
+            cachedTrack[@"speed_line_ranges"] = speedLineRanges;
             if (gpxFile_.hasTrkPt)
             {
                 int segStartIndex = 0;
@@ -673,6 +693,16 @@ namespace
                             }
                         }
                         segStartIndex += seg.points.count;
+                        if (speedLineRanges)
+                        {
+                            NSInteger count = type.isSpeed ? segmentColors.size() : segmentWallColors.size();
+                            if (count > 0)
+                            {
+                                NSValue *range = speedLineRanges[@(lineId)];
+                                NSUInteger start = range ? range.rangeValue.location : segStartIndex - count;
+                                speedLineRanges[@(lineId)] = [NSValue valueWithRange:NSMakeRange(start, count)];
+                            }
+                        }
                         if (!dataWrapper.joinSegments)
                         {
                             if (isCurrentTrack)

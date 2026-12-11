@@ -14,9 +14,6 @@
 
 #define kCurrentTrack @"current_track"
 
-FOUNDATION_EXPORT NSNotificationName const OARecordingTrackSpeedAnalysisNotification;
-FOUNDATION_EXPORT NSString * const OARecordingTrackSpeedAnalysisKey;
-
 @class OASGpxFile;
 
 @interface OAGPXLayer : OABaseVectorLinesLayer<OAContextMenuProvider, OAMoveObjectProvider>

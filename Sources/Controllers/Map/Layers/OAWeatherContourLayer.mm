@@ -206,7 +206,7 @@
     
     OAMapRendererEnvironment *env = self.mapViewController.mapRendererEnv;
 
-    NSDate *roundedDate = [OAWeatherHelper roundForecastTimeToHour:date];
+    NSDate *roundedDate = [OAWeatherHelper roundForecastTimeToDataStep:date];
     int64_t dateTime = roundedDate.timeIntervalSince1970 * 1000;
     CGSize screenSize = [UIScreen mainScreen].bounds.size;
     int cacheSize = (screenSize.width * 2 / _resourcesManager->getTileSize()) * (screenSize.height * 2 / _resourcesManager->getTileSize());

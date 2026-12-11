@@ -240,21 +240,20 @@
     [operationLog startOperation];
     NSMutableArray<OAItemFileImportTask *> *tasks = [NSMutableArray array];
     NSMutableDictionary<OARemoteFile *, OASettingsItem *> *remoteFileItems = [NSMutableDictionary dictionary];
+    NSMutableDictionary<NSString *, OASettingsItem *> *itemsByFileName = [NSMutableDictionary dictionary];
+    for (OASettingsItem *settingsItem in items)
+    {
+        NSString *fileName = [self.class removeLeadingSlash:settingsItem.fileName];
+        if (fileName && !itemsByFileName[fileName])
+            itemsByFileName[fileName] = settingsItem;
+    }
     for (OARemoteFile *remoteFile in remoteFiles)
     {
-        OASettingsItem *item = nil;
-        for (OASettingsItem *settingsItem in items)
-        {
-            NSString *fileName = remoteFile.item != nil ? remoteFile.item.fileName : nil;
-            if (fileName != nil && [settingsItem applyFileName:fileName])
-            {
-                item = settingsItem;
-                remoteFileItems[remoteFile] = item;
-                break;
-            }
-        }
+        NSString *fileName = remoteFile.item != nil ? remoteFile.item.fileName : nil;
+        OASettingsItem *item = fileName != nil ? [self getImportItem:items itemsByFileName:itemsByFileName fileName:fileName] : nil;
         if (item != nil)
         {
+            remoteFileItems[remoteFile] = item;
             if (forceReadData)
                 [tasks addObject:[[OAItemFileImportTask alloc] initWithRemoteFile:remoteFile item:item importer:self forceReadData:true]];
             else
@@ -469,11 +468,11 @@
                     break;
                 }
             }
-            OAUploadedFileInfo *fileInfo = infoMap[[NSString stringWithFormat:@"%@___%@", remoteFile.type, origFileName]];
+            OAUploadedFileInfo *fileInfo = infoMap[[OABackupDbHelper getUploadedFileInfoKey:remoteFile.type name:origFileName]];
             long uploadTime = fileInfo != nil ? fileInfo.uploadTime : 0;
             if ([self shouldDownloadOnCollecting:remoteFile defValue:readItems]
                 && (uploadTime != remoteFile.updatetimems || delete))
-                remoteInfoFilesMap[[_tmpFilesDir stringByAppendingPathComponent:fileName]] = remoteFile;
+                remoteInfoFilesMap[[self getInfoTempFilePath:remoteFile]] = remoteFile;
             
             NSString *itemFileName = [fileName stringByDeletingPathExtension];
             [remoteInfoNames addObject:itemFileName];
@@ -484,6 +483,36 @@
             remoteItemFilesMap[fileName] = remoteFile;
         }
     }
+}
+
++ (NSString *)removeLeadingSlash:(NSString *)fileName
+{
+    return [fileName hasPrefix:@"/"] ? [fileName substringFromIndex:1] : fileName;
+}
+
+// The item of the same name form first, so a track keeps the .info of its own form
+- (OASettingsItem *)getImportItem:(NSArray<OASettingsItem *> *)items
+                  itemsByFileName:(NSDictionary<NSString *, OASettingsItem *> *)itemsByFileName
+                         fileName:(NSString *)fileName
+{
+    OASettingsItem *item = itemsByFileName[[self.class removeLeadingSlash:fileName]];
+    if (item)
+        return item;
+    for (OASettingsItem *settingsItem in items)
+    {
+        if ([settingsItem applyFileName:fileName])
+            return settingsItem;
+    }
+    return nil;
+}
+
+// Two Unicode forms of a name are one file on the device, so such a name is hashed
+- (NSString *)getInfoTempFilePath:(OARemoteFile *)remoteFile
+{
+    NSString *fileName = remoteFile.getTypeNamePath;
+    if ([OABackupDbHelper hasTwoNameForms:fileName])
+        fileName = [remoteFile.type stringByAppendingPathComponent:[HashHelper md5Hex:fileName]];
+    return [_tmpFilesDir stringByAppendingPathComponent:fileName];
 }
 
 - (BOOL)shouldDownloadOnCollecting:(OARemoteFile *)remoteFile defValue:(BOOL)defValue

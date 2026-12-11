@@ -49,6 +49,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (instancetype) initWithKey:(NSString *)key
                        items:(NSArray<OASettingsItem *> *)items
                    filesType:(EOARemoteFilesType)filesType
+                 remoteFiles:(nullable NSArray<OARemoteFile *> *)remoteFiles
               importListener:(id<OAImportListener>)importListener
                forceReadData:(BOOL)forceReadData
                shouldReplace:(BOOL)shouldReplace

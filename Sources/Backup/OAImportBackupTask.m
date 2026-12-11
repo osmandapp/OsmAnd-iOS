@@ -59,6 +59,7 @@
     BOOL _restoreDeleted;
 
     NSArray<OARemoteFile *> *_remoteFiles;
+    NSArray<OARemoteFile *> *_remoteFilesToImport;
     
     NSString *_key;
     OAConcurrentDictionary<NSString *, OAItemProgressInfo *> *_itemsProgress;
@@ -85,6 +86,7 @@
 - (instancetype) initWithKey:(NSString *)key
                        items:(NSArray<OASettingsItem *> *)items
                    filesType:(EOARemoteFilesType)filesType
+                 remoteFiles:(NSArray<OARemoteFile *> *)remoteFiles
               importListener:(id<OAImportListener>)importListener
                forceReadData:(BOOL)forceReadData
                shouldReplace:(BOOL)shouldReplace
@@ -96,6 +98,7 @@
         [self commonInit];
         _key = key;
         _filesType = filesType;
+        _remoteFilesToImport = remoteFiles;
         _importListener = importListener;
         _items = items;
         _shouldReplace = shouldReplace;
@@ -279,6 +282,7 @@
                 OAImportBackupItemsTask *task = [[OAImportBackupItemsTask alloc] initWithImporter:_importer
                                                                                             items:items
                                                                                         filesType:_filesType
+                                                                                      remoteFiles:_remoteFilesToImport
                                                                                          listener:self
                                                                                     forceReadData:forceReadData
                                                                                    restoreDeleted:_restoreDeleted];

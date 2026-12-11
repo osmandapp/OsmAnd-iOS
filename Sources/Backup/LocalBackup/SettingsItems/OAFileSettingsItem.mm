@@ -355,6 +355,43 @@
     return self;
 }
 
+- (OASKFile *) prepareGpxDbFile:(NSString *)filePath
+{
+    NSString *nfdPath = filePath.decomposedStringWithCanonicalMapping;
+    OASKFile *nfdFile = [[OASKFile alloc] initWithFilePath:nfdPath];
+    OASGpxDbHelper *gpxDbHelper = [OASGpxDbHelper shared];
+    for (NSString *path in [self getGpxDbPathsInOtherForms:filePath])
+    {
+        OASKFile *file = [[OASKFile alloc] initWithFilePath:path];
+        if (![gpxDbHelper hasGpxDataItemFile:file])
+            continue;
+        if ([gpxDbHelper hasGpxDataItemFile:nfdFile])
+            [gpxDbHelper removeFile:file];
+        else
+            [gpxDbHelper renameCurrentFile:file newFile:nfdFile];
+    }
+    return nfdFile;
+}
+
+// The path as is, NFC and the folder/name mixes, without scanning every record
+- (NSOrderedSet<NSString *> *) getGpxDbPathsInOtherForms:(NSString *)filePath
+{
+    NSString *dir = filePath.stringByDeletingLastPathComponent;
+    NSString *name = filePath.lastPathComponent;
+    NSString *nfcDir = dir.precomposedStringWithCanonicalMapping;
+    NSString *nfdDir = dir.decomposedStringWithCanonicalMapping;
+    NSString *nfcName = name.precomposedStringWithCanonicalMapping;
+    NSString *nfdName = name.decomposedStringWithCanonicalMapping;
+    NSMutableOrderedSet<NSString *> *paths = [NSMutableOrderedSet orderedSetWithArray:@[
+        filePath,
+        [nfcDir stringByAppendingPathComponent:nfcName],
+        [nfdDir stringByAppendingPathComponent:nfcName],
+        [nfcDir stringByAppendingPathComponent:nfdName]
+    ]];
+    [paths removeObject:[nfdDir stringByAppendingPathComponent:nfdName]];
+    return paths;
+}
+
 - (void) installItem:(NSString *)destFilePath
 {
     switch (self.subtype)
@@ -362,7 +399,7 @@
         case EOAFileSettingsItemFileSubtypeGpx:
         {
             OASGpxDbHelper *gpxDbHelper = [OASGpxDbHelper shared];
-            OASKFile *file = [[OASKFile alloc] initWithFilePath:destFilePath];
+            OASKFile *file = [self prepareGpxDbFile:destFilePath];
             if (![gpxDbHelper hasGpxDataItemFile:file])
                 [gpxDbHelper addItem:[[OASGpxDataItem alloc] initWithFile:file]];
             break;

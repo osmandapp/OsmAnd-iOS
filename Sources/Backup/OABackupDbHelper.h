@@ -24,6 +24,8 @@ NS_ASSUME_NONNULL_BEGIN
 @interface OABackupDbHelper : NSObject
 
 + (OABackupDbHelper *)sharedDatabase;
++ (NSString *) getUploadedFileInfoKey:(NSString *)type name:(NSString *)name;
++ (BOOL) hasTwoNameForms:(NSString *)name;
 
 - (void) removeUploadedFileInfo:(OAUploadedFileInfo *)info;
 - (void) removeUploadedFileInfos;
@@ -31,6 +33,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void) addUploadedFileInfo:(OAUploadedFileInfo *)info;
 - (NSDictionary<NSString *, OAUploadedFileInfo *> *) getUploadedFileInfoMap;
 - (OAUploadedFileInfo *) getUploadedFileInfo:(NSString *)type name:(NSString *)name;
+- (OAUploadedFileInfo *) getUploadedFileInfoOfAnyForm:(NSString *)type name:(NSString *)name;
 - (void) updateFileUploadTime:(NSString *)type name:(NSString *)name updateTime:(long)updateTime;
 - (void) updateFileMd5Digest:(NSString *)type name:(NSString *)name md5Digest:(NSString *)md5Digest;
 - (void) setLastModifiedTime:(NSString *)name lastModifiedTime:(long)lastModifiedTime;

@@ -869,43 +869,34 @@ static NSOperationQueue *_favQueue;
         if ([operation isCancelled])
             return;
 
-        NSMutableDictionary<NSString *, OAFavoriteGroup *> *deletedGroups = [NSMutableDictionary dictionary];
-        NSMutableDictionary<NSString *, OAFavoriteItem *> *deletedPoints = [NSMutableDictionary dictionary];
+        NSMutableDictionary<NSString *, OAFavoriteGroup *> *fileGroups = [NSMutableDictionary dictionary];
+        NSMutableSet<NSString *> *deletedPoints = [NSMutableSet set];
 
-        NSArray<NSString *> *files = [self getGroupFiles];
-        if (files.count > 0)
+        for (NSString *file in [self getGroupFiles])
         {
-            for (NSString *file in files)
-            {
-                @autoreleasepool {
-                    [self loadFileGroups:file groups:deletedGroups];
-                }
-                if ([operation isCancelled])
-                    return;
+            @autoreleasepool {
+                [self loadFileGroups:file groups:fileGroups];
             }
+            if ([operation isCancelled])
+                return;
         }
 
-        // Get all points from internal file to filter later
-        for (OAFavoriteGroup *group in deletedGroups.allValues)
+        // Reuse the same disk snapshot for deletion detection and saving.
+        for (OAFavoriteGroup *group in fileGroups.allValues)
             for (OAFavoriteItem *point in group.points)
-                deletedPoints[[point getKey]] = point;
+                [deletedPoints addObject:[point getKey]];
 
-        // Hold only deleted points in map
+        // Keep only deleted point keys.
         for (OAFavoriteItem *point in [self getPointsFromGroups:favoriteGroups])
-            [deletedPoints removeObjectForKey:[point getKey]];
-
-        // Hold only deleted groups in map
-        for (OAFavoriteGroup *group in favoriteGroups)
-            [deletedGroups removeObjectForKey:group.name];
-
-        // Save groups to internal file
-        // [self saveFile:_favoriteGroups file:internalFile];
-        // Save groups to external files
+            [deletedPoints removeObject:[point getKey]];
 
         if ([operation isCancelled])
             return;
 
-        [self saveFiles:favoriteGroups deleted:deletedPoints.allKeys];
+        [self saveFiles:favoriteGroups fileGroups:fileGroups deleted:deletedPoints];
+
+        // Refresh cached file sizes after all group files have been written.
+        [self notifyFavoritesStorageChanged];
 
         // Save groups to backup file
         [self backup];
@@ -924,9 +915,9 @@ static NSOperationQueue *_favQueue;
 }
 
 + (void)saveFiles:(NSArray<OAFavoriteGroup *> *)localGroups
-          deleted:(NSArray<NSString *> *)deleted
+        fileGroups:(NSDictionary<NSString *, OAFavoriteGroup *> *)fileGroups
+           deleted:(NSSet<NSString *> *)deleted
 {
-    NSDictionary<NSString *, OAFavoriteGroup *> *fileGroups = [self loadGroups];
     [self saveFileGroups:localGroups fileGroups:fileGroups];
     [self saveLocalGroups:localGroups fileGroups:fileGroups deleted:deleted];
 }
@@ -949,13 +940,7 @@ static NSOperationQueue *_favQueue;
         // Delete external group file if it does not exist in local groups
         if (!hasLocalGroup)
         {
-            OsmAndAppInstance app = [OsmAndApp instance];
-            NSString *fileGroupPath = [app.favoritesPath stringByAppendingPathComponent:
-                                       [NSString stringWithFormat:@"%@%@%@%@",
-                                        app.favoritesFilePrefix,
-                                        fileGroup.name.length > 0 ? app.favoritesGroupNameSeparator : @"",
-                                        [OsmAndApp.instance getGroupFileName:fileGroup.name],
-                                        GPX_FILE_EXT]];
+            NSString *fileGroupPath = [OsmAndApp.instance favoritesStorageFilename:fileGroup.name];
             [[NSFileManager defaultManager] removeItemAtPath:fileGroupPath error:nil];
         }
     }
@@ -963,8 +948,13 @@ static NSOperationQueue *_favQueue;
 
 + (void)saveLocalGroups:(NSArray<OAFavoriteGroup *> *)localGroups
              fileGroups:(NSDictionary<NSString *, OAFavoriteGroup *> *)fileGroups
-                deleted:(NSArray<NSString *> *)deleted
+                deleted:(NSSet<NSString *> *)deleted
 {
+    NSOperationQueue *saveQueue = [[NSOperationQueue alloc] init];
+    saveQueue.maxConcurrentOperationCount = 2;
+    saveQueue.qualityOfService = NSQualityOfServiceUserInitiated;
+    NSMutableDictionary<NSString *, NSOperation *> *operationsByPath = [NSMutableDictionary dictionary];
+
     for (OAFavoriteGroup *localGroup in localGroups)
     {
         OAFavoriteGroup *fileGroup = fileGroups[localGroup.name];
@@ -989,17 +979,26 @@ static NSOperationQueue *_favQueue;
         // Save file if group changed
         if (![localGroup isEqual:fileGroup])
         {
-            OsmAndAppInstance app = [OsmAndApp instance];
-            NSString *fileGroupPath = [app.favoritesPath stringByAppendingPathComponent:
-                                       [NSString stringWithFormat:@"%@%@%@%@",
-                                        app.favoritesFilePrefix,
-                                        localGroup.name.length > 0 ? app.favoritesGroupNameSeparator : @"",
-                                        [OsmAndApp.instance getGroupFileName:localGroup.name],
-                                        GPX_FILE_EXT]];
-           
-            [self saveFile:@[localGroup] file:fileGroupPath];
+            NSString *fileGroupPath = [OsmAndApp.instance favoritesStorageFilename:localGroup.name];
+
+            // Prepare each GPX serially; only independent GPX snapshots are written in parallel.
+            OASGpxFile *gpx = [self asGpxFile:@[localGroup]];
+            NSBlockOperation *operation = [NSBlockOperation blockOperationWithBlock:^{
+                @autoreleasepool {
+                    [OASGpxUtilities.shared writeGpxFileFile:[[OASKFile alloc] initWithFilePath:fileGroupPath] gpxFile:gpx];
+                }
+            }];
+            // Encoded group names may resolve to the same file. Preserve their write order.
+            NSString *pathKey = fileGroupPath.precomposedStringWithCanonicalMapping.lowercaseString;
+            NSOperation *previousOperation = operationsByPath[pathKey];
+            if (previousOperation)
+                [operation addDependency:previousOperation];
+            operationsByPath[pathKey] = operation;
+            [saveQueue addOperation:operation];
         }
     }
+
+    [saveQueue waitUntilAllOperationsAreFinished];
 }
 
 + (void)saveFile:(NSArray<OAFavoriteGroup *> *)favoriteGroups file:(NSString *)file
@@ -1541,7 +1540,7 @@ static NSOperationQueue *_favQueue;
         _name = [point getCategory];
         _color = [point getInternalColor];
         _isVisible = [point isVisible];
-        _iconName = [point getInternalIcon];
+        self.iconName = [point getInternalIcon];
         _backgroundType = [point getInternalBackgroundIcon];
     }
     return self;
@@ -1606,6 +1605,11 @@ static NSOperationQueue *_favQueue;
     return _color != nil && [_color toRGBNumber] != 0;
 }
 
+- (void)setIconName:(NSString *)iconName
+{
+    _iconName = [self removePrefix:@"mx_" fromValue:iconName];
+}
+
 - (UIColor *) color
 {
     if (_color != nil && [_color toRGBNumber] != 0)
@@ -1656,15 +1660,22 @@ static NSOperationQueue *_favQueue;
 - (OASGpxUtilitiesPointsGroup *)toPointsGroup
 {
     NSString *mxPrefix = @"mx_";
-    _iconName = [self removePrefix:mxPrefix fromValue:_iconName];
+    NSString *iconName = [self removePrefix:mxPrefix fromValue:_iconName];
     OASBoolean *pinned = [OASBoolean numberWithBool:_isPinned];
-    OASGpxUtilitiesPointsGroup *pointsGroup = [[OASGpxUtilitiesPointsGroup alloc] initWithName:_name iconName:_iconName backgroundType:_backgroundType color:[self color].toARGBNumber hidden:!_isVisible pinned:pinned];
-    NSMutableArray<OASWptPt *> *points = [NSMutableArray array];
+    OASGpxUtilitiesPointsGroup *pointsGroup = [[OASGpxUtilitiesPointsGroup alloc] initWithName:_name iconName:iconName backgroundType:_backgroundType color:[self color].toARGBNumber hidden:!_isVisible pinned:pinned];
+    NSMutableArray<OASWptPt *> *points = [NSMutableArray arrayWithCapacity:_points.count];
     
     for (OAFavoriteItem *point in _points)
     {
-        [point setIcon:[self removePrefix:mxPrefix fromValue:[point getIcon]]];
-        [points addObject:[point toWpt]];
+        OASWptPt *wpt = [point toWpt];
+        // Normalize the exported icon without triggering favorite/map updates while saving.
+        NSString *pointIconName = [wpt getIconName];
+        if ([pointIconName hasPrefix:mxPrefix])
+        {
+            pointIconName = [self removePrefix:mxPrefix fromValue:pointIconName];
+            [wpt setIconNameIconName:pointIconName.length > 0 ? pointIconName : DEFAULT_ICON_NAME_KEY];
+        }
+        [points addObject:wpt];
     }
     
     pointsGroup.points = points;

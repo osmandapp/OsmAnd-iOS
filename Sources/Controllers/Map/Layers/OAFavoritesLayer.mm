@@ -185,9 +185,12 @@ static const int START_ZOOM = 6;
 - (UIImage *) getFavoriteImage:(const OsmAnd::IFavoriteLocation *)fav
 {
     UIColor *color = [UIColor colorWithRed:fav->getColor().r/255.0 green:fav->getColor().g/255.0 blue:fav->getColor().b/255.0 alpha:fav->getColor().a/255.0];
+    NSString *iconName = fav->getIcon().toNSString();
+    if (![iconName hasPrefix:@"mx_"])
+        iconName = [@"mx_" stringByAppendingString:iconName];
     return [self.class getImageWithColor:color
                         background:fav->getBackground().toNSString()
-                              icon:[@"mx_" stringByAppendingString:fav->getIcon().toNSString()]];
+                              icon:iconName];
 }
 
 + (UIImage *) getImageWithColor:(UIColor *)color background:(NSString *)background icon:(NSString *)icon

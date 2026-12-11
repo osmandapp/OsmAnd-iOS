@@ -401,6 +401,13 @@ static NSArray<OASpecialPointType *> *_values = @[_home, _work, _parking];
 
 - (void) setIcon:(NSString *)icon
 {
+    NSString *mxPrefix = @"mx_";
+    if ([icon hasPrefix:mxPrefix])
+    {
+        icon = [icon substringFromIndex:mxPrefix.length];
+        if (icon.length == 0)
+            icon = DEFAULT_ICON_NAME_KEY;
+    }
     self.favorite->setIcon(QString::fromNSString(icon));
     _icon = nil;
 }
@@ -739,7 +746,8 @@ static NSArray<OASpecialPointType *> *_values = @[_home, _work, _parking];
         exts[osmUrlKey] = osmUrl;
 
     pt.name = self.getName;
-    pt.desc = self.getDescription;
+    NSString *description = self.getDescription;
+    pt.desc = description.length > 0 ? description : nil;
     if (self.getCategory.length > 0)
         pt.category = self.getCategory;
 

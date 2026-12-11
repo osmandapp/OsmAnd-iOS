@@ -835,6 +835,9 @@
 		C5BC8DD52E02D1DC00CF0815 /* OBDFuelConsumptionWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5BC8DD42E02D1DC00CF0815 /* OBDFuelConsumptionWidget.swift */; };
 		C5BC8DD72E0408D400CF0815 /* OBDRemainingFuelWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5BC8DD62E0408D400CF0815 /* OBDRemainingFuelWidget.swift */; };
 		C5C472E82ED17F5A00682CAB /* TripRecordingSlopeWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5C472E72ED17F5A00682CAB /* TripRecordingSlopeWidget.swift */; };
+		18A511BC8831807575E15AD5 /* TrackSavedViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 275A18AC4825CA9C858336C0 /* TrackSavedViewController.swift */; };
+		F873F45EADB619AE6D5BE46C /* TripRecordingViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FB740F8D459C08585938AA8 /* TripRecordingViewController.swift */; };
+		513E8B5886DC95D00B293D74 /* StartTripRecordingViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DD34C8DD90FBE59E4D9E59D /* StartTripRecordingViewController.swift */; };
 		C5C472EC2ED1810C00682CAB /* BaseRecordingWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5C472EB2ED1810C00682CAB /* BaseRecordingWidget.swift */; };
 		C5C472EE2ED38A7B00682CAB /* TripRecordingSlopeWidgetState.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5C472ED2ED38A7B00682CAB /* TripRecordingSlopeWidgetState.swift */; };
 		C5C472F02ED4B5A200682CAB /* TripRecordingMaxSpeedWidgetState.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5C472EF2ED4B5A200682CAB /* TripRecordingMaxSpeedWidgetState.swift */; };
@@ -3621,6 +3624,9 @@
 		C5BC8DD42E02D1DC00CF0815 /* OBDFuelConsumptionWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OBDFuelConsumptionWidget.swift; sourceTree = "<group>"; };
 		C5BC8DD62E0408D400CF0815 /* OBDRemainingFuelWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OBDRemainingFuelWidget.swift; sourceTree = "<group>"; };
 		C5C472E72ED17F5A00682CAB /* TripRecordingSlopeWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripRecordingSlopeWidget.swift; sourceTree = "<group>"; };
+		275A18AC4825CA9C858336C0 /* TrackSavedViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackSavedViewController.swift; sourceTree = "<group>"; };
+		6FB740F8D459C08585938AA8 /* TripRecordingViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripRecordingViewController.swift; sourceTree = "<group>"; };
+		4DD34C8DD90FBE59E4D9E59D /* StartTripRecordingViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StartTripRecordingViewController.swift; sourceTree = "<group>"; };
 		C5C472EB2ED1810C00682CAB /* BaseRecordingWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BaseRecordingWidget.swift; sourceTree = "<group>"; };
 		C5C472ED2ED38A7B00682CAB /* TripRecordingSlopeWidgetState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripRecordingSlopeWidgetState.swift; sourceTree = "<group>"; };
 		C5C472EF2ED4B5A200682CAB /* TripRecordingMaxSpeedWidgetState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripRecordingMaxSpeedWidgetState.swift; sourceTree = "<group>"; };
@@ -7767,6 +7773,9 @@
 				C5C472FB2ED87F9900682CAB /* TripRecordingTimeWidget.swift */,
 				C5C472EB2ED1810C00682CAB /* BaseRecordingWidget.swift */,
 				C5C472E72ED17F5A00682CAB /* TripRecordingSlopeWidget.swift */,
+				275A18AC4825CA9C858336C0 /* TrackSavedViewController.swift */,
+				6FB740F8D459C08585938AA8 /* TripRecordingViewController.swift */,
+				4DD34C8DD90FBE59E4D9E59D /* StartTripRecordingViewController.swift */,
 				C5C472F12ED4BC6700682CAB /* TripRecordingMaxSpeedWidget.swift */,
 				C5455E5D2F0E5421004FB3ED /* TripRecordingMovingTimeWidget.swift */,
 			);
@@ -13722,6 +13731,9 @@
 				FAA8F9062CC28441008452CF /* TrackItemExtension.swift in Sources */,
 				FAA650512ADD42C50020DCEA /* BLESearchViewController.swift in Sources */,
 				C5C472E82ED17F5A00682CAB /* TripRecordingSlopeWidget.swift in Sources */,
+				18A511BC8831807575E15AD5 /* TrackSavedViewController.swift in Sources */,
+				F873F45EADB619AE6D5BE46C /* TripRecordingViewController.swift in Sources */,
+				513E8B5886DC95D00B293D74 /* StartTripRecordingViewController.swift in Sources */,
 				CE79CF243025D00000B3BA15 /* CoordinatesFormatViewController.swift in Sources */,
 				27291B612EE81169005D0B0A /* PreviewImageViewTableViewCell.swift in Sources */,
 				DAA61CC42A03983A00AFF65D /* CenterWidgetInfo.swift in Sources */,

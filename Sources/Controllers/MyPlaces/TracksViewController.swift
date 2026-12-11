@@ -2082,18 +2082,9 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
     
     private func startRecordingClicked() {
         if !settings.mapSettingSaveTrackIntervalApproved.get() && !savingHelper.hasData() {
-            let bottomSheet = OARecordSettingsBottomSheetViewController { [weak self] _, rememberChoice, showOnMap in
-                if let interval = self?.settings.trackIntervalArray[0] as? Int32 {
-                    self?.settings.mapSettingSaveTrackIntervalGlobal.set(interval)
-                }
-                if rememberChoice {
-                    self?.settings.mapSettingSaveTrackIntervalApproved.set(true)
-                }
-                self?.settings.mapSettingShowRecordingTrack.set(showOnMap)
-                self?.settings.mapSettingTrackRecording = true
+            StartTripRecordingViewController.present(from: self) { [weak self] in
                 self?.updateData()
             }
-            bottomSheet?.present(in: rootVC)
         } else {
             savingHelper.startNewSegment()
             settings.mapSettingTrackRecording = true
@@ -2106,38 +2097,21 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
         updateData()
     }
     
+    // Android: Save here works like Finish: stops the recording and shows "Track saved".
     private func saveRecordingClicked() {
-        if savingHelper.hasDataToSave() && savingHelper.distance < 10 {
-            OAAlertBottomSheetViewController.showAlert(withTitle: nil,
-                                                       titleIcon: nil,
-                                                       message: localizedString("track_save_short_q"),
-                                                       cancelTitle: localizedString("shared_string_no"),
-                                                       doneTitle: localizedString("shared_string_yes")) { [weak self] in
-                self?.doSaveTrack()
-            }
-        } else {
-            doSaveTrack()
-        }
-    }
-    
-    private func doSaveTrack() {
-        let wasRecording = settings.mapSettingTrackRecording
+        guard let plugin = OAPluginsHelper.getPlugin(OAMonitoringPlugin.self) as? OAMonitoringPlugin else { return }
         settings.mapSettingTrackRecording = false
-        if savingHelper.hasDataToSave() {
-            savingHelper.saveDataToGpx()
-        }
+        plugin.saveTrack(presenting: self, openTrackHandler: { [weak self] trackItem in
+            guard let self,
+                  let history = navigationController?.saveCurrentStateForScrollableHud(), !history.isEmpty else { return }
+            OARootViewController.instance().mapPanel.openTargetViewWithGPX(fromTracksList: trackItem,
+                                                                           navControllerHistory: history,
+                                                                           fromTrackMenu: false,
+                                                                           selectedTab: .overviewTab)
+        }, onComplete: { [weak self] in
+            self?.updateData()
+        })
         updateData()
-        
-        if wasRecording {
-            OAAlertBottomSheetViewController.showAlert(withTitle: nil,
-                                                       titleIcon: nil,
-                                                       message: localizedString("track_continue_rec_q"),
-                                                       cancelTitle: localizedString("shared_string_no"),
-                                                       doneTitle: localizedString("shared_string_yes")) { [weak self] in
-                self?.settings.mapSettingTrackRecording = true
-                self?.updateData()
-            }
-        }
     }
     
     @objc private func onObservedRecordedTrackChanged() {

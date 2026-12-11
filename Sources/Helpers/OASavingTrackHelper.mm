@@ -504,8 +504,17 @@ static NSString * const kCurrentTrackIdentifier = @"current_recording_track_iden
 
 - (void) saveDataToGpxWithCompletionHandler:(void (^)(void))completionHandler
 {
+    [self saveDataToGpxWithResultHandler:^(NSArray<NSString *> *savedFilePaths) {
+        if (completionHandler)
+            completionHandler();
+    }];
+}
+
+- (void) saveDataToGpxWithResultHandler:(void (^)(NSArray<NSString *> *savedFilePaths))resultHandler
+{
     dispatch_sync(syncQueue, ^{
         
+        NSMutableArray<NSString *> *savedFilePaths = [NSMutableArray array];
         NSDictionary *data = [self collectRecordedData:NO];
         NSFileManager *fileManager = [NSFileManager defaultManager];
         
@@ -570,6 +579,7 @@ static NSString * const kCurrentTrackIdentifier = @"current_recording_track_iden
             OASKException *exception = [OASGpxUtilities.shared writeGpxFileFile:file gpxFile:gpxFile];
             if (!exception)
             {
+                [savedFilePaths addObject:file.absolutePath];
                 if (![[OAGPXDatabase sharedDb] containsGPXItem:file.absolutePath])
                 {
                     OASGpxDataItem *dataItem = [[OASGpxDataItem alloc] initWithFile:file];
@@ -584,8 +594,8 @@ static NSString * const kCurrentTrackIdentifier = @"current_recording_track_iden
         
         [self clearDataOnRecordingQueue];
         
-        if (completionHandler)
-            completionHandler();
+        if (resultHandler)
+            resultHandler(savedFilePaths);
     });
 }
 

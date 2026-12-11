@@ -5182,3 +5182,7 @@
 "free_region_other_regions_need_maps_plus" = "Other regions need Maps+: %@";
 "free_version_title" = "Free version";
 "get_unlimited_downloads" = "Get unlimited downloads";
+"choose_file_type" = "Select filetype";
+"osc_file" = "OSC file";
+"shared_string_gpx_file" = "GPX file";
+"local_osm_changes_backup_failed" = "Could not back up OSM changes.";

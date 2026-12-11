@@ -618,12 +618,16 @@ final class OsmEditsListViewController: UIViewController, MyPlacesScrollResettab
         
         let flexibleSpacer = UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: nil, action: nil)
         
+        let exportButton = UIBarButtonItem(title: localizedString("shared_string_export"), style: .plain, target: self, action: #selector(exportButtonPressed))
+        exportButton.setTitleTextAttributes(uploadAttributes, for: .normal)
+        exportButton.isEnabled = isSelected
+
         let deleteButton = UIBarButtonItem(title: localizedString("shared_string_delete" ), style: .plain, target: self, action: #selector(deleteButtonPressed))
         let deleteAttributes: [NSAttributedString.Key: Any] = [.foregroundColor: UIColor.textColorDisruptive]
         deleteButton.setTitleTextAttributes(deleteAttributes, for: .normal)
         deleteButton.isEnabled = isSelected
         
-        let items = [uploadButton, flexibleSpacer, deleteButton]
+        let items = [uploadButton, flexibleSpacer, exportButton, flexibleSpacer, deleteButton]
         myPlacesDelegate?.updateToolbar(with: items)
     }
 
@@ -746,6 +750,34 @@ final class OsmEditsListViewController: UIViewController, MyPlacesScrollResettab
             }
         }
         setEdit(shouldEdit)
+    }
+
+    @objc
+    private func exportButtonPressed(_ sender: UIBarButtonItem) {
+        let export = OAOsmEditsExport(points: selectionManager.selectedItems.map { $0.item })
+        let alert = UIAlertController(title: localizedString("choose_file_type"), message: nil, preferredStyle: .actionSheet)
+        if export.hasOscEdits() {
+            alert.addAction(UIAlertAction(title: localizedString("osc_file"), style: .default) { [weak self] _ in
+                self?.share(export, type: .osc, sender: sender)
+            })
+        }
+        alert.addAction(UIAlertAction(title: localizedString("shared_string_gpx_file"), style: .default) { [weak self] _ in
+            self?.share(export, type: .gpx, sender: sender)
+        })
+        alert.addAction(UIAlertAction(title: localizedString("shared_string_cancel"), style: .cancel))
+        alert.popoverPresentationController?.barButtonItem = sender
+        present(alert, animated: true)
+    }
+
+    private func share(_ export: OAOsmEditsExport, type: EOAOsmEditsFileType, sender: UIBarButtonItem) {
+        guard let url = export.write(type) else {
+            OAUtilities.showToast(localizedString("local_osm_changes_backup_failed"), details: nil, duration: 4, in: view)
+            return
+        }
+        showActivity([url], sourceView: view, barButtonItem: sender) { [weak self] in
+            try? FileManager.default.removeItem(at: url)
+            self?.setEdit(false)
+        }
     }
 
     // MARK: - Keyboard

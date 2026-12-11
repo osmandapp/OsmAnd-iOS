@@ -501,7 +501,7 @@
                                                                             title:symbolClass->getTitle().toNSString()
                                                                  enabledByDefault:symbolClass->getDefaultSetting()]];
     }
-    return renderingClasses;
+    return [renderingClasses copy];
 }
 
 - (OAMapStyleRenderingClass *)getRenderingClass:(NSString *)name
@@ -525,7 +525,7 @@
         if (isDirectChild)
             [children addObject:renderingClass];
     }
-    return children;
+    return [children copy];
 }
 
 - (BOOL)isRenderingClassEnabled:(OAMapStyleRenderingClass *)renderingClass

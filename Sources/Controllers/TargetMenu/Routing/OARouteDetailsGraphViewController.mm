@@ -35,6 +35,7 @@
 #import "OARouteInfoLegendCell.h"
 #import "OAOsmAndFormatter.h"
 #import "OAAppSettings.h"
+#import "OAIAPHelper.h"
 #import "GeneratedAssetSymbols.h"
 #import <DGCharts/DGCharts-Swift.h>
 
@@ -282,6 +283,20 @@
     [scrollView addSubview:stack];
 
     OARouteStatistics *selected = [self selectedRoadAttributeStatistics];
+    // Coloring the track on the map by road attributes is a Pro feature; the chart works for everyone.
+    UIImage *proIcon = nil;
+    if (![OAIAPHelper isOsmAndProAvailable])
+    {
+        UIImage *logo = [UIImage imageNamed:@"ic_custom_osmand_pro_logo_colored"];
+        if (logo)
+        {
+            CGSize size = CGSizeMake(16., 16.);
+            proIcon = [[[UIGraphicsImageRenderer alloc] initWithSize:size] imageWithActions:^(UIGraphicsImageRendererContext *context) {
+                [logo drawInRect:CGRectMake(0., 0., size.width, size.height)];
+            }];
+            proIcon = [proIcon imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal];
+        }
+    }
     for (NSInteger i = -1; i < (NSInteger) _roadAttributeStatistics.count; i++)
     {
         OARouteStatistics *stat = i >= 0 ? _roadAttributeStatistics[i] : nil;
@@ -290,6 +305,11 @@
         conf.cornerStyle = UIButtonConfigurationCornerStyleCapsule;
         conf.buttonSize = UIButtonConfigurationSizeSmall;
         conf.title = stat ? [OAUtilities getLocalizedRouteInfoProperty:stat.name] : OALocalizedString(@"shared_string_none");
+        if (stat && proIcon)
+        {
+            conf.image = proIcon;
+            conf.imagePadding = 4.;
+        }
         conf.baseBackgroundColor = isSelected ? [UIColor colorNamed:ACColorNameIconColorActive] : [UIColor colorNamed:ACColorNameButtonBgColorTertiary];
         conf.baseForegroundColor = isSelected ? UIColor.whiteColor : [UIColor colorNamed:ACColorNameTextColorPrimary];
         UIButton *button = [UIButton buttonWithConfiguration:conf primaryAction:nil];
@@ -481,7 +501,7 @@ static NSAttributedStringKey const kRoadAttributeValueKey = @"OARoadAttributeVal
 {
     NSString *path = self.gpx.path;
     OARouteStatistics *selected = [self selectedRoadAttributeStatistics];
-    if (!selected)
+    if (!selected || ![OAIAPHelper isOsmAndProAvailable])
     {
         [self restoreTrackColoring];
         return;

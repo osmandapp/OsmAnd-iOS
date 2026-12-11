@@ -1733,12 +1733,10 @@ static QuadRect *OAExpandedVisibleQuadRect(const OsmAnd::AreaI& visibleBBox31, c
                 targetPoint.type = OATargetPOI;
         }
         
-        OAAppSettings *settings = [OAAppSettings sharedManager];
-        NSString *name = [OAPOIViewController getNameStr:poi
-                                                 lang:settings.settingPrefMapLanguage.get
-                                        transliterate:settings.settingMapLanguageTranslit.get];
+        NSString *localizedName = poi.nameLocalized ?: poi.name;
+        NSString *name = [OAPOIViewController getNameStr:poi name:localizedName];
         targetPoint.location = CLLocationCoordinate2DMake(poi.latitude, poi.longitude);
-        targetPoint.title = !NSStringIsEmpty(name) ? name : (poi.nameLocalized ?: poi.name);
+        targetPoint.title = !NSStringIsEmpty(name) ? name : localizedName;
         targetPoint.icon = [poi.type icon];
         
         targetPoint.values = poi.values;

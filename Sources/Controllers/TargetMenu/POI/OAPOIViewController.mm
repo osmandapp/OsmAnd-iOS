@@ -126,10 +126,15 @@ static const NSArray<NSString *> *kPrefixTags = @[@"start_date"];
     [self applyTopToolbarTargetTitle];
 }
 
-// analog of android AmenityMenuController.getNameStr()
 + (NSString *) getNameStr:(OAPOI *)amenity lang:(NSString *)lang transliterate:(BOOL)transliterate
 {
-    NSString *name = amenity.nameFromType ? nil : [amenity getName:lang transliterate:transliterate];
+    return [self getNameStr:amenity name:[amenity getName:lang transliterate:transliterate]];
+}
+
+// Matches Android's AmenityMenuController.getNameStr().
++ (NSString *) getNameStr:(OAPOI *)amenity name:(NSString *)name
+{
+    name = amenity.nameFromType ? nil : name;
     NSString *ref = [amenity getRef];
     if (!NSStringIsEmpty(ref) && ![ref isEqualToString:name])
         return [OASKAlgorithms.shared isBlankS:name] ? ref : [NSString stringWithFormat:@"%@ (%@)", name, ref];
@@ -139,7 +144,7 @@ static const NSArray<NSString *> *kPrefixTags = @[@"start_date"];
     return name;
 }
 
-// analog of android AmenityMenuController.getNameOrOperator()
+// Matches Android's AmenityMenuController.getNameOrOperator().
 + (NSString *) getNameOrOperator:(NSString *)name subType:(NSString *)subType operatorName:(NSString *)operatorName
 {
     BOOL isAtm = subType && [subType caseInsensitiveCompare:@"atm"] == NSOrderedSame;

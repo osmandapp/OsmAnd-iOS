@@ -146,6 +146,8 @@ namespace
     QHash< QString, QList<OsmAnd::FColorARGB> > _cachedColors;
     QHash< QString, QList<OsmAnd::FColorARGB> > _cachedWallColors;
     NSMutableDictionary<NSString *, NSNumber *> *_cachedTrackWidth;
+    NSMutableDictionary<NSString *, NSString *> *_temporaryColoringTypes;
+    NSMutableDictionary<NSString *, NSString *> *_temporaryHighlightedValues;
 
     NSOperationQueue *_splitLabelsQueue;
     NSObject* _splitLock;
@@ -454,8 +456,14 @@ namespace
             if (!gpx && !gpxFile)
                 continue;
             GPXDataItemGPXFileWrapper *dataWrapper = [[GPXDataItemGPXFileWrapper alloc] initWithGpxDataItem:gpx gpxFile:gpxFile];
-            OAColoringType *type = dataWrapper.coloringType.length > 0
-                ? [OAColoringType getNonNullTrackColoringTypeByName:dataWrapper.coloringType]
+            NSString *coloringTypeName = _temporaryColoringTypes[key] ?: (gpxFile.path.length > 0 ? _temporaryColoringTypes[gpxFile.path] : nil);
+            NSString *highlightedValue = nil;
+            if (coloringTypeName)
+                highlightedValue = _temporaryHighlightedValues[key] ?: (gpxFile.path.length > 0 ? _temporaryHighlightedValues[gpxFile.path] : nil);
+            else
+                coloringTypeName = dataWrapper.coloringType;
+            OAColoringType *type = coloringTypeName.length > 0
+                ? [OAColoringType getNonNullTrackColoringTypeByName:coloringTypeName]
                 : OAColoringType.TRACK_SOLID;
 
             BOOL isAvailable = [type isAvailableInSubscription];
@@ -465,13 +473,13 @@ namespace
             OASGpxTrackAnalysis *analysis;
             NSString *gradientPaletteName = dataWrapper.gradientPaletteName.length > 0 ? dataWrapper.gradientPaletteName : [OASPaletteConstants shared].DEFAULT_NAME;
             if ([type isGradient]
-                && (![cachedTrack[@"prev_coloring_type"] isEqualToString:dataWrapper.coloringType]
+                && (![cachedTrack[@"prev_coloring_type"] isEqualToString:coloringTypeName]
                     || ![cachedTrack[@"prev_color_palette"] isEqualToString:gradientPaletteName]
                     || [cachedTrack[@"colorization_scheme"] intValue] != COLORIZATION_GRADIENT
                     || _cachedColors[qKey].isEmpty()))
             {
                 cachedTrack[@"colorization_scheme"] = @(COLORIZATION_GRADIENT);
-                cachedTrack[@"prev_coloring_type"] = dataWrapper.coloringType;
+                cachedTrack[@"prev_coloring_type"] = coloringTypeName;
                 cachedTrack[@"prev_color_palette"] = gradientPaletteName;
                 BOOL shouldCalculateColorCache = YES;
                 // check if we already have a cached array of wall color points that can be reused for route line color, provided that the coloring type matches
@@ -512,7 +520,8 @@ namespace
                 }
             }
             else if ([type isRouteInfoAttribute]
-                     && (![cachedTrack[@"prev_coloring_type"] isEqualToString:dataWrapper.coloringType]
+                     && (![cachedTrack[@"prev_coloring_type"] isEqualToString:coloringTypeName]
+                         || ![(cachedTrack[@"prev_highlighted_value"] ?: @"") isEqualToString:(highlightedValue ?: @"")]
                          || ![cachedTrack[@"prev_color_palette"] isEqualToString:gradientPaletteName]
                          || [cachedTrack[@"colorization_scheme"] intValue] != COLORIZATION_SOLID
                          || _cachedColors[qKey].isEmpty()))
@@ -529,13 +538,15 @@ namespace
                     }
                 }
                 cachedTrack[@"colorization_scheme"] = @(COLORIZATION_SOLID);
-                cachedTrack[@"prev_coloring_type"] = dataWrapper.coloringType;
+                cachedTrack[@"prev_coloring_type"] = coloringTypeName;
                 cachedTrack[@"prev_color_palette"] = gradientPaletteName;
+                cachedTrack[@"prev_highlighted_value"] = highlightedValue;
                 _cachedColors[qKey].clear();
                 [self calculateSegmentsColor:_cachedColors[qKey]
-                                    attrName:dataWrapper.coloringType
+                                    attrName:coloringTypeName
                                segmentResult:segs
-                                   locations:locations];
+                                   locations:locations
+                            highlightedValue:highlightedValue];
             }
             else if ([type isSolidSingleColor]
                      && ([cachedTrack[@"colorization_scheme"] intValue] != COLORIZATION_NONE
@@ -543,7 +554,7 @@ namespace
                          || !_cachedColors[qKey].isEmpty()))
             {
                 cachedTrack[@"colorization_scheme"] = @(COLORIZATION_NONE);
-                cachedTrack[@"prev_coloring_type"] = dataWrapper.coloringType;
+                cachedTrack[@"prev_coloring_type"] = coloringTypeName;
                 cachedTrack[@"prev_color_palette"] = gradientPaletteName;
                 _cachedColors[qKey].clear();
             }
@@ -1772,6 +1783,26 @@ colorizationScheme:(int)colorizationScheme
     }
 
     return lineWidth * kWidthCorrectionValue;
+}
+
+- (void)setTemporaryColoringType:(NSString *)coloringType forTrack:(NSString *)filePath
+{
+    if (filePath.length == 0)
+        return;
+    if (!_temporaryColoringTypes)
+        _temporaryColoringTypes = [NSMutableDictionary dictionary];
+    _temporaryColoringTypes[filePath] = coloringType;
+    if (!coloringType)
+        [_temporaryHighlightedValues removeObjectForKey:filePath];
+}
+
+- (void)setTemporaryHighlightedValue:(NSString *)propertyName forTrack:(NSString *)filePath
+{
+    if (filePath.length == 0)
+        return;
+    if (!_temporaryHighlightedValues)
+        _temporaryHighlightedValues = [NSMutableDictionary dictionary];
+    _temporaryHighlightedValues[filePath] = propertyName;
 }
 
 - (void)updateCachedGpxItem:(NSString *)filePath

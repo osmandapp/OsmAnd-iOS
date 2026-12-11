@@ -195,6 +195,7 @@ typedef NS_ENUM(NSInteger, EOAMapPanDirection) {
 - (void) showTempGpxTrack:(NSString *)filePath update:(BOOL)update;
 - (void) showTempGpxTrack:(NSString *)filePath;
 - (void) showTempGpxTrackFromGpxFile:(OASGpxFile *)doc;
+- (void) refreshGpxTracks;
 - (void) hideTempGpxTrack:(BOOL)update;
 - (void) hideTempGpxTrack;
 - (void) keepTempGpxTrackVisible;

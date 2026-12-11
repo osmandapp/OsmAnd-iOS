@@ -3118,6 +3118,8 @@ static char kMapSourceUpdateQueueKey;
 - (void) setAttachedToCarPlayWindow:(BOOL)attachedToCarPlayWindow
 {
     _attachedToCarPlayWindow = attachedToCarPlayWindow;
+    // CarPlay puts the position marker next to its guidance panel: keep the road ahead vertical there
+    _mapView.projectionCenterOnTarget = attachedToCarPlayWindow;
     [self applyFrameRefreshRateLimit];
 }
 

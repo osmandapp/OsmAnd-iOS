@@ -373,7 +373,7 @@
     return nfdFile;
 }
 
-// NFC and the folder/name mixes, checked one by one so a new track does not scan every record
+// The path as is, NFC and the folder/name mixes, without scanning every record
 - (NSOrderedSet<NSString *> *) getGpxDbPathsInOtherForms:(NSString *)filePath
 {
     NSString *dir = filePath.stringByDeletingLastPathComponent;
@@ -383,6 +383,7 @@
     NSString *nfcName = name.precomposedStringWithCanonicalMapping;
     NSString *nfdName = name.decomposedStringWithCanonicalMapping;
     NSMutableOrderedSet<NSString *> *paths = [NSMutableOrderedSet orderedSetWithArray:@[
+        filePath,
         [nfcDir stringByAppendingPathComponent:nfcName],
         [nfdDir stringByAppendingPathComponent:nfcName],
         [nfcDir stringByAppendingPathComponent:nfdName]

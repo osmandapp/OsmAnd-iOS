@@ -1,7 +1,12 @@
 #import <XCTest/XCTest.h>
 #import "OABackupDbHelper.h"
+#import "OAFileSettingsItem.h"
 #import "OARemoteFile.h"
 #import "OsmAnd_Maps-Swift.h"
+
+@interface OAFileSettingsItem (CloudNameFormsTests)
+- (NSOrderedSet<NSString *> *) getGpxDbPathsInOtherForms:(NSString *)filePath;
+@end
 
 static NSString * const kType = @"GPX";
 static NSString * const kNfcFolder = @"0-T25989-test-Köln";
@@ -31,6 +36,18 @@ static NSString * const kNfdTrack = @"München.gpx";
         XCTAssertNil([db getUploadedFileInfo:kType name:name], @"%@", name);
     XCTAssertNotNil([db getUploadedFileInfo:kType name:otherName]);
     [db removeUploadedFileInfo:[[OAUploadedFileInfo alloc] initWithType:kType name:otherName]];
+}
+
+- (void)testGpxDbLookupTriesPathAsIsFirst
+{
+    NSString *mixedPath = [NSString stringWithFormat:@"/tracks/%@/%@/Route.gpx", kNfdFolder, @"München"];
+    NSString *nfcPath = mixedPath.precomposedStringWithCanonicalMapping;
+
+    NSOrderedSet<NSString *> *paths = [[[OAFileSettingsItem alloc] init] getGpxDbPathsInOtherForms:mixedPath];
+
+    XCTAssertEqualObjects(paths.firstObject, mixedPath);
+    XCTAssertTrue([paths containsObject:nfcPath]);
+    XCTAssertFalse([paths containsObject:mixedPath.decomposedStringWithCanonicalMapping]);
 }
 
 - (void)testTrashDownloadTakesNewestContent

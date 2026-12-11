@@ -1,5 +1,7 @@
 #import <XCTest/XCTest.h>
 #import "OABackupDbHelper.h"
+#import "OARemoteFile.h"
+#import "OsmAnd_Maps-Swift.h"
 
 static NSString * const kType = @"GPX";
 static NSString * const kNfcFolder = @"0-T25989-test-Köln";
@@ -29,6 +31,31 @@ static NSString * const kNfdTrack = @"München.gpx";
         XCTAssertNil([db getUploadedFileInfo:kType name:name], @"%@", name);
     XCTAssertNotNil([db getUploadedFileInfo:kType name:otherName]);
     [db removeUploadedFileInfo:[[OAUploadedFileInfo alloc] initWithType:kType name:otherName]];
+}
+
+- (void)testTrashDownloadTakesNewestContent
+{
+    OARemoteFile *newerContent = [self remoteFile:kNfcTrack time:20000 size:10];
+    OARemoteFile *olderContent = [self remoteFile:kNfdTrack time:10000 size:10];
+    OARemoteFile *newerDeletedFirst = [self remoteFile:kNfcTrack time:30000 size:-1];
+    OARemoteFile *olderDeletedLast = [self remoteFile:kNfdTrack time:31000 size:-1];
+
+    OATrashItem *item = [[[OATrashItem alloc] initWithOldFile:newerContent deletedFile:newerDeletedFirst deletedFiles:@[newerDeletedFirst]]
+                         addingWithOldFile:olderContent deletedFile:olderDeletedLast];
+    OATrashItem *reversed = [[[OATrashItem alloc] initWithOldFile:olderContent deletedFile:olderDeletedLast deletedFiles:@[olderDeletedLast]]
+                             addingWithOldFile:newerContent deletedFile:newerDeletedFirst];
+
+    for (OATrashItem *trashItem in @[item, reversed])
+    {
+        XCTAssertEqual(trashItem.oldFile, newerContent);
+        XCTAssertEqual(trashItem.deletedFile, olderDeletedLast);
+        XCTAssertEqual(trashItem.deletedFiles.count, 2);
+    }
+}
+
+- (OARemoteFile *)remoteFile:(NSString *)name time:(long)time size:(NSInteger)size
+{
+    return [[OARemoteFile alloc] initWithJson:@{ @"type": kType, @"name": name, @"updatetimems": @(time), @"filesize": @(size) }];
 }
 
 @end

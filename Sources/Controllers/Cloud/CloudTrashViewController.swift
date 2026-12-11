@@ -129,12 +129,8 @@ final class CloudTrashViewController: OABaseNavbarViewController, OAOnPrepareBac
             for file in backup.getRemoteFilesList(.deleted) {
                 if let oldFile: OARemoteFile = backup.getOldRemoteFile(file) {
                     let normalizedKey = file.getNormalizedTypeNamePath()
-                    let sameNameFiles = (items[normalizedKey]?.deletedFiles ?? []) + [file]
-                    if let existing = items[normalizedKey], existing.deletedFile.updatetimems >= file.updatetimems {
-                        items[normalizedKey] = TrashItem(oldFile: existing.oldFile, deletedFile: existing.deletedFile, deletedFiles: sameNameFiles)
-                    } else {
-                        items[normalizedKey] = TrashItem(oldFile: oldFile, deletedFile: file, deletedFiles: sameNameFiles)
-                    }
+                    items[normalizedKey] = items[normalizedKey]?.adding(oldFile: oldFile, deletedFile: file)
+                        ?? TrashItem(oldFile: oldFile, deletedFile: file, deletedFiles: [file])
                 }
             }
         }

@@ -23,6 +23,13 @@ final class TrashItem: NSObject {
         self.deletedFiles = deletedFiles
     }
 
+    // Same name in the other Unicode form; Download takes the newest content
+    func adding(oldFile: OARemoteFile, deletedFile: OARemoteFile) -> TrashItem {
+        TrashItem(oldFile: self.oldFile.updatetimems >= oldFile.updatetimems ? self.oldFile : oldFile,
+                  deletedFile: self.deletedFile.updatetimems >= deletedFile.updatetimems ? self.deletedFile : deletedFile,
+                  deletedFiles: deletedFiles + [deletedFile])
+    }
+
     var time: Int {
         deletedFile.updatetimems
     }

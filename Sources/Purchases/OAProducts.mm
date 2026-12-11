@@ -580,6 +580,18 @@
     _skProduct = skProduct;
 }
 
+- (OAProductDiscount *)eligibleDiscountOffer
+{
+    OAAppSettings *settings = OAAppSettings.sharedManager;
+    if (settings.eligibleForSubscriptionOffer)
+    {
+        for (OAProductDiscount *offer in self.discounts)
+            if (offer.paymentDiscount)
+                return offer;
+    }
+    return settings.eligibleForIntroductoryPrice ? self.introductoryPrice : nil;
+}
+
 - (BOOL) isAlreadyPurchased
 {
     return [[NSUserDefaults standardUserDefaults] boolForKey:self.productIdentifier];

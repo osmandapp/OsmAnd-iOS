@@ -214,6 +214,7 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
     NSString *_icon;
     NSString *_url;
     NSArray *_conditions;
+    NSSet<OAProduct *> *_purchaseExclusions;
     UIColor *_titleColor;
     UIColor *_descriptionColor;
     UIColor *_buttonTitleColor;
@@ -398,18 +399,21 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
     NSString *inAppId = [map[@"in_app"] isKindOfClass:NSString.class] ? map[@"in_app"] : nil;
     NSArray *purchasedInApps = [map[@"purchased_in_apps"] isKindOfClass:NSArray.class] ? map[@"purchased_in_apps"] : nil;
     OAProduct *product = nil;
+    NSMutableSet<OAProduct *> *exclusions = [NSMutableSet set];
     for (OAProduct *item in helper.inApps)
     {
         if (inAppId.length > 0 && [item.productIdentifier hasSuffix:inAppId])
         {
-            if (item.isPurchased)
-                return;
+            [exclusions addObject:item];
             product = item;
         }
         for (NSString *purchased in purchasedInApps)
-            if ([purchased isKindOfClass:NSString.class] && [item.productIdentifier hasSuffix:purchased] && item.isPurchased)
-                return;
+            if ([purchased isKindOfClass:NSString.class] && [item.productIdentifier hasSuffix:purchased])
+                [exclusions addObject:item];
     }
+    _purchaseExclusions = [exclusions copy];
+    if ([self hasExcludedPurchase])
+        return;
 
     _title = [map[@"message"] isKindOfClass:NSString.class] ? map[@"message"] : @"";
     _description = [map[@"description"] isKindOfClass:NSString.class] ? map[@"description"] : @"";
@@ -461,6 +465,14 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
     return [value isKindOfClass:NSString.class] && value.length > 0 ? [UIColor colorFromString:value] : nil;
 }
 
+- (BOOL)hasExcludedPurchase
+{
+    for (OAProduct *item in _purchaseExclusions)
+        if (item.isPurchased)
+            return YES;
+    return NO;
+}
+
 - (BOOL)hasActiveSale
 {
     NSDate *date = NSDate.date;
@@ -468,7 +480,7 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
     return (_testSaleLoaded ? [_url isEqualToString:testURL] : !testURL)
         && ![self arePromotionsDisabled] && _title.length > 0 && _saleStart && _saleEnd
         && [date compare:_saleStart] != NSOrderedAscending && [date compare:_saleEnd] == NSOrderedAscending
-        && [self matchesOneOfConditions:_conditions];
+        && ![self hasExcludedPurchase] && [self matchesOneOfConditions:_conditions];
 }
 
 - (BOOL)arePromotionsDisabled
@@ -485,8 +497,11 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
 {
     if (![self hasActiveSale])
         return @"";
-    if (_currentSaleDiscount.length > 0)
-        return _currentSaleDiscount;
+    return _currentSaleDiscount.length > 0 ? _currentSaleDiscount : [self currentPlanOfferDiscount];
+}
+
+- (NSString *)currentPlanOfferDiscount
+{
     OAIAPHelper *helper = OAIAPHelper.sharedInstance;
     NSArray<OAProduct *> *products;
     if ([self.currentSalePlan isEqualToString:FEATURE_PRO])
@@ -495,14 +510,9 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
         products = @[helper.mapsAnnually];
     else
         return @"";
-    OAAppSettings *settings = OAAppSettings.sharedManager;
     for (OAProduct *product in products)
     {
-        OAProductDiscount *offer;
-        if (settings.eligibleForIntroductoryPrice)
-            offer = product.introductoryPrice;
-        else if (settings.eligibleForSubscriptionOffer)
-            offer = product.discounts.firstObject;
+        OAProductDiscount *offer = product.eligibleDiscountOffer;
         if (offer.originalPrice.doubleValue > 0 && offer.paymentMode != OAProductDiscountPaymentModeFreeTrial
             && offer.discountPercent > 0)
             return offer.getDescriptionTitle;
@@ -522,7 +532,12 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
 
 - (NSString *)currentUnlimitedMapDownloadsDiscount
 {
-    return [self opensUnlimitedMapDownloads] && !_product ? self.currentSaleDiscount : @"";
+    if ([self opensUnlimitedMapDownloads] && !_product)
+        return self.currentSaleDiscount;
+    if (![self hasActiveSale] || OAIAPHelper.isOsmAndProAvailable
+        || ([self.currentSalePlan isEqualToString:FEATURE_MAPS] && OAIAPHelper.isMapsPlusAvailable))
+        return @"";
+    return [self currentPlanOfferDiscount];
 }
 
 - (void)notifySaleChanged

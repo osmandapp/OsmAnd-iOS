@@ -211,6 +211,7 @@ typedef NS_ENUM(NSUInteger, OAProductDiscountType)
 @property(nonatomic, readonly, nullable) OAProductDiscount *introductoryPrice;
 @property(nonatomic, readonly, nullable) NSString *subscriptionGroupIdentifier;
 @property(nonatomic, readonly) NSArray<OAProductDiscount *> *discounts;
+@property(nonatomic, readonly, nullable) OAProductDiscount *eligibleDiscountOffer;
 
 @property (nonatomic) SKProduct *skProduct;
 

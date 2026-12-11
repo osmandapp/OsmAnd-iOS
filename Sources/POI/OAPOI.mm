@@ -600,7 +600,7 @@ static NSArray<NSString *> *const HIDING_EXTENSIONS_AMENITY_TAGS = @[
 
 - (NSString *)getRouteId
 {
-    return [self getAdditionalInfo][@"route_id"];
+    return [self getAdditionalInfo:ROUTE_ID];
 }
 
 - (NSString *)getWikidata

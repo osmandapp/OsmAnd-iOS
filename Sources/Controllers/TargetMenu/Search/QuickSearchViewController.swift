@@ -156,6 +156,7 @@ final class QuickSearchViewController: OASuperViewController {
     private var needsFreshAddressResults = false
     private var citiesLoaded = false
     private var modalInput = false
+    private var onlineSearch = false
     private var citySearchedRect: QuadRect?
     private var storedOriginalLocation: CLLocation?
     private var spatialSearchScope: SpatialSearchScope?
@@ -908,8 +909,13 @@ final class QuickSearchViewController: OASuperViewController {
             dismissSearch(animated: true, completion: onCloseCallback)
             return
         }
+        let wasOnlineSearch = onlineSearch
         restoreInputLayout()
         resetSearch()
+        if wasOnlineSearch {
+            restoreSearch()
+            updateHint()
+        }
         if addressSearch && tabsVisible {
             reloadCities()
         }
@@ -1484,7 +1490,8 @@ final class QuickSearchViewController: OASuperViewController {
     }
 
     private func updateHint() {
-        searchController.searchBar.placeholder = localizedString(addressSearch ? "type_address" : "search_poi_category_hint")
+        let hint = onlineSearch ? "search_online_address" : addressSearch ? "type_address" : "search_poi_category_hint"
+        searchController.searchBar.placeholder = localizedString(hint)
     }
 
     private func enterModalInputLayout() {
@@ -1498,6 +1505,7 @@ final class QuickSearchViewController: OASuperViewController {
     }
 
     private func restoreSearch() {
+        onlineSearch = false
         if addressSearch {
             startAddressSearch()
         } else {
@@ -1561,6 +1569,17 @@ final class QuickSearchViewController: OASuperViewController {
             .setEmptyQueryAllowed(false)?
             .setAddressSearch(true)?
             .setSortByName(true)?
+            .setRadiusLevel(1)
+        searchUICore?.update(settings)
+        enterModalInputLayout()
+    }
+
+    private func startOnlineSearch() {
+        let settings = searchUICore?.getSearchSettings()?
+            .setSearch(Self.objectTypes([.onlineSearch]))?
+            .setEmptyQueryAllowed(false)?
+            .setAddressSearch(false)?
+            .setSortByName(false)?
             .setRadiusLevel(1)
         searchUICore?.update(settings)
         enterModalInputLayout()
@@ -2492,6 +2511,23 @@ extension QuickSearchViewController: CategoriesViewControllerDelegate {
         let removeFiltersScreen = OADeleteCustomFiltersViewController(filters: filters)
         removeFiltersScreen.delegate = self
         navigationController?.pushViewController(removeFiltersScreen, animated: true)
+    }
+
+    func categoriesDidRequestOnlineSearch() {
+        guard AFNetworkReachabilityManagerWrapper.isReachable() else {
+            OAUtilities.showToast(localizedString("no_inet_connection"), details: nil, duration: 4, in: view)
+            return
+        }
+        onlineSearch = true
+        startOnlineSearch()
+        updateHint()
+        searchRequestNumber += 1
+        searchUICore?.cancelSearch(false)
+        cancelResultPreparation()
+        setResultCollection(nil)
+        updateData([], append: false)
+        updateTabsVisibility(false)
+        focusSearchField()
     }
 }
 

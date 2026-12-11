@@ -12,6 +12,7 @@ import UIKit
     func categoriesDidRequestAddFilter()
     func categoriesDidRequestRearrangeFilters(_ filters: [OAPOIUIFilter])
     func categoriesDidRequestDeleteFilters(_ filters: [OAPOIUIFilter])
+    func categoriesDidRequestOnlineSearch()
 }
 
 final class CategoriesViewController: UIViewController {
@@ -20,6 +21,7 @@ final class CategoriesViewController: UIViewController {
         case addFilter
         case rearrangeFilters([OAPOIUIFilter])
         case deleteFilters([OAPOIUIFilter])
+        case onlineSearch
     }
 
     private static let topContentInset: CGFloat = 16
@@ -43,6 +45,10 @@ final class CategoriesViewController: UIViewController {
     private static func buildRows(from results: OASearchResultCollection?) -> [Row] {
         guard let results else { return [] }
         var rows: [Row] = (results.getCurrentSearchResults() ?? []).map { .category($0) }
+        // Nominatim runs only in the shared search: the C++ search has no online api
+        if OAQuickSearchHelper.instance().getCore() is OASharedSearchUICore {
+            rows.append(.onlineSearch)
+        }
         rows.append(.addFilter)
         let filtersHelper = OAPOIFiltersHelper.sharedInstance()
         let sortedFilters = filtersHelper?.getSortedPoiFilters(false) ?? []
@@ -76,6 +82,8 @@ final class CategoriesViewController: UIViewController {
             return localizedString("rearrange_categories")
         case .deleteFilters:
             return localizedString("delete_custom_categories")
+        case .onlineSearch:
+            return localizedString("search_online_address")
         }
     }
 
@@ -153,6 +161,12 @@ final class CategoriesViewController: UIViewController {
         } else {
             content.text = Self.actionTitle(for: row)
             content.textProperties.color = .textColorActive
+            if case .onlineSearch = row {
+                content.image = UIImage(named: "ic_world_globe_dark")?.withRenderingMode(.alwaysTemplate)
+                content.imageProperties.tintColor = .iconColorActive
+                content.imageProperties.maximumSize = Self.iconSize
+                content.imageProperties.reservedLayoutSize = Self.iconSize
+            }
         }
         return content
     }
@@ -187,6 +201,8 @@ extension CategoriesViewController: UITableViewDataSource, UITableViewDelegate {
             delegate?.categoriesDidRequestRearrangeFilters(filters)
         case .deleteFilters(let filters):
             delegate?.categoriesDidRequestDeleteFilters(filters)
+        case .onlineSearch:
+            delegate?.categoriesDidRequestOnlineSearch()
         }
     }
 }

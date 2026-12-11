@@ -25,6 +25,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 + (OABackupDbHelper *)sharedDatabase;
 + (NSString *) getUploadedFileInfoKey:(NSString *)type name:(NSString *)name;
++ (BOOL) hasTwoNameForms:(NSString *)name;
 
 - (void) removeUploadedFileInfo:(OAUploadedFileInfo *)info;
 - (void) removeUploadedFileInfos;

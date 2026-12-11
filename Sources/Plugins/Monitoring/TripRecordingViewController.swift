@@ -36,6 +36,8 @@ final class TripRecordingViewController: UIViewController {
     private let finishButton = UIButton(type: .system)
 
     private var snapshot: TrackRecordingSnapshot?
+    // From the full analysis made for the chart; the quick snapshot has no speed.
+    private var averageSpeed: Float = 0
     private var chartType: GPXDataSetType = .altitude
     private var chartView: ElevationChart?
     private var hasChartData = false
@@ -258,6 +260,8 @@ final class TripRecordingViewController: UIViewController {
 
     private func applyChartAnalysis(_ analysis: GpxTrackAnalysis?) {
         let chart = chartView ?? makeChart()
+        averageSpeed = analysis?.avgSpeed ?? 0
+        reloadVisibleRows(in: [.statistics])
         guard let analysis, analysis.points > 1 else {
             setChartVisible(false)
             return
@@ -450,7 +454,10 @@ final class TripRecordingViewController: UIViewController {
             .init(title: localizedString("shared_string_uphill"),
                   value: OAOsmAndFormatter.getFormattedAlt(snapshot?.uphill ?? 0) ?? "—"),
             .init(title: localizedString("shared_string_downhill"),
-                  value: OAOsmAndFormatter.getFormattedAlt(snapshot?.downhill ?? 0) ?? "—")
+                  value: OAOsmAndFormatter.getFormattedAlt(snapshot?.downhill ?? 0) ?? "—"),
+            // Android: GpxBlockStatisticsBuilder short stats end with the average speed.
+            .init(title: localizedString("average_speed"),
+                  value: averageSpeed > 0 ? OAOsmAndFormatter.getFormattedSpeed(averageSpeed) ?? "—" : "—")
         ]
     }
 
@@ -570,6 +577,9 @@ private final class StatisticsContentView: UIView, UIContentView {
     init(configuration: StatisticsContentConfiguration) {
         self.configuration = configuration
         super.init(frame: .zero)
+        // Same insets as the other rows: a plain UIView has 8 pt margins, the cell's content view 20 pt.
+        preservesSuperviewLayoutMargins = true
+        directionalLayoutMargins = NSDirectionalEdgeInsets(top: 10, leading: 0, bottom: 10, trailing: 0)
         stack.axis = .horizontal
         stack.distribution = .fillEqually
         stack.spacing = 8

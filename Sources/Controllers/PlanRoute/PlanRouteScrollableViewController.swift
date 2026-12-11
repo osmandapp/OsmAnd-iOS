@@ -126,9 +126,9 @@ final class PlanRouteScrollableViewController: OABaseScrollableHudViewController
     private var cachedMapTargetScreenPointRatio: CGPoint?
     private var cachedMapViewportXScale: Double?
     private var cachedMapViewportYScale: Double?
-    private var approximationHeight: CGFloat?
     private var approximationPreviousSheetState: EOADraggableMenuState?
     private var approximationNavigationController: UINavigationController?
+    private let approximationDismissHandler = AttachToRoadsSheetDismissHandler()
     
     private var usesSidePanelLayout = false
     private var hasAppliedSidePanelViewportXScale = false
@@ -169,11 +169,6 @@ final class PlanRouteScrollableViewController: OABaseScrollableHudViewController
     private var sidePanelMapInset: CGFloat {
         let panelWidth = Self.sidePanelWidth
         return sidePanelLeftInset + panelWidth
-    }
-
-    private var isApproximationChildVisible: Bool {
-        guard let navigationController = approximationNavigationController else { return false }
-        return navigationController.visibleViewController !== navigationController.viewControllers.first
     }
 
     init(dataProvider: PlanRouteDataProvider,
@@ -331,7 +326,7 @@ final class PlanRouteScrollableViewController: OABaseScrollableHudViewController
         inlineLayout = inline
         NSLayoutConstraint.deactivate(inline ? stackedConstraints : inlineConstraints)
         NSLayoutConstraint.activate(inline ? inlineConstraints : stackedConstraints)
-        let height = approximationHeight ?? pointEditingHeight ?? height(for: sheetState)
+        let height = pointEditingHeight ?? height(for: sheetState)
         sheetHeightConstraint?.constant = height
         routeTypeButtonBottomConstraint?.constant = pointEditingHeight == nil
             ? -routeTypeButtonBottomInset(for: sheetState) : -(height + 12)
@@ -344,7 +339,7 @@ final class PlanRouteScrollableViewController: OABaseScrollableHudViewController
         applyLayoutMode(for: view.bounds.size)
         updateCrosshairImage()
         navigationController?.setNavigationBarHidden(true, animated: false)
-        let height = approximationHeight ?? pointEditingHeight ?? height(for: sheetState)
+        let height = pointEditingHeight ?? height(for: sheetState)
         sheetHeightConstraint?.constant = height
         tabContainerView.alpha = usesSidePanelLayout || isContentVisible(in: sheetState) ? 1 : 0
         if view.window != nil {
@@ -394,7 +389,7 @@ final class PlanRouteScrollableViewController: OABaseScrollableHudViewController
         let layoutGeometryChanged = applyLayoutMode(for: layoutSize)
         guard layoutGeometryChanged, view.window != nil else { return }
         view.layoutIfNeeded()
-        let height = approximationHeight ?? pointEditingHeight ?? self.height(for: sheetState, screenHeight: layoutSize.height)
+        let height = pointEditingHeight ?? self.height(for: sheetState, screenHeight: layoutSize.height)
         updateCrosshair(sheetHeight: height,
                         screenSize: layoutSize,
                         preserveMapPosition: true)
@@ -419,7 +414,7 @@ final class PlanRouteScrollableViewController: OABaseScrollableHudViewController
             let size = transitionTargetSize ?? view.bounds.size
             return sidePanelMapControlsReservedHeight(for: size)
         }
-        return approximationHeight ?? pointEditingHeight ?? mapControlsReservedHeight(for: sheetState)
+        return pointEditingHeight ?? mapControlsReservedHeight(for: sheetState)
     }
 
     override func getViewHeight(_ state: EOADraggableMenuState) -> CGFloat {
@@ -427,7 +422,7 @@ final class PlanRouteScrollableViewController: OABaseScrollableHudViewController
             let size = transitionTargetSize ?? view.bounds.size
             return sidePanelMapControlsReservedHeight(for: size)
         }
-        return approximationHeight ?? pointEditingHeight ?? mapControlsReservedHeight(for: state)
+        return pointEditingHeight ?? mapControlsReservedHeight(for: state)
     }
 
     override func getNavbarHeight() -> CGFloat {
@@ -480,7 +475,7 @@ final class PlanRouteScrollableViewController: OABaseScrollableHudViewController
             return
         }
         UIView.animate(withDuration: duration, animations: {
-            let height = self.approximationHeight ?? self.height(for: self.sheetState)
+            let height = self.height(for: self.sheetState)
             self.sheetView.transform = self.usesSidePanelLayout
                 ? CGAffineTransform(translationX: -self.sidePanelMapInset, y: 0)
                 : CGAffineTransform(translationX: 0, y: height)
@@ -504,7 +499,7 @@ final class PlanRouteScrollableViewController: OABaseScrollableHudViewController
         mapToolbar.isRedoEnabled = dataProvider.canRedo
         updateRouteTypeButton()
         currentTabViewController.flatMap { $0 as? PlanRouteTabContent }?.reloadData()
-        updateCrosshair(sheetHeight: approximationHeight ?? pointEditingHeight ?? height(for: sheetState),
+        updateCrosshair(sheetHeight: pointEditingHeight ?? height(for: sheetState),
                         preserveMapPosition: true)
         refreshMapControls()
     }
@@ -797,7 +792,7 @@ final class PlanRouteScrollableViewController: OABaseScrollableHudViewController
         sheetView.layer.maskedCorners = showsBottomCorners
             ? [.layerMinXMinYCorner, .layerMaxXMinYCorner, .layerMinXMaxYCorner, .layerMaxXMaxYCorner]
             : [.layerMinXMinYCorner, .layerMaxXMinYCorner]
-        grabberView.isHidden = sidePanelLayout || isApproximationChildVisible
+        grabberView.isHidden = sidePanelLayout
         sheetPanRecognizer?.isEnabled = !sidePanelLayout
         bottomToolbar.isHidden = sidePanelLayout
         topToolbar.showsGradient = !sidePanelLayout
@@ -870,7 +865,7 @@ final class PlanRouteScrollableViewController: OABaseScrollableHudViewController
 
     private func updateLayout(for size: CGSize) {
         applyLayoutMode(for: size)
-        let height = approximationHeight ?? pointEditingHeight ?? self.height(for: sheetState, screenHeight: size.height)
+        let height = pointEditingHeight ?? self.height(for: sheetState, screenHeight: size.height)
         sheetHeightConstraint?.constant = height
         crosshairCenterYConstraint?.constant = crosshairCenterY(sheetHeight: height, screenHeight: size.height)
         routeTypeButtonBottomConstraint?.constant = pointEditingHeight == nil
@@ -1064,30 +1059,33 @@ final class PlanRouteScrollableViewController: OABaseScrollableHudViewController
         if approximationNavigationController != nil { return true }
         guard force || dataProvider.shouldShowApproximationWarning,
               let warningViewController = dataProvider.beginApproximationSession() else { return false }
-        let navigationController = UINavigationController(rootViewController: warningViewController)
-        navigationController.setNavigationBarHidden(true, animated: false)
-        navigationController.delegate = self
-        navigationController.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        // Android SnapTrackWarningFragment edit mode: a saved track edited in Plan a route.
+        (warningViewController as? AttachToRoadsWarningViewController)?.offersStraightLine = !followTrackMode && dataProvider.mode.isEditTrack
+        let navigationController = UINavigationController.makeAttachToRoadsSheet(root: warningViewController,
+                                                                                 dismissHandler: approximationDismissHandler)
         approximationPreviousSheetState = sheetState
         approximationNavigationController = navigationController
-        add(navigationController, frame: sheetView.bounds)
-        sheetView.addSubview(navigationController.view)
-        sheetView.bringSubviewToFront(grabberView)
-        routeTypeButton.isHidden = true
+        // The native sheet replaces the Plan a route sheet while it is shown; the map stays visible above it.
+        sheetView.isHidden = true
         crosshairView.isHidden = true
         updateMapToolbarVisibility()
-        updateApproximationPopupHeight(warningViewController, animated: true)
+        present(navigationController, animated: true)
         return true
+    }
+
+    private func closeApproximationSheet() {
+        guard let navigationController = approximationNavigationController else { return }
+        approximationNavigationController = nil
+        if navigationController.presentingViewController != nil && !navigationController.isBeingDismissed {
+            navigationController.dismiss(animated: true)
+        }
     }
 
     private func dismissApproximationPopup() {
         shouldEnterNavigationAfterApproximation = false
-        guard let navigationController = approximationNavigationController else { return }
-        navigationController.remove()
-        approximationNavigationController = nil
-        approximationHeight = nil
-        sheetView.layer.cornerRadius = Self.sheetCornerRadius
-        grabberView.isHidden = usesSidePanelLayout
+        guard approximationNavigationController != nil else { return }
+        closeApproximationSheet()
+        sheetView.isHidden = false
         crosshairView.isHidden = false
         updateMapToolbarVisibility()
         let state = approximationPreviousSheetState ?? sheetState
@@ -1105,6 +1103,7 @@ final class PlanRouteScrollableViewController: OABaseScrollableHudViewController
                 showNavigationError()
                 return
             }
+            closeApproximationSheet()
             forceHide()
             return
         }
@@ -1120,34 +1119,8 @@ final class PlanRouteScrollableViewController: OABaseScrollableHudViewController
             showNavigationError()
             return
         }
+        closeApproximationSheet()
         forceHide()
-    }
-
-    private func updateApproximationPopupHeight(_ viewController: UIViewController, animated: Bool) {
-        guard let popupViewController = viewController as? OAPlanningPopupBaseViewController else { return }
-        sheetView.layoutIfNeeded()
-        popupViewController.loadViewIfNeeded()
-        popupViewController.view.layoutIfNeeded()
-        sheetView.layer.cornerRadius = popupViewController.view.layer.cornerRadius
-        let targetHeight = min(popupViewController.initialHeight(), height(for: .fullScreen))
-        approximationHeight = targetHeight
-        sheetHeightConstraint?.constant = targetHeight
-        updateCrosshair(sheetHeight: targetHeight)
-        let updates: () -> Void = { [weak self] in
-            guard let self else { return }
-            view.layoutIfNeeded()
-            approximationNavigationController?.view.frame = sheetView.bounds
-            approximationNavigationController?.view.setNeedsLayout()
-            approximationNavigationController?.view.layoutIfNeeded()
-            popupViewController.view.setNeedsLayout()
-            popupViewController.view.layoutIfNeeded()
-            refreshMapControls()
-        }
-        if animated {
-            UIView.animate(withDuration: Self.sheetAnimationDuration, animations: updates)
-        } else {
-            updates()
-        }
     }
 
     private func findPointContext(index: Int, in segments: [PlanRouteSegment]) -> (PlanRouteSegment, PlanRouteProfileGroup, PlanRoutePoint)? {
@@ -1678,14 +1651,6 @@ final class PlanRouteScrollableViewController: OABaseScrollableHudViewController
 
     deinit {
         dayNightObserver?.detach()
-    }
-}
-
-extension PlanRouteScrollableViewController: UINavigationControllerDelegate {
-    func navigationController(_ navigationController: UINavigationController, didShow viewController: UIViewController, animated: Bool) {
-        guard navigationController === approximationNavigationController else { return }
-        grabberView.isHidden = usesSidePanelLayout || viewController !== navigationController.viewControllers.first
-        updateApproximationPopupHeight(viewController, animated: animated)
     }
 }
 

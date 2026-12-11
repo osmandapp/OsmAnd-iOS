@@ -36,7 +36,8 @@
 #import "OAGpxApproximationHelper.h"
 #import "OAGpxApproximationParams.h"
 #import "OAApplyGpxApproximationCommand.h"
-#import "OASnapTrackWarningViewController.h"
+#import "OADisableApproximationCheckCommand.h"
+#import "OAPlanningPopupDelegate.h"
 #import "OARouteExporter.h"
 #import "OAIAPHelper.h"
 #import "OAAppSettings.h"
@@ -145,7 +146,7 @@ static const NSTimeInterval kRouteInfoRefreshInterval = 0.25;
     NSUInteger _pointsVersion;
     NSUInteger _terrainElevationVersion;
     NSTimeInterval _lastRouteInfoRefreshTime;
-    OAPlanningPopupBaseViewController *_approximationPopupController;
+    UIViewController *_approximationPopupController;
 }
 
 - (void)finishPointEditCancelled:(BOOL)cancelled;
@@ -271,7 +272,7 @@ static const NSTimeInterval kRouteInfoRefreshInterval = 0.25;
     OAMeasurementEditingContext *ctx = [self editingContext];
     if (ctx == nil || ctx.getPointsCount == 0)
         return nil;
-    OASnapTrackWarningViewController *warningController = [[OASnapTrackWarningViewController alloc] init];
+    OAAttachToRoadsWarningViewController *warningController = [[OAAttachToRoadsWarningViewController alloc] init];
     warningController.delegate = self;
     _approximationPopupController = warningController;
     ctx.approximationSessionActive = YES;
@@ -2893,9 +2894,22 @@ static const NSTimeInterval kRouteInfoRefreshInterval = 0.25;
         self.onChange();
 }
 
-- (void)onContinueSnapApproximation:(OAPlanningPopupBaseViewController *)approximationController
+- (void)onContinueSnapApproximation:(UIViewController *)approximationController
 {
     _approximationPopupController = approximationController;
+}
+
+- (void)onConnectWithStraightLine
+{
+    OAMeasurementEditingContext *ctx = [self editingContext];
+    OAMeasurementToolLayer *layer = [self layer];
+    if (ctx == nil)
+        return;
+    ctx.approximationSessionActive = NO;
+    [ctx.commandManager execute:[[OADisableApproximationCheckCommand alloc] initWithLayer:layer]];
+    [layer updateLayer];
+    if (self.onChange)
+        self.onChange();
 }
 
 - (void)onApplyGpxApproximation
@@ -2936,6 +2950,21 @@ static const NSTimeInterval kRouteInfoRefreshInterval = 0.25;
 - (OAMeasurementEditingContext *)getCurrentEditingContext
 {
     return [self editingContext];
+}
+
+- (NSArray<NSArray<OASWptPt *> *> *)getApproximationPointSegments
+{
+    OAMeasurementEditingContext *ctx = [self editingContext];
+    // Android MeasurementToolFragment: plain and routed points, so an attached track can be attached again.
+    return ctx ? [ctx getPointsSegments:YES route:YES] : @[];
+}
+
+- (OAApplicationMode *)getApproximationInitialMode
+{
+    OAApplicationMode *mode = [self editingContext].appMode;
+    if (mode == OAApplicationMode.DEFAULT || [mode.getRoutingProfile isEqualToString:@"public_transport"])
+        return nil;
+    return mode;
 }
 
 // MARK: - OAGpxApproximationHelperDelegate

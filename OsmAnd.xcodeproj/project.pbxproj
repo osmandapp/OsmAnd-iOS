@@ -1010,6 +1010,7 @@
 		D721017D301B768C003CECB8 /* PlanRoutePoiViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7210152301B768C003CECB8 /* PlanRoutePoiViewController.swift */; };
 		D721017E301B768C003CECB8 /* PlanRouteRouteViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7210153301B768C003CECB8 /* PlanRouteRouteViewController.swift */; };
 		D721017F301B768C003CECB8 /* GetElevationDataViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7210155301B768C003CECB8 /* GetElevationDataViewController.swift */; };
+		AB7AC73A38F96314DE011FE7 /* AttachToRoadsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB7AB5680D50C7179B90FE71 /* AttachToRoadsViewController.swift */; };
 		D7210180301B768C003CECB8 /* OAPlanRouteEditingBridge.mm in Sources */ = {isa = PBXBuildFile; fileRef = D7210157301B768C003CECB8 /* OAPlanRouteEditingBridge.mm */; };
 		D7210181301B768C003CECB8 /* PlanRouteButtonFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7210158301B768C003CECB8 /* PlanRouteButtonFactory.swift */; };
 		D7210182301B768C003CECB8 /* PlanRouteEditingContextDataProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7210159301B768C003CECB8 /* PlanRouteEditingContextDataProvider.swift */; };
@@ -1737,7 +1738,6 @@
 		DA5A848526C563A900F274C7 /* OAMapWidgetRegInfo.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7F4726C563A400F274C7 /* OAMapWidgetRegInfo.mm */; };
 		DA5A848626C563A900F274C7 /* OAMapInfoController.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7F4826C563A400F274C7 /* OAMapInfoController.mm */; };
 		DA5A848726C563A900F274C7 /* OANavigationController.m in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7F4926C563A400F274C7 /* OANavigationController.m */; };
-		DA5A848826C563A900F274C7 /* OAPlanningPopupBaseViewController.xib in Resources */ = {isa = PBXBuildFile; fileRef = DA5A7F4C26C563A400F274C7 /* OAPlanningPopupBaseViewController.xib */; };
 		DA5A848926C563A900F274C7 /* OASaveTrackViewController.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7F4D26C563A400F274C7 /* OASaveTrackViewController.mm */; };
 		DA5A848A26C563A900F274C7 /* OARoadSegmentData.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7F5226C563A400F274C7 /* OARoadSegmentData.mm */; };
 		DA5A848C26C563A900F274C7 /* OASelectTrackFolderViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7F5426C563A400F274C7 /* OASelectTrackFolderViewController.m */; };
@@ -1745,7 +1745,6 @@
 		DA5A848F26C563A900F274C7 /* OABaseTableViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7F5C26C563A400F274C7 /* OABaseTableViewController.m */; };
 		DA5A849026C563A900F274C7 /* OABaseTableViewController.xib in Resources */ = {isa = PBXBuildFile; fileRef = DA5A7F5D26C563A400F274C7 /* OABaseTableViewController.xib */; };
 		DA5A849226C563A900F274C7 /* OAMeasurementEditingContext.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7F6226C563A400F274C7 /* OAMeasurementEditingContext.mm */; };
-		DA5A849326C563A900F274C7 /* OAGpxApproximationViewController.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7F6326C563A400F274C7 /* OAGpxApproximationViewController.mm */; };
 		DA5A849426C563A900F274C7 /* OASaveTrackBottomSheetViewController.xib in Resources */ = {isa = PBXBuildFile; fileRef = DA5A7F6526C563A400F274C7 /* OASaveTrackBottomSheetViewController.xib */; };
 		DA5A849626C563A900F274C7 /* InitialRoutePlanningBottomSheetViewController.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7F6926C563A400F274C7 /* InitialRoutePlanningBottomSheetViewController.mm */; };
 		DA5A849726C563A900F274C7 /* OAGpxData.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7F6A26C563A500F274C7 /* OAGpxData.mm */; };
@@ -1760,13 +1759,12 @@
 		DA5A849F26C563A900F274C7 /* OAChangeRouteModeCommand.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7F7826C563A500F274C7 /* OAChangeRouteModeCommand.mm */; };
 		DA5A84A026C563A900F274C7 /* OAReorderPointCommand.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7F7926C563A500F274C7 /* OAReorderPointCommand.mm */; };
 		DA5A84A126C563A900F274C7 /* OAApplyGpxApproximationCommand.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7F7A26C563A500F274C7 /* OAApplyGpxApproximationCommand.mm */; };
+		AB7A6393BA76BD536E8C4C7B /* OADisableApproximationCheckCommand.mm in Sources */ = {isa = PBXBuildFile; fileRef = AB7A98D237617C3659EFDB09 /* OADisableApproximationCheckCommand.mm */; };
 		DA5A84A226C563A900F274C7 /* OAMovePointCommand.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7F7C26C563A500F274C7 /* OAMovePointCommand.mm */; };
 		DA5A84A326C563A900F274C7 /* OAAddPointCommand.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7F7E26C563A500F274C7 /* OAAddPointCommand.mm */; };
 		DA5A84A426C563A900F274C7 /* OAJoinPointsCommand.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7F7F26C563A500F274C7 /* OAJoinPointsCommand.mm */; };
 		DA5A84A526C563A900F274C7 /* OAMeasurementCommandManager.m in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7F8226C563A500F274C7 /* OAMeasurementCommandManager.m */; };
-		DA5A84A626C563A900F274C7 /* OAPlanningPopupBaseViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7F8726C563A500F274C7 /* OAPlanningPopupBaseViewController.m */; };
 		DA5A84A726C563A900F274C7 /* OARouteExporter.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7F8826C563A500F274C7 /* OARouteExporter.mm */; };
-		DA5A84A826C563A900F274C7 /* OASnapTrackWarningViewController.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7F8926C563A500F274C7 /* OASnapTrackWarningViewController.mm */; };
 		DA5A84A926C563A900F274C7 /* OAAddTrackFolderViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7F8A26C563A500F274C7 /* OAAddTrackFolderViewController.m */; };
 		DA5A84AA26C563A900F274C7 /* OASaveTrackBottomSheetViewController.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7F8B26C563A500F274C7 /* OASaveTrackBottomSheetViewController.mm */; };
 		DA5A84AB26C563A900F274C7 /* OAInfoBottomView.xib in Resources */ = {isa = PBXBuildFile; fileRef = DA5A7F8D26C563A500F274C7 /* OAInfoBottomView.xib */; };
@@ -3846,6 +3844,7 @@
 		D7210152301B768C003CECB8 /* PlanRoutePoiViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanRoutePoiViewController.swift; sourceTree = "<group>"; };
 		D7210153301B768C003CECB8 /* PlanRouteRouteViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanRouteRouteViewController.swift; sourceTree = "<group>"; };
 		D7210155301B768C003CECB8 /* GetElevationDataViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GetElevationDataViewController.swift; sourceTree = "<group>"; };
+		AB7AB5680D50C7179B90FE71 /* AttachToRoadsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttachToRoadsViewController.swift; sourceTree = "<group>"; };
 		D7210156301B768C003CECB8 /* OAPlanRouteEditingBridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = OAPlanRouteEditingBridge.h; sourceTree = "<group>"; };
 		D7210157301B768C003CECB8 /* OAPlanRouteEditingBridge.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = OAPlanRouteEditingBridge.mm; sourceTree = "<group>"; };
 		D7210158301B768C003CECB8 /* PlanRouteButtonFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanRouteButtonFactory.swift; sourceTree = "<group>"; };
@@ -5146,7 +5145,6 @@
 		DA5A7F4826C563A400F274C7 /* OAMapInfoController.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OAMapInfoController.mm; sourceTree = "<group>"; };
 		DA5A7F4926C563A400F274C7 /* OANavigationController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = OANavigationController.m; sourceTree = "<group>"; };
 		DA5A7F4A26C563A400F274C7 /* OAMenuViewControllerProtocol.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAMenuViewControllerProtocol.h; sourceTree = "<group>"; };
-		DA5A7F4C26C563A400F274C7 /* OAPlanningPopupBaseViewController.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = OAPlanningPopupBaseViewController.xib; sourceTree = "<group>"; };
 		DA5A7F4D26C563A400F274C7 /* OASaveTrackViewController.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OASaveTrackViewController.mm; sourceTree = "<group>"; };
 		DA5A7F4E26C563A400F274C7 /* OAOpenAddTrackViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAOpenAddTrackViewController.h; sourceTree = "<group>"; };
 		DA5A7F4F26C563A400F274C7 /* OAExitRoutePlanningBottomSheetViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAExitRoutePlanningBottomSheetViewController.h; sourceTree = "<group>"; };
@@ -5158,14 +5156,10 @@
 		DA5A7F5626C563A400F274C7 /* OARouteExporter.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OARouteExporter.h; sourceTree = "<group>"; };
 		DA5A7F5726C563A400F274C7 /* OASaveTrackViewController.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = OASaveTrackViewController.xib; sourceTree = "<group>"; };
 		DA5A7F5826C563A400F274C7 /* OAAddTrackFolderViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAAddTrackFolderViewController.h; sourceTree = "<group>"; };
-		DA5A7F5A26C563A400F274C7 /* OAGpxApproximationViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAGpxApproximationViewController.h; sourceTree = "<group>"; };
-		DA5A7F5B26C563A400F274C7 /* OAPlanningPopupBaseViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAPlanningPopupBaseViewController.h; sourceTree = "<group>"; };
 		DA5A7F5C26C563A400F274C7 /* OABaseTableViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = OABaseTableViewController.m; sourceTree = "<group>"; };
 		DA5A7F5D26C563A400F274C7 /* OABaseTableViewController.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = OABaseTableViewController.xib; sourceTree = "<group>"; };
-		DA5A7F5E26C563A400F274C7 /* OASnapTrackWarningViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OASnapTrackWarningViewController.h; sourceTree = "<group>"; };
 		DA5A7F6126C563A400F274C7 /* OASaveTrackViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OASaveTrackViewController.h; sourceTree = "<group>"; };
 		DA5A7F6226C563A400F274C7 /* OAMeasurementEditingContext.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OAMeasurementEditingContext.mm; sourceTree = "<group>"; };
-		DA5A7F6326C563A400F274C7 /* OAGpxApproximationViewController.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OAGpxApproximationViewController.mm; sourceTree = "<group>"; };
 		DA5A7F6426C563A400F274C7 /* OAMeasurementEditingContext.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAMeasurementEditingContext.h; sourceTree = "<group>"; };
 		DA5A7F6526C563A400F274C7 /* OASaveTrackBottomSheetViewController.xib */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.xib; path = OASaveTrackBottomSheetViewController.xib; sourceTree = "<group>"; };
 		DA5A7F6826C563A400F274C7 /* OASelectTrackFolderViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OASelectTrackFolderViewController.h; sourceTree = "<group>"; };
@@ -5186,6 +5180,9 @@
 		DA5A7F7826C563A500F274C7 /* OAChangeRouteModeCommand.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OAChangeRouteModeCommand.mm; sourceTree = "<group>"; };
 		DA5A7F7926C563A500F274C7 /* OAReorderPointCommand.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OAReorderPointCommand.mm; sourceTree = "<group>"; };
 		DA5A7F7A26C563A500F274C7 /* OAApplyGpxApproximationCommand.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OAApplyGpxApproximationCommand.mm; sourceTree = "<group>"; };
+		AB7A98D237617C3659EFDB09 /* OADisableApproximationCheckCommand.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OADisableApproximationCheckCommand.mm; sourceTree = "<group>"; };
+		AB7AE6B655947945D4065352 /* OADisableApproximationCheckCommand.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OADisableApproximationCheckCommand.h; sourceTree = "<group>"; };
+		AB7A19B2B5214FB33A3B0D0E /* OAPlanningPopupDelegate.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAPlanningPopupDelegate.h; sourceTree = "<group>"; };
 		DA5A7F7B26C563A500F274C7 /* OASplitPointsCommand.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OASplitPointsCommand.h; sourceTree = "<group>"; };
 		DA5A7F7C26C563A500F274C7 /* OAMovePointCommand.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OAMovePointCommand.mm; sourceTree = "<group>"; };
 		DA5A7F7D26C563A500F274C7 /* OAReorderPointCommand.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAReorderPointCommand.h; sourceTree = "<group>"; };
@@ -5201,9 +5198,7 @@
 		0A6FF13161B6BC4C26EB7035 /* TrackRecordingLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackRecordingLiveActivity.swift; sourceTree = "<group>"; };
 		DA5A7F8526C563A500F274C7 /* OAApplyGpxApproximationCommand.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAApplyGpxApproximationCommand.h; sourceTree = "<group>"; };
 		DA5A7F8626C563A500F274C7 /* OAAddPointCommand.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAAddPointCommand.h; sourceTree = "<group>"; };
-		DA5A7F8726C563A500F274C7 /* OAPlanningPopupBaseViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = OAPlanningPopupBaseViewController.m; sourceTree = "<group>"; };
 		DA5A7F8826C563A500F274C7 /* OARouteExporter.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OARouteExporter.mm; sourceTree = "<group>"; };
-		DA5A7F8926C563A500F274C7 /* OASnapTrackWarningViewController.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OASnapTrackWarningViewController.mm; sourceTree = "<group>"; };
 		DA5A7F8A26C563A500F274C7 /* OAAddTrackFolderViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = OAAddTrackFolderViewController.m; sourceTree = "<group>"; };
 		DA5A7F8B26C563A500F274C7 /* OASaveTrackBottomSheetViewController.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OASaveTrackBottomSheetViewController.mm; sourceTree = "<group>"; };
 		DA5A7F8C26C563A500F274C7 /* OARoadSegmentData.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OARoadSegmentData.h; sourceTree = "<group>"; };
@@ -7291,6 +7286,7 @@
 				D7210150301B768C003CECB8 /* Cells */,
 				D7210154301B768C003CECB8 /* Tabs */,
 				D7210155301B768C003CECB8 /* GetElevationDataViewController.swift */,
+				AB7AB5680D50C7179B90FE71 /* AttachToRoadsViewController.swift */,
 				D7210156301B768C003CECB8 /* OAPlanRouteEditingBridge.h */,
 				D7210157301B768C003CECB8 /* OAPlanRouteEditingBridge.mm */,
 				D7210158301B768C003CECB8 /* PlanRouteButtonFactory.swift */,
@@ -9842,8 +9838,6 @@
 				DA5A7F5D26C563A400F274C7 /* OABaseTableViewController.xib */,
 				DA5A7F4F26C563A400F274C7 /* OAExitRoutePlanningBottomSheetViewController.h */,
 				DA5A7F6B26C563A500F274C7 /* OAExitRoutePlanningBottomSheetViewController.m */,
-				DA5A7F5A26C563A400F274C7 /* OAGpxApproximationViewController.h */,
-				DA5A7F6326C563A400F274C7 /* OAGpxApproximationViewController.mm */,
 				C5A466CC2D356B68008E0C87 /* OAGpxApproximationHelper.h */,
 				C5A466CD2D356B68008E0C87 /* OAGpxApproximationHelper.mm */,
 				DA5A7F5526C563A400F274C7 /* OAGpxData.h */,
@@ -9856,9 +9850,7 @@
 				DA5A7F6226C563A400F274C7 /* OAMeasurementEditingContext.mm */,
 				DA5A7F4E26C563A400F274C7 /* OAOpenAddTrackViewController.h */,
 				DA5A7F8F26C563A500F274C7 /* OAOpenAddTrackViewController.mm */,
-				DA5A7F5B26C563A400F274C7 /* OAPlanningPopupBaseViewController.h */,
-				DA5A7F8726C563A500F274C7 /* OAPlanningPopupBaseViewController.m */,
-				DA5A7F4C26C563A400F274C7 /* OAPlanningPopupBaseViewController.xib */,
+				AB7A19B2B5214FB33A3B0D0E /* OAPlanningPopupDelegate.h */,
 				DA5A7F8C26C563A500F274C7 /* OARoadSegmentData.h */,
 				DA5A7F5226C563A400F274C7 /* OARoadSegmentData.mm */,
 				DA5A7F5626C563A400F274C7 /* OARouteExporter.h */,
@@ -9871,8 +9863,6 @@
 				DA5A7F5726C563A400F274C7 /* OASaveTrackViewController.xib */,
 				DA5A7F6826C563A400F274C7 /* OASelectTrackFolderViewController.h */,
 				DA5A7F5426C563A400F274C7 /* OASelectTrackFolderViewController.m */,
-				DA5A7F5E26C563A400F274C7 /* OASnapTrackWarningViewController.h */,
-				DA5A7F8926C563A500F274C7 /* OASnapTrackWarningViewController.mm */,
 			);
 			path = RoutePlanning;
 			sourceTree = "<group>";
@@ -9886,6 +9876,8 @@
 				DA5A7F7E26C563A500F274C7 /* OAAddPointCommand.mm */,
 				DA5A7F8526C563A500F274C7 /* OAApplyGpxApproximationCommand.h */,
 				DA5A7F7A26C563A500F274C7 /* OAApplyGpxApproximationCommand.mm */,
+				AB7AE6B655947945D4065352 /* OADisableApproximationCheckCommand.h */,
+				AB7A98D237617C3659EFDB09 /* OADisableApproximationCheckCommand.mm */,
 				DA5A7F7626C563A500F274C7 /* OAChangeRouteModeCommand.h */,
 				DA5A7F7826C563A500F274C7 /* OAChangeRouteModeCommand.mm */,
 				DA5A7F7226C563A500F274C7 /* OAClearPointsCommand.h */,
@@ -12206,7 +12198,6 @@
 				DA5A82D626C563A800F274C7 /* OALineChartCell.xib in Resources */,
 				3219704B25FA0C6100C3FED6 /* poi_categories.json in Resources */,
 				DA5A826826C563A700F274C7 /* OAIconBackgroundCollectionViewCell.xib in Resources */,
-				DA5A848826C563A900F274C7 /* OAPlanningPopupBaseViewController.xib in Resources */,
 				DA5A826726C563A700F274C7 /* OAHomeWorkCell.xib in Resources */,
 				DA5A836F26C563A800F274C7 /* OARouteSegmentShieldView.xib in Resources */,
 				DA5A82B926C563A800F274C7 /* OAPointTableViewCell.xib in Resources */,
@@ -12785,6 +12776,7 @@
 				D721017D301B768C003CECB8 /* PlanRoutePoiViewController.swift in Sources */,
 				D721017E301B768C003CECB8 /* PlanRouteRouteViewController.swift in Sources */,
 				D721017F301B768C003CECB8 /* GetElevationDataViewController.swift in Sources */,
+				AB7AC73A38F96314DE011FE7 /* AttachToRoadsViewController.swift in Sources */,
 				D7210180301B768C003CECB8 /* OAPlanRouteEditingBridge.mm in Sources */,
 				D7210181301B768C003CECB8 /* PlanRouteButtonFactory.swift in Sources */,
 				CE7CC394302B11530048D36F /* CoordinateFormatHelper.swift in Sources */,
@@ -12966,6 +12958,7 @@
 				46132FB02C904D1A00C9F364 /* DisplayPositionAction.swift in Sources */,
 				323F04C22C65639B0058DD78 /* ShowHideDifficultyClassificationAction.swift in Sources */,
 				DA5A84A126C563A900F274C7 /* OAApplyGpxApproximationCommand.mm in Sources */,
+				AB7A6393BA76BD536E8C4C7B /* OADisableApproximationCheckCommand.mm in Sources */,
 				277987C02E7AB6AB00607516 /* DefaultInputDevices.swift in Sources */,
 				DA5A841626C563A800F274C7 /* OAGPXWptViewController.mm in Sources */,
 				C546C00A2AC2446E00377EDE /* OAUploadOsmPOINoteViewProgressController.m in Sources */,
@@ -13086,7 +13079,6 @@
 				DA5A843E26C563A800F274C7 /* OATargetInfoViewController.mm in Sources */,
 				DA5A831926C563A800F274C7 /* OADownloadProgressBarCell.m in Sources */,
 				468D9C6C2C00FE0600ED368A /* MapButtonState.swift in Sources */,
-				DA5A84A626C563A900F274C7 /* OAPlanningPopupBaseViewController.m in Sources */,
 				DA5A843826C563A800F274C7 /* OARouteDetailsGraphViewController.mm in Sources */,
 				DA5A84D426C563A900F274C7 /* OAMapSettingsOnlineSourcesScreen.mm in Sources */,
 				DA5A83D426C563A800F274C7 /* OATargetDestinationViewController.m in Sources */,
@@ -13153,7 +13145,6 @@
 				277987B42E7AB42200607516 /* KeyAssignmentsCollection.swift in Sources */,
 				FA186E482BFCF15A007EE77D /* SpeedLimitWrapper.mm in Sources */,
 				DA5A848F26C563A900F274C7 /* OABaseTableViewController.m in Sources */,
-				DA5A849326C563A900F274C7 /* OAGpxApproximationViewController.mm in Sources */,
 				32C21CB727E0A66B00DE4266 /* OARecordSettingsBottomSheetViewController.m in Sources */,
 				C5EB56EE2FD18B8A00D01657 /* FavoriteListViewController.swift in Sources */,
 				CE7D50E530136F9F0062614B /* RouteDeepLinkBuilder.swift in Sources */,
@@ -13545,7 +13536,6 @@
 				DA5A853C26C563A900F274C7 /* OAReverseGeocoder.mm in Sources */,
 				05DACD7F2C1CAF470023FAD9 /* OASharedUtil.m in Sources */,
 				DA5A853426C563A900F274C7 /* OASettingsExporter.mm in Sources */,
-				DA5A84A826C563A900F274C7 /* OASnapTrackWarningViewController.mm in Sources */,
 				DA4ABF182876DA6800B996EF /* OAHistoryMarkersSettingsItem.mm in Sources */,
 				FA882EF22CDCFE98001F3814 /* LockScreenAction.swift in Sources */,
 				DA5A82F426C563A800F274C7 /* OASearchMoreCell.m in Sources */,

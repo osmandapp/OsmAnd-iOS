@@ -24,6 +24,11 @@
 #import "OAAutoObserverProxy.h"
 #import "GeneratedAssetSymbols.h"
 #import "OAPluginsHelper.h"
+#import "OAAppSettings.h"
+#import "OAMonitoringPlugin.h"
+#import "OABackupHelper.h"
+#import "OACloudBackupViewController.h"
+#import "OACloudIntroductionViewController.h"
 
 #import "InitialRoutePlanningBottomSheetViewController.h"
 
@@ -54,27 +59,23 @@
 @property (weak, nonatomic) IBOutlet UIButton *menuButtonTravelGuides;
 @property (weak, nonatomic) IBOutlet UIButton *menuButtonExternalSensors;
 @property (strong, nonatomic) UIButton *menuButtonStarMap;
+@property (strong, nonatomic) UIButton *menuButtonSearch;
+@property (strong, nonatomic) UIButton *menuButtonTripRecording;
+@property (strong, nonatomic) UIButton *menuButtonFavorites;
+@property (strong, nonatomic) UIButton *menuButtonTracks;
+@property (strong, nonatomic) UIButton *menuButtonOsmEdits;
+@property (strong, nonatomic) UIButton *menuButtonCloud;
 
 @end
 
 @implementation OAOptionsPanelBlackViewController
 {
-    CALayer *_menuButtonMapsDiv;
-    CALayer *_menuButtonMyDataDiv;
-    CALayer *_menuButtonMyWaypointsDiv;
-    CALayer *_menuButtonNavigationDiv;
-    CALayer *_menuButtonPlanRouteDiv;
-    CALayer *_menuButtonWeatherDiv;
-    CALayer *_menuButtonConfigureScreenDiv;
-    CALayer *_menuButtonSettingsDiv;
-    CALayer *_menuButtonPluginsDiv;
-    CALayer *_menuButtonMapsAndResourcesDiv;
-    CALayer *_menuButtonTravelGuidesDiv;
-    CALayer *_menuButtonExternalSensorsDiv;
-    CALayer *_menuButtonStarMapDiv;
-
     NSArray<CALayer *> *_menuButtonDivArray;
     NSArray<UIButton *> *_menuButtonsArray;
+
+    NSDictionary<NSString *, UIButton *> *_menuButtonsById;
+    NSMapTable<UIButton *, CALayer *> *_menuButtonDivs;
+    NSArray<UIButton *> *_bottomButtons;
 
     OAAutoObserverProxy *_weatherChangeObserver;
 }
@@ -138,68 +139,23 @@
     CGFloat topY = MAX(self.view.safeAreaInsets.top, self.view.window.safeAreaInsets.top);
     CGFloat buttonHeight = 50.0;
     CGFloat width = kDrawerWidth;
-    BOOL isWeatherPluginEnabled = [[OAPluginsHelper getPlugin:OAWeatherPlugin.class] isEnabled];
-    BOOL isAstronomyPluginEnabled = [[OAPluginsHelper getPlugin:AstronomyPlugin.class] isEnabled];
 
-    if (isWeatherPluginEnabled)
-        _menuButtonWeatherDiv.hidden = NO;
-    else
-        _menuButtonPlanRouteDiv.hidden = NO;
+    // Order and visibility come from the profile's "drawer_items" preference (same as Android).
+    // Items above the divider are listed from the top, items below it are pinned to the bottom.
+    DrawerMenuItemsSettings *drawerSettings = [DrawerMenuItemsSettings settingsFor:[[OAAppSettings sharedManager].applicationMode get]];
+    NSArray<UIButton *> *topButtons = [self buttonsForIds:[drawerSettings topIds]];
+    NSArray<UIButton *> *bottomButtons = [self buttonsForIds:[drawerSettings bottomIds]];
+    _bottomButtons = bottomButtons;
 
-    if (isAstronomyPluginEnabled)
-        _menuButtonStarMapDiv.hidden = NO;
-    
-    BOOL isExternalSensorsPluginEnabled = [[OAPluginsHelper getPlugin:OAExternalSensorsPlugin.class] isEnabled];
-    
-    if (isExternalSensorsPluginEnabled)
-        _menuButtonExternalSensors.hidden = NO;
-    else
-        _menuButtonTravelGuidesDiv.hidden = NO;
-    
-    NSMutableArray<UIButton *> *topButtons = [NSMutableArray arrayWithObjects:
-                                              self.menuButtonMaps,
-                                              self.menuButtonMyData,
-                                              self.menuButtonMyWaypoints,
-                                              self.menuButtonMapsAndResources,
-                                              self.menuButtonTravelGuides,
-                                              self.menuButtonNavigation,
-                                              self.menuButtonPlanRoute,
-                                              nil
-                                             ];
-    if (isWeatherPluginEnabled)
+    for (UIButton *button in _menuButtonsArray)
     {
-        self.menuButtonWeather.hidden = NO;
-        [topButtons addObject:self.menuButtonWeather];
+        button.hidden = ![topButtons containsObject:button] && ![bottomButtons containsObject:button];
+        [_menuButtonDivs objectForKey:button].hidden = NO;
     }
-    else
-    {
-        self.menuButtonWeather.hidden = YES;
-    }
+    if (bottomButtons.lastObject)
+        [_menuButtonDivs objectForKey:bottomButtons.lastObject].hidden = YES;
+    CALayer *bottomDiv = topButtons.lastObject ? [_menuButtonDivs objectForKey:topButtons.lastObject] : nil;
 
-    if (isAstronomyPluginEnabled)
-    {
-        self.menuButtonStarMap.hidden = NO;
-        [topButtons addObject:self.menuButtonStarMap];
-    }
-    else
-    {
-        self.menuButtonStarMap.hidden = YES;
-    }
-    
-    if (isExternalSensorsPluginEnabled)
-    {
-        self.menuButtonExternalSensors.hidden = NO;
-        [topButtons addObject:self.menuButtonExternalSensors];
-    }
-    else
-    {
-        self.menuButtonExternalSensors.hidden = YES;
-    }
-    
-    NSArray<UIButton *> *bottomButtons = [self bottomButtons];
-    
-    CALayer *bottomDiv = isExternalSensorsPluginEnabled ? _menuButtonExternalSensorsDiv : (isAstronomyPluginEnabled ? _menuButtonStarMapDiv : (isWeatherPluginEnabled ? _menuButtonWeatherDiv : _menuButtonPlanRouteDiv));
-    
     NSInteger buttonsCount = topButtons.count + bottomButtons.count;
     CGFloat buttonsHeight = buttonHeight * buttonsCount;
 
@@ -240,7 +196,8 @@
             if (i == lastIndex)
                 [self adjustContentBy:0.0 btn:btn];
         }
-        bottomDiv.hidden = YES;
+        if (bottomButtons.count > 0)
+            bottomDiv.hidden = YES;
     }
     
     CGFloat divX = ([self.scrollView isDirectionRTL]) ? 0 : 60.0;
@@ -252,16 +209,26 @@
     {
         item.frame = CGRectMake(divX, divY, divW, divH);
     }
+
+    for (UIButton *button in _menuButtonsArray)
+        [button setNeedsUpdateConfiguration];
 }
 
-- (NSArray *)bottomButtons
+- (NSArray<UIButton *> *)buttonsForIds:(NSArray<NSString *> *)ids
 {
-    return @[
-        self.menuButtonConfigureScreen,
-        self.menuButtonPlugins,
-        self.menuButtonSettings,
-        self.menuButtonHelp
-    ];
+    NSMutableArray<UIButton *> *buttons = [NSMutableArray array];
+    for (NSString *itemId in ids)
+    {
+        UIButton *button = _menuButtonsById[itemId];
+        if (button)
+            [buttons addObject:button];
+    }
+    return buttons;
+}
+
+- (BOOL)isBottomButton:(UIButton *)button
+{
+    return [_bottomButtons containsObject:button];
 }
 
 - (void)applyingAppTheme
@@ -329,104 +296,68 @@
     self.navigationController.delegate = self;
     self.menuButtonStarMap = [self createMenuButtonWithAction:@selector(starMapButtonClicked:)];
     [self.scrollView addSubview:self.menuButtonStarMap];
+    self.menuButtonSearch = [self createMenuButtonWithAction:@selector(searchButtonClicked:)];
+    [self.scrollView addSubview:self.menuButtonSearch];
+    self.menuButtonTripRecording = [self createMenuButtonWithAction:@selector(tripRecordingButtonClicked:)];
+    [self.scrollView addSubview:self.menuButtonTripRecording];
+    self.menuButtonFavorites = [self createMenuButtonWithAction:@selector(favoritesButtonClicked:)];
+    [self.scrollView addSubview:self.menuButtonFavorites];
+    self.menuButtonTracks = [self createMenuButtonWithAction:@selector(tracksButtonClicked:)];
+    [self.scrollView addSubview:self.menuButtonTracks];
+    self.menuButtonOsmEdits = [self createMenuButtonWithAction:@selector(osmEditsButtonClicked:)];
+    [self.scrollView addSubview:self.menuButtonOsmEdits];
+    self.menuButtonCloud = [self createMenuButtonWithAction:@selector(cloudButtonClicked:)];
+    [self.scrollView addSubview:self.menuButtonCloud];
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(onPluginsChanged:)
                                                  name:OAPluginsHelperPluginStateChangedNotification
                                                object:nil];
 
-    _menuButtonMapsDiv = [[CALayer alloc] init];
-    _menuButtonMyDataDiv = [[CALayer alloc] init];
-    _menuButtonMyWaypointsDiv = [[CALayer alloc] init];
-    _menuButtonNavigationDiv = [[CALayer alloc] init];
-    _menuButtonPlanRouteDiv = [[CALayer alloc] init];
-    _menuButtonWeatherDiv = [[CALayer alloc] init];
-    _menuButtonMapsAndResourcesDiv = [[CALayer alloc] init];
-    _menuButtonConfigureScreenDiv = [[CALayer alloc] init];
-    _menuButtonSettingsDiv = [[CALayer alloc] init];
-    _menuButtonPluginsDiv = [[CALayer alloc] init];
-    _menuButtonTravelGuidesDiv = [[CALayer alloc] init];
-    _menuButtonExternalSensorsDiv = [[CALayer alloc] init];
-    _menuButtonStarMapDiv = [[CALayer alloc] init];
-    
-    _menuButtonDivArray = @[_menuButtonMapsDiv,
-                            _menuButtonMyDataDiv,
-                            _menuButtonMyWaypointsDiv,
-                            _menuButtonNavigationDiv,
-                            _menuButtonPlanRouteDiv,
-                            _menuButtonWeatherDiv,
-                            _menuButtonMapsAndResourcesDiv,
-                            _menuButtonConfigureScreenDiv,
-                            _menuButtonSettingsDiv,
-                            _menuButtonPluginsDiv,
-                            _menuButtonTravelGuidesDiv,
-                            _menuButtonExternalSensorsDiv,
-                            _menuButtonStarMapDiv];
-    
-    _menuButtonsArray = @[_menuButtonMaps,
-                            _menuButtonMyData,
-                            _menuButtonMyWaypoints,
-                            _menuButtonMapsAndResources,
-                            _menuButtonConfigureScreen,
-                            _menuButtonSettings,
-                            _menuButtonHelp,
-                            _menuButtonNavigation,
-                            _menuButtonPlanRoute,
-                            _menuButtonWeather,
-                            _menuButtonPlugins,
-                            _menuButtonTravelGuides,
-                            _menuButtonExternalSensors,
-                            _menuButtonStarMap];
-    
-    [_menuButtonMaps setTitle:OALocalizedString(@"configure_map") forState:UIControlStateNormal];
-    [_menuButtonMyData setTitle:OALocalizedString(@"shared_string_my_places") forState:UIControlStateNormal];
-    [_menuButtonMyWaypoints setTitle:OALocalizedString(@"map_markers") forState:UIControlStateNormal];
-    [_menuButtonMapsAndResources setTitle:OALocalizedString(@"res_mapsres") forState:UIControlStateNormal];
-    [_menuButtonConfigureScreen setTitle:OALocalizedString(@"layer_map_appearance") forState:UIControlStateNormal];
-    [_menuButtonSettings setTitle:OALocalizedString(@"shared_string_settings") forState:UIControlStateNormal];
-    [_menuButtonHelp setTitle:OALocalizedString(@"shared_string_help") forState:UIControlStateNormal];
-    [_menuButtonNavigation setTitle:OALocalizedString(@"shared_string_navigation") forState:UIControlStateNormal];
-    [_menuButtonPlanRoute setTitle:OALocalizedString(@"plan_route") forState:UIControlStateNormal];
-    [_menuButtonWeather setTitle:OALocalizedString(@"shared_string_weather") forState:UIControlStateNormal];
-    [_menuButtonPlugins setTitle:OALocalizedString(@"plugins_menu_group") forState:UIControlStateNormal];
-    [_menuButtonTravelGuides setTitle:OALocalizedString(@"travel_guides_beta") forState:UIControlStateNormal];
-    [_menuButtonExternalSensors setTitle:OALocalizedString(@"external_sensors_plugin_name") forState:UIControlStateNormal];
-    [_menuButtonStarMap setTitle:OALocalizedString(@"star_map") forState:UIControlStateNormal];
-    
-    for (UIButton *button in _menuButtonsArray) {
+    _menuButtonsById = @{
+        DrawerMenuItemsSettings.configureMapId : _menuButtonMaps,
+        DrawerMenuItemsSettings.myPlacesId : _menuButtonMyData,
+        DrawerMenuItemsSettings.favoritesId : _menuButtonFavorites,
+        DrawerMenuItemsSettings.tracksId : _menuButtonTracks,
+        DrawerMenuItemsSettings.osmEditsId : _menuButtonOsmEdits,
+        DrawerMenuItemsSettings.mapMarkersId : _menuButtonMyWaypoints,
+        DrawerMenuItemsSettings.searchId : _menuButtonSearch,
+        DrawerMenuItemsSettings.downloadMapsId : _menuButtonMapsAndResources,
+        DrawerMenuItemsSettings.travelGuidesId : _menuButtonTravelGuides,
+        DrawerMenuItemsSettings.directionsId : _menuButtonNavigation,
+        DrawerMenuItemsSettings.measureDistanceId : _menuButtonPlanRoute,
+        DrawerMenuItemsSettings.tripRecordingId : _menuButtonTripRecording,
+        DrawerMenuItemsSettings.weatherForecastId : _menuButtonWeather,
+        DrawerMenuItemsSettings.starMapId : _menuButtonStarMap,
+        DrawerMenuItemsSettings.antPlusId : _menuButtonExternalSensors,
+        DrawerMenuItemsSettings.backupRestoreId : _menuButtonCloud,
+        DrawerMenuItemsSettings.configureScreenId : _menuButtonConfigureScreen,
+        DrawerMenuItemsSettings.pluginsId : _menuButtonPlugins,
+        DrawerMenuItemsSettings.settingsId : _menuButtonSettings,
+        DrawerMenuItemsSettings.helpId : _menuButtonHelp
+    };
+
+    NSMutableArray<UIButton *> *buttons = [NSMutableArray array];
+    NSMutableArray<CALayer *> *divs = [NSMutableArray array];
+    _menuButtonDivs = [NSMapTable strongToStrongObjectsMapTable];
+    for (NSString *itemId in _menuButtonsById)
+    {
+        UIButton *button = _menuButtonsById[itemId];
+        DrawerMenuItem *item = [DrawerMenuItemsSettings itemFor:itemId];
+        [button setTitle:item.title forState:UIControlStateNormal];
+        [button setImage:[UIImage templateImageNamed:item.iconName] forState:UIControlStateNormal];
         button.titleLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody];
         button.titleLabel.adjustsFontForContentSizeCategory = YES;
         [button setTitleColor:[UIColor colorNamed:ACColorNameTextColorPrimary] forState:UIControlStateHighlighted];
-    }
 
-    [_menuButtonMaps.layer addSublayer:_menuButtonMapsDiv];
-    [_menuButtonMyData.layer addSublayer:_menuButtonMyDataDiv];
-    [_menuButtonMyWaypoints.layer addSublayer:_menuButtonMyWaypointsDiv];
-    [_menuButtonMapsAndResources.layer addSublayer:_menuButtonMapsAndResourcesDiv];
-    [_menuButtonNavigation.layer addSublayer:_menuButtonNavigationDiv];
-    [_menuButtonConfigureScreen.layer addSublayer:_menuButtonConfigureScreenDiv];
-    [_menuButtonSettings.layer addSublayer:_menuButtonSettingsDiv];
-    [_menuButtonPlanRoute.layer addSublayer:_menuButtonPlanRouteDiv];
-    [_menuButtonWeather.layer addSublayer:_menuButtonWeatherDiv];
-    [_menuButtonPlugins.layer addSublayer:_menuButtonPluginsDiv];
-    [_menuButtonTravelGuides.layer addSublayer:_menuButtonTravelGuidesDiv];
-    [_menuButtonExternalSensors.layer addSublayer:_menuButtonExternalSensorsDiv];
-    [_menuButtonStarMap.layer addSublayer:_menuButtonStarMapDiv];
-    
-    [_menuButtonMaps setImage:[UIImage imageNamed:ACImageNameLeftMenuIconMap] forState:UIControlStateNormal];
-    [_menuButtonMyData setImage:[UIImage imageNamed:ACImageNameLeftMenuIconMyPlaces] forState:UIControlStateNormal];
-    [_menuButtonMyWaypoints setImage:[UIImage imageNamed:ACImageNameLeftMenuIconWaypoints] forState:UIControlStateNormal];
-    [_menuButtonMapsAndResources setImage:[UIImage imageNamed:ACImageNameLeftMenuIconDownloadMap] forState:UIControlStateNormal];
-    [_menuButtonConfigureScreen setImage:[UIImage imageNamed:ACImageNameLeftMenuConfigureScreen] forState:UIControlStateNormal];
-    [_menuButtonSettings setImage:[UIImage imageNamed:ACImageNameLeftMenuIconSettings] forState:UIControlStateNormal];
-    [_menuButtonHelp setImage:[UIImage imageNamed:ACImageNameLeftMenuIconAbout] forState:UIControlStateNormal];
-    [_menuButtonNavigation setImage:[UIImage imageNamed:ACImageNameLeftMenuIconNavigation] forState:UIControlStateNormal];
-    [_menuButtonPlanRoute setImage:[UIImage imageNamed:ACImageNameIcCustomRoutes] forState:UIControlStateNormal];
-    [_menuButtonWeather setImage:[UIImage imageNamed:ACImageNameLeftMenuIconUmbrella] forState:UIControlStateNormal];
-    [_menuButtonPlugins setImage:[UIImage imageNamed:ACImageNameLeftMenuIconPlugins] forState:UIControlStateNormal];
-    [_menuButtonTravelGuides setImage:[UIImage imageNamed:ACImageNameIcCustomBackpack] forState:UIControlStateNormal];
-    [_menuButtonExternalSensors setImage:[UIImage imageNamed:ACImageNameIcCustomSensor] forState:UIControlStateNormal];
-    [_menuButtonStarMap setImage:[UIImage imageNamed:ACImageNameIcCustomTelescope] forState:UIControlStateNormal];
-    
+        CALayer *div = [[CALayer alloc] init];
+        [button.layer addSublayer:div];
+        [_menuButtonDivs setObject:div forKey:button];
+        [buttons addObject:button];
+        [divs addObject:div];
+    }
+    _menuButtonsArray = buttons;
+    _menuButtonDivArray = divs;
+
     [self applyingAppTheme];
     
     [self applyTableCellHighlightStyleToButtons];
@@ -434,17 +365,16 @@
 
 - (void)applyTableCellHighlightStyleToButtons
 {
-    NSArray *buttons = [self bottomButtons];
-    
+    __weak __typeof(self) weakSelf = self;
     for (UIButton *button in _menuButtonsArray)
     {
-        BOOL isBottom = [buttons containsObject:button];
         UIButtonConfiguration *config = [UIButtonConfiguration plainButtonConfiguration];
         config.imagePadding = 19;
         config.titleLineBreakMode = NSLineBreakByTruncatingMiddle;
         
         button.configuration = config;
         button.configurationUpdateHandler = ^(UIButton *button) {
+            BOOL isBottom = [weakSelf isBottomButton:button];
             UIButtonConfiguration *updatedConfig = button.configuration;
             UIBackgroundConfiguration *backgroundConfig = [UIBackgroundConfiguration listPlainCellConfiguration];
             
@@ -455,7 +385,7 @@
             }
             else
             {
-                backgroundConfig.backgroundColor = isBottom ? button.backgroundColor : [UIColor colorNamed:ACColorNameGroupBg];
+                backgroundConfig.backgroundColor = [UIColor colorNamed:isBottom ? ACColorNameViewBg : ACColorNameGroupBg];
                 updatedConfig.baseForegroundColor = [UIColor colorNamed:ACColorNameIconColorDefault];
             }
             updatedConfig.background = backgroundConfig;
@@ -512,6 +442,52 @@
     [self.sidePanelController toggleLeftPanel:self];
     AstronomyPlugin *plugin = (AstronomyPlugin *)[OAPluginsHelper getEnabledPlugin:AstronomyPlugin.class];
     [plugin showStarMap];
+}
+
+- (void)searchButtonClicked:(id)sender
+{
+    [self.sidePanelController toggleLeftPanel:self];
+    [[OARootViewController instance].mapPanel openSearch];
+}
+
+- (void)tripRecordingButtonClicked:(id)sender
+{
+    [self.sidePanelController toggleLeftPanel:self];
+    OAMonitoringPlugin *plugin = (OAMonitoringPlugin *)[OAPluginsHelper getEnabledPlugin:OAMonitoringPlugin.class];
+    [plugin showTripRecordingDialog];
+}
+
+- (void)favoritesButtonClicked:(id)sender
+{
+    [self openMyPlacesTab:TabFavorites];
+}
+
+- (void)tracksButtonClicked:(id)sender
+{
+    [self openMyPlacesTab:TabTracks];
+}
+
+- (void)osmEditsButtonClicked:(id)sender
+{
+    [self openMyPlacesTab:TabOsm];
+}
+
+- (void)openMyPlacesTab:(enum Tab)tab
+{
+    MyPlacesContainerViewController *myPlaces = [[MyPlacesContainerViewController alloc] init];
+    [myPlaces loadViewIfNeeded];
+    myPlaces.selectedTab = tab;
+    [[OARootViewController instance].navigationController pushViewController:myPlaces animated:YES];
+}
+
+- (void)cloudButtonClicked:(id)sender
+{
+    UIViewController *vc;
+    if (OABackupHelper.sharedInstance.isRegistered)
+        vc = [[OACloudBackupViewController alloc] init];
+    else
+        vc = [[OACloudIntroductionViewController alloc] init];
+    [self.navigationController pushViewController:vc animated:YES];
 }
 
 - (IBAction) configureScreenButtonClicked:(id)sender

@@ -5182,3 +5182,9 @@
 "free_region_other_regions_need_maps_plus" = "Other regions need Maps+: %@";
 "free_version_title" = "Free version";
 "get_unlimited_downloads" = "Get unlimited downloads";
+"shared_string_drawer" = "Drawer";
+"shared_string_divider" = "Divider";
+"reorder_or_hide_from" = "Reorder or hide items from the %@.";
+"hidden_items_descr" = "These items are hidden from the menu, but the represented options or plugins will continue to work.";
+"drawer_divider_descr" = "Items below the divider stay at the bottom of the menu.";
+"ui_customization_ios_descr" = "Customize the items of the Drawer for this profile. Turn off unused plugins to hide all their controls.";

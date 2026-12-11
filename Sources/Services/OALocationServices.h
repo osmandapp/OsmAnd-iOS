@@ -36,6 +36,7 @@ typedef NS_ENUM(NSUInteger, OALocationServicesStatus)
 - (void) stop;
 
 @property (readonly) CLLocation* lastKnownLocation;
+@property (readonly) CLLocation *currentSystemLocation;
 @property (readonly) CLLocationDirection lastKnownHeading;
 @property (readonly) CLLocationDirection lastKnownMagneticHeading;
 @property (readonly) CLLocationDegrees lastKnownDeclination;

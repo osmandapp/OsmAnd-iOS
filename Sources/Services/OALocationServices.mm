@@ -58,6 +58,8 @@
     BOOL _waitingForAuthorization;
 
     CLLocation* _lastLocation;
+    NSDate *_systemLocationAuthorizedSince;
+    BOOL _hasCurrentSystemFix;
     CLLocationDirection _lastHeading;
     CLLocationDirection _lastMagneticHeading;
     
@@ -381,6 +383,16 @@
     }
 }
 
+- (CLLocation *)currentSystemLocation
+{
+    @synchronized(_lock)
+    {
+        if (!_hasCurrentSystemFix || !self.allowed || self.status != OALocationServicesStatusActive)
+            return nil;
+        return _lastLocation;
+    }
+}
+
 - (CLLocationDirection) lastKnownHeading
 {
     @synchronized(_lock)
@@ -669,7 +681,7 @@
         OALocation *loc = [_simulatePosition getSimulatedLocationForTunnel];
         if (loc)
         {
-            [self setLocation:loc simulated:YES];
+            [self setLocation:loc simulated:YES fromSystem:NO];
             [self simulatePosition];
         }
         else
@@ -767,10 +779,10 @@
 
 - (void) setLocation:(CLLocation *)location
 {
-    [self setLocation:location simulated:NO];
+    [self setLocation:location simulated:NO fromSystem:NO];
 }
 
-- (void) setLocation:(CLLocation *)location simulated:(BOOL)simulated
+- (void)setLocation:(CLLocation *)location simulated:(BOOL)simulated fromSystem:(BOOL)fromSystem
 {
     if (location)
     {
@@ -822,6 +834,8 @@
     @synchronized(_lock)
     {
         _lastLocation = updatedLocation;
+        _hasCurrentSystemFix = fromSystem && location && _systemLocationAuthorizedSince
+            && [location.timestamp compare:_systemLocationAuthorizedSince] != NSOrderedAscending;
         [_updateLocationObserver notifyEvent];
     }
 }
@@ -831,9 +845,20 @@
 - (void) locationManagerDidChangeAuthorization:(CLLocationManager *)manager
 {
     CLAuthorizationStatus status = manager.authorizationStatus;
+    BOOL authorized = status == kCLAuthorizationStatusAuthorizedAlways || status == kCLAuthorizationStatusAuthorizedWhenInUse;
+    @synchronized(_lock)
+    {
+        if (!authorized)
+        {
+            _systemLocationAuthorizedSince = nil;
+            _hasCurrentSystemFix = NO;
+        }
+        else if (!_systemLocationAuthorizedSince)
+            _systemLocationAuthorizedSince = [NSDate date];
+    }
 
     // If services were running, but now authorization was revoked, stop them
-    if (status != kCLAuthorizationStatusAuthorizedAlways && status != kCLAuthorizationStatusAuthorizedWhenInUse && status != kCLAuthorizationStatusNotDetermined && (_locationActive || _compassActive))
+    if (!authorized && status != kCLAuthorizationStatusNotDetermined && (_locationActive || _compassActive))
     {
         if (_externalProviderActive)
         {
@@ -845,7 +870,7 @@
             [self stop];
         }
     }
-    else if (status == kCLAuthorizationStatusAuthorizedAlways || status == kCLAuthorizationStatusAuthorizedWhenInUse)
+    else if (authorized)
         [self start];
 
     [_stateObservable notifyEvent];
@@ -900,7 +925,7 @@
 
     BOOL wasLocationUnknown = _lastLocation == nil;
     
-    [self setLocation:[locations lastObject]];
+    [self setLocation:locations.lastObject simulated:NO fromSystem:YES];
 
     if (wasLocationUnknown)
         [_updateFirstTimeObserver notifyEvent];

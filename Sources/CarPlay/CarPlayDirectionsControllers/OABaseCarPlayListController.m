@@ -94,10 +94,9 @@
 - (CLLocation *)locationForNearest
 {
     OALocationServices *services = OsmAndApp.instance.locationServices;
-    if (services.externalProviderActive || services.isRouteAnimating || services.isInLocationSimulation
-        || (services.status == OALocationServicesStatusActive && services.allowed))
+    if (services.externalProviderActive || services.isRouteAnimating || services.isInLocationSimulation)
         return services.lastKnownLocation;
-    return nil;
+    return services.currentSystemLocation;
 }
 
 - (NSArray<CPListSection *> *)rootSectionsWithLocationAvailable:(BOOL)available

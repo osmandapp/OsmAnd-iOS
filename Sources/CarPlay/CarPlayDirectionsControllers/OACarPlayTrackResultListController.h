@@ -8,12 +8,17 @@
 
 #import "OABaseCarPlayListController.h"
 
+NS_ASSUME_NONNULL_BEGIN
+
 @class OASTrackItem;
 
 @interface OACarPlayTrackResultListController : OABaseCarPlayListController
 
 - (instancetype)initWithInterfaceController:(CPInterfaceController *)interfaceController
                                  folderName:(NSString *)folderName
-                                    trackItems:(NSArray<OASTrackItem *> *)trackItems;
+                                 trackItems:(NSArray<OASTrackItem *> *)trackItems
+                          nearestToLocation:(nullable CLLocation *)location;
 
 @end
+
+NS_ASSUME_NONNULL_END

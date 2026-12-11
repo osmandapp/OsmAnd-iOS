@@ -61,6 +61,11 @@
     if (!rootFolder.isEmpty)
     {
         NSMutableArray<CPListItem *> *listItems = [NSMutableArray new];
+        __weak __typeof(self) weakSelf = self;
+        void (^selectionHandler)(id<CPSelectableListItem>, dispatch_block_t) = ^(id<CPSelectableListItem> item, dispatch_block_t completionBlock) {
+            [weakSelf onItemSelected:item nearestToLocation:nil];
+            completionBlock();
+        };
         NSMutableArray<OASTrackItem *> *lastModifiedList = [NSMutableArray new];
         NSArray<OASTrackFolder *> *trackFolders = [rootFolder.getFlattenedSubFolders arrayByAddingObject:rootFolder];
         for (OASTrackFolder *folder in trackFolders)
@@ -76,9 +81,7 @@
                                                      accessoryImage:nil
                                                       accessoryType:CPListItemAccessoryTypeDisclosureIndicator];
             listItem.userInfo = trackItems;
-            listItem.handler = ^(id <CPSelectableListItem> item, dispatch_block_t completionBlock) {
-                [self onItemSelected:item completionHandler:completionBlock];
-            };
+            listItem.handler = selectionHandler;
             [listItems addObject:listItem];
             [lastModifiedList addObjectsFromArray:trackItems];
         }
@@ -86,9 +89,6 @@
             return [i1.text compare:i2.text];
         }];
         NSInteger maximumItemCount = CPListTemplate.maximumItemCount;
-        if (listItems.count > maximumItemCount - 1)
-            [listItems removeObjectsInRange:NSMakeRange(maximumItemCount - 1, listItems.count - maximumItemCount - 1)];
-
         [self sortGpxItems:lastModifiedList];
         if (lastModifiedList.count > maximumItemCount)
             [lastModifiedList removeObjectsInRange:NSMakeRange(maximumItemCount, lastModifiedList.count - maximumItemCount)];
@@ -99,12 +99,11 @@
                                                          accessoryImage:nil
                                                           accessoryType:CPListItemAccessoryTypeDisclosureIndicator];
         lastModifiedItem.userInfo = lastModifiedList;
-        lastModifiedItem.handler = ^(id <CPSelectableListItem> item, dispatch_block_t completionBlock) {
-            [self onItemSelected:item completionHandler:completionBlock];
-        };
+        lastModifiedItem.handler = selectionHandler;
         [listItems insertObject:lastModifiedItem atIndex:0];
-
-        [self updateSections:@[[[CPListSection alloc] initWithItems:listItems header:nil sectionIndexTitle:nil]]];
+        [self updateSections:[self sectionsWithRootItems:listItems nearestItems:rootFolder.getFlattenedTrackItems selectionHandler:^(id<CPSelectableListItem> item, CLLocation *location) {
+            [weakSelf onItemSelected:item nearestToLocation:location];
+        }]];
     }
     else
     {
@@ -121,23 +120,18 @@
     }];
 }
 
-- (void)onItemSelected:(CPListItem * _Nonnull)item completionHandler:(dispatch_block_t)completionBlock
+- (void)onItemSelected:(id<CPSelectableListItem>)item nearestToLocation:(CLLocation *)location
 {
     NSString *folderName = item.text;
     NSArray<OASTrackItem *> *trackItems = item.userInfo;
-    if (!trackItems)
-    {
-        if (completionBlock)
-            completionBlock();
+    if (!folderName || !trackItems)
         return;
-    }
+
     _trackResultController = [[OACarPlayTrackResultListController alloc] initWithInterfaceController:self.interfaceController
                                                                                           folderName:folderName
-                                                                                          trackItems:trackItems];
+                                                                                          trackItems:trackItems
+                                                                                   nearestToLocation:location];
     [_trackResultController present];
-
-    if (completionBlock)
-        completionBlock();
 }
 
 #pragma mark - OASTrackFolderLoaderTaskLoadTracksListener

@@ -30,6 +30,7 @@
 #import "OAProfileNavigationSettingsViewController.h"
 #import "OARootViewController.h"
 #import "OAMapPanelViewController.h"
+#import "OAMainSettingsViewController.h"
 #import "OAProfileAppearanceViewController.h"
 #import "OACopyProfileBottomSheetViewControler.h"
 #import "OATripRecordingSettingsViewController.h"
@@ -570,6 +571,24 @@ typedef NS_ENUM(NSInteger, EOADashboardScreenType) {
 
 - (void)openDashboardScreen:(EOADashboardScreenType)type
 {
+    // Prototype (OsmAnd-Issues#2207): inside the Settings split view the map is covered,
+    // so Configure screen opens in the detail column and Configure map closes Settings first.
+    UISplitViewController *split = self.splitViewController;
+    if ([split isKindOfClass:OASettingsSplitViewController.class])
+    {
+        if (type == EOADashboardScreenTypeScreen)
+        {
+            [self.navigationController pushViewController:[[ConfigureScreenViewController alloc] init] animated:YES];
+        }
+        else if (type == EOADashboardScreenTypeMap)
+        {
+            OAApplicationMode *mode = _appMode;
+            [split dismissViewControllerAnimated:YES completion:^{
+                [OARootViewController.instance.mapPanel mapSettingsButtonClick:nil mode:mode];
+            }];
+        }
+        return;
+    }
     if (type == EOADashboardScreenTypeMap)
         [OARootViewController.instance.mapPanel mapSettingsButtonClick:nil mode:_appMode];
     else if (type == EOADashboardScreenTypeScreen)

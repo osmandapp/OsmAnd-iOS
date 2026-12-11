@@ -15,3 +15,11 @@
 - (instancetype)initWithTargetAppMode:(OAApplicationMode *)mode targetScreenKey:(NSString *)targetScreenKey;
 
 @end
+
+// Prototype (OsmAnd-Issues#2207): Settings as a two-column split view on iPad and Mac.
+@interface OASettingsSplitViewController : UISplitViewController
+
++ (BOOL)isAvailable;
+- (void)showDetail:(UIViewController *)viewController;
+
+@end

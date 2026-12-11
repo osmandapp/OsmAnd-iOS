@@ -21,6 +21,9 @@ static NSString * OTHER_MAP_CATEGORY = @"Other";
 - (void)setObject:(id)object;
 - (void) setup:(OAPOI *)poi;
 - (NSString *) getOsmUrl;
++ (NSString *) getNameStr:(OAPOI *)amenity lang:(NSString *)lang transliterate:(BOOL)transliterate;
++ (NSString *) getNameStr:(OAPOI *)amenity name:(NSString *)name;
++ (NSString *) getNameOrOperator:(NSString *)name subType:(NSString *)subType operatorName:(NSString *)operatorName;
 + (NSString *) getTypeStrFor:(OAPOI *)amenity;
 
 - (BOOL)buildShortWikiDescription:(NSDictionary<NSString *, id> *)filteredInfo allowOnlineWiki:(BOOL)allowOnlineWiki rows:(NSMutableArray<OAAmenityInfoRow *> *)rows;

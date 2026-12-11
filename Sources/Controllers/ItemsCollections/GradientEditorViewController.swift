@@ -285,6 +285,8 @@ final class GradientEditorViewController: OABaseNavbarViewController {
             let selectedItem: Any = selectedColorItem ?? NSNull()
             let colorCollectionVC = ItemsCollectionViewController(collectionType: .colorItems, items: sortedColorItems, selectedItem: selectedItem)
             colorCollectionVC.delegate = self
+            colorCollectionVC.hostPaletteTableView = tableView
+            colorCollectionVC.hostPaletteIndexPath = colorsCollectionIndexPath
             if let colorsCollectionIndexPath, let cell = tableView.cellForRow(at: colorsCollectionIndexPath) as? OACollectionSingleLineTableViewCell, let handler = cell.getCollectionHandler() as? OAColorCollectionHandler {
                 colorCollectionVC.hostColorHandler = handler
             }
@@ -539,6 +541,10 @@ extension GradientEditorViewController: ColorCollectionViewControllerDelegate {
 
 extension GradientEditorViewController: UIColorPickerViewControllerDelegate {
     func colorPickerViewControllerDidFinish(_ viewController: UIColorPickerViewController) {
-        addAndGetNewColorItem(viewController.selectedColor)
+        let colorItem = addAndGetNewColorItem(viewController.selectedColor)
+        guard let colorsCollectionIndexPath,
+              let cell = tableView.cellForRow(at: colorsCollectionIndexPath) as? OACollectionSingleLineTableViewCell,
+              let handler = cell.getCollectionHandler() as? OAColorCollectionHandler else { return }
+        handler.moveAccessibilityFocus(to: colorItem, afterDismissing: viewController)
     }
 }

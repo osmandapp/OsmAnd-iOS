@@ -48,6 +48,8 @@ final class ItemsCollectionViewController: OABaseNavbarViewController {
     weak var delegate: ColorCollectionViewControllerDelegate?
     weak var iconsDelegate: IconsCollectionViewControllerDelegate?
     weak var hostColorHandler: OAColorCollectionHandler?
+    weak var hostPaletteTableView: UITableView?
+    var hostPaletteIndexPath: IndexPath?
 
     private let iconNamesKey = "iconNamesKey"
     private let poiCategoryNameKey = "poiCategoryNameKey"
@@ -75,6 +77,7 @@ final class ItemsCollectionViewController: OABaseNavbarViewController {
     private var selectedColorItem: PaletteItemSolid?
     private var editColorIndexPath: IndexPath?
     private var isStartedNewColorAdding = false
+    private var addedColorItem: PaletteItemSolid?
     private var colorCollectionHandler: OAColorCollectionHandler?
     private var paletteCategory: GradientPaletteCategory? {
         selectedPaletteItem?.properties.fileType.category ?? paletteItems?.asArray().compactMap { ($0 as? PaletteItemGradient)?.properties.fileType.category }.first
@@ -200,6 +203,7 @@ final class ItemsCollectionViewController: OABaseNavbarViewController {
         if let addButtonAccessibilityLabel {
             if let addButton = createRightNavbarButton(nil, iconName: "ic_custom_add", action: #selector(onRightNavbarButtonPressed), menu: nil) {
                 addButton.accessibilityLabel = addButtonAccessibilityLabel
+                colorCollectionHandler?.hostVCOpenColorPickerButton = addButton.customView
                 return [addButton]
             }
         } else if collectionType == .poiIconCategories || collectionType == .profileIconCategories || collectionType == .baseAppearanceCategories {
@@ -432,9 +436,7 @@ final class ItemsCollectionViewController: OABaseNavbarViewController {
         switch collectionType {
         case .colorItems:
             isStartedNewColorAdding = true
-            if let selectedColorItem {
-                openColorPicker(with: selectedColorItem)
-            }
+            openColorPicker(with: selectedColorItem)
         case .colorizationPaletteItems, .terrainPaletteItems:
             GradientPaletteHelper.shared.showAddPaletteEditor(from: self, paletteCategory: paletteCategory, sourceView: navigationItem.rightBarButtonItem?.customView)
         default:
@@ -464,34 +466,39 @@ final class ItemsCollectionViewController: OABaseNavbarViewController {
     }
 
     private func setupColorCollectionCell(_ cell: OACollectionSingleLineTableViewCell) {
+        guard let handler = colorCollectionHandler ?? makeColorCollectionHandler(collectionView: cell.collectionView) else { return }
+        handler.setCollectionView(cell.collectionView)
+        handler.hostCell = cell
+        cell.backgroundColor = .systemBackground
+        cell.setCollectionHandler(handler)
+        cell.collectionView.isScrollEnabled = false
+        cell.disableAnimationsOnStart = true
+        cell.useMultyLines = true
+        cell.anchorContent(.centerStyle)
+    }
+
+    private func makeColorCollectionHandler(collectionView: UICollectionView) -> OAColorCollectionHandler? {
         let data = (hostColorHandler?.getData() as? [[PaletteItemSolid]]) ?? [colorItems]
         if let items = data.first {
             colorItems = items
         }
-        if let handler = OAColorCollectionHandler(data: data, collectionView: cell.collectionView) {
-            handler.isOpenedFromAllColorsScreen = true
-            handler.hostColorHandler = hostColorHandler
-            handler.delegate = self
-            handler.hostVC = self
-            handler.hostCell = cell
-            handler.hostVCOpenColorPickerButton = navigationItem.rightBarButtonItem?.customView
-            handler.setScrollDirection(.vertical)
-            
-            if let selectedColorItem {
-                let selectedIndex = OAGPXAppearanceCollection.sharedInstance().index(ofColorItem: selectedColorItem, items: data.first ?? colorItems)
-                if selectedIndex != NSNotFound {
-                    handler.setSelectedIndexPath(IndexPath(row: selectedIndex, section: 0))
-                }
-            }
+        guard let handler = OAColorCollectionHandler(data: data, collectionView: collectionView) else { return nil }
+        handler.isOpenedFromAllColorsScreen = true
+        handler.hostColorHandler = hostColorHandler
+        handler.delegate = self
+        handler.hostVC = self
+        handler.hostVCOpenColorPickerButton = navigationItem.rightBarButtonItem?.customView
+        handler.setScrollDirection(.vertical)
 
-            colorCollectionHandler = handler
-            cell.backgroundColor = .systemBackground
-            cell.setCollectionHandler(colorCollectionHandler)
-            cell.collectionView.isScrollEnabled = false
-            cell.disableAnimationsOnStart = true
-            cell.useMultyLines = true
-            cell.anchorContent(.centerStyle)
+        if let selectedColorItem {
+            let selectedIndex = OAGPXAppearanceCollection.sharedInstance().index(ofColorItem: selectedColorItem, items: data.first ?? colorItems)
+            if selectedIndex != NSNotFound {
+                handler.setSelectedIndexPath(IndexPath(row: selectedIndex, section: 0))
+            }
         }
+
+        colorCollectionHandler = handler
+        return handler
     }
     
     private func setupIconCollectionCell(_ cell: OACollectionSingleLineTableViewCell, indexPath: IndexPath, iconNames: [String], poiCategoryKey: String?) {
@@ -583,11 +590,14 @@ final class ItemsCollectionViewController: OABaseNavbarViewController {
 
     // MARK: - Additions
     
-    private func openColorPicker(with colorItem: PaletteItemSolid) {
+    private func openColorPicker(with colorItem: PaletteItemSolid?) {
+        addedColorItem = nil
         let colorPicker = OAColorPickerViewController()
         colorPicker.delegate = self
         colorPicker.closingDelegete = self
-        colorPicker.selectedColor = UIColor(argb: Int(colorItem.colorInt))
+        if let colorItem {
+            colorPicker.selectedColor = UIColor(argb: Int(colorItem.colorInt))
+        }
         colorPicker.modalPresentationStyle = .popover
         colorPicker.popoverPresentationController?.sourceView = navigationItem.rightBarButtonItem?.customView
         navigationController?.present(colorPicker, animated: true)
@@ -780,6 +790,7 @@ extension ItemsCollectionViewController: UISearchBarDelegate {
 extension ItemsCollectionViewController: OACollectionCellDelegate {
     
     func onCollectionItemSelected(_ indexPath: IndexPath, selectedItem: Any?, collectionView: UICollectionView, shouldDismiss: Bool) {
+        var moveAccessibilityFocusAfterDismissing: ((UIViewController?) -> Void)?
         if collectionType == .iconItems || collectionType == .bigIconItems {
             selectedIconItem = iconItems[indexPath.row]
             if let selectedIconItem {
@@ -808,6 +819,11 @@ extension ItemsCollectionViewController: OACollectionCellDelegate {
         } else {
             selectedColorItem = colorCollectionHandler?.getSelectedItem()
             if let selectedColorItem {
+                if let hostPaletteTableView, let hostPaletteIndexPath {
+                    moveAccessibilityFocusAfterDismissing = OAColorCollectionHandler.accessibilityFocusMover(to: selectedColorItem, in: hostPaletteTableView, at: hostPaletteIndexPath)
+                } else if let hostColorHandler {
+                    moveAccessibilityFocusAfterDismissing = hostColorHandler.accessibilityFocusMover(to: selectedColorItem)
+                }
                 delegate?.selectColorItem(selectedColorItem)
             }
         }
@@ -815,6 +831,7 @@ extension ItemsCollectionViewController: OACollectionCellDelegate {
         if shouldDismiss {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                 super.onLeftNavbarButtonPressed()
+                moveAccessibilityFocusAfterDismissing?(self)
             }
         }
     }
@@ -822,6 +839,18 @@ extension ItemsCollectionViewController: OACollectionCellDelegate {
     func reloadCollectionData() {
         guard let colorCollectionIndexPath else { return }
         tableView.reloadRows(at: [colorCollectionIndexPath], with: .none)
+    }
+
+    @objc func changeColorItem(_ colorItem: PaletteItemSolid, withColor color: UIColor) {
+        delegate?.changeColorItem(colorItem, withColor: color)
+    }
+
+    @objc func duplicateColorItem(_ colorItem: PaletteItemSolid) -> PaletteItemSolid {
+        delegate?.duplicateColorItem(colorItem) ?? colorItem
+    }
+
+    @objc func deleteColorItem(_ colorItem: PaletteItemSolid) {
+        delegate?.deleteColorItem(colorItem)
     }
 }
     
@@ -910,6 +939,7 @@ extension ItemsCollectionViewController: UIColorPickerViewControllerDelegate {
             let newColorItem = delegate.addAndGetNewColorItem(viewController.selectedColor)
             colorItems.insert(newColorItem, at: 0)
             selectedColorItem = newColorItem
+            addedColorItem = newColorItem
             colorCollectionHandler?.addAndSelectColor(IndexPath(row: 0, section: 0), newItem: newColorItem)
             delegate.selectColorItem(newColorItem)
         } else {
@@ -941,6 +971,9 @@ extension ItemsCollectionViewController: OAColorPickerViewControllerDelegate {
     func onColorPickerDisappear(_ colorPicker: OAColorPickerViewController) {
         isStartedNewColorAdding = false
         editColorIndexPath = nil
+        if let addedColorItem {
+            colorCollectionHandler?.moveAccessibilityFocus(to: addedColorItem, afterDismissing: colorPicker)
+        }
     }
 }
 

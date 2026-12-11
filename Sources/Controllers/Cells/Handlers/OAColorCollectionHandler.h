@@ -32,19 +32,28 @@
 
 - (instancetype)initWithData:(NSArray<NSArray<OASPaletteItemSolid *> *> *)data isFavoriteList:(BOOL)isFavoriteList;
 
++ (NSString *)accessibilityLabelForColorInt:(NSInteger)colorInt;
+
 - (void)setupDefaultCategory;
 - (BOOL)isOriginalSelected;
 - (void)addColor:(NSIndexPath *)indexPath newItem:(OASPaletteItemSolid *)newItem;
 - (void)addAndSelectColor:(NSIndexPath *)indexPath newItem:(OASPaletteItemSolid *)newItem;
 - (void)changeColorItem:(OASPaletteItemSolid *)colorItem withColor:(UIColor *)color;
 - (void)removeColor:(NSIndexPath *)indexPath;
+- (void)replaceColorItem:(OASPaletteItemSolid *)colorItem newItem:(OASPaletteItemSolid *)newItem;
+- (void)addColorItem:(OASPaletteItemSolid *)newItem afterColorItem:(OASPaletteItemSolid *)colorItem;
+- (void)removeColorItem:(OASPaletteItemSolid *)colorItem;
 - (void)updateHostCellIfNeeded;
 
 - (NSMutableArray<NSMutableArray<OASPaletteItemSolid *> *> *)getData;
 - (OASPaletteItemSolid *)getSelectedItem;
 - (void)setSelectionItem:(OASPaletteItemSolid *)item;
+- (void)onItemSelected:(NSIndexPath *)indexPath collectionView:(UICollectionView *)collectionView shouldMoveAccessibilityFocus:(BOOL)shouldMoveAccessibilityFocus;
 
 - (void)openColorPickerWithColor:(OASPaletteItemSolid *)colorItem sourceView:(UIView *)sourceView newColorAdding:(BOOL)newColorAdding;
 - (void)openAllColorsScreen;
+- (void)moveAccessibilityFocusToColorItem:(OASPaletteItemSolid *)colorItem afterDismissingViewController:(UIViewController *)viewController NS_SWIFT_NAME(moveAccessibilityFocus(to:afterDismissing:));
+- (void (^)(UIViewController *dismissedViewController))accessibilityFocusMoverToColorItem:(OASPaletteItemSolid *)colorItem NS_SWIFT_NAME(accessibilityFocusMover(to:));
++ (void (^)(UIViewController *dismissedViewController))accessibilityFocusMoverToColorItem:(OASPaletteItemSolid *)colorItem inTableView:(UITableView *)tableView atIndexPath:(NSIndexPath *)indexPath NS_SWIFT_NAME(accessibilityFocusMover(to:in:at:));
 
 @end

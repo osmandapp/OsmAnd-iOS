@@ -605,6 +605,10 @@ typedef OsmAnd::ResourcesManager::ResourceType OsmAndResourceType;
             NSArray *nib = [[NSBundle mainBundle] loadNibNamed:[OAColorsTableViewCell getCellIdentifier] owner:self options:nil];
             cell = (OAColorsTableViewCell *)[nib objectAtIndex:0];
             cell.dataArray = _colors;
+            NSMutableArray<NSString *> *colorAccessibilityLabels = [NSMutableArray arrayWithCapacity:_visibleColorValues.count];
+            for (NSString *colorValue in _visibleColorValues)
+                [colorAccessibilityLabels addObject:[self getLocalizedParamValue:colorValue]];
+            cell.colorAccessibilityLabels = colorAccessibilityLabels;
             cell.delegate = self;
             cell.titleLabel.text = item[@"title"];
             cell.selectionStyle = UITableViewCellSelectionStyleNone;

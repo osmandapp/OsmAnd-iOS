@@ -1598,6 +1598,17 @@ private final class WidgetsAppearanceOptionCell: UITableViewCell {
         valueButton.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -8)
     ]
 
+    override var accessibilityActivationPoint: CGPoint {
+        get {
+            guard !valueButton.isHidden else { return super.accessibilityActivationPoint }
+            let buttonFrame = UIAccessibility.convertToScreenCoordinates(valueButton.bounds, in: valueButton)
+            return CGPoint(x: buttonFrame.midX, y: buttonFrame.midY)
+        }
+        set {
+            super.accessibilityActivationPoint = newValue
+        }
+    }
+
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
         setupViews()
@@ -1622,10 +1633,6 @@ private final class WidgetsAppearanceOptionCell: UITableViewCell {
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
         updateLayoutForContentSizeCategory()
-    }
-
-    override func accessibilityActivate() -> Bool {
-        valueButton.isHidden ? super.accessibilityActivate() : valueButton.accessibilityActivate()
     }
 
     func configure(title: String, preview: Preview, value: String, menu: UIMenu) {

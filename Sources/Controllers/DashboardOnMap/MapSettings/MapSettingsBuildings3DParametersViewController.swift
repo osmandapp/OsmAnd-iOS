@@ -75,6 +75,7 @@ final class MapSettingsBuildings3DParametersViewController: OABaseScrollableHudV
     private var baseNightColorItem: PaletteItemSolid?
     private var currentNightColorItem: PaletteItemSolid?
     private var colorsCollectionIndexPath: IndexPath?
+    private var addedColorItemOnMac: PaletteItemSolid?
     private var baseAlpha = 0.0
     private var currentAlpha = 0.0
     private var baseBuildings3DColorStyle = 0
@@ -344,7 +345,7 @@ final class MapSettingsBuildings3DParametersViewController: OABaseScrollableHudV
             let row = appearanceCollection.index(ofColorItem: currentColorItem, items: sortedColorItems)
             if row != NSNotFound {
                 let indexPath = IndexPath(row: row, section: 0)
-                colorHandler.onItemSelected(indexPath, collectionView: colorCell.collectionView)
+                colorHandler.onItemSelected(indexPath, collectionView: colorCell.collectionView, shouldMoveAccessibilityFocus: false)
             }
         }
         
@@ -479,8 +480,10 @@ final class MapSettingsBuildings3DParametersViewController: OABaseScrollableHudV
     }
     
     @objc private func onCellButtonPressed(_: UIButton) {
-        let colorViewController = UIColorPickerViewController()
+        addedColorItemOnMac = nil
+        let colorViewController = OAColorPickerViewController()
         colorViewController.delegate = self
+        colorViewController.closingDelegete = self
         let activeItem = isNightColorMode ? currentNightColorItem : currentDayColorItem
         colorViewController.selectedColor = activeItem.map { UIColor(argb: Int($0.colorInt)) } ?? .clear
         navigationController?.present(colorViewController, animated: true)
@@ -688,6 +691,8 @@ extension MapSettingsBuildings3DParametersViewController: UITableViewDelegate {
             guard let selectedItem else { return }
             let colorCollectionViewController = ItemsCollectionViewController(collectionType: .colorItems, items: allColors, selectedItem: selectedItem)
             colorCollectionViewController.delegate = self
+            colorCollectionViewController.hostPaletteTableView = tableView
+            colorCollectionViewController.hostPaletteIndexPath = colorsCollectionIndexPath
             if let colorsCollectionIndexPath, let colorCell = tableView.cellForRow(at: colorsCollectionIndexPath) as? OACollectionSingleLineTableViewCell, let colorHandler = colorCell.getCollectionHandler() as? OAColorCollectionHandler {
                 colorCollectionViewController.hostColorHandler = colorHandler
             }
@@ -786,11 +791,27 @@ extension MapSettingsBuildings3DParametersViewController: ColorCollectionViewCon
 extension MapSettingsBuildings3DParametersViewController: UIColorPickerViewControllerDelegate {
     func colorPickerViewController(_: UIColorPickerViewController, didSelect color: UIColor, continuously _: Bool) {
         guard settingsType == .color, OAUtilities.isiOSAppOnMac() else { return }
-        addAndGetNewColorItem(color)
+        addedColorItemOnMac = addAndGetNewColorItem(color)
     }
     
     func colorPickerViewControllerDidFinish(_ viewController: UIColorPickerViewController) {
         guard settingsType == .color else { return }
-        addAndGetNewColorItem(viewController.selectedColor)
+        let colorItem = addAndGetNewColorItem(viewController.selectedColor)
+        moveAccessibilityFocus(to: colorItem, afterDismissing: viewController)
+    }
+
+    private func moveAccessibilityFocus(to colorItem: PaletteItemSolid, afterDismissing viewController: UIViewController) {
+        guard let colorsCollectionIndexPath,
+              let colorCell = tableView.cellForRow(at: colorsCollectionIndexPath) as? OACollectionSingleLineTableViewCell,
+              let colorHandler = colorCell.getCollectionHandler() as? OAColorCollectionHandler else { return }
+        colorHandler.moveAccessibilityFocus(to: colorItem, afterDismissing: viewController)
+    }
+}
+
+extension MapSettingsBuildings3DParametersViewController: OAColorPickerViewControllerDelegate {
+    func onColorPickerDisappear(_ colorPicker: OAColorPickerViewController) {
+        guard let colorItem = addedColorItemOnMac else { return }
+        addedColorItemOnMac = nil
+        moveAccessibilityFocus(to: colorItem, afterDismissing: colorPicker)
     }
 }

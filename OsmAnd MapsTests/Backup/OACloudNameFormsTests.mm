@@ -1,11 +1,16 @@
 #import <XCTest/XCTest.h>
 #import "OABackupDbHelper.h"
+#import "OABackupImporter.h"
 #import "OAFileSettingsItem.h"
 #import "OARemoteFile.h"
 #import "OsmAnd_Maps-Swift.h"
 
 @interface OAFileSettingsItem (CloudNameFormsTests)
 - (NSOrderedSet<NSString *> *) getGpxDbPathsInOtherForms:(NSString *)filePath;
+@end
+
+@interface OABackupImporter (CloudNameFormsTests)
+- (NSString *)getInfoTempFilePath:(OARemoteFile *)remoteFile;
 @end
 
 static NSString * const kType = @"GPX";
@@ -68,6 +73,20 @@ static NSString * const kNfdTrack = @"München.gpx";
         XCTAssertEqual(trashItem.deletedFile, olderDeletedLast);
         XCTAssertEqual(trashItem.deletedFiles.count, 2);
     }
+}
+
+- (void)testInfoOfEachNameFormHasItsOwnTempFile
+{
+    OABackupImporter *importer = [[OABackupImporter alloc] initWithListener:nil];
+    NSString *nfcInfo = [kNfcFolder stringByAppendingFormat:@"/%@.info", kNfcTrack];
+    NSString *nfdInfo = [kNfdFolder stringByAppendingFormat:@"/%@.info", kNfdTrack];
+
+    NSString *nfcPath = [importer getInfoTempFilePath:[self remoteFile:nfcInfo time:1 size:10]];
+    NSString *nfdPath = [importer getInfoTempFilePath:[self remoteFile:nfdInfo time:1 size:10]];
+    NSString *asciiPath = [importer getInfoTempFilePath:[self remoteFile:@"0-T25989-test/Route.gpx.info" time:1 size:10]];
+
+    XCTAssertFalse([nfcPath.precomposedStringWithCanonicalMapping isEqualToString:nfdPath.precomposedStringWithCanonicalMapping]);
+    XCTAssertTrue([asciiPath hasSuffix:@"GPX/0-T25989-test/Route.gpx.info"]);
 }
 
 - (OARemoteFile *)remoteFile:(NSString *)name time:(long)time size:(NSInteger)size

@@ -1987,6 +1987,7 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
         || _mapPanelViewController.activeTargetType == OATargetRouteDetailsGraph
         || _mapPanelViewController.activeTargetType == OATargetProfileAppearanceIconSizeSettings
         || _mapPanelViewController.activeTargetType == OATargetWidgetPanelAppearanceSettings
+        || _mapPanelViewController.activeTargetType == OATargetDownloadMapSource
         || isPlanRouteFullscreen;
     BOOL isInContextMenuVisible = contextMenuMode && !isTargetToHideVisible;
     BOOL isTargetBackButtonVisible = [_mapPanelViewController isTargetBackButtonVisible];

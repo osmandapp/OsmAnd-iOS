@@ -109,9 +109,7 @@
 
             OAPOI *poi = (OAPOI *) searchResult.object;
             OASearchSettings *settings = [searchResult.requiredSearchPhrase getSettings];
-            if ([poi isRouteTrack])
-                return [OAPOIViewController getNameStr:poi lang:[settings getLang] transliterate:[settings isTransliterate]];
-            NSString *name = poi.nameFromType ? nil : [poi getName:[settings getLang] transliterate:[settings isTransliterate]];
+            NSString *name = [OAPOIViewController getNameStr:poi lang:[settings getLang] transliterate:[settings isTransliterate]];
             return !NSStringIsEmpty(name) ? name : [poi getSubTypeStr];
         }
         case EOAObjectTypeIndexItem:

@@ -133,15 +133,17 @@ static const NSArray<NSString *> *kPrefixTags = @[@"start_date"];
     NSString *ref = [amenity getRef];
     if (!NSStringIsEmpty(ref) && ![ref isEqualToString:name])
         return NSStringIsBlank(name) ? ref : [NSString stringWithFormat:@"%@ (%@)", name, ref];
-    if (NSStringIsEmpty(name) && [amenity.subType caseInsensitiveCompare:@"atm"] == NSOrderedSame)
-    {
-        NSString *operatorName = [amenity getAdditionalInfo:@"operator"];
-        if (!NSStringIsEmpty(operatorName))
-            name = operatorName;
-    }
+    name = [self getNameOrOperator:name subType:amenity.subType operatorName:[amenity getAdditionalInfo:OPERATOR_TAG]];
     if (NSStringIsEmpty(name) && [amenity isRouteTrack])
         name = [amenity getAdditionalInfo:ROUTE_ID];
     return name;
+}
+
+// analog of android AmenityMenuController.getNameOrOperator()
++ (NSString *) getNameOrOperator:(NSString *)name subType:(NSString *)subType operatorName:(NSString *)operatorName
+{
+    BOOL isAtm = subType && [subType caseInsensitiveCompare:@"atm"] == NSOrderedSame;
+    return NSStringIsEmpty(name) && isAtm && !NSStringIsEmpty(operatorName) ? operatorName : name;
 }
 
 + (NSString *) getTypeStrFor:(OAPOI *)amenity

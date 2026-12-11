@@ -159,186 +159,109 @@
 
 - (void) showTripRecordingDialog
 {
-    BOOL recOn = _settings.mapSettingTrackRecording;
-    if (recOn)
+    // Android: OsmandMonitoringPlugin.askShowTripRecordingDialog
+    if ([self isRecordingTrack] || [_savingTrackHelper hasData])
     {
-        [OAAlertBottomSheetViewController showAlertWithTitle:OALocalizedString(@"track_recording")
-                                                   titleIcon:ACImageNameIcCustomRoute
-                                                 cancelTitle:OALocalizedString(@"shared_string_cancel")
-                                       selectableItemsTitles:@[ OALocalizedString(@"track_stop_rec"), OALocalizedString(@"show_info"), OALocalizedString(@"gpx_start_new_segment"), OALocalizedString(@"save_current_track") ]
-                                       selectableItemsImages:@[@"track_recording_stop", @"icon_info", @"track_new_segement" , @"track_save"]
-                                          selectColpletition:^(NSInteger selectedIndex) {
-            
-                switch (selectedIndex)
-                {
-                    case 0:
-                    {
-                        _settings.mapSettingTrackRecording = NO;
-                        break;
-                    }
-                    case 1:
-                    {
-                        [[self getMapPanelViewController] openTargetViewWithGPX:nil];
-                        break;
-                    }
-                    case 2:
-                    {
-                        [_savingTrackHelper startNewSegment];
-                        break;
-                    }
-                    case 3:
-                    {
-                        if ([_savingTrackHelper hasDataToSave] && _savingTrackHelper.distance < 10.0)
-                        {
-                            [OAAlertBottomSheetViewController showAlertWithTitle:OALocalizedString(@"track_save_short_q")
-                                                                       titleIcon:ACImageNameIcCustomRoute
-                                                                         message:nil
-                                                                     cancelTitle:OALocalizedString(@"shared_string_no")
-                                                                       doneTitle:OALocalizedString(@"shared_string_yes")
-                                                                doneColpletition:^{
-                                
-                                    _settings.mapSettingTrackRecording = NO;
-                                    [self saveTrack:YES];
-//                                    [_distanceWidget updateInfo];
-                            }];
-                        }
-                        else
-                        {
-                            _settings.mapSettingTrackRecording = NO;
-                            [self saveTrack:YES];
-                        }
-                        break;
-                    }
-                    default:
-                        break;
-                }
-//                [_distanceWidget updateInfo];
+        [OATripRecordingViewController presentFrom:nil];
+    }
+    else if (![_settings.mapSettingSaveTrackIntervalApproved get])
+    {
+        OARecordSettingsBottomSheetViewController *bottomSheet = [[OARecordSettingsBottomSheetViewController alloc] initWithCompletitionBlock:^(int recordingInterval, BOOL rememberChoice, BOOL showOnMap) {
+            [_settings.mapSettingSaveTrackIntervalGlobal set:[_settings.trackIntervalArray[recordingInterval] intValue]];
+            if (rememberChoice)
+                [_settings.mapSettingSaveTrackIntervalApproved set:YES];
+            [_settings.mapSettingShowRecordingTrack set:showOnMap];
+            [self startRecording];
+            // Android: TripRecordingStartingBottomSheet opens the trip recording dialog after start.
+            // The start sheet calls this block before its 0.3 s hide animation and dismissal.
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.4 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+                [OATripRecordingViewController presentFrom:nil];
+            });
         }];
+        [bottomSheet presentInViewController:OARootViewController.instance];
     }
     else
     {
-        if ([_savingTrackHelper hasData])
-        {
-            [OAAlertBottomSheetViewController showAlertWithTitle:OALocalizedString(@"track_recording")
-                                                       titleIcon:ACImageNameIcCustomRoute
-                                                     cancelTitle:nil
-                                           selectableItemsTitles:@[OALocalizedString(@"track_continue_rec"), OALocalizedString(@"show_info"), OALocalizedString(@"track_clear"), OALocalizedString(@"save_current_track")]
-                                           selectableItemsImages:@[@"ic_action_rec_start", @"icon_info", @"track_clear_data", @"track_save"]
-                                              selectColpletition:^(NSInteger selectedIndex) {
-                
-                switch (selectedIndex) {
-                    case 0:
-                    {
-                        [_savingTrackHelper startNewSegment];
-                        _settings.mapSettingTrackRecording = YES;
-                        break;
-                    }
-                    case 1:
-                    {
-                        [[self getMapPanelViewController] openTargetViewWithGPX:nil];
-                        break;
-                    }
-                    case 2:
-                    {
-                        [OAAlertBottomSheetViewController showAlertWithTitle:nil
-                                                                   titleIcon:nil
-                                                                     message:OALocalizedString(@"track_clear_q")
-                                                                 cancelTitle:OALocalizedString(@"shared_string_no")
-                                                                   doneTitle:OALocalizedString(@"shared_string_yes")
-                                                            doneColpletition:^{
-                            [_savingTrackHelper clearData];
-                            dispatch_async(dispatch_get_main_queue(), ^{
-                                [[self getMapViewController] hideContextPinMarker];
-                                [[self getMapViewController] hideRecGpxTrack];
-//                                [_distanceWidget updateInfo];
-                            });
-                        }];
-                        break;
-                    }
-                    case 3:
-                    {
-                        if ([_savingTrackHelper hasDataToSave] && _savingTrackHelper.distance < 10.0)
-                        {
-                            [OAAlertBottomSheetViewController showAlertWithTitle:nil
-                                                                       titleIcon:nil
-                                                                         message:OALocalizedString(@"track_save_short_q")
-                                                                     cancelTitle:OALocalizedString(@"shared_string_no")
-                                                                       doneTitle:OALocalizedString(@"shared_string_yes")
-                                                                doneColpletition:^{
-                                [self saveTrack:NO];
-//                                [_distanceWidget updateInfo];
-                            }];
-                        }
-                        else
-                        {
-                            [self saveTrack:NO];
-                        }
-                        break;
-                    }
-                        
-                    default:
-                        break;
-                }
-//                [_distanceWidget updateInfo];
-            }];
-        }
-        else
-        {
-            if (![_settings.mapSettingSaveTrackIntervalApproved get])
-            {
-                OARecordSettingsBottomSheetViewController *bottomSheet = [[OARecordSettingsBottomSheetViewController alloc] initWithCompletitionBlock:^(int recordingInterval, BOOL rememberChoice, BOOL showOnMap) {
-                    
-                    [_settings.mapSettingSaveTrackIntervalGlobal set:[_settings.trackIntervalArray[recordingInterval] intValue]];
-                    if (rememberChoice)
-                        [_settings.mapSettingSaveTrackIntervalApproved set:YES];
-
-                    [_settings.mapSettingShowRecordingTrack set:showOnMap];
-                    _settings.mapSettingTrackRecording = YES;
-//                    [_distanceWidget updateInfo];
-                }];
-                
-                [bottomSheet presentInViewController:OARootViewController.instance];
-            }
-            else
-            {
-                _settings.mapSettingTrackRecording = YES;
-            }
-//            [_distanceWidget updateInfo];
-        }
+        [self startRecording];
     }
+}
+
+- (void) startRecording
+{
+    [_savingTrackHelper startNewSegment];
+    _settings.mapSettingTrackRecording = YES;
 }
 
 - (void) saveTrack:(BOOL)askForRec
 {
+    [self saveTrack:askForRec presentingViewController:nil openTrackHandler:nil onComplete:nil];
+}
+
+- (void) saveTrack:(BOOL)askForRec
+presentingViewController:(nullable UIViewController *)presentingViewController
+  openTrackHandler:(nullable void (^)(OASTrackItem *trackItem))openTrackHandler
+        onComplete:(nullable void (^)(void))onComplete
+{
+    // Saving must not change map visibility: the saved file takes over the visibility of the recorded track.
+    BOOL showOnMap = [_settings.mapSettingShowRecordingTrack get];
+    __block NSString *savedFilePath = nil;
     _saving = YES;
     if ([_savingTrackHelper hasDataToSave])
     {
-        [_savingTrackHelper saveDataToGpxWithCompletionHandler:^{
-            _saving = NO;
+        // Runs synchronously on the recording queue.
+        [_savingTrackHelper saveDataToGpxWithResultHandler:^(NSArray<NSString *> *savedFilePaths) {
+            savedFilePath = savedFilePaths.firstObject;
         }];
     }
-    
+    _saving = NO;
+
+    if (savedFilePath && showOnMap)
+    {
+        NSString *gpxDir = [_app.gpxPath stringByAppendingString:@"/"];
+        if ([savedFilePath hasPrefix:gpxDir])
+            [_settings showGpx:@[[savedFilePath substringFromIndex:gpxDir.length]] update:YES];
+    }
+
     dispatch_async(dispatch_get_main_queue(), ^{
         [[self getMapViewController] hideRecGpxTrack];
         [[self getMapViewController] hideContextPinMarker];
-//        [_distanceWidget updateInfo];
     });
     
     OAMapPanelViewController *mapPanelViewController = [self getMapPanelViewController];
     if (mapPanelViewController.activeTargetActive && [mapPanelViewController hasGpxActiveTargetType] && !mapPanelViewController.activeTargetObj)
         [mapPanelViewController targetHideMenu:.3 backButtonClicked:NO onComplete:nil];
-    
-    if (askForRec)
+
+    void (^afterSaved)(void) = ^{
+        if (onComplete)
+            onComplete();
+        if (askForRec)
+            [self askToContinueRecording];
+    };
+
+    if (!savedFilePath)
     {
-        [OAAlertBottomSheetViewController showAlertWithTitle:OALocalizedString(@"track_continue_rec_q")
-                                                   titleIcon:ACImageNameIcCustomRoute
-                                                     message:nil
-                                                 cancelTitle:OALocalizedString(@"shared_string_no")
-                                                   doneTitle:OALocalizedString(@"shared_string_yes")
-                                            doneColpletition:^{
-            _settings.mapSettingTrackRecording = YES;
-        }];
+        afterSaved();
+        return;
     }
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [OATrackSavedViewController presentWithFilePath:savedFilePath
+                                              showOnMap:showOnMap
+                                                   from:presentingViewController
+                                       openTrackHandler:openTrackHandler
+                                              onDismiss:afterSaved];
+    });
+}
+
+- (void) askToContinueRecording
+{
+    [OAAlertBottomSheetViewController showAlertWithTitle:OALocalizedString(@"track_continue_rec_q")
+                                               titleIcon:ACImageNameIcCustomRoute
+                                                 message:nil
+                                             cancelTitle:OALocalizedString(@"shared_string_no")
+                                               doneTitle:OALocalizedString(@"shared_string_yes")
+                                        doneColpletition:^{
+        _settings.mapSettingTrackRecording = YES;
+    }];
 }
 
 - (NSArray<QuickActionType *> *)getQuickActionTypes

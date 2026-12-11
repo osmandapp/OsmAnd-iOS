@@ -32,6 +32,8 @@
 - (BOOL) hasDataToSave;
 - (void)clearData;
 - (void) saveDataToGpxWithCompletionHandler:(void (^)(void))completionHandler;
+// savedFilePaths: absolute paths of the written GPX files; called on the recording queue.
+- (void) saveDataToGpxWithResultHandler:(void (^)(NSArray<NSString *> *savedFilePaths))resultHandler;
 - (void) saveDataToGpx;
 - (void) startNewSegment;
 - (BOOL)removeSegment:(OASTrkSegment *)segment fromCurrentTrack:(OASGpxFile *)track;

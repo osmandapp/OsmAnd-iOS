@@ -2121,23 +2121,20 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
     }
     
     private func doSaveTrack() {
+        guard let plugin = OAPluginsHelper.getPlugin(OAMonitoringPlugin.self) as? OAMonitoringPlugin else { return }
         let wasRecording = settings.mapSettingTrackRecording
         settings.mapSettingTrackRecording = false
-        if savingHelper.hasDataToSave() {
-            savingHelper.saveDataToGpx()
-        }
+        plugin.saveTrack(wasRecording, presenting: self, openTrackHandler: { [weak self] trackItem in
+            guard let self,
+                  let history = navigationController?.saveCurrentStateForScrollableHud(), !history.isEmpty else { return }
+            OARootViewController.instance().mapPanel.openTargetViewWithGPX(fromTracksList: trackItem,
+                                                                           navControllerHistory: history,
+                                                                           fromTrackMenu: false,
+                                                                           selectedTab: .overviewTab)
+        }, onComplete: { [weak self] in
+            self?.updateData()
+        })
         updateData()
-        
-        if wasRecording {
-            OAAlertBottomSheetViewController.showAlert(withTitle: nil,
-                                                       titleIcon: nil,
-                                                       message: localizedString("track_continue_rec_q"),
-                                                       cancelTitle: localizedString("shared_string_no"),
-                                                       doneTitle: localizedString("shared_string_yes")) { [weak self] in
-                self?.settings.mapSettingTrackRecording = true
-                self?.updateData()
-            }
-        }
     }
     
     @objc private func onObservedRecordedTrackChanged() {

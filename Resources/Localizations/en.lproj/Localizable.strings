@@ -5182,3 +5182,11 @@
 "free_region_other_regions_need_maps_plus" = "Other regions need Maps+: %@";
 "free_version_title" = "Free version";
 "get_unlimited_downloads" = "Get unlimited downloads";
+"track_saved" = "Track saved";
+"trip_recording_save_and_continue" = "Save and continue";
+"clear_recorded_data" = "Clear recorded data";
+"clear_recorded_data_warning" = "Clear recorded data?";
+"track_recording_stop_without_saving" = "Stop without saving";
+"track_recording_description" = "Stop recording?\nAll unsaved data will be lost.";
+"recording_default_name" = "Recording";
+"shared_string_resume" = "Resume";

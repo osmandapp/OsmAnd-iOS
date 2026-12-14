@@ -172,6 +172,11 @@
 
 - (void)readItemsFromJson:(id)json error:(NSError * _Nullable __autoreleasing *)error
 {
+    [self readItemsFromJson:json error:error reader:nil];
+}
+
+- (void)readItemsFromJson:(id)json error:(NSError * _Nullable *)error reader:(OASettingsItemReader *)reader
+{
     NSArray *itemsJson = [json mutableArrayValueForKey:@"items"];
     if (itemsJson.count == 0)
         return;
@@ -216,6 +221,9 @@
             [self.warnings addObject:[NSString stringWithFormat:OALocalizedString(@"settings_item_read_error"), name]];
         }
     }
+    if (reader.isCancelled)
+        return;
+
     [_mapButtonsHelper updateQuickActions:_buttonState actions:quickActions];
     [_mapButtonsHelper updateActiveActions];
 }

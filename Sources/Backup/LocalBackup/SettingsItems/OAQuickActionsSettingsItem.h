@@ -18,6 +18,7 @@ NS_ASSUME_NONNULL_BEGIN
                               buttonState:(QuickActionButtonState *)buttonState;
 
 - (QuickActionButtonState *)getButtonState;
+- (void)readItemsFromJson:(id)json error:(NSError * _Nullable *)error reader:(nullable OASettingsItemReader *)reader;
 + (void)parseParams:(NSString *)paramsString quickAction:(OAQuickAction *)quickAction;
 + (void)parseParamsWithKey:(NSString *)key params:(NSMutableDictionary *)params toString:(BOOL)toString;
 

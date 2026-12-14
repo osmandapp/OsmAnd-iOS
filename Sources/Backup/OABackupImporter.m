@@ -311,17 +311,15 @@
 
             if (errorStr.length == 0)
             {
+                reader.cancellationCheck = ^BOOL { return self.cancelled; };
                 [reader readFromFile:tempFilePath error:nil];
-                if (forceReadData)
-                {
-                    if ([item isKindOfClass:OACollectionSettingsItem.class])
-                    {
-                        [((OACollectionSettingsItem *) item) processDuplicateItems];
-                        if (self.cancelled)
-                            return NO;
-                    }
+                if (forceReadData && !self.cancelled && [item isKindOfClass:OACollectionSettingsItem.class])
+                    [((OACollectionSettingsItem *) item) processDuplicateItems];
+
+                if (forceReadData && !self.cancelled)
                     [item apply];
-                }
+                else if (self.cancelled && !reader.didApplyChanges)
+                    return NO;
 
                 [self updateFileMd5Digest:remoteFile item:item];
                 [self updateFileUploadTime:remoteFile item:item];

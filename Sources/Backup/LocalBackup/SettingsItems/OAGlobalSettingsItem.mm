@@ -233,17 +233,15 @@ static NSDictionary<NSString *, NSString *> *_pluginIdMapping;
     }
 
     NSDictionary<NSString *, NSString *> *settings = (NSDictionary *) json;
-    [OASettingsItemReader performPreferenceWrites:^{
+    return [self performPreferenceWrites:^{
         [OAAppSettings performBatchedPreferenceNotifications:^{
             [settings enumerateKeysAndObjectsUsingBlock:^(NSString * _Nonnull key, NSString * _Nonnull obj, BOOL * _Nonnull stop) {
                 [self.item readPreferenceFromJson:key value:obj];
                 [OAAppSettings notifyPreferenceKeysChanged:[NSSet setWithObject:key]];
             }];
         }];
+        self.didApplyChanges = YES;
     }];
-
-    self.item.read = YES;
-    return YES;
 }
 
 @end

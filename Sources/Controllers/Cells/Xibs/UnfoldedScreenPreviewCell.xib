@@ -20,7 +20,7 @@
                     <stackView opaque="NO" contentMode="scaleToFill" distribution="fillEqually" alignment="top" spacing="16" translatesAutoresizingMaskIntoConstraints="NO" id="preview-columns">
                         <rect key="frame" x="0.0" y="24" width="380" height="150"/>
                         <subviews>
-                            <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="left-column" userLabel="leftPreviewColumn">
+                            <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="left-column" userLabel="leftPreviewColumnView">
                                 <rect key="frame" x="0" y="0.0" width="182" height="150"/>
                                 <subviews>
                                     <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="left-diagram" userLabel="leftDiagramContainer">
@@ -73,7 +73,7 @@
                                     <constraint firstItem="left-badge" firstAttribute="width" relation="lessThanOrEqual" secondItem="left-column" secondAttribute="width" priority="999" constant="-32" id="left-badge-max-width"/>
                                 </constraints>
                             </view>
-                            <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="right-column" userLabel="rightPreviewColumn">
+                            <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="right-column" userLabel="rightPreviewColumnView">
                                 <rect key="frame" x="198" y="0.0" width="182" height="150"/>
                                 <subviews>
                                     <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="right-diagram" userLabel="rightDiagramContainer">
@@ -143,6 +143,8 @@
                 </userDefinedRuntimeAttributes>
             </tableViewCellContentView>
             <connections>
+                <outlet property="leftPreviewColumnView" destination="left-column" id="left-column-outlet"/>
+                <outlet property="rightPreviewColumnView" destination="right-column" id="right-column-outlet"/>
                 <outlet property="leftDiagramContainer" destination="left-diagram" id="left-diagram-outlet"/>
                 <outlet property="leftTitleLabel" destination="left-title" id="left-title-outlet"/>
                 <outlet property="leftBadgeLabel" destination="left-badge-label" id="left-badge-label-outlet"/>

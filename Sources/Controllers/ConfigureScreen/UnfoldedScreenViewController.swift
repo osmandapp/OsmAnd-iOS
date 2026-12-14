@@ -153,14 +153,12 @@ final class UnfoldedScreenViewController: OABaseNavbarViewController {
         let settings = OAAppSettings.sharedManager()
         let useSeparateLayouts = settings.useSeparateLayouts.get(appMode)
         let filter = Int(kWidgetModeEnabled | KWidgetModeAvailable | kWidgetModeMatchingPanels)
-        // Build each widget set once, and keep only its occupied panels for option changes.
+        // Shared preferences still have orientation-dependent widget defaults.
         for layoutMode in ScreenLayoutMode.allCases {
-            if !useSeparateLayouts, let sharedPanels = enabledPanelsByLayout[.portrait] {
-                enabledPanelsByLayout[layoutMode] = sharedPanels
-                continue
-            }
             let preferenceLayoutMode = useSeparateLayouts ? NSNumber(value: layoutMode.rawValue) : nil
-            let widgetInfos = registry.widgets(forAppMode: appMode, layoutMode: preferenceLayoutMode)
+            let widgetInfos = registry.widgets(forAppMode: appMode,
+                                               layoutMode: preferenceLayoutMode,
+                                               screenLayoutMode: layoutMode.rawValue)
             enabledPanelsByLayout[layoutMode] = WidgetsPanel.values.filter { panel in
                 registry.filteredWidgets(widgetInfos,
                                          appMode: appMode,

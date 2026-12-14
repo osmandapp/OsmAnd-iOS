@@ -24,7 +24,7 @@ final class SaveRecordedTripAndContinueAction: BaseMonitoringAction {
     override func execute() {
         guard let plugin = getPlugin() else { return }
         if isRecordingTrack() {
-            plugin.saveTrack(false)
+            plugin.saveTrack()
         }
     }
 }

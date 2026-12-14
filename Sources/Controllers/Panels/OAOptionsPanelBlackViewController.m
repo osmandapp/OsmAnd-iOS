@@ -21,6 +21,7 @@
 #import "OAMapViewController.h"
 #import "OANavigationController.h"
 #import "OAWeatherPlugin.h"
+#import "OAMonitoringPlugin.h"
 #import "OAAutoObserverProxy.h"
 #import "GeneratedAssetSymbols.h"
 #import "OAPluginsHelper.h"
@@ -54,6 +55,7 @@
 @property (weak, nonatomic) IBOutlet UIButton *menuButtonTravelGuides;
 @property (weak, nonatomic) IBOutlet UIButton *menuButtonExternalSensors;
 @property (strong, nonatomic) UIButton *menuButtonStarMap;
+@property (strong, nonatomic) UIButton *menuButtonTripRecording;
 
 @end
 
@@ -72,6 +74,7 @@
     CALayer *_menuButtonTravelGuidesDiv;
     CALayer *_menuButtonExternalSensorsDiv;
     CALayer *_menuButtonStarMapDiv;
+    CALayer *_menuButtonTripRecordingDiv;
 
     NSArray<CALayer *> *_menuButtonDivArray;
     NSArray<UIButton *> *_menuButtonsArray;
@@ -140,6 +143,7 @@
     CGFloat width = kDrawerWidth;
     BOOL isWeatherPluginEnabled = [[OAPluginsHelper getPlugin:OAWeatherPlugin.class] isEnabled];
     BOOL isAstronomyPluginEnabled = [[OAPluginsHelper getPlugin:AstronomyPlugin.class] isEnabled];
+    BOOL isTripRecordingPluginEnabled = [[OAPluginsHelper getPlugin:OAMonitoringPlugin.class] isEnabled];
 
     if (isWeatherPluginEnabled)
         _menuButtonWeatherDiv.hidden = NO;
@@ -162,10 +166,14 @@
                                               self.menuButtonMyWaypoints,
                                               self.menuButtonMapsAndResources,
                                               self.menuButtonTravelGuides,
-                                              self.menuButtonNavigation,
-                                              self.menuButtonPlanRoute,
                                               nil
                                              ];
+    // Android: DRAWER_TRIP_RECORDING_ID, shown before Navigation when the plugin is enabled.
+    self.menuButtonTripRecording.hidden = !isTripRecordingPluginEnabled;
+    if (isTripRecordingPluginEnabled)
+        [topButtons addObject:self.menuButtonTripRecording];
+    [topButtons addObject:self.menuButtonNavigation];
+    [topButtons addObject:self.menuButtonPlanRoute];
     if (isWeatherPluginEnabled)
     {
         self.menuButtonWeather.hidden = NO;
@@ -329,6 +337,8 @@
     self.navigationController.delegate = self;
     self.menuButtonStarMap = [self createMenuButtonWithAction:@selector(starMapButtonClicked:)];
     [self.scrollView addSubview:self.menuButtonStarMap];
+    self.menuButtonTripRecording = [self createMenuButtonWithAction:@selector(tripRecordingButtonClicked:)];
+    [self.scrollView addSubview:self.menuButtonTripRecording];
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(onPluginsChanged:)
                                                  name:OAPluginsHelperPluginStateChangedNotification
@@ -347,6 +357,7 @@
     _menuButtonTravelGuidesDiv = [[CALayer alloc] init];
     _menuButtonExternalSensorsDiv = [[CALayer alloc] init];
     _menuButtonStarMapDiv = [[CALayer alloc] init];
+    _menuButtonTripRecordingDiv = [[CALayer alloc] init];
     
     _menuButtonDivArray = @[_menuButtonMapsDiv,
                             _menuButtonMyDataDiv,
@@ -360,7 +371,8 @@
                             _menuButtonPluginsDiv,
                             _menuButtonTravelGuidesDiv,
                             _menuButtonExternalSensorsDiv,
-                            _menuButtonStarMapDiv];
+                            _menuButtonStarMapDiv,
+                            _menuButtonTripRecordingDiv];
     
     _menuButtonsArray = @[_menuButtonMaps,
                             _menuButtonMyData,
@@ -375,7 +387,8 @@
                             _menuButtonPlugins,
                             _menuButtonTravelGuides,
                             _menuButtonExternalSensors,
-                            _menuButtonStarMap];
+                            _menuButtonStarMap,
+                            _menuButtonTripRecording];
     
     [_menuButtonMaps setTitle:OALocalizedString(@"configure_map") forState:UIControlStateNormal];
     [_menuButtonMyData setTitle:OALocalizedString(@"shared_string_my_places") forState:UIControlStateNormal];
@@ -391,6 +404,7 @@
     [_menuButtonTravelGuides setTitle:OALocalizedString(@"travel_guides_beta") forState:UIControlStateNormal];
     [_menuButtonExternalSensors setTitle:OALocalizedString(@"external_sensors_plugin_name") forState:UIControlStateNormal];
     [_menuButtonStarMap setTitle:OALocalizedString(@"star_map") forState:UIControlStateNormal];
+    [_menuButtonTripRecording setTitle:OALocalizedString(@"record_plugin_name") forState:UIControlStateNormal];
     
     for (UIButton *button in _menuButtonsArray) {
         button.titleLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody];
@@ -411,6 +425,7 @@
     [_menuButtonTravelGuides.layer addSublayer:_menuButtonTravelGuidesDiv];
     [_menuButtonExternalSensors.layer addSublayer:_menuButtonExternalSensorsDiv];
     [_menuButtonStarMap.layer addSublayer:_menuButtonStarMapDiv];
+    [_menuButtonTripRecording.layer addSublayer:_menuButtonTripRecordingDiv];
     
     [_menuButtonMaps setImage:[UIImage imageNamed:ACImageNameLeftMenuIconMap] forState:UIControlStateNormal];
     [_menuButtonMyData setImage:[UIImage imageNamed:ACImageNameLeftMenuIconMyPlaces] forState:UIControlStateNormal];
@@ -426,6 +441,7 @@
     [_menuButtonTravelGuides setImage:[UIImage imageNamed:ACImageNameIcCustomBackpack] forState:UIControlStateNormal];
     [_menuButtonExternalSensors setImage:[UIImage imageNamed:ACImageNameIcCustomSensor] forState:UIControlStateNormal];
     [_menuButtonStarMap setImage:[UIImage imageNamed:ACImageNameIcCustomTelescope] forState:UIControlStateNormal];
+    [_menuButtonTripRecording setImage:[UIImage imageNamed:ACImageNameIcCustomTrackRecordable] forState:UIControlStateNormal];
     
     [self applyingAppTheme];
     
@@ -505,6 +521,13 @@
 {
     [self.sidePanelController toggleLeftPanel:self];
     [[OARootViewController instance].mapPanel.hudViewController changeWeatherToolbarVisible];
+}
+
+- (IBAction)tripRecordingButtonClicked:(id)sender
+{
+    [self.sidePanelController toggleLeftPanel:self];
+    OAMonitoringPlugin *plugin = (OAMonitoringPlugin *)[OAPluginsHelper getEnabledPlugin:OAMonitoringPlugin.class];
+    [plugin showTripRecordingDialog];
 }
 
 - (IBAction)starMapButtonClicked:(id)sender

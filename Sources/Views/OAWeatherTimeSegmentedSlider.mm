@@ -41,7 +41,8 @@ static const int kForecastWholeDayMarksCount = 24 * kForecastStepsPerHour + 1; /
 - (void) updateTimeValues:(NSDate *)date
 {
     NSCalendar *calendar = NSCalendar.autoupdatingCurrentCalendar;
-    NSDate *startOfDay = [calendar startOfDayForDate:date];
+    NSDateComponents *dayComponents = [_currentTimezoneCalendar components:NSCalendarUnitYear | NSCalendarUnitMonth | NSCalendarUnitDay fromDate:date];
+    NSDate *startOfDay = [calendar startOfDayForDate:[calendar dateFromComponents:dayComponents]];
     
     NSMutableArray<NSDate *> *timeValues = [NSMutableArray array];
     

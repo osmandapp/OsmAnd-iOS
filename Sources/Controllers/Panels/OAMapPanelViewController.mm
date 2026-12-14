@@ -1432,7 +1432,7 @@ typedef enum
 - (void)selectRouteTrack:(OASTrackItem *)trackItem
 {
     OASGpxFile *gpxFile = [self.mapActions getGpxFileByTrackItem:trackItem];
-    if (gpxFile)
+    if (gpxFile && (gpxFile.hasRtePt || gpxFile.hasTrkPt))
         [self.routeInfoView selectTrack:gpxFile];
 }
 

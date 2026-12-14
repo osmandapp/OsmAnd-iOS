@@ -34,6 +34,15 @@
 #define START_LOCATION_SIMULATION_DELAY 2.0
 #define ACCURACY_FOR_GPX_AND_ROUTING 50.0
 
+typedef NS_ENUM(NSUInteger, OALocationSource)
+{
+    OALocationSourceNone,
+    OALocationSourceSystem,
+    OALocationSourceTunnel,
+    OALocationSourceExternal,
+    OALocationSourceRouteSimulation
+};
+
 @interface OALocationServices () <CLLocationManagerDelegate>
 @end
 
@@ -59,13 +68,16 @@
 
     CLLocation* _lastLocation;
     NSDate *_systemLocationAuthorizedSince;
-    BOOL _hasCurrentSystemFix;
+    OALocationSource _lastLocationSource;
+    NSDate *_lastLocationAuthorization;
     CLLocationDirection _lastHeading;
     CLLocationDirection _lastMagneticHeading;
     
     BOOL _gpsSignalLost;
     OASimulationProvider *_simulatePosition;
     CLLocation *_locationStartSim;
+    NSDate *_scheduledTunnelAuthorization;
+    NSDate *_tunnelAuthorization;
 
     BOOL _isSuspended;
     
@@ -383,13 +395,18 @@
     }
 }
 
-- (CLLocation *)currentSystemLocation
+- (CLLocation *)currentLocationForNearest
 {
     @synchronized(_lock)
     {
-        if (!_hasCurrentSystemFix || !self.allowed || self.status != OALocationServicesStatusActive)
+        if (_lastLocationSource == OALocationSourceExternal)
+            return _externalProviderActive ? _lastLocation : nil;
+        if (_lastLocationSource == OALocationSourceRouteSimulation)
+            return self.isRouteAnimating ? _lastLocation : nil;
+        if (_lastLocationSource == OALocationSourceTunnel && !_simulatePosition)
             return nil;
-        return _lastLocation;
+        return _lastLocationAuthorization && _lastLocationAuthorization == _systemLocationAuthorizedSince
+            && self.allowed && self.status == OALocationServicesStatusActive ? _lastLocation : nil;
     }
 }
 
@@ -654,16 +671,24 @@
     if ([_routingHelper isFollowingMode] && [_routingHelper getLeftDistance] > 0)
         [[_routingHelper getVoiceRouter] gpsLocationLost];
     
-    [self setLocation:nil];
+    [self setLocation:nil source:OALocationSourceNone];
 }
 
 - (void) startLocationSimulation:(CLLocation *)location
 {
+    if (self.externalProviderActive || self.isRouteAnimating)
+        return;
+
     NSArray<OASRouteSegmentResult *> *tunnel = [_routingHelper getUpcomingTunnel:250];
     if (tunnel.count > 0)
     {
-        _simulatePosition = [[OASimulationProvider alloc] init];
-        [_simulatePosition startSimulation:tunnel currentLocation:location];
+        OASimulationProvider *provider = [[OASimulationProvider alloc] init];
+        [provider startSimulation:tunnel currentLocation:location];
+        @synchronized(_lock)
+        {
+            _tunnelAuthorization = _scheduledTunnelAuthorization;
+            _simulatePosition = provider;
+        }
         [self simulatePositionImpl];
     }
 }
@@ -676,22 +701,31 @@
 
 - (void) simulatePositionImpl
 {
-    if (_simulatePosition)
+    OASimulationProvider *provider = _simulatePosition;
+    if (provider)
     {
-        OALocation *loc = [_simulatePosition getSimulatedLocationForTunnel];
+        OALocation *loc = [provider getSimulatedLocationForTunnel];
         if (loc)
         {
-            [self setLocation:loc simulated:YES fromSystem:NO];
+            [self setLocation:loc source:OALocationSourceTunnel];
             [self simulatePosition];
         }
         else
         {
-            _simulatePosition = nil;
+            @synchronized(_lock)
+            {
+                if (_simulatePosition == provider)
+                {
+                    _simulatePosition = nil;
+                    _tunnelAuthorization = nil;
+                    [_updateLocationObserver notifyEvent];
+                }
+            }
         }
     }
 }
 
-- (void) scheduleLocationLostCheck:(CLLocation *)location
+- (void)scheduleLocationLostCheck:(CLLocation *)location authorization:(NSDate *)authorization
 {
     if (location)
     {
@@ -700,6 +734,7 @@
             dispatch_async(dispatch_get_main_queue(), ^{
                 [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(startLocationSimulation:) object:_locationStartSim];
                 _locationStartSim = [location copy];
+                _scheduledTunnelAuthorization = authorization;
                 [self performSelector:@selector(startLocationSimulation:) withObject:_locationStartSim afterDelay:START_LOCATION_SIMULATION_DELAY];
             });
         }
@@ -710,7 +745,7 @@
 {
     _lastHeading = location.course;
     _lastMagneticHeading = location.course;
-    [self setLocation:location];
+    [self setLocation:location source:OALocationSourceRouteSimulation];
 }
 
 - (void)setLocationFromExternalProvider:(CLLocation *)location
@@ -734,7 +769,7 @@
     didChangeStatus = [self doStopSystemLocation] || didChangeStatus;
     _lastHeading = location.course;
     _lastMagneticHeading = location.course;
-    [self setLocation:location];
+    [self setLocation:location source:OALocationSourceExternal];
     if (didChangeStatus)
         [_statusObservable notifyEvent];
     if (wasLocationUnknown)
@@ -760,7 +795,7 @@
 
     _lastHeading = NAN;
     _lastMagneticHeading = NAN;
-    [self setLocation:nil];
+    [self setLocation:nil source:OALocationSourceNone];
     if (shouldRestartSystemLocation)
         [self start];
     else
@@ -777,20 +812,32 @@
     return [_locationSimulation isRouteAnimating];
 }
 
-- (void) setLocation:(CLLocation *)location
+- (void)setLocation:(CLLocation *)location source:(OALocationSource)source
 {
-    [self setLocation:location simulated:NO fromSystem:NO];
-}
-
-- (void)setLocation:(CLLocation *)location simulated:(BOOL)simulated fromSystem:(BOOL)fromSystem
-{
+    NSDate *authorization = nil;
     if (location)
     {
-        if (!simulated && _simulatePosition && location.speed <= 0)
-            return;
-
-        if (!simulated)
-            _simulatePosition = nil;
+        @synchronized(_lock)
+        {
+            if (source == OALocationSourceTunnel)
+            {
+                if (!_simulatePosition)
+                    return;
+                authorization = _tunnelAuthorization;
+            }
+            else
+            {
+                if (source == OALocationSourceSystem && _systemLocationAuthorizedSince)
+                {
+                    if (_simulatePosition && _tunnelAuthorization == _systemLocationAuthorizedSince && location.speed <= 0)
+                        return;
+                    if ([location.timestamp compare:_systemLocationAuthorizedSince] != NSOrderedAscending)
+                        authorization = _systemLocationAuthorizedSince;
+                }
+                _simulatePosition = nil;
+                _tunnelAuthorization = nil;
+            }
+        }
         
         if (_gpsSignalLost)
         {
@@ -800,7 +847,8 @@
         }
     }
     //[self enhanceLocation:location];
-    [self scheduleLocationLostCheck:location];
+    if (source == OALocationSourceSystem)
+        [self scheduleLocationLostCheck:location authorization:authorization];
     // 1. Logging services
     if (location)
     {
@@ -833,9 +881,11 @@
     [[OAWaypointHelper sharedInstance] locationChanged:location];
     @synchronized(_lock)
     {
+        if (source == OALocationSourceTunnel && !_simulatePosition)
+            return;
         _lastLocation = updatedLocation;
-        _hasCurrentSystemFix = fromSystem && location && _systemLocationAuthorizedSince
-            && [location.timestamp compare:_systemLocationAuthorizedSince] != NSOrderedAscending;
+        _lastLocationSource = source;
+        _lastLocationAuthorization = authorization;
         [_updateLocationObserver notifyEvent];
     }
 }
@@ -849,10 +899,7 @@
     @synchronized(_lock)
     {
         if (!authorized)
-        {
             _systemLocationAuthorizedSince = nil;
-            _hasCurrentSystemFix = NO;
-        }
         else if (!_systemLocationAuthorizedSince)
             _systemLocationAuthorizedSince = [NSDate date];
     }
@@ -925,7 +972,7 @@
 
     BOOL wasLocationUnknown = _lastLocation == nil;
     
-    [self setLocation:locations.lastObject simulated:NO fromSystem:YES];
+    [self setLocation:locations.lastObject source:OALocationSourceSystem];
 
     if (wasLocationUnknown)
         [_updateFirstTimeObserver notifyEvent];

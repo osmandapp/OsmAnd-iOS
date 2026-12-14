@@ -550,13 +550,14 @@ typedef NS_ENUM(NSInteger, EOAWeatherToolbarAnimationState) {
 
 - (void) updateSliderValue
 {
-    float value = ((float)_currentStep) / ((float)[self.timeSliderView getTimeValuesCount]);
+    float value = ((float)_currentStep) / ((float)[self.timeSliderView getTimeValuesCount] - 1);
     [self.timeSliderView setValue:value animated:YES];
 }
 
 - (void) updateSelectedDate:(NSDate *)date forAnimation:(BOOL)forAnimation resetPeriod:(BOOL)resetPeriod
 {
     [_plugin setForecastDate:date forAnimation:forAnimation resetPeriod:resetPeriod];
+    [self.timeSliderView setNeedsLayout];
     
     // TODO: replace to widgetsPanel.setSelectedDate(date);
     [_plugin updateWidgetsInfo];

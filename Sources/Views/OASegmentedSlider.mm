@@ -20,7 +20,6 @@ static CGFloat kMarkHeight = 16;
 static CGFloat kCustomMarkHeight = 14;
 static CGFloat kAdditionalMarkHeight = 8;
 static CGFloat kCurrentMarkHeight = 30;
-static CGFloat kRoundThumbSize = 24;
 
 static CGFloat kMarkWidth = 2;
 
@@ -332,6 +331,9 @@ static CGFloat kMarkWidth = 2;
         else
             mark.frame = CGRectMake(x - trackHeight, y, trackHeight, markHeight);
 
+        if (_useExtraThumbOffset)
+            mark.center = CGPointMake(x, mark.center.y);
+
         if (mark.tag < kAdditionalMarkTag && _titleViews.count > 0)
         {
             UILabel *titleLabel = _titleViews[ii++];
@@ -369,7 +371,7 @@ static CGFloat kMarkWidth = 2;
     if (_currentMarkX != -1)
     {
         _currentMarkView.frame = CGRectMake(
-                _currentMarkX / _maximumForCurrentMark * trackWidth,
+                inset + _currentMarkX / _maximumForCurrentMark * trackWidth - trackHeight / 2,
                 trackRect.origin.y + trackHeight / 2 - kCurrentMarkHeight / 2 - 2.,
                 trackHeight,
                 kCurrentMarkHeight
@@ -459,12 +461,12 @@ static CGFloat kMarkWidth = 2;
 {
     BOOL isRTL = [self isDirectionRTL];
     CGFloat value = self.value;
-    CGFloat currentValue = _currentMarkX / _maximumForCurrentMark * _markViews.lastObject.frame.origin.x;
+    CGFloat currentValue = _currentMarkX / _maximumForCurrentMark;
     for (int i = 0; i < [self getMarksCount]; i++)
     {
         CGFloat step = (CGFloat) i / ([self getMarksCount] - 1);
         BOOL filled = _isCustomSlider
-                ? _markViews[i].frame.origin.x <= currentValue
+                ? step <= currentValue
                 : (value > (isRTL ? 1 - step : step)) || (value == (isRTL ? 1 - step : step));
 
         _markViews[i].backgroundColor = _isCustomSlider
@@ -634,7 +636,13 @@ static CGFloat kMarkWidth = 2;
 
 - (CGFloat) getExtraThumbInset
 {
-    return _useExtraThumbOffset ? kRoundThumbSize / 2 : 0;
+    if (!_useExtraThumbOffset)
+        return 0;
+    
+    CGRect trackRect = [self trackRectForBounds:self.bounds];
+    CGFloat minThumbX = CGRectGetMidX([self thumbRectForBounds:self.bounds trackRect:trackRect value:self.minimumValue]);
+    CGFloat maxThumbX = CGRectGetMidX([self thumbRectForBounds:self.bounds trackRect:trackRect value:self.maximumValue]);
+    return (trackRect.size.width - fabs(maxThumbX - minThumbX)) / 2;
 }
 
 @end

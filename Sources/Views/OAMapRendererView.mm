@@ -1190,6 +1190,21 @@ static void OAMapRendererView_installGLDebugCallback(const char* which)
     _viewportXScale = viewportXScale;
 }
 
+- (void) setProjectionCenterOnTarget:(BOOL)projectionCenterOnTarget
+{
+    if (_projectionCenterOnTarget == projectionCenterOnTarget)
+        return;
+
+    _projectionCenterOnTarget = projectionCenterOnTarget;
+    [self updateProjectionCenterShift:[self getCenterPixel]];
+}
+
+// Set before the map target, so no frame has the new marker position with the old perspective
+- (void) updateProjectionCenterShift:(const OsmAnd::PointI &)centerPixel
+{
+    _renderer->setProjectionCenterShift(_projectionCenterOnTarget ? centerPixel.x - _viewSize.x / 2.0f : 0.0f);
+}
+
 - (void) setViewportYScale:(float)viewportYScale
 {
     if (_viewportYScale == viewportYScale)
@@ -1486,7 +1501,9 @@ static void OAMapRendererView_installGLDebugCallback(const char* which)
         // Update size of renderer window and viewport
         _renderer->setWindowSize(_viewSize);
         _renderer->setViewport(OsmAnd::AreaI(OsmAnd::PointI(0, 0), _viewSize));
-        _renderer->setMapTarget([self getCenterPixel], self.target31);
+        OsmAnd::PointI centerPixel = [self getCenterPixel];
+        [self updateProjectionCenterShift:centerPixel];
+        _renderer->setMapTarget(centerPixel, self.target31);
     }
     else
     {
@@ -1497,6 +1514,7 @@ static void OAMapRendererView_installGLDebugCallback(const char* which)
             
             // Normalize elevation angle
             [self setElevationAngle:self.elevationAngle];
+            [self updateProjectionCenterShift:centerPixel];
             _renderer->setMapTarget(centerPixel, self.target31);
         }
     }

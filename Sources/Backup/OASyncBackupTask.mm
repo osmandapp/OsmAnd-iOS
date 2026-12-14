@@ -91,6 +91,16 @@
     if (_operation != EOABackupSyncOperationUpload)
         _maxProgress += [OAImportBackupTask calculateMaxProgress];
     
+    executeOnMainThread(^{
+        [self startTransferWithItems:settingsItems];
+    });
+}
+
+- (void)startTransferWithItems:(NSArray<OASettingsItem *> *)settingsItems
+{
+    if (_cancelled)
+        return;
+
     [NSNotificationCenter.defaultCenter postNotificationName:kBackupSyncStartedNotification object:nil];
     if (settingsItems.count > 0 && _operation != EOABackupSyncOperationUpload)
     {
@@ -181,6 +191,15 @@
 - (void)cancel
 {
     _cancelled = YES;
+    for (OAImportBackupTask *importTask in OANetworkSettingsHelper.sharedInstance.importAsyncTasks.allValues)
+    {
+        if (importTask.importListener != self)
+            continue;
+
+        [importTask requestCancellation];
+        return;
+    }
+
     [self onSyncFinished:nil];
 }
 
@@ -239,7 +258,7 @@
 - (void)onImportFinished:(BOOL)succeed needRestart:(BOOL)needRestart items:(NSArray<OASettingsItem *> *)items
 {
     if (_cancelled)
-        return;
+        return [self onSyncFinished:nil];
     if (succeed)
         [BackupUtils updateCacheForItems:items];
     if (!_syncOperation)

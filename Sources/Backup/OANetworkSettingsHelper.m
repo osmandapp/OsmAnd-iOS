@@ -83,34 +83,13 @@
     return cancelled;
 }
 
-- (BOOL) cancelImport
+- (void) cancelSync
 {
-    BOOL cancelled = NO;
-    for (OAImportBackupTask *importTask in self.importAsyncTasks.allValues)
-    {
-        [importTask cancel];
-        cancelled |= importTask.isCancelled;
-    }
-    [self.importAsyncTasks removeAllObjects];
-    return cancelled;
-}
-
-- (BOOL) cancelSyncTasks
-{
-    BOOL cancelled = YES;
+    [self cancelExport];
     for (OASyncBackupTask *syncTask in self.syncBackupTasks.allValues)
     {
         [syncTask cancel];
     }
-    [self.syncBackupTasks removeAllObjects];
-    return cancelled;
-}
-
-- (void) cancelSync
-{
-    [self cancelImport];
-    [self cancelExport];
-    [self cancelSyncTasks];
 }
 
 - (BOOL) isBackupExporting

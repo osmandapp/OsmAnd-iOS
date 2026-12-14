@@ -316,7 +316,7 @@
                 if (forceReadData && !self.cancelled && [item isKindOfClass:OACollectionSettingsItem.class])
                     [((OACollectionSettingsItem *) item) processDuplicateItems];
 
-                if (forceReadData && !self.cancelled)
+                if (forceReadData && !self.cancelled && !reader.didApplyChanges)
                     [item apply];
                 else if (self.cancelled && !reader.didApplyChanges)
                     return NO;
@@ -435,10 +435,12 @@
         [self addRemoteFilesToJson:itemsJson noInfoRemoteItemFiles:noInfoRemoteItemFiles];
         [operationLog log:@"generateItemsJson"];
 
-        OASettingsItemsFactory *itemsFactory = [[OASettingsItemsFactory alloc] initWithParsedJSON:json];
+        OASettingsItemsFactory *itemsFactory = [[OASettingsItemsFactory alloc] initWithParsedJSON:json cancellationCheck:^BOOL {
+            return self.cancelled;
+        }];
         [operationLog log:@"create setting items"];
         NSArray<OASettingsItem *> *settingsItemList = [itemsFactory getItems];
-        if (settingsItemList.count == 0)
+        if (self.cancelled || settingsItemList.count == 0)
             return @[];
         
         [self updateFilesInfo:remoteItemFilesMap settingsItemList:settingsItemList restoreDeleted:restoreDeleted];

@@ -344,7 +344,11 @@ NSInteger const kSettingsItemErrorCodeAlreadyRead = 1;
     
     NSMutableDictionary<NSString *, NSString *> *rendererSettings = [NSMutableDictionary new];
     NSMutableDictionary<NSString *, NSString *> *routingSettings = [NSMutableDictionary new];
-    return [self performPreferenceWrites:^{
+    BOOL cloudImport = self.cancellationCheck != nil;
+    void (^writePreferences)(void) = ^{
+        if (cloudImport)
+            [self.item apply];
+
         [OAAppSettings performBatchedPreferenceNotifications:^{
             [settings enumerateKeysAndObjectsUsingBlock:^(NSString * _Nonnull key, NSString * _Nonnull obj, BOOL * _Nonnull stop) {
                 if ([key hasPrefix:kRendererPreferencePrefix] || [key isEqualToString:@"displayed_transport_settings"])
@@ -360,7 +364,15 @@ NSInteger const kSettingsItemErrorCodeAlreadyRead = 1;
         }];
         [self.item applyRendererPreferences:rendererSettings];
         [self.item applyRoutingPreferences:routingSettings];
-    }];
+        self.didApplyChanges = cloudImport;
+    };
+    if (!cloudImport)
+        return [self performPreferenceWrites:writePreferences];
+
+    @synchronized (self.item.class)
+    {
+        return [self performPreferenceWrites:writePreferences];
+    }
 }
 
 @end

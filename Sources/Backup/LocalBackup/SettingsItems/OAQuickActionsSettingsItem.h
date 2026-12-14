@@ -14,6 +14,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface OAQuickActionsSettingsItem : OASettingsItem
 
+- (nullable instancetype)initWithJson:(id)json error:(NSError * _Nullable *)error cancellationCheck:(BOOL (^ _Nullable)(void))cancellationCheck;
 - (instancetype _Nonnull)initWithBaseItem:(OASettingsItem *)baseItem
                               buttonState:(QuickActionButtonState *)buttonState;
 

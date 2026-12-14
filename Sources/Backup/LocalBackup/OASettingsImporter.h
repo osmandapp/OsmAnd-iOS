@@ -27,7 +27,7 @@ typedef void(^ OAOnDuplicatesChecked)(NSArray<OASettingsItem *> *duplicates, NSA
 
 - (instancetype) initWithJSON:(NSString *)jsonStr;
 - (instancetype) initWithJSONData:(NSData *)jsonUtf8Data;
-- (instancetype) initWithParsedJSON:(NSDictionary *)json;
+- (instancetype) initWithParsedJSON:(NSDictionary *)json cancellationCheck:(BOOL (^ _Nullable)(void))cancellationCheck;
 
 - (NSArray<OASettingsItem *> *) getItems;
 

@@ -34,7 +34,7 @@ final class VehicleMetricsPlugin: OAPlugin {
     }
     
     override func update(_ location: CLLocation) {
-        OBDDataComputer.shared.registerLocation(l: OBDDataComputer.OBDLocation(time: Int64(location.timestamp.timeIntervalSince1970), latLon: KLatLon(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude)))
+        OBDDataComputer.shared.registerLocation(l: OBDDataComputer.OBDLocation(time: Int64(location.timestamp.timeIntervalSince1970 * 1000), latLon: KLatLon(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude)))
     }
     
     override func getWidgetIds() -> [String] {

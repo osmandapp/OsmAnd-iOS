@@ -61,7 +61,7 @@
         return @[];
 
     NSUInteger limit = CPListTemplate.maximumItemCount;
-    _rootItems = [rootItems subarrayWithRange:NSMakeRange(0, MIN(rootItems.count, limit))];
+    _rootItems = [rootItems copy];
     _nearestItem = [[CPListItem alloc] initWithText:OALocalizedString(@"shared_string_nearest")
                                          detailText:@(MIN(nearestItems.count, limit)).stringValue
                                               image:[OAUtilities tintImageWithColor:[UIImage imageNamed:ACImageNameIcCustomNearby]
@@ -101,12 +101,64 @@
     _showsNearest = available;
     NSMutableArray<CPListItem *> *items = [_rootItems mutableCopy];
     if (available)
-    {
         [items insertObject:_nearestItem atIndex:0];
-        if (items.count > CPListTemplate.maximumItemCount)
-            [items removeLastObject];
+
+    NSUInteger limit = CPListTemplate.maximumItemCount;
+    if (items.count > limit && limit > 1)
+    {
+        NSRange overflowRange = NSMakeRange(limit - 1, items.count - (limit - 1));
+        NSArray<CPListItem *> *overflowItems = [items subarrayWithRange:overflowRange];
+        [items removeObjectsInRange:overflowRange];
+        [items addObject:[self moreItemForItems:overflowItems]];
     }
     return @[[[CPListSection alloc] initWithItems:items header:nil sectionIndexTitle:nil]];
+}
+
+- (CPListItem *)moreItemForItems:(NSArray<CPListItem *> *)items
+{
+    NSString *title = OALocalizedString(@"carplay_more");
+    CPListItem *moreItem = [[CPListItem alloc] initWithText:title
+                                               detailText:nil
+                                                    image:nil
+                                           accessoryImage:nil
+                                            accessoryType:CPListItemAccessoryTypeDisclosureIndicator];
+    __weak __typeof(self) weakSelf = self;
+    moreItem.handler = ^(id<CPSelectableListItem> item, dispatch_block_t completion) {
+        CPListTemplate *listTemplate = [[CPListTemplate alloc] initWithTitle:title sections:@[]];
+        [weakSelf updateOverflowTemplate:listTemplate items:items offset:0];
+        [weakSelf safePushTemplate:listTemplate animated:YES];
+        completion();
+    };
+    return moreItem;
+}
+
+- (void)updateOverflowTemplate:(CPListTemplate *)listTemplate items:(NSArray<CPListItem *> *)items offset:(NSUInteger)offset
+{
+    NSUInteger limit = CPListTemplate.maximumItemCount;
+    NSUInteger count = MIN(items.count - offset, limit);
+    NSArray<CPListItem *> *pageItems = [items subarrayWithRange:NSMakeRange(offset, count)];
+    [listTemplate updateSections:@[[[CPListSection alloc] initWithItems:pageItems header:nil sectionIndexTitle:nil]]];
+
+    NSMutableArray<CPBarButton *> *buttons = [NSMutableArray array];
+    __weak __typeof(self) weakSelf = self;
+    __weak CPListTemplate *weakTemplate = listTemplate;
+    if (offset > 0)
+    {
+        NSUInteger previousOffset = offset - MIN(offset, limit);
+        CPBarButton *previous = [[CPBarButton alloc] initWithTitle:OALocalizedString(@"shared_string_previous") handler:^(CPBarButton *button) {
+            [weakSelf updateOverflowTemplate:weakTemplate items:items offset:previousOffset];
+        }];
+        [buttons addObject:previous];
+    }
+    if (count > 0 && offset + count < items.count)
+    {
+        NSUInteger nextOffset = offset + count;
+        CPBarButton *next = [[CPBarButton alloc] initWithTitle:OALocalizedString(@"shared_string_next") handler:^(CPBarButton *button) {
+            [weakSelf updateOverflowTemplate:weakTemplate items:items offset:nextOffset];
+        }];
+        [buttons addObject:next];
+    }
+    listTemplate.trailingNavigationBarButtons = buttons;
 }
 
 - (void)onLocationUpdate

@@ -58,6 +58,7 @@ typedef NS_ENUM(NSUInteger, OALocationSource)
     BOOL _locationActive;
     BOOL _compassActive;
     BOOL _externalProviderActive;
+    NSObject *_externalProviderSession;
 
     OAAutoObserverProxy* _mapModeObserver;
     OAAutoObserverProxy* _followTheRouteObserver;
@@ -69,15 +70,17 @@ typedef NS_ENUM(NSUInteger, OALocationSource)
     CLLocation* _lastLocation;
     NSDate *_systemLocationAuthorizedSince;
     OALocationSource _lastLocationSource;
-    NSDate *_lastLocationAuthorization;
+    NSObject *_lastLocationSession;
     CLLocationDirection _lastHeading;
     CLLocationDirection _lastMagneticHeading;
     
     BOOL _gpsSignalLost;
     OASimulationProvider *_simulatePosition;
     CLLocation *_locationStartSim;
-    NSDate *_scheduledTunnelAuthorization;
-    NSDate *_tunnelAuthorization;
+    OALocationSource _scheduledTunnelOrigin;
+    NSObject *_scheduledTunnelSession;
+    OALocationSource _tunnelOrigin;
+    NSObject *_tunnelSession;
 
     BOOL _isSuspended;
     
@@ -308,6 +311,7 @@ typedef NS_ENUM(NSUInteger, OALocationSource)
     if (_externalProviderActive)
     {
         _externalProviderActive = NO;
+        _externalProviderSession = nil;
         didChange = YES;
     }
 
@@ -399,14 +403,27 @@ typedef NS_ENUM(NSUInteger, OALocationSource)
 {
     @synchronized(_lock)
     {
-        if (_lastLocationSource == OALocationSourceExternal)
-            return _externalProviderActive ? _lastLocation : nil;
-        if (_lastLocationSource == OALocationSourceRouteSimulation)
-            return self.isRouteAnimating ? _lastLocation : nil;
-        if (_lastLocationSource == OALocationSourceTunnel && !_simulatePosition)
-            return nil;
-        return _lastLocationAuthorization && _lastLocationAuthorization == _systemLocationAuthorizedSince
-            && self.allowed && self.status == OALocationServicesStatusActive ? _lastLocation : nil;
+        OALocationSource source = _lastLocationSource;
+        if (source == OALocationSourceTunnel)
+        {
+            if (!_simulatePosition)
+                return nil;
+            source = _tunnelOrigin;
+        }
+
+        switch (source)
+        {
+            case OALocationSourceSystem:
+                return _lastLocationSession && _lastLocationSession == _systemLocationAuthorizedSince
+                    && self.allowed && self.status == OALocationServicesStatusActive ? _lastLocation : nil;
+            case OALocationSourceExternal:
+                return _lastLocationSession && _lastLocationSession == _externalProviderSession ? _lastLocation : nil;
+            case OALocationSourceRouteSimulation:
+                return self.isRouteAnimating ? _lastLocation : nil;
+            case OALocationSourceNone:
+            case OALocationSourceTunnel:
+                return nil;
+        }
     }
 }
 
@@ -676,9 +693,6 @@ typedef NS_ENUM(NSUInteger, OALocationSource)
 
 - (void) startLocationSimulation:(CLLocation *)location
 {
-    if (self.externalProviderActive || self.isRouteAnimating)
-        return;
-
     NSArray<OASRouteSegmentResult *> *tunnel = [_routingHelper getUpcomingTunnel:250];
     if (tunnel.count > 0)
     {
@@ -686,7 +700,8 @@ typedef NS_ENUM(NSUInteger, OALocationSource)
         [provider startSimulation:tunnel currentLocation:location];
         @synchronized(_lock)
         {
-            _tunnelAuthorization = _scheduledTunnelAuthorization;
+            _tunnelOrigin = _scheduledTunnelOrigin;
+            _tunnelSession = _scheduledTunnelSession;
             _simulatePosition = provider;
         }
         [self simulatePositionImpl];
@@ -717,7 +732,8 @@ typedef NS_ENUM(NSUInteger, OALocationSource)
                 if (_simulatePosition == provider)
                 {
                     _simulatePosition = nil;
-                    _tunnelAuthorization = nil;
+                    _tunnelOrigin = OALocationSourceNone;
+                    _tunnelSession = nil;
                     [_updateLocationObserver notifyEvent];
                 }
             }
@@ -725,7 +741,7 @@ typedef NS_ENUM(NSUInteger, OALocationSource)
     }
 }
 
-- (void)scheduleLocationLostCheck:(CLLocation *)location authorization:(NSDate *)authorization
+- (void)scheduleLocationLostCheck:(CLLocation *)location source:(OALocationSource)source session:(NSObject *)session
 {
     if (location)
     {
@@ -734,7 +750,8 @@ typedef NS_ENUM(NSUInteger, OALocationSource)
             dispatch_async(dispatch_get_main_queue(), ^{
                 [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(startLocationSimulation:) object:_locationStartSim];
                 _locationStartSim = [location copy];
-                _scheduledTunnelAuthorization = authorization;
+                _scheduledTunnelOrigin = source;
+                _scheduledTunnelSession = session;
                 [self performSelector:@selector(startLocationSimulation:) withObject:_locationStartSim afterDelay:START_LOCATION_SIMULATION_DELAY];
             });
         }
@@ -763,6 +780,7 @@ typedef NS_ENUM(NSUInteger, OALocationSource)
         if (!_externalProviderActive)
         {
             _externalProviderActive = YES;
+            _externalProviderSession = [[NSObject alloc] init];
             didChangeStatus = YES;
         }
     }
@@ -785,6 +803,7 @@ typedef NS_ENUM(NSUInteger, OALocationSource)
         if (_externalProviderActive)
         {
             _externalProviderActive = NO;
+            _externalProviderSession = nil;
             didChangeStatus = YES;
             shouldRestartSystemLocation = [self shouldRestartSystemLocationAfterExternalProviderReset];
         }
@@ -814,7 +833,7 @@ typedef NS_ENUM(NSUInteger, OALocationSource)
 
 - (void)setLocation:(CLLocation *)location source:(OALocationSource)source
 {
-    NSDate *authorization = nil;
+    NSObject *session = nil;
     if (location)
     {
         @synchronized(_lock)
@@ -823,19 +842,22 @@ typedef NS_ENUM(NSUInteger, OALocationSource)
             {
                 if (!_simulatePosition)
                     return;
-                authorization = _tunnelAuthorization;
+                session = _tunnelSession;
             }
             else
             {
-                if (source == OALocationSourceSystem && _systemLocationAuthorizedSince)
-                {
-                    if (_simulatePosition && _tunnelAuthorization == _systemLocationAuthorizedSince && location.speed <= 0)
-                        return;
-                    if ([location.timestamp compare:_systemLocationAuthorizedSince] != NSOrderedAscending)
-                        authorization = _systemLocationAuthorizedSince;
-                }
+                if (source == OALocationSourceSystem && _systemLocationAuthorizedSince
+                    && [location.timestamp compare:_systemLocationAuthorizedSince] != NSOrderedAscending)
+                    session = _systemLocationAuthorizedSince;
+                else if (source == OALocationSourceExternal)
+                    session = _externalProviderSession;
+
+                if (_simulatePosition && _tunnelOrigin == source && location.speed <= 0
+                    && (!session || session == _tunnelSession))
+                    return;
                 _simulatePosition = nil;
-                _tunnelAuthorization = nil;
+                _tunnelOrigin = OALocationSourceNone;
+                _tunnelSession = nil;
             }
         }
         
@@ -847,8 +869,8 @@ typedef NS_ENUM(NSUInteger, OALocationSource)
         }
     }
     //[self enhanceLocation:location];
-    if (source == OALocationSourceSystem)
-        [self scheduleLocationLostCheck:location authorization:authorization];
+    if (source != OALocationSourceTunnel)
+        [self scheduleLocationLostCheck:location source:source session:session];
     // 1. Logging services
     if (location)
     {
@@ -885,7 +907,7 @@ typedef NS_ENUM(NSUInteger, OALocationSource)
             return;
         _lastLocation = updatedLocation;
         _lastLocationSource = source;
-        _lastLocationAuthorization = authorization;
+        _lastLocationSession = session;
         [_updateLocationObserver notifyEvent];
     }
 }

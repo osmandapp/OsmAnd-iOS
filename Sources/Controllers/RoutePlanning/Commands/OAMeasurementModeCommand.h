@@ -25,7 +25,8 @@ typedef NS_ENUM(NSInteger, EOAMeasurementCommandType)
     APPROXIMATE_POINTS,
     REVERSE_POINTS,
     SPLIT_POINTS,
-    JOIN_POINTS
+    JOIN_POINTS,
+    DISABLE_APPROXIMATION_CHECK
 };
 
 @protocol OACommand <NSObject>

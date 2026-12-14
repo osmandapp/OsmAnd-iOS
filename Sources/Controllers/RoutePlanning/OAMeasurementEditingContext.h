@@ -114,6 +114,7 @@ typedef NS_ENUM(NSInteger, EOACalculationMode)
 - (BOOL) isAddNewSegmentAllowed;
 - (BOOL) hasRoute;
 - (BOOL)shouldCheckApproximation;
+- (void)setShouldCheckApproximation:(BOOL)checkApproximation;
 - (BOOL)hasTimestamps;
 
 - (BOOL) isInAddPointMode;

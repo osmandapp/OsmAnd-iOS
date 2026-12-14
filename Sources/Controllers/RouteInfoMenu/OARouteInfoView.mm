@@ -69,7 +69,6 @@
 #import "OARequiredMapsResourceViewController.h"
 #import "OAResourcesUIHelper.h"
 #import "OsmAndSharedWrapper.h"
-#import "OASnapTrackWarningViewController.h"
 
 #include <OsmAndCore/Map/FavoriteLocationsPresenter.h>
 

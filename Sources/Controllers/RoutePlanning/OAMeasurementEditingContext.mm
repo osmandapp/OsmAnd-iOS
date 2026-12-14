@@ -268,6 +268,11 @@ static int MIN_METERS_BETWEEN_INTERMEDIATES = 100;
     return self.checkApproximation;
 }
 
+- (void)setShouldCheckApproximation:(BOOL)checkApproximation
+{
+    self.checkApproximation = checkApproximation;
+}
+
 - (BOOL) isApproximationNeeded
 {
     BOOL hasDefaultPointsOnly = NO;

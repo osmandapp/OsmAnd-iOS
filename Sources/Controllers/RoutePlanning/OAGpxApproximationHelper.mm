@@ -52,6 +52,14 @@ static BOOL OAShouldUseExternalTimestamps(OALocationsHolder *locationsHolder)
     return [self initWithLocations:@[] initialAppMode:appMode initialThreshold:threshold];
 }
 
+- (instancetype)initWithPointSegments:(NSArray<NSArray<OASWptPt *> *> *)pointSegments initialAppMode:(OAApplicationMode *)appMode initialThreshold:(float)threshold
+{
+    NSMutableArray<OALocationsHolder *> *locationsHolders = [NSMutableArray arrayWithCapacity:pointSegments.count];
+    for (NSArray<OASWptPt *> *points in pointSegments)
+        [locationsHolders addObject:[[OALocationsHolder alloc] initWithLocations:points]];
+    return [self initWithLocations:locationsHolders initialAppMode:appMode initialThreshold:threshold];
+}
+
 - (void)updateAppMode:(OAApplicationMode *)appMode
 {
     _appMode = appMode;

@@ -536,9 +536,10 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
         return @"";
     if ([self opensUnlimitedMapDownloads] && !_product)
     {
-        BOOL hasEligibleOffer = [self offerDiscountForPlan:FEATURE_PRO].length > 0
-            || (!OAIAPHelper.isMapsPlusAvailable && [self offerDiscountForPlan:FEATURE_MAPS].length > 0);
-        return hasEligibleOffer ? _currentSaleDiscount : @"";
+        NSString *proDiscount = [self offerDiscountForPlan:FEATURE_PRO];
+        if (proDiscount.length > 0)
+            return proDiscount;
+        return OAIAPHelper.isMapsPlusAvailable ? @"" : [self offerDiscountForPlan:FEATURE_MAPS];
     }
     NSString *plan = self.currentSalePlan;
     if ([plan isEqualToString:FEATURE_MAPS] && OAIAPHelper.isMapsPlusAvailable)

@@ -524,6 +524,11 @@
 {
     [OAAnalyticsHelper logEvent:@"settings_open"];
 
+    if ([OASettingsSplitViewController isAvailable])
+    {
+        [[OARootViewController instance] presentViewController:[[OASettingsSplitViewController alloc] init] animated:YES completion:nil];
+        return;
+    }
     OAMainSettingsViewController* settingsViewController = [[OAMainSettingsViewController alloc] init];
     [self.navigationController pushViewController:settingsViewController animated:YES];
 }

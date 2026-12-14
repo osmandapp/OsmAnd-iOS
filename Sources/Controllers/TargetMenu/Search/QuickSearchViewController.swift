@@ -174,7 +174,7 @@ final class QuickSearchViewController: OASuperViewController {
     }
 
     private var showsFiltersChip: Bool {
-        barActionType == .showOnMap && lastSelectedWord?.getType() == .poiType
+        !isTargetSearchType && lastSelectedWord?.getType() == .poiType
     }
 
     private var isNearestPoiSearch: Bool {
@@ -813,7 +813,7 @@ final class QuickSearchViewController: OASuperViewController {
     }
 
     private func openFilters() {
-        guard barActionType == .showOnMap, let filterToEdit = poiFilters.filterToEdit() else { return }
+        guard showsFiltersChip, let filterToEdit = poiFilters.filterToEdit() else { return }
         showFilterScreen(filterToEdit.filter, filterByName: filterToEdit.filterByName)
     }
 

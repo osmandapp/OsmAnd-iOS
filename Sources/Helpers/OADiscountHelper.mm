@@ -497,16 +497,16 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
 {
     if (![self hasActiveSale])
         return @"";
-    return _currentSaleDiscount.length > 0 ? _currentSaleDiscount : [self currentPlanOfferDiscount];
+    return _currentSaleDiscount.length > 0 ? _currentSaleDiscount : [self offerDiscountForPlan:self.currentSalePlan];
 }
 
-- (NSString *)currentPlanOfferDiscount
+- (NSString *)offerDiscountForPlan:(NSString *)plan
 {
     OAIAPHelper *helper = OAIAPHelper.sharedInstance;
     NSArray<OAProduct *> *products;
-    if ([self.currentSalePlan isEqualToString:FEATURE_PRO])
-        products = @[helper.proMonthly, helper.proAnnually];
-    else if ([self.currentSalePlan isEqualToString:FEATURE_MAPS])
+    if ([plan isEqualToString:FEATURE_PRO])
+        products = @[helper.proAnnually, helper.proMonthly];
+    else if ([plan isEqualToString:FEATURE_MAPS])
         products = @[helper.mapsAnnually];
     else
         return @"";
@@ -532,12 +532,18 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
 
 - (NSString *)currentUnlimitedMapDownloadsDiscount
 {
-    if ([self opensUnlimitedMapDownloads] && !_product)
-        return self.currentSaleDiscount;
-    if (![self hasActiveSale] || OAIAPHelper.isOsmAndProAvailable
-        || ([self.currentSalePlan isEqualToString:FEATURE_MAPS] && OAIAPHelper.isMapsPlusAvailable))
+    if (![self hasActiveSale] || OAIAPHelper.isOsmAndProAvailable)
         return @"";
-    return [self currentPlanOfferDiscount];
+    if ([self opensUnlimitedMapDownloads] && !_product)
+    {
+        BOOL hasEligibleOffer = [self offerDiscountForPlan:FEATURE_PRO].length > 0
+            || (!OAIAPHelper.isMapsPlusAvailable && [self offerDiscountForPlan:FEATURE_MAPS].length > 0);
+        return hasEligibleOffer ? _currentSaleDiscount : @"";
+    }
+    NSString *plan = self.currentSalePlan;
+    if ([plan isEqualToString:FEATURE_MAPS] && OAIAPHelper.isMapsPlusAvailable)
+        return @"";
+    return [self offerDiscountForPlan:plan];
 }
 
 - (void)notifySaleChanged
@@ -700,7 +706,7 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
     UIImage *icon = _icon ? [OAUtilities getTintableImageNamed:_icon] : [UIImage imageNamed:ACImageNameIcActionGift];
     if (!icon)
         icon = [UIImage imageNamed:ACImageNameIcActionGift];
-    OADiscountBottomSheetViewController *controller = [[OADiscountBottomSheetViewController alloc]
+    DiscountBottomSheetViewController *controller = [[DiscountBottomSheetViewController alloc]
         initWithSaleTitle:_title description:_description discount:self.currentSaleDiscount product:_product icon:icon buttonTitle:_textButtonTitle
         titleColor:_titleColor descriptionColor:_descriptionColor buttonTitleColor:_buttonTitleColor];
     if (_url.length > 0)

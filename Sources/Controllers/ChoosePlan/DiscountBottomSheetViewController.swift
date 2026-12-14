@@ -1,6 +1,6 @@
 import UIKit
 
-@objc(OADiscountBottomSheetViewController) final class DiscountBottomSheetViewController: UIViewController {
+final class DiscountBottomSheetViewController: UIViewController {
     private static let contentDetent = UISheetPresentationController.Detent.Identifier("discountContent")
 
     @objc var onOpen: (() -> Void)?
@@ -278,9 +278,12 @@ import UIKit
                 label.textColor = descriptionColor ?? .textColorPrimary
                 stack.addArrangedSubview(label)
             }
-            guard onOpen != nil else { return }
-            if let buttonTitleColor { learnMore.setTitleColor(buttonTitleColor, for: .normal) }
-            stack.addArrangedSubview(learnMore)
+            if onOpen != nil {
+                if let buttonTitleColor {
+                    learnMore.setTitleColor(buttonTitleColor, for: .normal)
+                }
+                stack.addArrangedSubview(learnMore)
+            }
             return
         }
         stack.addArrangedSubview(featuresContainer)

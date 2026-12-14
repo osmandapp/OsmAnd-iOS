@@ -2176,6 +2176,8 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
 
             if let indexPath = tableView.indexPathsForVisibleRows?.first(where: { self.tableData.item(for: $0).key == self.recordingTrackKey }) {
                 tableView.reloadRows(at: [indexPath], with: .none)
+            } else {
+                tableView.reloadData()
             }
         }
     }

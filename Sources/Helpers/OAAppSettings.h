@@ -1130,6 +1130,7 @@ typedef NS_ENUM(NSInteger, EOAWikiDataSourceType)
 @property (nonatomic) OACommonBoolean *mapSettingShowTripRecordingStartDialog;
 
 @property (nonatomic) OACommonString *selectedPoiFilters;
+@property (nonatomic) OACommonString *drawerItems;
 
 @property (nonatomic) OACommonInteger *discountId;
 @property (nonatomic) OACommonInteger *discountShowNumberOfStarts;

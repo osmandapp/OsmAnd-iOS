@@ -113,6 +113,7 @@ static NSString * const settingMapLanguageShowLocalKey = @"settingMapLanguageSho
 static NSString * const settingMapLanguageTranslitKey = @"settingMapLanguageTranslitKey";
 
 static NSString * const selectedPoiFiltersKey = @"selectedPoiFiltersKey";
+static NSString * const drawerItemsKey = @"drawer_items";
 static NSString * const pluginsKey = @"pluginsKey";
 static NSString * const impassableRoadsKey = @"impassableRoadsKey";
 
@@ -6455,6 +6456,9 @@ static NSString *kOfflineKey = @"OFFLINE";
 
         _selectedPoiFilters = [OACommonString withKey:selectedPoiFiltersKey defValue:@""];
         [_profilePreferences setObject:_selectedPoiFilters forKey:@"selected_poi_filter_for_map"];
+
+        _drawerItems = [OACommonString withKey:drawerItemsKey defValue:@""];
+        [_profilePreferences setObject:_drawerItems forKey:@"drawer_items"];
 
         _plugins = [[[OACommonStringList withKey:pluginsKey defValue:@[]] makeGlobal] makeShared];
         [_globalPreferences setObject:_plugins forKey:@"enabled_plugins"];

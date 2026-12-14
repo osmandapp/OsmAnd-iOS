@@ -21,6 +21,9 @@
 /* End PBXAggregateTarget section */
 
 /* Begin PBXBuildFile section */
+		6E44AEA137B588DBE5224458 /* DrawerMenuItemsSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65C1E18F965873F31E9B9710 /* DrawerMenuItemsSettings.swift */; };
+		CBD31E791712FE4F7477E4F7 /* DrawerMenuItemsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96A4CC1BA66AA067631FD0A0 /* DrawerMenuItemsViewController.swift */; };
+		4A87707E336647ED189A96FB /* UICustomizationViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F0C3F9709484EB3569C1EDC /* UICustomizationViewController.swift */; };
 		04D9FE7F2088432384F6A643 /* LiveActivitySessionState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 809DAD78C2E34976B759BB62 /* LiveActivitySessionState.swift */; };
 		D58830010000000000000001 /* CheckDateRowBehaviour.swift in Sources */ = {isa = PBXBuildFile; fileRef = D58830010000000000000002 /* CheckDateRowBehaviour.swift */; };
 		05DA372E54E643D5AF16D717 /* CheckDateFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB3AAA61984F4B7C9FA437CD /* CheckDateFormatter.swift */; };
@@ -2373,6 +2376,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		65C1E18F965873F31E9B9710 /* DrawerMenuItemsSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrawerMenuItemsSettings.swift; sourceTree = "<group>"; };
+		96A4CC1BA66AA067631FD0A0 /* DrawerMenuItemsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrawerMenuItemsViewController.swift; sourceTree = "<group>"; };
+		2F0C3F9709484EB3569C1EDC /* UICustomizationViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UICustomizationViewController.swift; sourceTree = "<group>"; };
 		01DE0FB6068E466395C5B8E9 /* LiveActivityKind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityKind.swift; sourceTree = "<group>"; };
 		D58830010000000000000002 /* CheckDateRowBehaviour.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckDateRowBehaviour.swift; sourceTree = "<group>"; };
 		64455469F4C74EA5BD5D1E8F /* OAOpeningHoursCheckDateTest.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = OAOpeningHoursCheckDateTest.mm; sourceTree = "<group>"; };
@@ -6032,6 +6038,16 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		F043CA05F9DB24D70543CDE2 /* UICustomization */ = {
+			isa = PBXGroup;
+			children = (
+				65C1E18F965873F31E9B9710 /* DrawerMenuItemsSettings.swift */,
+				96A4CC1BA66AA067631FD0A0 /* DrawerMenuItemsViewController.swift */,
+				2F0C3F9709484EB3569C1EDC /* UICustomizationViewController.swift */,
+			);
+			path = UICustomization;
+			sourceTree = "<group>";
+		};
 		0A1051D12731A30200BDF6C4 /* MenuBuilder */ = {
 			isa = PBXGroup;
 			children = (
@@ -8441,6 +8457,7 @@
 			isa = PBXGroup;
 			children = (
 				CE79CF223025CFDE00B3BA15 /* Coordinates */,
+				F043CA05F9DB24D70543CDE2 /* UICustomization */,
 				DA238BF82A1C9A04006A1E0E /* AppModeSelectionViewController.swift */,
 				4619604A2B0CCA6C002CBAF9 /* ExternalSettingsWriteToTrackSettingsViewController.swift */,
 				DA5A7B0926C563A100F274C7 /* GeneralSettings */,
@@ -13186,6 +13203,9 @@
 				DA5A855426C563A900F274C7 /* OAGPXAppearanceCollection.mm in Sources */,
 				DA5A83A426C563A800F274C7 /* OAPoiTypeSelectionViewController.mm in Sources */,
 				CE7CC392302AFE620048D36F /* CoordinatesFormatEditViewController.swift in Sources */,
+				6E44AEA137B588DBE5224458 /* DrawerMenuItemsSettings.swift in Sources */,
+				CBD31E791712FE4F7477E4F7 /* DrawerMenuItemsViewController.swift in Sources */,
+				4A87707E336647ED189A96FB /* UICustomizationViewController.swift in Sources */,
 				DA5A833226C563A800F274C7 /* OAPoiCollectionViewCell.m in Sources */,
 				DA5A81B826C563A700F274C7 /* OAPOI.mm in Sources */,
 				DA5A814B26C563A700F274C7 /* OABaseCarPlayInterfaceController.mm in Sources */,

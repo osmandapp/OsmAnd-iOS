@@ -58,6 +58,7 @@ NSString * const kNavigationSettings = @"nav_settings";
 
 static NSString * const kGeneralSettings              = @"general_settings";
 static NSString * const kProfileAppearanceSettings    = @"profile_appearance";
+static NSString * const kUICustomizationSettings      = @"ui_customization";
 static NSString * const kExportProfileSettings        = @"export_profile";
 static NSString * const kTrackRecordingSettings       = @"trip_rec";
 static NSString * const kOsmEditsSettings             = @"osm_edits";
@@ -231,15 +232,13 @@ typedef NS_ENUM(NSInteger, EOADashboardScreenType) {
         @"img" : _appMode.getIconName,
         @"key" : @"profile_appearance"
     }];
-    
-        // TODO: add ui customization
-//        @{
-//            @"type" : [OASimpleTableViewCell getCellIdentifier],
-//            @"title" : OALocalizedString(@"ui_customization"),
-//            @"descr" : OALocalizedString(@"ui_customization_short_descr"),
-//            @"img" : todo,
-//            @"key" : @"ui_customization"
-//        }
+    [profileSettings addObject:@{
+        @"type" : [OASimpleTableViewCell getCellIdentifier],
+        @"title" : OALocalizedString(@"ui_customization"),
+        @"descr" : OALocalizedString(@"ui_customization_short_descr"),
+        @"img" : @"ic_custom_ui_customization",
+        @"key" : kUICustomizationSettings
+    }];
     [data addObject:profileSettings];
     [sectionHeaderTitles addObject:OALocalizedString(@"profile_settings")];
     [sectionFooterTitles addObject:OALocalizedString(@"profile_sett_descr")];
@@ -660,6 +659,8 @@ typedef NS_ENUM(NSInteger, EOADashboardScreenType) {
             settingsScreen = [[OAProfileNavigationSettingsViewController alloc] initWithAppMode:_appMode];
         else if ([targetScreenKey isEqualToString:kProfileAppearanceSettings])
             settingsScreen = [[OAProfileAppearanceViewController alloc] initWithProfile:_appMode];
+        else if ([targetScreenKey isEqualToString:kUICustomizationSettings])
+            settingsScreen = [[UICustomizationViewController alloc] initWithAppMode:_appMode];
         else if ([targetScreenKey isEqualToString:kExportProfileSettings])
             settingsScreen = [[OAExportItemsViewController alloc] initWithAppMode:_appMode];
         else if ([targetScreenKey isEqualToString:kTrackRecordingSettings])

@@ -592,6 +592,8 @@ static OASBoolean *boxedMatch(OsmAnd::ICU::MatchResult result)
                                                              {
                                                                  [_localResourcesChangedObservable notifyEventWithKey:self];
                                                                  [OAResourcesBaseViewController setDataInvalidated];
+                                                                 if (_initialized && (!added.isEmpty() || !updated.isEmpty()))
+                                                                     [[OAPOIHelper sharedInstance] addPoiTypesFromMaps];
                                                                  dispatch_async(dispatch_get_main_queue(), ^{
                                                                      if (self.defaultRoutingConfig)
                                                                          [[OAAvoidSpecificRoads instance] initRouteObjects:YES];
@@ -970,7 +972,7 @@ static OASBoolean *boxedMatch(OsmAnd::ICU::MatchResult result)
 
     [[ScreenAwakeService shared] start];
 
-    [OAPOIHelper sharedInstance];
+    [[OAPOIHelper sharedInstance] addPoiTypesFromMaps];
     LogStartup(@"POI helper initialized");
 
     if (_terminating)

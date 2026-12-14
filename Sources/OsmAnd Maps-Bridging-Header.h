@@ -131,6 +131,7 @@
 #import "OAOsmBugsDBHelper.h"
 #import "OAOpenStreetMapPoint.h"
 #import "OAOsmNotePoint.h"
+#import "OAOsmEditsExport.h"
 #import "OAShareMenuActivity.h"
 #import "OAFavoriteFolderBridgeItem.h"
 #import "OAFavoritePointBridgeItem.h"

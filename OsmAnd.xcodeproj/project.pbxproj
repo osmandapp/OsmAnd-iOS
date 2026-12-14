@@ -1146,6 +1146,7 @@
 		DA5A814226C563A700F274C7 /* OAOpenStreetMapLocalUtil.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A794B26C5639F00F274C7 /* OAOpenStreetMapLocalUtil.mm */; };
 		DA5A814326C563A700F274C7 /* OAOsmBugsLocalUtil.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A794C26C5639F00F274C7 /* OAOsmBugsLocalUtil.mm */; };
 		DA5A814426C563A700F274C7 /* OAOsmNotePoint.m in Sources */ = {isa = PBXBuildFile; fileRef = DA5A795126C563A000F274C7 /* OAOsmNotePoint.m */; };
+		FF86EA8F9DF1F6BF683DEEE3 /* OAOsmEditsExport.m in Sources */ = {isa = PBXBuildFile; fileRef = BCC8EB71E0ABC54D9D1074D9 /* OAOsmEditsExport.m */; };
 		DA5A814526C563A700F274C7 /* OAOsmEditsDBHelper.m in Sources */ = {isa = PBXBuildFile; fileRef = DA5A795226C563A000F274C7 /* OAOsmEditsDBHelper.m */; };
 		DA5A814626C563A700F274C7 /* OAOpenStreetMapRemoteUtil.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A795626C563A000F274C7 /* OAOpenStreetMapRemoteUtil.mm */; };
 		DA5A814726C563A700F274C7 /* OAUploadOsmPointsAsyncTask.m in Sources */ = {isa = PBXBuildFile; fileRef = DA5A795726C563A000F274C7 /* OAUploadOsmPointsAsyncTask.m */; };
@@ -4078,6 +4079,8 @@
 		DA5A794F26C563A000F274C7 /* OAOpenStreetMapPoint.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAOpenStreetMapPoint.h; sourceTree = "<group>"; };
 		DA5A795026C563A000F274C7 /* OAOsmPoint.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAOsmPoint.h; sourceTree = "<group>"; };
 		DA5A795126C563A000F274C7 /* OAOsmNotePoint.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = OAOsmNotePoint.m; sourceTree = "<group>"; };
+		727088BEF7C4D85F61067AB3 /* OAOsmEditsExport.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAOsmEditsExport.h; sourceTree = "<group>"; };
+		BCC8EB71E0ABC54D9D1074D9 /* OAOsmEditsExport.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = OAOsmEditsExport.m; sourceTree = "<group>"; };
 		DA5A795226C563A000F274C7 /* OAOsmEditsDBHelper.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = OAOsmEditsDBHelper.m; sourceTree = "<group>"; };
 		DA5A795326C563A000F274C7 /* OAOpenStreetMapLocalUtil.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAOpenStreetMapLocalUtil.h; sourceTree = "<group>"; };
 		DA5A795426C563A000F274C7 /* OAOsmBugsUtilsProtocol.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAOsmBugsUtilsProtocol.h; sourceTree = "<group>"; };
@@ -7594,6 +7597,8 @@
 				DA5A795226C563A000F274C7 /* OAOsmEditsDBHelper.m */,
 				DA5A793226C5639F00F274C7 /* OAOsmNotePoint.h */,
 				DA5A795126C563A000F274C7 /* OAOsmNotePoint.m */,
+				727088BEF7C4D85F61067AB3 /* OAOsmEditsExport.h */,
+				BCC8EB71E0ABC54D9D1074D9 /* OAOsmEditsExport.m */,
 				DA5A795026C563A000F274C7 /* OAOsmPoint.h */,
 				DA5A793526C5639F00F274C7 /* OAOsmPoint.m */,
 				DA5A793626C5639F00F274C7 /* OAUploadOsmPointsAsyncTask.h */,
@@ -13528,6 +13533,7 @@
 				32DE2BE42B6D13730025F2B9 /* OATwoButtonsTableViewCell.swift in Sources */,
 				FAA650682ADD8D0D0020DCEA /* BLEInitHeader.swift in Sources */,
 				DA5A814426C563A700F274C7 /* OAOsmNotePoint.m in Sources */,
+				FF86EA8F9DF1F6BF683DEEE3 /* OAOsmEditsExport.m in Sources */,
 				DA5A841F26C563A800F274C7 /* OAGPXEditWptViewController.mm in Sources */,
 				DA5A844F26C563A900F274C7 /* OAUnderlayMapLayer.mm in Sources */,
 				DA45B2402A2F47200055055A /* Extensions.swift in Sources */,

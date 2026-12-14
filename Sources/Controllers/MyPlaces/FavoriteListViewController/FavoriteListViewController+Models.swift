@@ -183,9 +183,12 @@ struct FavoriteFolderStats: Hashable {
         }
 
         parts.append("\(localizedString("shared_string_gpx_points").lowercased()) \(formattedPointsCount)")
-        let firstLine = parts.joined(separator: ", ")
-        let secondLine = "\(localizedString("shared_string_size").lowercased()) \(formattedFileSize)"
-        return [firstLine, secondLine].map { (OAUtilities.capitalizeFirstLetter($0) ?? "") + "." }.joined(separator: "\n")
+        var lines = [parts.joined(separator: ", ")]
+        let size = formattedFileSize
+        if !size.isEmpty {
+            lines.append("\(localizedString("shared_string_size").lowercased()) \(size)")
+        }
+        return lines.map { (OAUtilities.capitalizeFirstLetter($0) ?? "") + "." }.joined(separator: "\n")
     }
 
     private var formattedPointsCount: String {

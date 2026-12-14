@@ -953,6 +953,7 @@ static NSOperationQueue *_favQueue;
     NSOperationQueue *saveQueue = [[NSOperationQueue alloc] init];
     saveQueue.maxConcurrentOperationCount = 2;
     saveQueue.qualityOfService = NSQualityOfServiceUserInitiated;
+    dispatch_semaphore_t snapshotSlots = dispatch_semaphore_create(saveQueue.maxConcurrentOperationCount);
     NSMutableDictionary<NSString *, NSOperation *> *operationsByPath = [NSMutableDictionary dictionary];
 
     for (OAFavoriteGroup *localGroup in localGroups)
@@ -981,12 +982,18 @@ static NSOperationQueue *_favQueue;
         {
             NSString *fileGroupPath = [OsmAndApp.instance favoritesStorageFilename:localGroup.name];
 
-            // Prepare each GPX serially; only independent GPX snapshots are written in parallel.
-            OASGpxFile *gpx = [self asGpxFile:@[localGroup]];
+            // Limit snapshots before preparing them, including those waiting to be written.
+            dispatch_semaphore_wait(snapshotSlots, DISPATCH_TIME_FOREVER);
+            __block OASGpxFile *gpx;
+            @autoreleasepool {
+                gpx = [self asGpxFile:@[localGroup]];
+            }
             NSBlockOperation *operation = [NSBlockOperation blockOperationWithBlock:^{
                 @autoreleasepool {
                     [OASGpxUtilities.shared writeGpxFileFile:[[OASKFile alloc] initWithFilePath:fileGroupPath] gpxFile:gpx];
+                    gpx = nil;
                 }
+                dispatch_semaphore_signal(snapshotSlots);
             }];
             // Encoded group names may resolve to the same file. Preserve their write order.
             NSString *pathKey = fileGroupPath.precomposedStringWithCanonicalMapping.lowercaseString;

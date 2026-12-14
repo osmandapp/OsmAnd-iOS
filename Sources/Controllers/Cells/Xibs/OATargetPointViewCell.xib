@@ -26,9 +26,6 @@
                     </imageView>
                     <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" usesAttributedText="YES" lineBreakMode="tailTruncation" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontForContentSizeCategory="YES" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="cad-YV-DSA">
                         <rect key="frame" x="57" y="32" width="247" height="17"/>
-                        <constraints>
-                            <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="17" id="Le8-f5-yTO"/>
-                        </constraints>
                         <attributedString key="attributedText">
                             <fragment content="50.46548, 30.37344">
                                 <attributes>
@@ -51,7 +48,7 @@
                     </label>
                 </subviews>
                 <constraints>
-                    <constraint firstItem="CGc-pw-v0w" firstAttribute="top" secondItem="H2p-sc-9uM" secondAttribute="top" constant="8" id="8iB-KT-3Fg"/>
+                    <constraint firstItem="CGc-pw-v0w" firstAttribute="top" secondItem="H2p-sc-9uM" secondAttribute="top" constant="11" id="8iB-KT-3Fg"/>
                     <constraint firstAttribute="trailingMargin" secondItem="CGc-pw-v0w" secondAttribute="trailing" id="AVx-k6-vCG"/>
                     <constraint firstItem="1at-JS-K13" firstAttribute="centerY" secondItem="H2p-sc-9uM" secondAttribute="centerY" id="BEl-jM-N3m"/>
                     <constraint firstAttribute="bottom" secondItem="cad-YV-DSA" secondAttribute="bottom" constant="11" id="FI7-Gr-fhx"/>
@@ -60,11 +57,13 @@
                     <constraint firstItem="cad-YV-DSA" firstAttribute="top" secondItem="CGc-pw-v0w" secondAttribute="bottom" constant="3" id="gfA-W9-nLv"/>
                     <constraint firstItem="cad-YV-DSA" firstAttribute="leading" secondItem="1at-JS-K13" secondAttribute="trailing" constant="16" id="jmb-Hp-dhl"/>
                     <constraint firstItem="1at-JS-K13" firstAttribute="leading" secondItem="H2p-sc-9uM" secondAttribute="leadingMargin" id="oRS-YT-FjL"/>
+                    <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="44" priority="999" id="Wq7-mH-44p"/>
                 </constraints>
             </tableViewCellContentView>
             <color key="backgroundColor" name="groupBg"/>
             <connections>
                 <outlet property="descriptionView" destination="cad-YV-DSA" id="VoC-so-hwY"/>
+                <outlet property="descriptionTopConstraint" destination="gfA-W9-nLv" id="Dt3-gp-Out"/>
                 <outlet property="iconView" destination="1at-JS-K13" id="Qqd-sM-dfM"/>
                 <outlet property="iconWidthConstraint" destination="6xh-tZ-J8s" id="oYP-ZQ-Pbk"/>
                 <outlet property="titleView" destination="CGc-pw-v0w" id="H4T-S8-IPv"/>

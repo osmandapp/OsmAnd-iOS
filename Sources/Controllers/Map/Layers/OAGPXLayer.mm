@@ -242,29 +242,52 @@ namespace
     if (![keys containsObject:settings.defaultSpeed.key] && ![keys containsObject:settings.applicationMode.key])
         return;
 
+    float profileSpeed = (float)settings.defaultSpeed.get;
+    if (_profileDefaultSpeed == profileSpeed)
+        return;
+
+    __block OASGpxFile *recordingSnapshot = nil;
+    if ([self trackNeedsSpeedRecoloring:_cachedTracks[kCurrentTrack] fromSpeed:_profileDefaultSpeed toSpeed:profileSpeed])
+    {
+        OASavingTrackHelper *recorder = OASavingTrackHelper.sharedInstance;
+        [recorder runSyncBlock:^{
+            recordingSnapshot = [recorder.currentTrack clone];
+        }];
+    }
+
     [self.mapViewController runWithRenderSync:^{
-        [self updateProfileSpeedColors];
+        [self updateProfileSpeedColors:profileSpeed recordingSnapshot:recordingSnapshot];
     }];
 }
 
-- (void)updateProfileSpeedColors
+- (BOOL)trackNeedsSpeedRecoloring:(NSDictionary<NSString *, id> *)track fromSpeed:(float)previousSpeed toSpeed:(float)profileSpeed
+{
+    NSNumber *trackMax = track[@"speed_track_max"];
+    NSDictionary<NSNumber *, NSValue *> *ranges = track[@"speed_line_ranges"];
+    return ranges.count > 0 && trackMax && MAX(previousSpeed, trackMax.floatValue) != MAX(profileSpeed, trackMax.floatValue);
+}
+
+- (void)updateProfileSpeedColors:(float)profileSpeed recordingSnapshot:(OASGpxFile *)recordingSnapshot
 {
     float previousSpeed = _profileDefaultSpeed;
-    _profileDefaultSpeed = (float)OAAppSettings.sharedManager.defaultSpeed.get;
-    if (previousSpeed == _profileDefaultSpeed)
+    if (previousSpeed == profileSpeed)
         return;
+    _profileDefaultSpeed = profileSpeed;
 
     QHash<int, std::shared_ptr<OsmAnd::VectorLine>> linesById;
     for (NSString *key in _gpxFiles)
     {
         NSMutableDictionary *track = _cachedTracks[key];
-        NSNumber *trackMax = track[@"speed_track_max"];
-        NSDictionary<NSNumber *, NSValue *> *ranges = track[@"speed_line_ranges"];
-        if (!ranges.count || !trackMax || MAX(previousSpeed, trackMax.floatValue) == MAX(_profileDefaultSpeed, trackMax.floatValue))
+        if (![self trackNeedsSpeedRecoloring:track fromSpeed:previousSpeed toSpeed:profileSpeed])
             continue;
 
+        OASGpxFile *gpxFile = [key isEqualToString:kCurrentTrack] ? recordingSnapshot : track[@"gpxFile"];
+        if (!gpxFile)
+            continue;
+
+        NSDictionary<NSNumber *, NSValue *> *ranges = track[@"speed_line_ranges"];
         QString cacheKey = QString::fromNSString(key);
-        auto colors = [self colorsForType:OAColoringType.SPEED track:track analysis:nil gradientPalette:track[@"prev_color_palette"]];
+        auto colors = [self colorsForType:OAColoringType.SPEED gpxFile:gpxFile track:track analysis:nil gradientPalette:track[@"prev_color_palette"]];
         BOOL speedLine = [track[@"prev_coloring_type"] isEqualToString:OAColoringType.SPEED.name];
         BOOL speedWall = [track[@"prev_wall_coloring_type"] integerValue] == EOAGPX3DLineVisualizationWallColorTypeSpeed;
         if (speedLine)
@@ -282,6 +305,8 @@ namespace
             if (!line)
                 continue;
             NSRange range = ranges[lineId].rangeValue;
+            if (NSMaxRange(range) > static_cast<NSUInteger>(colors.size()))
+                continue;
             auto segmentColors = colors.mid((int)range.location, (int)range.length);
             if (speedLine)
                 line->setColorizationMapping(segmentColors);
@@ -343,7 +368,7 @@ namespace
     }
     else
     {
-        [self updateProfileSpeedColors];
+        [self updateProfileSpeedColors:(float)OAAppSettings.sharedManager.defaultSpeed.get recordingSnapshot:nil];
     }
 
     _gpxFiles = (NSMutableDictionary *)[gpxFiles mutableCopy];
@@ -432,11 +457,11 @@ namespace
 }
 
 - (QList<OsmAnd::FColorARGB>)colorsForType:(OAColoringType *)type
+                                  gpxFile:(OASGpxFile *)gpxFile
                                     track:(NSMutableDictionary *)track
                                  analysis:(OASGpxTrackAnalysis *)analysis
                           gradientPalette:(NSString *)gradientPalette
 {
-    OASGpxFile *gpxFile = track[@"gpxFile"];
     if (!analysis)
         analysis = [gpxFile getAnalysisFileTimestamp:0];
     OASGradientPaletteCategory *category = [[type toGradientScaleType] toPaletteCategory];
@@ -466,7 +491,8 @@ namespace
     }
     else
     {
-        _cachedWallColors[key] = [self colorsForType:type track:_cachedTracks[key.toNSString()] analysis:analysis gradientPalette:gradientPalette];
+        NSMutableDictionary *track = _cachedTracks[key.toNSString()];
+        _cachedWallColors[key] = [self colorsForType:type gpxFile:track[@"gpxFile"] track:track analysis:analysis gradientPalette:gradientPalette];
     }
 }
 
@@ -551,7 +577,7 @@ namespace
                 if (shouldCalculateColorCache)
                 {
                     analysis = [gpxFile getAnalysisFileTimestamp:0];
-                    _cachedColors[qKey] = [self colorsForType:type track:cachedTrack analysis:analysis gradientPalette:gradientPaletteName];
+                    _cachedColors[qKey] = [self colorsForType:type gpxFile:gpxFile track:cachedTrack analysis:analysis gradientPalette:gradientPaletteName];
                 }
                 else
                 {

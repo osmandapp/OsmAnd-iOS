@@ -44,6 +44,7 @@
 #import "OsmAndSharedWrapper.h"
 
 static const NSInteger kColorsSection = 1;
+static NSString * const kSpeedRangeKey = @"speed_range";
 
 @interface OABackupGpx : NSObject
 
@@ -647,7 +648,7 @@ static const NSInteger kColorsSection = 1;
         {
             NSString *format = OALocalizedString(@"ltr_or_rtl_combine_via_colon");
             return [OAGPXTableCellData withData:@{
-                kTableKey: @"speed_range",
+                kTableKey: kSpeedRangeKey,
                 kCellType: [OAValueTableViewCell getCellIdentifier],
                 kCellTitle: [NSString stringWithFormat:format, OALocalizedString(@"shared_string_min"), headlines.firstObject],
                 kTableValues: @{@"string_value": [NSString stringWithFormat:format, OALocalizedString(@"shared_string_max"), headlines.lastObject]}
@@ -1395,6 +1396,35 @@ static const NSInteger kColorsSection = 1;
     return _selectedPaletteColorItem.isFixed ? 0 : _settings.defaultSpeed.get;
 }
 
+- (void)updateValueCell:(OAValueTableViewCell *)cell data:(OAGPXTableCellData *)cellData
+{
+    cell.titleLabel.text = cellData.title;
+    cell.valueLabel.text = cellData.values[@"string_value"];
+
+    cell.accessibilityLabel = cell.titleLabel.text;
+    cell.accessibilityValue = cell.valueLabel.text;
+}
+
+- (void)updateGradientLegendCell:(GradientChartCell *)cell
+{
+    if (!cell)
+        return;
+
+    OASColorPalette *colorPalette = [_selectedPaletteColorItem getColorPalette];
+    if (!colorPalette)
+        return;
+
+    OASGradientFileType *fileType = _selectedPaletteColorItem.properties.fileType;
+    OASGpxTrackAnalysis *analysis = self.gradientAnalysis;
+    if ([_selectedPaletteColorItem isFixed])
+        colorPalette = [GradientFormatter getAdjustedPaletteWithOriginalPalette:colorPalette analysis:analysis fileType:fileType];
+
+    id<ChartAxisValueFormatter> formatter = [GradientFormatter axisFormatterWithFileType:fileType analysis:analysis profileSpeed:self.legendProfileSpeed];
+    cell.chartView.data = [GpxUIHelper buildGradientChartWithChart:cell.chartView colorPalette:colorPalette valueFormatter:formatter];
+    [cell.chartView notifyDataSetChanged];
+    [cell.chartView setNeedsDisplay];
+}
+
 - (void)onRecordingAnalysisChanged:(id)sender
 {
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -1402,8 +1432,46 @@ static const NSInteger kColorsSection = 1;
             return;
         OASGpxTrackAnalysis *analysis = [OASavingTrackHelper.sharedInstance getCurrentTrackAnalysis];
         if (analysis && (_recordingSpeedAnalysis ?: self.analysis).maxSpeed != analysis.maxSpeed)
-            [self reloadColorsSection];
+        {
+            _recordingSpeedAnalysis = analysis;
+            [self refreshRecordingSpeedRows];
+        }
     });
+}
+
+- (void)refreshRecordingSpeedRows
+{
+    NSInteger section = _paletteLegendIndexPath.section;
+    NSInteger legendRow = _paletteLegendIndexPath.row;
+    OAGPXTableSectionData *colors = _tableData[section];
+    BOOL hasSpeedRange = [colors.subjects[legendRow - 1].key isEqualToString:kSpeedRangeKey];
+    OAGPXTableCellData *speedRange = [self generateDescriptionCellData];
+    NSInteger speedRangeRow = hasSpeedRange ? legendRow - 1 : legendRow;
+    NSIndexPath *speedRangeIndexPath = [NSIndexPath indexPathForRow:speedRangeRow inSection:section];
+    if (hasSpeedRange && speedRange)
+    {
+        colors.subjects[speedRangeRow] = speedRange;
+        OAValueTableViewCell *cell = (OAValueTableViewCell *)[self.tableView cellForRowAtIndexPath:speedRangeIndexPath];
+        [self updateValueCell:cell data:speedRange];
+    }
+    else if (hasSpeedRange || speedRange)
+    {
+        NSInteger rowChange = speedRange ? 1 : -1;
+        _paletteLegendIndexPath = [NSIndexPath indexPathForRow:legendRow + rowChange inSection:section];
+        _colorsCollectionIndexPath = [NSIndexPath indexPathForRow:_colorsCollectionIndexPath.row + rowChange inSection:section];
+        if (speedRange)
+        {
+            [colors.subjects insertObject:speedRange atIndex:speedRangeRow];
+            [self.tableView insertRowsAtIndexPaths:@[speedRangeIndexPath] withRowAnimation:UITableViewRowAnimationNone];
+        }
+        else
+        {
+            [colors.subjects removeObjectAtIndex:speedRangeRow];
+            [self.tableView deleteRowsAtIndexPaths:@[speedRangeIndexPath] withRowAnimation:UITableViewRowAnimationNone];
+        }
+    }
+    GradientChartCell *legendCell = (GradientChartCell *)[self.tableView cellForRowAtIndexPath:_paletteLegendIndexPath];
+    [self updateGradientLegendCell:legendCell];
 }
 
 - (void)onProfileSettingSet:(NSNotification *)notification
@@ -1794,11 +1862,7 @@ static const NSInteger kColorsSection = 1;
                 : UITableViewCellAccessoryNone;
             cell.selectionStyle = cell.accessoryType == UITableViewCellAccessoryDisclosureIndicator ? UITableViewCellSelectionStyleDefault : UITableViewCellSelectionStyleNone;
 
-            cell.titleLabel.text = cellData.title;
-            cell.valueLabel.text = cellData.values[@"string_value"];
-
-            cell.accessibilityLabel = cell.titleLabel.text;
-            cell.accessibilityValue = cell.valueLabel.text;
+            [self updateValueCell:cell data:cellData];
         }
         return cell;
     }
@@ -2123,19 +2187,7 @@ static const NSInteger kColorsSection = 1;
                                   xAxisGridColor:[UIColor colorNamed:ACColorNameChartAxisGridLine]
                                      labelsColor:[UIColor colorNamed:ACColorNameTextColorSecondary]];
 
-        OASColorPalette *colorPalette = [_selectedPaletteColorItem getColorPalette];
-        if (!colorPalette)
-            return cell;
-
-        OASGradientFileType *fileType = _selectedPaletteColorItem.properties.fileType;
-        OASGpxTrackAnalysis *analysis = self.gradientAnalysis;
-        if ([_selectedPaletteColorItem isFixed])
-            colorPalette = [GradientFormatter getAdjustedPaletteWithOriginalPalette:colorPalette analysis:analysis fileType:fileType];
-
-        id<ChartAxisValueFormatter> formatter = [GradientFormatter axisFormatterWithFileType:fileType analysis:analysis profileSpeed:self.legendProfileSpeed];
-        cell.chartView.data = [GpxUIHelper buildGradientChartWithChart:cell.chartView colorPalette:colorPalette valueFormatter:formatter];
-        [cell.chartView notifyDataSetChanged];
-        [cell.chartView setNeedsDisplay];
+        [self updateGradientLegendCell:cell];
         return cell;
     }
 

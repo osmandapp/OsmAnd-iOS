@@ -51,6 +51,7 @@ static NSString *LIST_FILES_URL = [SERVER_URL stringByAppendingString:@"/userdat
 static NSString *DOWNLOAD_FILE_URL = [SERVER_URL stringByAppendingString:@"/userdata/download-file"];
 static NSString *DELETE_FILE_URL = [SERVER_URL stringByAppendingString:@"/userdata/delete-file"];
 static NSString *DELETE_FILE_VERSION_URL = [SERVER_URL stringByAppendingString:@"/userdata/delete-file-version"];
+static NSString *DELETE_FILE_VERSIONS_URL = [SERVER_URL stringByAppendingString:@"/userdata/delete-file-versions"];
 static NSString *EMPTY_TRASH_URL = [SERVER_URL stringByAppendingString:@"/userdata/empty-trash"];
 static NSString *ACCOUNT_DELETE_URL = [SERVER_URL stringByAppendingString:@"/userdata/delete-account"];
 static NSString *SEND_CODE_URL = [SERVER_URL stringByAppendingString:@"/userdata/send-code"];
@@ -102,6 +103,11 @@ static const NSUInteger EMPTY_TRASH_CHUNK_SIZE = 50;
 + (NSString *) DELETE_FILE_URL
 {
     return DELETE_FILE_URL;
+}
+
++ (NSString *) DELETE_FILE_VERSIONS_URL
+{
+    return DELETE_FILE_VERSIONS_URL;
 }
 
 + (NSString *) EMPTY_TRASH_URL

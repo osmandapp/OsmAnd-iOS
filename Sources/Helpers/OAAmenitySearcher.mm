@@ -896,17 +896,18 @@ static std::shared_ptr<const OsmAnd::Amenity> OAGetAmenityFromSearchResult(const
     poi.type = type;
     poi.subType = amenity->subType.toNSString();
 
-    if (poi.name.length == 0)
+    BOOL useTypeName = ![poi isRouteTrack];
+    if (useTypeName && poi.name.length == 0)
     {
         poi.name = type.nameLocalized;
         poi.nameFromType = names.count == 0;
     }
-    if (poi.nameLocalized.length == 0)
+    if (useTypeName && poi.nameLocalized.length == 0)
         poi.nameLocalized = type.nameLocalized;
-    if (poi.enName.length == 0)
+    if (useTypeName && poi.enName.length == 0)
         poi.enName = type.nameLocalizedEN;
 
-    if (names.count == 0)
+    if (useTypeName && names.count == 0)
     {
         NSString *lang = [OAAppSettings sharedManager].settingPrefMapLanguage.get;
         NSString *transliterated = type.nameLocalized && type.nameLocalized.length > 0 ? OsmAnd::ICU::transliterateToLatin(QString::fromNSString(type.nameLocalized)).toNSString() : @"";
@@ -1010,17 +1011,18 @@ static std::shared_ptr<const OsmAnd::Amenity> OAGetAmenityFromSearchResult(const
     poi.type = type;
     poi.subType = [amenity getSubType];
 
-    if (poi.name.length == 0)
+    BOOL useTypeName = ![poi isRouteTrack];
+    if (useTypeName && poi.name.length == 0)
     {
         poi.name = type.nameLocalized ?: @"";
         poi.nameFromType = names.count == 0;
     }
-    if (poi.nameLocalized.length == 0)
+    if (useTypeName && poi.nameLocalized.length == 0)
         poi.nameLocalized = type.nameLocalized ?: @"";
-    if (poi.enName.length == 0)
+    if (useTypeName && poi.enName.length == 0)
         poi.enName = type.nameLocalizedEN ?: @"";
 
-    if (names.count == 0 && type)
+    if (useTypeName && names.count == 0 && type)
     {
         NSString *transliterated = type.nameLocalized.length > 0 ? OsmAnd::ICU::transliterateToLatin(QString::fromNSString(type.nameLocalized)).toNSString() : @"";
         [names setObject:transliterated forKey:@""];

@@ -40,6 +40,7 @@
 #import "OAAddress.h"
 #import "OAQuickSearchListItem.h"
 #import "OAQuickSearchTableController.h"
+#import "OAPOIViewController.h"
 #import "OsmAnd_Maps-Swift.h"
 
 #include "OACoreResourcesAmenityIconProvider.h"
@@ -1732,8 +1733,10 @@ static QuadRect *OAExpandedVisibleQuadRect(const OsmAnd::AreaI& visibleBBox31, c
                 targetPoint.type = OATargetPOI;
         }
         
+        NSString *localizedName = poi.nameLocalized ?: poi.name;
+        NSString *name = [OAPOIViewController getNameStr:poi name:localizedName];
         targetPoint.location = CLLocationCoordinate2DMake(poi.latitude, poi.longitude);
-        targetPoint.title = poi.nameLocalized ? poi.nameLocalized : poi.name;
+        targetPoint.title = !NSStringIsEmpty(name) ? name : localizedName;
         targetPoint.icon = [poi.type icon];
         
         targetPoint.values = poi.values;

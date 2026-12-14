@@ -33,7 +33,11 @@ struct ActivityView: View {
             .dynamicTypeSize(...(attributes.kind == .recording ? DynamicTypeSize.xxLarge : .accessibility5))
             .foregroundStyle(.primary)
             .accessibilityElement(children: .contain)
+            .environment(\.layoutDirection, state.usesRightToLeftLayout ? .rightToLeft : layoutDirection)
     }
+
+    @Environment(\.layoutDirection)
+    private var layoutDirection
 
     private var contentView: some View {
         VStack(alignment: .leading, spacing: Constants.contentSpacing) {
@@ -56,20 +60,20 @@ struct ActivityView: View {
     private var activityDescriptionAccessibilityLabel: String {
         let title = attributes.kind == .recording ? state.accessibilityTitle(for: .recording) : ""
         let distance = !state.isLocationUnavailable && attributes.kind == .navigation && state.phase != .paused ? state.turnDistanceText : ""
-        let distanceDescription = distance.isEmpty ? "" : "\(localizedString("shared_string_distance")): \(distance)"
+        let distanceDescription = distance.isEmpty ? "" : "\(state.localizedString("shared_string_distance")): \(distance)"
         return [title, distanceDescription, state.displayedSubtitle].filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
     private var recordingElevationAccessibilityLabel: String {
-        let uphill = String(format: localizedString("ltr_or_rtl_combine_via_colon"), localizedString("map_widget_trip_recording_uphill"), state.uphillText)
-        let downhill = String(format: localizedString("ltr_or_rtl_combine_via_colon"), localizedString("map_widget_trip_recording_downhill"), state.downhillText)
-        return String(format: localizedString("ltr_or_rtl_combine_via_comma"), uphill, downhill)
+        let uphill = String(format: state.localizedString("ltr_or_rtl_combine_via_colon"), state.localizedString("map_widget_trip_recording_uphill"), state.uphillText)
+        let downhill = String(format: state.localizedString("ltr_or_rtl_combine_via_colon"), state.localizedString("map_widget_trip_recording_downhill"), state.downhillText)
+        return String(format: state.localizedString("ltr_or_rtl_combine_via_comma"), uphill, downhill)
     }
 
     private var appNameView: some View {
         Text(attributes.appName)
             .font(.subheadline.bold())
-            .foregroundStyle(Color.iconColorSelected)
+            .foregroundStyle(LiveActivityColors.accent)
     }
 
     private var activityDetailsView: some View {
@@ -102,7 +106,7 @@ struct ActivityView: View {
     }
 
     private var activityTitleView: some View {
-        Text(state.isLocationUnavailable ? localizedString("shared_string_location_unknown") : state.title)
+        Text(state.isLocationUnavailable ? state.localizedString("shared_string_location_unknown") : state.title)
             .font(.subheadline.weight(.semibold))
             .lineLimit(Constants.singleLineLimit)
     }
@@ -123,18 +127,18 @@ struct ActivityView: View {
     }
 
     private var distanceView: some View {
-        metricView(state.distanceText, label: localizedString("shared_string_distance"))
-            .accessibilityLabel(localizedString(attributes.kind == .navigation ? "map_widget_distance_to_destination" : "shared_string_distance"))
+        metricView(state.distanceText, label: state.localizedString("shared_string_distance"))
+            .accessibilityLabel(state.localizedString(attributes.kind == .navigation ? "map_widget_distance_to_destination" : "shared_string_distance"))
     }
 
     private var durationView: some View {
-        metricView(state.durationText, label: localizedString(attributes.kind == .navigation ? "shared_string_time" : "map_widget_trip_recording_duration"))
-            .accessibilityLabel(localizedString(attributes.kind == .navigation ? "map_widget_time_to_destination" : "map_widget_trip_recording_duration"))
+        metricView(state.durationText, label: state.localizedString(attributes.kind == .navigation ? "shared_string_time" : "map_widget_trip_recording_duration"))
+            .accessibilityLabel(state.localizedString(attributes.kind == .navigation ? "map_widget_time_to_destination" : "map_widget_trip_recording_duration"))
     }
 
     private var recordingElevationView: some View {
-        metricView(String(format: localizedString("ltr_or_rtl_combine_via_slash"), state.uphillText, state.downhillText),
-                   label: String(format: localizedString("ltr_or_rtl_combine_via_slash"), localizedString("map_widget_trip_recording_uphill"), localizedString("map_widget_trip_recording_downhill")))
+        metricView(String(format: state.localizedString("ltr_or_rtl_combine_via_slash"), state.uphillText, state.downhillText),
+                   label: String(format: state.localizedString("ltr_or_rtl_combine_via_slash"), state.localizedString("map_widget_trip_recording_uphill"), state.localizedString("map_widget_trip_recording_downhill")))
             .accessibilityLabel(recordingElevationAccessibilityLabel)
             .accessibilityValue("")
     }
@@ -150,9 +154,9 @@ struct ActivityView: View {
     }
 
     private var navigationSummaryView: some View {
-        Text(!isDataOutdated && !state.isLocationUnavailable && !state.speedText.isEmpty ? state.speedText : localizedString("shared_string_navigation"))
+        Text(!isDataOutdated && !state.isLocationUnavailable && !state.speedText.isEmpty ? state.speedText : state.localizedString("shared_string_navigation"))
             .font(.caption).foregroundStyle(.secondary).lineLimit(Constants.singleLineLimit)
-            .accessibilityLabel(localizedString("shared_string_speed"))
+            .accessibilityLabel(state.localizedString("shared_string_speed"))
             .accessibilityValue(state.speedText)
             .accessibilityHidden(isDataOutdated || state.isLocationUnavailable || state.speedText.isEmpty)
     }
@@ -175,7 +179,7 @@ struct ActivityView: View {
     }
 
     private var recordingSpeedView: some View {
-        metricView(state.speedText, label: localizedString("shared_string_speed"), isProminent: true, alignment: .trailing)
+        metricView(state.speedText, label: state.localizedString("shared_string_speed"), isProminent: true, alignment: .trailing)
     }
 
     @ViewBuilder private var tripMetricsView: some View {
@@ -193,12 +197,12 @@ struct ActivityView: View {
         GeometryReader { geometry in
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.primary.opacity(Constants.progressBarBackgroundOpacity))
-                Capsule().fill(Color.iconColorSelected).frame(width: geometry.size.width * progress)
+                Capsule().fill(LiveActivityColors.accent).frame(width: geometry.size.width * progress)
             }
         }
         .frame(height: Constants.progressBarHeight)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(localizedString("shared_string_progress"))
+        .accessibilityLabel(state.localizedString("shared_string_progress"))
         .accessibilityValue(Text(progress, format: .percent.precision(.fractionLength(Constants.progressPercentageDecimalPlaces))))
     }
 
@@ -207,10 +211,10 @@ struct ActivityView: View {
             Text(arrivalTime, style: .time)
                 .font(.subheadline.bold()).monospacedDigit()
                 .lineLimit(Constants.singleLineLimit).minimumScaleFactor(Constants.metricValueMinimumScaleFactor)
-            Text(localizedString("access_arrival_time")).font(.caption2).foregroundStyle(.secondary).lineLimit(Constants.singleLineLimit)
+            Text(state.localizedString("access_arrival_time")).font(.caption2).foregroundStyle(.secondary).lineLimit(Constants.singleLineLimit)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(localizedString("access_arrival_time"))
+        .accessibilityLabel(state.localizedString("access_arrival_time"))
         .accessibilityValue(Text(arrivalTime, style: .time))
     }
 
@@ -367,7 +371,7 @@ struct ActivityView_Previews: PreviewProvider {
                                 width: CGFloat = Constants.previewWidth) -> some View {
         ActivityView(attributes: attributes(kind), state: state, isDataOutdated: isDataOutdated)
             .frame(width: width)
-            .background(Color.groupBg)
+            .background(LiveActivityColors.lockScreenBackground)
             .environment(\.colorScheme, .dark)
             .previewLayout(.sizeThatFits)
     }

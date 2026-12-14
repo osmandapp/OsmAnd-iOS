@@ -75,7 +75,6 @@
 		0AC13D2B271602F000142BFD /* OAAddWaypointViewController.xib in Resources */ = {isa = PBXBuildFile; fileRef = 0AC13D2A271602F000142BFD /* OAAddWaypointViewController.xib */; };
 		0AD1F3A626CC02B100EE4DFD /* OADownloadMultipleResourceViewController.mm in Sources */ = {isa = PBXBuildFile; fileRef = 0AD1F3A426CC02B100EE4DFD /* OADownloadMultipleResourceViewController.mm */; };
 		0AD1F3BA26CC0D6F00EE4DFD /* OAMapSettingsRoutesScreen.mm in Sources */ = {isa = PBXBuildFile; fileRef = 0AD1F3B926CC0D6F00EE4DFD /* OAMapSettingsRoutesScreen.mm */; };
-		0DE39BF7864B2DF6E2B5C4AF /* SharedColors.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 86F0A0BA8BCB115AB1B1BDF5 /* SharedColors.xcassets */; };
 		228EDAF170A7A81DF3A85783 /* UIImage+RouteActivityIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BD9FA9C2F7AD66558B5B407 /* UIImage+RouteActivityIcon.swift */; };
 		2702BC612EF98AD900A545A2 /* TopBottomValuesSliderTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = 2702BC602EF98AD900A545A2 /* TopBottomValuesSliderTableViewCell.xib */; };
 		2702BC622EF98AD900A545A2 /* TopBottomValuesSliderTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2702BC5F2EF98AD900A545A2 /* TopBottomValuesSliderTableViewCell.swift */; };
@@ -534,11 +533,11 @@
 		54A955062F4E950100549501 /* WidgetPanelColorViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54A955052F4E950100549501 /* WidgetPanelColorViewController.swift */; };
 		64B0053DFA8640C281A8569D /* LiveActivityPhase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D3A7E332733470882F0A760 /* LiveActivityPhase.swift */; };
 		682F705C70DF4F4A9E3F0EE9 /* LiveActivitiesBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E8148C914E8461887AE36FC /* LiveActivitiesBundle.swift */; };
+		682F705D70DF4F4A9E3F0EE9 /* LiveActivityResources.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E8148C924E8461887AE36FC /* LiveActivityResources.swift */; };
 		818F239B2C04EBF100A488C9 /* marine.render.xml in Resources */ = {isa = PBXBuildFile; fileRef = 818F239A2C04EBF000A488C9 /* marine.render.xml */; };
 		81AE516126298A3600BDF947 /* libGeographicLib_STATIC.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 81AE516026298A3600BDF947 /* libGeographicLib_STATIC.a */; };
 		81E0C9432D37DE5B00BC7D85 /* bundled_assets.json in Resources */ = {isa = PBXBuildFile; fileRef = 81E0C9422D37DE5A00BC7D85 /* bundled_assets.json */; };
 		81E0C9462D37DFCD00BC7D85 /* OABundledAsetts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81E0C9452D37DFC700BC7D85 /* OABundledAsetts.swift */; };
-		83D7206D17B643F5BA6274AD /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = BB451DF318D8F7D7005FBE09 /* Localizable.strings */; };
 		84185A821AA9A00D00F70328 /* StoreKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 84185A801AA99FFF00F70328 /* StoreKit.framework */; };
 		8424317C1AEEBEEB00925821 /* phrases in Resources */ = {isa = PBXBuildFile; fileRef = 842431791AEEBEEB00925821 /* phrases */; };
 		8433947B1FF4FA38006205A5 /* ding.aiff in Resources */ = {isa = PBXBuildFile; fileRef = 843394761FF4FA37006205A5 /* ding.aiff */; };
@@ -565,7 +564,6 @@
 		846310081A8E463B005B39F2 /* default.render.xml in Resources */ = {isa = PBXBuildFile; fileRef = 846310051A8E463B005B39F2 /* default.render.xml */; };
 		8463101E1A8E8951005B39F2 /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8463101B1A8E8951005B39F2 /* Images.xcassets */; };
 		846310211A8E8951005B39F2 /* Colors.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 846310201A8E8951005B39F2 /* Colors.xcassets */; };
-		846310221A8E8951005B39F2 /* SharedColors.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 86F0A0BA8BCB115AB1B1BDF5 /* SharedColors.xcassets */; };
 		847936ED2008B3D7006EBC7C /* AudioToolbox.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 847936EC2008B3D6006EBC7C /* AudioToolbox.framework */; };
 		84C41E571AB960070089EABB /* poi_types.xml in Resources */ = {isa = PBXBuildFile; fileRef = 84C41E541AB960070089EABB /* poi_types.xml */; };
 		84C41E5B1AB960D10089EABB /* phrases.xml in Resources */ = {isa = PBXBuildFile; fileRef = 84C41E581AB960D10089EABB /* phrases.xml */; };
@@ -2448,6 +2446,7 @@
 		0C8182EBDA7908CDF274FA4D /* ars */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = ars; path = ars.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
 		0E4DA44079A941CF8E86B30B /* HashHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HashHelper.swift; sourceTree = "<group>"; };
 		0E8148C914E8461887AE36FC /* LiveActivitiesBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivitiesBundle.swift; sourceTree = "<group>"; };
+		0E8148C924E8461887AE36FC /* LiveActivityResources.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityResources.swift; sourceTree = "<group>"; };
 		148094AEE96E39C20FEBF9B8 /* OACppRouteConverter.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OACppRouteConverter.mm; sourceTree = "<group>"; };
 		153B5979A977684A360DBEE5 /* nb */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = nb; path = nb.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
 		17B920021BF64FC6825F4B37 /* SharedObfResources.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedObfResources.swift; sourceTree = "<group>"; };
@@ -3156,7 +3155,6 @@
 		846310051A8E463B005B39F2 /* default.render.xml */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xml; name = default.render.xml; path = ../resources/rendering_styles/default.render.xml; sourceTree = "<group>"; };
 		8463101B1A8E8951005B39F2 /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = Resources/Images.xcassets; sourceTree = "<group>"; };
 		846310201A8E8951005B39F2 /* Colors.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Colors.xcassets; path = Resources/Colors.xcassets; sourceTree = "<group>"; };
-		86F0A0BA8BCB115AB1B1BDF5 /* SharedColors.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = SharedColors.xcassets; path = Resources/SharedColors.xcassets; sourceTree = "<group>"; };
 		84686AC31E0670F400DA09BC /* is */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = is; path = is.lproj/Localizable.strings; sourceTree = "<group>"; };
 		847936EC2008B3D6006EBC7C /* AudioToolbox.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AudioToolbox.framework; path = System/Library/Frameworks/AudioToolbox.framework; sourceTree = SDKROOT; };
 		849686BC1B0344D700FC8DDA /* be */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = be; path = be.lproj/Localizable.strings; sourceTree = "<group>"; };
@@ -7101,7 +7099,6 @@
 				843394751FF4FA37006205A5 /* sounds */,
 				8463101B1A8E8951005B39F2 /* Images.xcassets */,
 				846310201A8E8951005B39F2 /* Colors.xcassets */,
-				86F0A0BA8BCB115AB1B1BDF5 /* SharedColors.xcassets */,
 				BB451D8A18D70B4B005FBE09 /* Shipped */,
 				BB451D8918D70AE4005FBE09 /* Embedded */,
 				BBA858F517C222DC00AADCC7 /* OsmAnd-Info.plist */,
@@ -7181,6 +7178,7 @@
 				9487490E45FD4614B3666614 /* ActivityTurnView.swift */,
 				808F06CCEE5B4BE18FAF4B8E /* LiveActivities-Bridging-Header.h */,
 				0E8148C914E8461887AE36FC /* LiveActivitiesBundle.swift */,
+				0E8148C924E8461887AE36FC /* LiveActivityResources.swift */,
 				722F131D18FC4A68BBDEBDEE /* ActivityView.swift */,
 				79D19C95DDD34C11B45F99CB /* ActivitySymbolView.swift */,
 				B888FCD4C1477C59334F19AF /* Info.plist */,
@@ -11862,8 +11860,6 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				0DE39BF7864B2DF6E2B5C4AF /* SharedColors.xcassets in Resources */,
-				83D7206D17B643F5BA6274AD /* Localizable.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -11931,7 +11927,6 @@
 				46453B4828358854001F9A3A /* OAChoosePlanViewController.xib in Resources */,
 				8463101E1A8E8951005B39F2 /* Images.xcassets in Resources */,
 				846310211A8E8951005B39F2 /* Colors.xcassets in Resources */,
-				846310221A8E8951005B39F2 /* SharedColors.xcassets in Resources */,
 				DA5A841126C563A800F274C7 /* OATargetAddressViewController.xib in Resources */,
 				DA5A82A726C563A700F274C7 /* OAGPXRecTableViewCell.xib in Resources */,
 				818F239B2C04EBF100A488C9 /* marine.render.xml in Resources */,
@@ -12383,6 +12378,7 @@
 				D7D74763192B4F04BF6E8887 /* ActivityTurnView.swift in Sources */,
 				75D94B24D3E34D449F2B19D6 /* DeepLinkAppRoute.swift in Sources */,
 				682F705C70DF4F4A9E3F0EE9 /* LiveActivitiesBundle.swift in Sources */,
+				682F705D70DF4F4A9E3F0EE9 /* LiveActivityResources.swift in Sources */,
 				A2788E394BBF4ABCA5EC33AE /* ActivityView.swift in Sources */,
 				A8DE7EC78CF3462385DBCDBB /* ActivitySymbolView.swift in Sources */,
 				AED698C84A9E4DFCAAAF479A /* UIBezierPath+Extension.swift in Sources */,

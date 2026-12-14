@@ -30,7 +30,7 @@ struct ActivityTurnView: View {
     private let exitNumber: Int
 
     private var roundaboutView: some View {
-        ActivityTurnShape(turnPath: roundaboutPath).fill(Color.navArrowCircle)
+        ActivityTurnShape(turnPath: roundaboutPath).fill(LiveActivityColors.roundabout)
     }
 
     private var arrowView: some View {
@@ -49,7 +49,7 @@ struct ActivityTurnView: View {
 
     private var exitNumberText: some View {
         Text("\(exitNumber)")
-            .foregroundStyle(Color.widgetValue)
+            .foregroundStyle(LiveActivityColors.exitNumber)
             .lineLimit(Constants.exitNumberLineLimit)
             .minimumScaleFactor(Constants.exitNumberMinimumScaleFactor)
     }

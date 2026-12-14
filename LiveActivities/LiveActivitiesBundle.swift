@@ -33,16 +33,11 @@ struct LiveActivityWidget: Widget {
         }
     }
 
-    private var lockScreenBackgroundColor: Color {
-        // Keep the tint dark even when the Lock Screen initially provides a light appearance.
-        Color(uiColor: UIColor.groupBg.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark)))
-    }
-
     private func lockScreenView(_ context: ActivityViewContext<LiveActivityAttributes>) -> some View {
         ActivityView(attributes: context.attributes, state: context.state, isDataOutdated: context.isStale)
             .widgetURL(deepLinkURL(for: context.attributes.kind))
-            .background(lockScreenBackgroundColor)
-            .activityBackgroundTint(lockScreenBackgroundColor)
+            .background(LiveActivityColors.lockScreenBackground)
+            .activityBackgroundTint(LiveActivityColors.lockScreenBackground)
             .activitySystemActionForegroundColor(.white)
             .environment(\.colorScheme, .dark)
     }
@@ -68,7 +63,7 @@ struct LiveActivityWidget: Widget {
             minimalView(context)
         }
         .widgetURL(deepLinkURL(for: context.attributes.kind))
-        .keylineTint(Color.iconColorSelected)
+        .keylineTint(LiveActivityColors.accent)
     }
 
     private func deepLinkURL(for kind: LiveActivityKind) -> URL? {
@@ -80,7 +75,7 @@ struct LiveActivityWidget: Widget {
         if context.attributes.kind == .recording {
             Text(context.attributes.appName)
                 .font(.subheadline.bold())
-                .foregroundStyle(Color.iconColorSelected)
+                .foregroundStyle(LiveActivityColors.accent)
                 .lineLimit(Constants.singleLineLimit).minimumScaleFactor(Constants.expandedTextMinimumScaleFactor)
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         } else {

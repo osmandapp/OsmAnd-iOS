@@ -371,7 +371,8 @@
     {
         [OAUtilities showToast:nil details:[[OABackupError alloc] initWithError:error].getLocalizedError duration:.4 inView:self.view];
     }
-    else if (!_settingsHelper.isBackupSyncing && !_backupHelper.isBackupPreparing)
+
+    if (!_settingsHelper.isBackupSyncing && !_backupHelper.isBackupPreparing)
     {
         [_backupHelper prepareBackup];
     }

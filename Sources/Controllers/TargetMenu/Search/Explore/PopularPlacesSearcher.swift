@@ -150,7 +150,7 @@ final class PopularPlacesSearcher: NSObject {
     }
 
     var isDataSourceAvailable: Bool {
-        AFNetworkReachabilityManagerWrapper.isReachable() || OAAppSettings.sharedManager().wikiDataSourceType.get() != .online
+        NetworkMonitor.shared.isReachable || OAAppSettings.sharedManager().wikiDataSourceType.get() != .online
     }
 
     var filter: OAPOIUIFilter? {

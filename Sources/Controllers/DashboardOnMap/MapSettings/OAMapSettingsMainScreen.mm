@@ -34,7 +34,6 @@
 #import "OAWikipediaPlugin.h"
 #import "OAWeatherPlugin.h"
 #import "OAAutoObserverProxy.h"
-#import <AFNetworking/AFNetworkReachabilityManager.h>
 #import "GeneratedAssetSymbols.h"
 #import "OAPluginsHelper.h"
 #import "OAMapSource.h"
@@ -1451,7 +1450,7 @@
 
 - (void)installMapLayerFor:(id)param
 {
-    if (AFNetworkReachabilityManager.sharedManager.isReachable)
+    if (NetworkMonitor.shared.isReachable)
     {
         OAMapSettingsViewController *mapSettingsViewController = [[OAMapSettingsViewController alloc] initWithSettingsScreen:EMapSettingsScreenOnlineSources param:param];
         [mapSettingsViewController show:vwController.parentViewController parentViewController:vwController animated:YES];

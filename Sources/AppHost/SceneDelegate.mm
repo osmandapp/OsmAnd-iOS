@@ -25,7 +25,6 @@
 #import "OADiscountHelper.h"
 #import "OALinks.h"
 #import "OAFetchBackgroundDataOperation.h"
-#import <AFNetworking/AFNetworkReachabilityManager.h>
 #import "OAAppDelegate.h"
 #import "OAFirstUsageWizardController.h"
 #import "StartupLogging.h"

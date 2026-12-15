@@ -30,7 +30,7 @@ final class AstroGalleryLoader {
             return
         }
 
-        guard AFNetworkReachabilityManagerWrapper.isReachable() else {
+        guard NetworkMonitor.shared.isReachable else {
             cancelTaskOnly()
             loadFromCache(rawKey: rawKey, wikidataId: wikidataId)
             return

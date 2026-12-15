@@ -16,7 +16,6 @@
 #import "OAValueTableViewCell.h"
 #import "OATextMultilineTableViewCell.h"
 #import "OsmAnd_Maps-Swift.h"
-#import <AFNetworking/AFNetworkReachabilityManager.h>
 #import "OARootViewController.h"
 #import "GeneratedAssetSymbols.h"
 
@@ -103,7 +102,7 @@ typedef NS_ENUM(NSInteger, EOAOsmUploadViewConrollerMode) {
     
     if (_mode == EOAOsmUploadViewConrollerModeFailed)
     {
-        BOOL isNoInternet = !AFNetworkReachabilityManager.sharedManager.isReachable;
+        BOOL isNoInternet = !NetworkMonitor.shared.isReachable;
         
         OATableSectionData *section = [_data createNewSection];
         section.headerText = @" ";

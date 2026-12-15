@@ -25,7 +25,6 @@
 #import <AFNetworking/AFURLRequestSerialization.h>
 #import <AFNetworking/AFSecurityPolicy.h>
 #if !TARGET_OS_WATCH
-#import <AFNetworking/AFNetworkReachabilityManager.h>
 #endif
 
 #ifndef NS_DESIGNATED_INITIALIZER
@@ -75,10 +74,6 @@
 
  If any of these methods are overridden in a subclass, they _must_ call the `super` implementation first.
 
- ## Network Reachability Monitoring
-
- Network reachability status and change monitoring is available through the `reachabilityManager` property. Applications may choose to monitor network reachability conditions in order to prevent or suspend any outbound requests. See `AFNetworkReachabilityManager` for more details.
-
  ## NSCoding Caveats
 
  - Encoded managers do not include any block properties. Be sure to set delegate callback blocks when using `-initWithCoder:` or `NSKeyedUnarchiver`.
@@ -122,17 +117,6 @@ NS_ASSUME_NONNULL_BEGIN
  The security policy used by created request operations to evaluate server trust for secure connections. `AFURLSessionManager` uses the `defaultPolicy` unless otherwise specified.
  */
 @property (nonatomic, strong) AFSecurityPolicy *securityPolicy;
-
-#if !TARGET_OS_WATCH
-///--------------------------------------
-/// @name Monitoring Network Reachability
-///--------------------------------------
-
-/**
- The network reachability manager. `AFURLSessionManager` uses the `sharedManager` by default.
- */
-@property (readwrite, nonatomic, strong) AFNetworkReachabilityManager *reachabilityManager;
-#endif
 
 ///----------------------------
 /// @name Getting Session Tasks

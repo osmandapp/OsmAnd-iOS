@@ -462,7 +462,7 @@ final class TravelArticleDialogViewController: OABaseWebViewController, TravelAr
         }
         
         if let imageTitle, !imageTitle.isEmpty, let imagesDownloadMode = getImagesDownloadMode() {
-            let dontLoadImages = !isDownloadImagesOnlyNow() && (imagesDownloadMode.isDontDownload() || (imagesDownloadMode.isDownloadOnlyViaWifi() && AFNetworkReachabilityManagerWrapper.isReachableViaWWAN()))
+            let dontLoadImages = !isDownloadImagesOnlyNow() && (imagesDownloadMode.isDontDownload() || (imagesDownloadMode.isDownloadOnlyViaWifi() && NetworkMonitor.shared.isReachableViaWWAN))
             
             if !dontLoadImages {
                 let url = TravelArticle.getImageUrl(imageTitle: imageTitle, thumbnail: false)

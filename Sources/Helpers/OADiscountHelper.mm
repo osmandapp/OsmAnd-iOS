@@ -9,7 +9,7 @@
 //  git revision f5f971874f8bffbb6471d905f699874519957f4f
 
 #import "OADiscountHelper.h"
-#import <AFNetworking/AFNetworkReachabilityManager.h>
+#import "OsmAnd_Maps-Swift.h"
 #import "OAAppSettings.h"
 #import "OADiscountToolbarViewController.h"
 #import "OARootViewController.h"
@@ -229,7 +229,7 @@ static NSString *FEATURE_NAUTICAL = @"nautical";
     }
     
     NSTimeInterval currentTime = [[NSDate date] timeIntervalSince1970];
-    if ([OAAppSettings sharedManager].settingDoNotShowPromotions.get || currentTime - _lastCheckTime < 60 * 60 * 24 || !AFNetworkReachabilityManager.sharedManager.isReachable)
+    if ([OAAppSettings sharedManager].settingDoNotShowPromotions.get || currentTime - _lastCheckTime < 60 * 60 * 24 || !NetworkMonitor.shared.isReachable)
     {
         return;
     }
@@ -380,7 +380,7 @@ static NSString *FEATURE_NAUTICAL = @"nautical";
                         if ([self isAnyInAppPurchased:purchasedInApps])
                             return;
                         
-                        if (AFNetworkReachabilityManager.sharedManager.isReachable)
+                        if (NetworkMonitor.shared.isReachable)
                         {
                             [helper requestProductsWithCompletionHandler:^(BOOL success) {
                                 

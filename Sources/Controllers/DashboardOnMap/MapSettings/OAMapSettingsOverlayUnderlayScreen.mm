@@ -24,7 +24,6 @@
 #import "OAMapCreatorHelper.h"
 #import "OAAutoObserverProxy.h"
 #import "OAResourcesUIHelper.h"
-#import <AFNetworking/AFNetworkReachabilityManager.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import "GeneratedAssetSymbols.h"
 #import "OAMapSource.h"
@@ -487,7 +486,7 @@ static NSInteger kButtonsSection;
 
 - (void) installMorePressed
 {
-    if (AFNetworkReachabilityManager.sharedManager.isReachable)
+    if (NetworkMonitor.shared.isReachable)
     {
         OAMapSettingsViewController *mapSettingsViewController = [[OAMapSettingsViewController alloc] initWithSettingsScreen:EMapSettingsScreenOnlineSources];
         [mapSettingsViewController show:vwController.parentViewController parentViewController:vwController animated:YES];

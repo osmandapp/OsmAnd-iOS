@@ -22,7 +22,6 @@
 #import "OADownloadTask.h"
 #import "Localization.h"
 #import "OAResourcesUIHelper.h"
-#import <AFNetworking/AFNetworkReachabilityManager.h>
 #import "OAManageResourcesViewController.h"
 #import "OAResourcesInstaller.h"
 #import "GeneratedAssetSymbols.h"
@@ -767,13 +766,13 @@
         if (forecastsToDownload.count > 0)
         {
             downloadingBlock = ^{
-                if (!AFNetworkReachabilityManager.sharedManager.isReachable)
+                if (!NetworkMonitor.shared.isReachable)
                 {
                     [OAResourcesUIHelper showNoInternetAlert];
                     [forecastsToDownload removeAllObjects];
                     [forecastRegionsToDownload removeAllObjects];
                 }
-                else if (AFNetworkReachabilityManager.sharedManager.isReachableViaWiFi)
+                else if (NetworkMonitor.shared.isReachableViaWiFi)
                 {
                     [_weatherHelper downloadForecastsByRegionIds:forecastsToDownload];
                     [forecastsToDownload removeAllObjects];

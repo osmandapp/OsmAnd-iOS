@@ -16,7 +16,6 @@
 #import "OAAutoObserverProxy.h"
 #import "OAUtilities.h"
 #import "OALog.h"
-#import <AFNetworking/AFNetworkReachabilityManager.h>
 #import "OAManageResourcesViewController.h"
 #import "OAAppVersion.h"
 #import "OAPOIHelper.h"
@@ -806,7 +805,7 @@ static OASBoolean *boxedMatch(OsmAnd::ICU::MatchResult result)
     // Load resources list
 
     // If there's no repository available and there's internet connection, just update it
-    if (!self.resourcesManager->isRepositoryAvailable() && AFNetworkReachabilityManager.sharedManager.isReachable)
+    if (!self.resourcesManager->isRepositoryAvailable() && NetworkMonitor.shared.isReachable)
     {
         [self startRepositoryUpdateAsync:YES];
         LogStartup(@"repository update started async");
@@ -1358,7 +1357,7 @@ static OASBoolean *boxedMatch(OsmAnd::ICU::MatchResult result)
 
 - (void) checkAndDownloadOsmAndLiveUpdates:(BOOL)checkUpdatesAsync
 {
-    if (!AFNetworkReachabilityManager.sharedManager.isReachable)
+    if (!NetworkMonitor.shared.isReachable)
         return;
 
     @synchronized (self)
@@ -1374,7 +1373,7 @@ static OASBoolean *boxedMatch(OsmAnd::ICU::MatchResult result)
 
 - (void) checkAndDownloadWeatherForecastsUpdates
 {
-    if (!AFNetworkReachabilityManager.sharedManager.isReachable)
+    if (!NetworkMonitor.shared.isReachable)
         return;
 
     @synchronized (self)

@@ -20,7 +20,7 @@
 #import "OACollapsableLabelView.h"
 #import "OAOsmEditingPlugin.h"
 #import "OAOsmNotePoint.h"
-#import <AFNetworking/AFNetworkReachabilityManager.h>
+#import "OsmAnd_Maps-Swift.h"
 #import "OAOnlineOsmNoteWrapper.h"
 #import "OAPluginsHelper.h"
 #import "GeneratedAssetSymbols.h"

@@ -109,7 +109,7 @@ final class ImageViewerController: UIViewController {
                         return
                     }
                     // High-res not in cache
-                    if AFNetworkReachabilityManagerWrapper.isReachable() {
+                    if NetworkMonitor.shared.isReachable {
                         placeholder.remove(from: self.imageView)
                         self.imageView.kf.indicatorType = .activity
                         // Download high-res

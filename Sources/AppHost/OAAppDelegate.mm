@@ -35,7 +35,6 @@
 #import "OAFetchBackgroundDataOperation.h"
 #import "OACloudAccountVerificationViewController.h"
 #import "OARootViewController.h"
-#import <AFNetworking/AFNetworkReachabilityManager.h>
 #import "StartupLogging.h"
 #import "OsmAnd_Maps-Swift.h"
 #import "OAMemoryLog.h"
@@ -246,11 +245,10 @@ NSNotificationName const OALaunchUpdateStateNotification = @"OALaunchUpdateState
 
 - (void)requestUpdatesOnNetworkReachable
 {
-    [AFNetworkReachabilityManager.sharedManager startMonitoring];
-    [AFNetworkReachabilityManager.sharedManager setReachabilityStatusChangeBlock:^(AFNetworkReachabilityStatus status) {
+    [NetworkMonitor.shared setStatusChangeHandler:^(NetworkReachabilityStatus status) {
         [NSNotificationCenter.defaultCenter postNotificationName:kReachabilityChangedNotification object:nil];
 
-        if (status == AFNetworkReachabilityStatusReachableViaWWAN || status == AFNetworkReachabilityStatusReachableViaWiFi)
+        if (status == NetworkReachabilityStatusReachableViaWWAN || status == NetworkReachabilityStatusReachableViaWiFi)
         {
             [_app checkAndDownloadOsmAndLiveUpdates:YES];
             [_app checkAndDownloadWeatherForecastsUpdates];

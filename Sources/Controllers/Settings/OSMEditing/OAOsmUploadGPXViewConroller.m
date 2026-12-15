@@ -26,7 +26,6 @@
 #import "OATitleIconProgressbarCell.h"
 #import "OABackupListeners.h"
 #import "OATextMultilineTableViewCell.h"
-#import <AFNetworking/AFNetworkReachabilityManager.h>
 #import "OsmAnd_Maps-Swift.h"
 #import "GeneratedAssetSymbols.h"
 #import "OAPluginsHelper.h"
@@ -534,7 +533,7 @@ typedef NS_ENUM(NSInteger, EOAOsmUploadGPXViewControllerMode) {
 {
     if (_mode == EOAOsmUploadGPXViewControllerModeInitial)
     {
-        if (!AFNetworkReachabilityManager.sharedManager.isReachable)
+        if (!NetworkMonitor.shared.isReachable)
         {
             [self updateScreenMode:EOAOsmUploadGPXViewControllerModeNoInternet];
             [self generateData];

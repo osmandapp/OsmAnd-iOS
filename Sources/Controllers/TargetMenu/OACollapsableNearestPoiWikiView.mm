@@ -32,7 +32,6 @@
 #import "OAPluginsHelper.h"
 #import "GeneratedAssetSymbols.h"
 #import "OsmAnd_Maps-Swift.h"
-#import <AFNetworking/AFNetworkReachabilityManager.h>
 
 #define kButtonHeight 36.0
 #define kDefaultZoomOnShow 16.0f
@@ -164,7 +163,7 @@
             
             [self addSubview:bannerView];
             
-            if (![helper productsLoaded] && AFNetworkReachabilityManager.sharedManager.isReachable)
+            if (![helper productsLoaded] && NetworkMonitor.shared.isReachable)
             {
                 [helper requestProductsWithCompletionHandler:^(BOOL success) {
                     

@@ -9,7 +9,6 @@
 #import "OAResourcesUIHelper.h"
 #import "OARasterTileCoordinates.h"
 #import "OAMapRendererView.h"
-#import <AFNetworking/AFNetworkReachabilityManager.h>
 #import <MBProgressHUD.h>
 #import "OALog.h"
 #import "OADownloadsManager.h"
@@ -1502,7 +1501,7 @@ includeHidden:(BOOL)includeHidden
 + (NSString *)messageResourceStartDownload:(NSString *)resourceName stringifiedSize:(NSString *)stringifiedSize isOutdated:(BOOL)isOutdated
 {
     NSMutableString *message;
-    if (AFNetworkReachabilityManager.sharedManager.isReachableViaWWAN)
+    if (NetworkMonitor.shared.isReachableViaWWAN)
     {
         message = !isOutdated ? [[NSString stringWithFormat:OALocalizedString(@"res_inst_avail_cell_q"), resourceName, stringifiedSize] mutableCopy] : [OALocalizedString(@"res_upd_avail_q") mutableCopy];
         [message appendString:@" "];
@@ -1586,12 +1585,12 @@ includeHidden:(BOOL)includeHidden
     if (![self.class verifySpaceAvailableDownloadAndUnpackResource:spaceNeeded withResourceName:resourceName asUpdate:YES])
         return;
     
-    if (!AFNetworkReachabilityManager.sharedManager.isReachable)
+    if (!NetworkMonitor.shared.isReachable)
     {
         if (!silent)
         	[self showNoInternetAlert];
     }
-    else if (AFNetworkReachabilityManager.sharedManager.isReachableViaWiFi)
+    else if (NetworkMonitor.shared.isReachableViaWiFi)
     {
         [self handleMapVariantConflictsForItems:@[item]
                                      sourceView:sourceView
@@ -1685,11 +1684,11 @@ includeHidden:(BOOL)includeHidden
     if (![self.class verifySpaceAvailableDownloadAndUnpackResource:totalSpaceNeeded withResourceName:resourceName asUpdate:YES])
         return;
     
-    if (!AFNetworkReachabilityManager.sharedManager.isReachable)
+    if (!NetworkMonitor.shared.isReachable)
     {
         [self showNoInternetAlert];
     }
-    else if (AFNetworkReachabilityManager.sharedManager.isReachableViaWiFi)
+    else if (NetworkMonitor.shared.isReachableViaWiFi)
     {
         [self handleMapVariantConflictsForItems:items
                                      sourceView:sourceView
@@ -1746,11 +1745,11 @@ includeHidden:(BOOL)includeHidden
     if (![self.class verifySpaceAvailableDownloadAndUnpackResource:spaceNeeded withResourceName:resourceName asUpdate:YES])
         return;
 
-    if (!AFNetworkReachabilityManager.sharedManager.isReachable)
+    if (!NetworkMonitor.shared.isReachable)
     {
         [self showNoInternetAlert];
     }
-    else if (AFNetworkReachabilityManager.sharedManager.isReachableViaWiFi)
+    else if (NetworkMonitor.shared.isReachableViaWiFi)
     {
         [self.class startDownloadOf:resourceInRepository resourceName:resourceName resourceItem:item onTaskCreated:onTaskCreated onTaskResumed:onTaskResumed];
     }
@@ -1789,7 +1788,7 @@ includeHidden:(BOOL)includeHidden
 
         NSString *regionId = [OAWeatherHelper checkAndGetRegionId:item.worldRegion];
 
-        AFNetworkReachabilityManager *networkManager = [AFNetworkReachabilityManager sharedManager];
+        NetworkMonitor *networkManager = NetworkMonitor.shared;
         if (!networkManager.isReachable)
             return;
         else if (!networkManager.isReachableViaWiFi && [OAWeatherHelper getPreferenceWeatherAutoUpdate:regionId] == EOAWeatherAutoUpdateOverWIFIOnly)

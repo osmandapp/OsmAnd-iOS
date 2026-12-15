@@ -18,7 +18,6 @@
 #import "OAAppSettings.h"
 #import "OAProducts.h"
 #import "OAExportSettingsType.h"
-#import <AFNetworking/AFNetworkReachabilityManager.h>
 #import "OsmAnd_Maps-Swift.h"
 
 
@@ -1789,7 +1788,7 @@ static OASubscriptionState *EXPIRED;
 
 - (BOOL) needRequestBackupPurchase
 {
-    return AFNetworkReachabilityManager.sharedManager.isReachable && (!_backupPurchaseRequested || NSDate.date.timeIntervalSince1970 - _lastBackupPurchaseCheckTime > PURCHASE_VALIDATION_PERIOD_SEC);
+    return NetworkMonitor.shared.isReachable && (!_backupPurchaseRequested || NSDate.date.timeIntervalSince1970 - _lastBackupPurchaseCheckTime > PURCHASE_VALIDATION_PERIOD_SEC);
 }
 
 - (void) getActiveProducts:(RequestActiveProductsCompletionHandler)onComplete
@@ -2311,7 +2310,7 @@ static OASubscriptionState *EXPIRED;
 
 - (void) checkBackupPurchase
 {
-    if (AFNetworkReachabilityManager.sharedManager.isReachable)
+    if (NetworkMonitor.shared.isReachable)
         [self checkBackupPurchase:nil];
 }
 

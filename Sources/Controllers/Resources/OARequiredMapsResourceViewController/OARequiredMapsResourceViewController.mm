@@ -513,7 +513,7 @@
 
 - (void)onCalculateOnlineButtonPressed:(id)sender
 {
-    if (AFNetworkReachabilityManager.sharedManager.isReachable)
+    if (NetworkMonitor.shared.isReachable)
     {
         auto missingMapsCalculator = [MissingMapsCalculator new];
         OARouteCalculationResult *prevRoute = [OARoutingHelper.sharedInstance getRoute];
@@ -570,7 +570,7 @@
 {
     if (_selectedResourcesItems.count > 0)
     {
-        if (AFNetworkReachabilityManager.sharedManager.isReachable)
+        if (NetworkMonitor.shared.isReachable)
         {
             if (self.onTapDownloadButtonCallback)
                 self.onTapDownloadButtonCallback();

@@ -34,7 +34,6 @@
 #import "OAOpenStreetMapRemoteUtil.h"
 #import "OAOsmBugsRemoteUtil.h"
 #import "OAOsmBugsLocalUtil.h"
-#import <AFNetworking/AFNetworkReachabilityManager.h>
 #import "OAEditPOIData.h"
 #import "OAOsmNotePoint.h"
 #import "OAOsmNoteViewController.h"
@@ -113,7 +112,7 @@
 
 - (id<OAOpenStreetMapUtilsProtocol>)getPoiModificationUtil
 {
-    if (AFNetworkReachabilityManager.sharedManager.isReachable && !_settings.offlineEditing.get)
+    if (NetworkMonitor.shared.isReachable && !_settings.offlineEditing.get)
         return _remoteUtil;
     else
         return _localUtil;

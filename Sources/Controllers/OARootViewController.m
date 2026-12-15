@@ -9,7 +9,7 @@
 #import "OARootViewController.h"
 #import <SafariServices/SafariServices.h>
 #import <MBProgressHUD.h>
-#import <AFNetworking/AFNetworkReachabilityManager.h>
+#import "OsmAnd_Maps-Swift.h"
 #import "OAAppDelegate.h"
 #import "OAMapViewTrackingUtilities.h"
 #import "OAMenuOriginViewControllerProtocol.h"
@@ -645,7 +645,7 @@ typedef enum : NSUInteger {
 
     if (![_iapHelper productsLoaded] || reload)
     {
-        if (AFNetworkReachabilityManager.sharedManager.isReachable)
+        if (NetworkMonitor.shared.isReachable)
         {
             if (showProgress)
                 [self showProgress:EOARequestProductsProgressType];
@@ -841,7 +841,7 @@ typedef enum : NSUInteger {
 
 - (void) reachabilityChanged:(NSNotification *)notification
 {
-    if (AFNetworkReachabilityManager.sharedManager.isReachable)
+    if (NetworkMonitor.shared.isReachable)
     {
         if (_productsRequestNeeded)
         {

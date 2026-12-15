@@ -12,7 +12,7 @@
 #import "OAAutoObserverProxy.h"
 #import "OAObservable.h"
 #import "OADownloadTask.h"
-#import <AFNetworking/AFNetworkReachabilityManager.h>
+#import "OsmAnd_Maps-Swift.h"
 
 @implementation OAFetchBackgroundDataOperation
 {
@@ -70,7 +70,7 @@
     do {
         [NSThread sleepForTimeInterval:0.5];
 
-        hasNetworkConnection = AFNetworkReachabilityManager.sharedManager.isReachable;
+        hasNetworkConnection = NetworkMonitor.shared.isReachable;
         hasTasks = [downloadManager numberOfDownloadTasksWithKeySuffix:@".live.obf"] > 0;
 
         NSLog(@"OAFetchBackgroundDataOperation processing live tasks %d", [downloadManager numberOfDownloadTasksWithKeySuffix:@".live.obf"]);
@@ -94,7 +94,7 @@
         do {
             [NSThread sleepForTimeInterval:0.5];
 
-            hasNetworkConnection = AFNetworkReachabilityManager.sharedManager.isReachable;
+            hasNetworkConnection = NetworkMonitor.shared.isReachable;
             hasTasks = [downloadManager numberOfDownloadTasksWithKeySuffix:@"tifsqlite"] > 0;
 
             NSLog(@"OAFetchBackgroundDataOperation processing forecasts tasks %d", [downloadManager numberOfDownloadTasksWithKeySuffix:@"tifsqlite"]);

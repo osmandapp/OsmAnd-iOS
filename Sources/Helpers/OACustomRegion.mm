@@ -14,7 +14,7 @@
 #import "OADownloadDescriptionInfo.h"
 #import "OAOcbfHelper.h"
 #import "OsmAndApp.h"
-#import <AFNetworking/AFNetworkReachabilityManager.h>
+#import "OsmAnd_Maps-Swift.h"
 
 #import "OAIndexConstants.h"
 
@@ -241,7 +241,7 @@
 {
     if (!_dynamicItemsJson && _dynamicDownloadItems
         && _dynamicDownloadItems.url.length > 0
-        && AFNetworkReachabilityManager.sharedManager.isReachable)
+        && NetworkMonitor.shared.isReachable)
     {
         NSURL *urlObj = [[NSURL alloc] initWithString:_dynamicDownloadItems.url];
         NSURLSession *aSession = [NSURLSession sessionWithConfiguration:[NSURLSessionConfiguration defaultSessionConfiguration]];

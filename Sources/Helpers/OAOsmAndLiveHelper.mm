@@ -13,7 +13,7 @@
 #import "Localization.h"
 #import "OAObservable.h"
 #import "OsmAndApp.h"
-#import <AFNetworking/AFNetworkReachabilityManager.h>
+#import "OsmAnd_Maps-Swift.h"
 
 #define kLiveUpdatesOnPrefix @"live_updates_on_"
 #define kLiveUpdatesWifiPrefix @"download_via_wifi_"
@@ -139,9 +139,9 @@
         NSString *regionNameStr = regionName.toNSString();
         if (forceUpdate || [OAOsmAndLiveHelper getPreferenceEnabledForLocalIndex:regionNameStr])
         {
-            AFNetworkReachabilityStatus status = AFNetworkReachabilityManager.sharedManager.networkReachabilityStatus;
+            NetworkReachabilityStatus status = NetworkMonitor.shared.status;
             BOOL downloadOnlyViaWiFi = [OAOsmAndLiveHelper getPreferenceWifiForLocalIndex:regionNameStr];
-            if (status == AFNetworkReachabilityStatusNotReachable || (status != AFNetworkReachabilityStatusReachableViaWiFi && downloadOnlyViaWiFi))
+            if (status == NetworkReachabilityStatusNotReachable || (status != NetworkReachabilityStatusReachableViaWiFi && downloadOnlyViaWiFi))
                 return;
 
             NSTimeInterval updateTime = [OAOsmAndLiveHelper getPreferenceLastUpdateForLocalIndex:regionNameStr];

@@ -130,11 +130,12 @@ static const int START_ZOOM = 6;
     if (![OAPluginsHelper isEnabled:OAParkingPositionPlugin.class])
         return nil;
 
-    OAFavoriteGroup *personal = [OAFavoritesHelper groupByName:kPersonalCategory];
-    for (OAFavoriteItem *point in personal.points)
+    OASpecialPointType *parkingType = OASpecialPointType.PARKING;
+    OAFavoriteGroup *group = [OAFavoritesHelper groupByName:parkingType.getCategory];
+    for (OAFavoriteItem *point in group.points)
     {
-        if (point.specialPointType == OASpecialPointType.PARKING && !point.isVisible)
-            return point;
+        if (point.specialPointType == parkingType)
+            return point.isVisible ? nil : point;
     }
     return nil;
 }

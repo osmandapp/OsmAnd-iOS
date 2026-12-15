@@ -116,7 +116,7 @@
 
 - (CPListItem *)moreItemForItems:(NSArray<CPListItem *> *)items
 {
-    NSString *title = OALocalizedString(@"carplay_more");
+    NSString *title = OALocalizedString(@"show_more");
     CPListItem *moreItem = [[CPListItem alloc] initWithText:title
                                                detailText:nil
                                                     image:nil

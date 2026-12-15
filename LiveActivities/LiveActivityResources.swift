@@ -30,9 +30,16 @@ enum LiveActivityColors {
 extension LiveActivityContent {
     private static let englishBundle = localizationBundle(for: "en")
 
-    var usesRightToLeftLayout: Bool {
-        guard let languageCode = displayLanguageCode else { return false }
-        return Locale.Language(identifier: languageCode).characterDirection == .rightToLeft
+    var localizedLayoutDirection: LayoutDirection? {
+        guard let languageCode = displayLanguageCode else { return nil }
+        switch Locale.Language(identifier: languageCode).characterDirection {
+        case .leftToRight:
+            return .leftToRight
+        case .rightToLeft:
+            return .rightToLeft
+        default:
+            return nil
+        }
     }
 
     private var displayLanguageCode: String? {

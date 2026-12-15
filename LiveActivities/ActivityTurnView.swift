@@ -22,6 +22,8 @@ struct ActivityTurnView: View {
             }
         }
         .aspectRatio(Constants.aspectRatio, contentMode: .fit)
+        // Maneuver paths and the exit number use physical coordinates.
+        .environment(\.layoutDirection, .leftToRight)
     }
 
     private let arrowPath: Path

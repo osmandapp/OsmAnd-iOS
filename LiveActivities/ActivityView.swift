@@ -33,7 +33,7 @@ struct ActivityView: View {
             .dynamicTypeSize(...(attributes.kind == .recording ? DynamicTypeSize.xxLarge : .accessibility5))
             .foregroundStyle(.primary)
             .accessibilityElement(children: .contain)
-            .environment(\.layoutDirection, state.usesRightToLeftLayout ? .rightToLeft : layoutDirection)
+            .environment(\.layoutDirection, state.localizedLayoutDirection ?? layoutDirection)
     }
 
     @Environment(\.layoutDirection)
@@ -261,7 +261,6 @@ struct ActivityView_Previews: PreviewProvider {
             preview(navigation, width: Constants.wideWidth).previewDisplayName("Large text · 430 pt")
                 .dynamicTypeSize(.accessibility3)
             preview(rtlNavigation, width: Constants.narrowWidth).previewDisplayName("RTL · 320 pt")
-                .environment(\.layoutDirection, .rightToLeft)
         }
     }
 
@@ -356,6 +355,7 @@ struct ActivityView_Previews: PreviewProvider {
 
     static var rtlNavigation: LiveActivityContent {
         var state = navigation
+        state.languageCode = "ar"
         state.title = "انعطف يمينًا ثم تابع السير"
         state.subtitle = "شارع الشيخ محمد بن راشد آل مكتوم"
         return state

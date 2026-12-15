@@ -1574,16 +1574,15 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
     @objc private func onNavbarMoveButtonClicked() {
         guard !selectedTracks.isEmpty || !selectedFolders.isEmpty else { return }
         let validFolders = selectedFolders.filter { smartFolderHelper.getSmartFolder(name: $0) == nil }
-        let fullFolderPaths = validFolders.map { folderName -> String in
-            var trimmedPath = currentFolderPath.hasPrefix("/") ? String(currentFolderPath.dropFirst()) : currentFolderPath
-            trimmedPath = trimmedPath.appendingPathComponent(folderName)
-            return trimmedPath
+        let movedFolders = validFolders.compactMap { folderName in
+            currentFolder.getSubFolders().first { $0.getDirName(includingSubdirs: false) == folderName }
         }
-        
-        if let viewController = OASelectTrackFolderViewController(selectedFolderName: currentFolderPath, excludedSubfolderPaths: fullFolderPaths) {
-            viewController.delegate = self
-            present(UINavigationController(rootViewController: viewController), animated: true)
+        let movedTracks = selectedTracks.map { track -> TrackItem in
+            let trackItem = TrackItem(file: track.file)
+            trackItem.dataItem = track
+            return trackItem
         }
+        MoveTracksViewController.present(from: self, rootFolder: currentFolder.getRootFolder(), movedFolders: movedFolders, movedTracks: movedTracks, delegate: self)
     }
     
     @objc private func onNavbarChangeAppearanceButtonClicked() {
@@ -1820,13 +1819,9 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
         guard smartFolderHelper.getSmartFolder(name: destinationFolderName) == nil else { return }
         var trimmedPath = currentFolderPath.hasPrefix("/") ? currentFolderPath.substring(from: 1) : currentFolderPath
         trimmedPath = trimmedPath.appendingPathComponent(destinationFolderName)
+        guard let folder = currentFolder.getSubFolders().first(where: { $0.getDirName(includingSubdirs: false) == destinationFolderName }) else { return }
         selectedFolderPath = trimmedPath
-        let selectedFolderName = trimmedPath.deletingLastPathComponent()
-        if let vc = OASelectTrackFolderViewController(selectedFolderName: selectedFolderName, excludedSubfolderPath: trimmedPath) {
-            vc.delegate = self
-            let navController = UINavigationController(rootViewController: vc)
-            present(navController, animated: true)
-        }
+        MoveTracksViewController.present(from: self, rootFolder: currentFolder.getRootFolder(), movedFolders: [folder], movedTracks: [], delegate: self)
     }
     
     private func onFolderDeleteButtonClicked(folderName: String, tracksCount: Int) {
@@ -2023,11 +2018,7 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
         guard let trackItem else { return }
 
         selectedTrack = trackItem
-        if let vc = OASelectTrackFolderViewController(selectedFolderName: trackItem.gpxFolderName) {
-            vc.delegate = self
-            let navController = UINavigationController(rootViewController: vc)
-            present(navController, animated: true)
-        }
+        MoveTracksViewController.present(from: self, rootFolder: currentFolder.getRootFolder(), movedFolders: [], movedTracks: [trackItem], delegate: self)
     }
     
     private func onTrackDeleteClicked(trackItem: TrackItem?) {

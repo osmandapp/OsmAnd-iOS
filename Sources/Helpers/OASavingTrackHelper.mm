@@ -61,8 +61,6 @@
 
 #define recordedTrackFolder @"/rec/"
 
-NSNotificationName const OARecordingTrackAnalysisUpdatedNotification = @"OARecordingTrackAnalysisUpdatedNotification";
-
 static const NSInteger kDBVersion = 1;
 // Preserve the existing iOS/Android recording rule: a gap over 3 minutes starts a new segment.
 // Use the same threshold when restoring the current recording so restarts do not change its segments.
@@ -1002,12 +1000,10 @@ static NSString * const kCurrentTrackIdentifier = @"current_recording_track_iden
         OASGpxTrackAnalysis *analysis = [snapshot getAnalysisFileTimestamp:0 fromDistance:nil toDistance:nil pointsAnalyzer:nil collectPointData:NO];
         // Use the same original-segment duration in recording widgets and Live Activity.
         analysis.timeSpanWithoutGaps = timeWithoutGaps;
-        BOOL accepted;
         @synchronized (self)
         {
             _trackAnalysisPending = NO;
-            accepted = revision >= _currentTrackAnalysisRevision;
-            if (accepted)
+            if (revision >= _currentTrackAnalysisRevision)
             {
                 _currentTrackAnalysis = analysis;
                 _currentTrackAnalysisRevision = revision;
@@ -1019,8 +1015,6 @@ static NSString * const kCurrentTrackIdentifier = @"current_recording_track_iden
         }
 
         dispatch_async(dispatch_get_main_queue(), ^{
-            if (accepted)
-                [NSNotificationCenter.defaultCenter postNotificationName:OARecordingTrackAnalysisUpdatedNotification object:self];
             [OARootViewController.instance.mapPanel.hudViewController updateInfo];
             [LiveActivityManager.shared refresh];
         });

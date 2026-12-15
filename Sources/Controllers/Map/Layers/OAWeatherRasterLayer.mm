@@ -207,11 +207,11 @@
         _timePeriodStart = [[NSDate now] timeIntervalSince1970] * 1000;
     
     int64_t dayStart = [OAOsmAndFormatter getStartOfDayForTime:_timePeriodStart / 1000] * 1000;
-    int64_t dayEnd = dayStart + DAY_IN_MILLISECONDS;
+    int64_t dayEnd = [OAOsmAndFormatter getStartOfDayForTime:(dayStart + DAY_IN_MILLISECONDS * 3 / 2) / 1000] * 1000;
     if (dateTime < dayStart || dateTime > dayEnd)
     {
         dayStart = [OAOsmAndFormatter getStartOfDayForTime:dateTime / 1000] * 1000;
-        dayEnd = dayStart + DAY_IN_MILLISECONDS;
+        dayEnd = [OAOsmAndFormatter getStartOfDayForTime:(dayStart + DAY_IN_MILLISECONDS * 3 / 2) / 1000] * 1000;
     }
     
     int64_t todayStep = HOUR_IN_MILLISECONDS;

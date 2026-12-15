@@ -843,9 +843,8 @@
 
 + (NSDate *)roundForecastTimeToHour:(NSDate *)date
 {
-    NSDate *roundedDate;
-    [NSCalendar.autoupdatingCurrentCalendar rangeOfUnit:NSCalendarUnitHour startDate:&roundedDate interval:NULL forDate:date];
-    return roundedDate;
+    NSTimeInterval hour = 3600.0;
+    return [NSDate dateWithTimeIntervalSince1970:floor(date.timeIntervalSince1970 / hour) * hour];
 }
 
 + (NSDate *)roundForecastTimeToDataStep:(NSDate *)date

@@ -52,10 +52,8 @@ static const int kForecastWholeDayMarksCount = 24 * kForecastStepsPerHour + 1; /
     
     for (NSInteger hour = 1; hour < hourSteps; hour++)
     {
-        NSDate *nextHourDate = [calendar dateByAddingUnit:NSCalendarUnitHour
-                                                    value:hour
-                                                   toDate:startOfDay
-                                                  options:0];
+        dayComponents.hour = hour;
+        NSDate *nextHourDate = [calendar dateFromComponents:dayComponents];
         [timeValues addObject:nextHourDate];
     }
     
@@ -73,16 +71,17 @@ static const int kForecastWholeDayMarksCount = 24 * kForecastStepsPerHour + 1; /
                 // 0.0  2.5  5.0  7.5  10.0  12.5  15.0 - clear minutes from slider
                 // 0.0  3.0  5.0  8.0  10.0  13.0  15.0 - rounded minutes
                 NSInteger minutes = round(step * kForecastStepDuration);
-            
-                NSDate *nextStepDate = [calendar dateByAddingUnit:NSCalendarUnitMinute
-                                                            value:minutes
-                                                           toDate:data
-                                                          options:0];
-                
+                dayComponents.hour = index;
+                dayComponents.minute = minutes;
+                NSDate *nextStepDate = [calendar dateFromComponents:dayComponents];
                 [timeValuesTotal addObject:nextStepDate];
             }
         }
         
+    }
+    for (NSInteger index = timeValuesTotal.count - 1; index > 0; index--)
+    {
+        timeValuesTotal[index - 1] = [timeValuesTotal[index - 1] earlierDate:timeValuesTotal[index]];
     }
     // [21:00, 21:03, 21:05, 21:08, 21:10, 21:13  ...  23:58, 00:00 ...  20:58, 21:00]
     _timeValues = timeValuesTotal;
@@ -142,16 +141,16 @@ static const int kForecastWholeDayMarksCount = 24 * kForecastStepsPerHour + 1; /
 
 - (NSString *) getSelectingMarkTitleTextAtIndex:(NSInteger)index
 {
-    if (index < 0 || index >= kForecastWholeDayMarksCount - 1)
+    if (index < 0 || index >= _timeValues.count)
     {
         return @"00:00";
     }
-    NSInteger hours = index / kForecastStepsPerHour;
-    NSInteger minutes = round((index % kForecastStepsPerHour) * kForecastStepDuration); // 0, 3, 5, 8, 10, 13, 15 ...
 
+    NSDateComponents *timeComponents = [NSCalendar.autoupdatingCurrentCalendar components:NSCalendarUnitHour | NSCalendarUnitMinute fromDate:_timeValues[index]];
+    NSInteger hours = timeComponents.hour;
+    NSInteger minutes = timeComponents.minute; // 0, 3, 5, 8, 10, 13, 15 ...
     NSString *hourString = [NSString stringWithFormat:@"%02ld", (long)hours];
     NSString *minuteString = [NSString stringWithFormat:@"%02ld", minutes];
-
     return [NSString stringWithFormat:@"%@:%@", hourString, minuteString];
 }
 

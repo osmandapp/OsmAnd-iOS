@@ -8,7 +8,6 @@
 
 #import "OAManageResourcesViewController.h"
 #import "OASharedSearchAppAPIs.h"
-#import <AFNetworking/AFNetworkReachabilityManager.h>
 #import "UITableViewCell+getTableView.h"
 #import "OARootViewController.h"
 #import "OALocationServices.h"
@@ -426,7 +425,7 @@ static NSString * const kResourceGroupsRebuiltNotification = @"OAResourceGroupsR
     if (!_viewAppeared)
     {
         if (!_app.isRepositoryUpdating &&
-            AFNetworkReachabilityManager.sharedManager.isReachable && self.region == _app.worldRegion && _currentScope != kLocalResourcesScope)
+            NetworkMonitor.shared.isReachable && self.region == _app.worldRegion && _currentScope != kLocalResourcesScope)
         {
             if (!_repositoryUpdated)
             {
@@ -435,7 +434,7 @@ static NSString * const kResourceGroupsRebuiltNotification = @"OAResourceGroupsR
             }
         }
         else if (self.region == _app.worldRegion &&
-                 !AFNetworkReachabilityManager.sharedManager.isReachable)
+                 !NetworkMonitor.shared.isReachable)
         {
             // show no internet popup
             [OAPluginPopupViewController showNoInternetConnectionFirst];
@@ -622,7 +621,7 @@ static NSString * const kResourceGroupsRebuiltNotification = @"OAResourceGroupsR
 
 - (void) reachabilityChanged:(NSNotification *)notification
 {
-    if (AFNetworkReachabilityManager.sharedManager.isReachable)
+    if (NetworkMonitor.shared.isReachable)
     {
         // hide no internet popup
         [OAPluginPopupViewController hideNoInternetConnection];
@@ -2083,7 +2082,7 @@ static NSString * const kResourceGroupsRebuiltNotification = @"OAResourceGroupsR
 
 - (void)onRefreshRepositoryButtonClicked
 {
-    if (AFNetworkReachabilityManager.sharedManager.isReachable)
+    if (NetworkMonitor.shared.isReachable)
         [self updateRepository];
     else
         [self showNoInternetAlertForCatalogUpdate];

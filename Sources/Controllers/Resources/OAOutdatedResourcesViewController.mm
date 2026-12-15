@@ -7,7 +7,6 @@
 //
 
 #import "OAOutdatedResourcesViewController.h"
-#import <AFNetworking/AFNetworkReachabilityManager.h>
 #import "OAWorldRegion.h"
 #import "Localization.h"
 #import "OASubscriptionBannerCardView.h"
@@ -331,7 +330,7 @@ static NSString *kOpenLiveUpdatesSegue = @"openLiveUpdatesSegue";
                                   [items count],
                                   OALocalizedString(@"res_updates_avail_q")] mutableCopy];
     
-    if (AFNetworkReachabilityManager.sharedManager.isReachableViaWWAN)
+    if (NetworkMonitor.shared.isReachableViaWWAN)
     {
         [message appendString:@" "];
         [message appendString:[NSString stringWithFormat:OALocalizedString(@"prch_nau_q2_cell"), stringifiedSize]];

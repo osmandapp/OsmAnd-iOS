@@ -24,7 +24,6 @@
 #import "OAWeatherPlugin.h"
 #import "OAAutoObserverProxy.h"
 #import "OAColors.h"
-#import <AFNetworking/AFNetworkReachabilityManager.h>
 #import "OAPluginsHelper.h"
 #import "OAWeatherWebClient.h"
 #import "OsmAnd_Maps-Swift.h"
@@ -183,7 +182,7 @@
 
 - (void)checkAndDownloadForecastsByRegionIds:(NSArray<NSString *> *)regionIds
 {
-    AFNetworkReachabilityManager *networkManager = [AFNetworkReachabilityManager sharedManager];
+    NetworkMonitor *networkManager = NetworkMonitor.shared;
     if (!networkManager.isReachable)
         return;
 
@@ -228,7 +227,7 @@
 
     NSString *regionId = [self.class checkAndGetRegionId:region];
 
-    AFNetworkReachabilityManager *networkManager = [AFNetworkReachabilityManager sharedManager];
+    NetworkMonitor *networkManager = NetworkMonitor.shared;
     if (!networkManager.isReachable)
         return;
     else if (!networkManager.isReachableViaWiFi && [OAWeatherHelper getPreferenceWeatherAutoUpdate:regionId] == EOAWeatherAutoUpdateOverWIFIOnly)

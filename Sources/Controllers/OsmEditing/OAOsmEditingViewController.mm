@@ -34,7 +34,6 @@
 #import "GeneratedAssetSymbols.h"
 #import "OAPluginsHelper.h"
 
-#import <AFNetworking/AFNetworkReachabilityManager.h>
 
 #define AMENITY_TEXT_LENGTH 255
 
@@ -102,7 +101,7 @@ typedef NS_ENUM(NSInteger, EditingTab)
 {
     OAAppSettings *settings = OAAppSettings.sharedManager;
     if ([settings.offlineEditing get]
-        || !AFNetworkReachabilityManager.sharedManager.isReachable
+        || !NetworkMonitor.shared.isReachable
         || ![OAOsmOAuthHelper isAuthorised])
     {
         return _editingPlugin.getPoiModificationLocalUtil;

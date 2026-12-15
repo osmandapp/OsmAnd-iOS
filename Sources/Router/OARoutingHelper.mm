@@ -32,7 +32,6 @@
 #import "OAResultMatcher.h"
 #import "OAApplicationMode.h"
 #import "CLLocation+Extension.h"
-#import <AFNetworking/AFNetworkReachabilityManager.h>
 #import <OsmAndCore/Utilities.h>
 #import "OsmAndSharedWrapper.h"
 #import "OsmAnd_Maps-Swift.h"

@@ -332,7 +332,7 @@ final private class GalleryCell: UICollectionViewCell {
             ]) { [weak self] result in
                 switch result {
                 case .success:
-                    self?.offlineCacheImageView.isHidden = AFNetworkReachabilityManagerWrapper.isReachable()
+                    self?.offlineCacheImageView.isHidden = NetworkMonitor.shared.isReachable
                 case .failure:
                     self?.offlineCacheImageView.isHidden = true
                 }

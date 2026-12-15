@@ -72,7 +72,6 @@
 #import "OAAppVersion.h"
 #import "OALocationServices.h"
 #import "OsmAnd_Maps-Swift.h"
-#import <AFNetworking/AFNetworkReachabilityManager.h>
 #import "OANativeUtilities.h"
 #import "OALog.h"
 #import "OAObservable.h"

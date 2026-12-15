@@ -13,7 +13,6 @@
 
 #import <sqlite3.h>
 #import "OsmAnd_Maps-Swift.h"
-#import <AFNetworking/AFNetworkReachabilityManager.h>
 
 // WKWebView has troubles with access for local file storage. So it can't read cached image files directly.
 // But we can use workaround. Load cached image in code. Transform it's data to base64 string. Inject this string to html like this:
@@ -208,9 +207,9 @@ static NSRegularExpression *LegacyWikimediaThumbnailRegex(void)
 
 - (BOOL) isDownloadingAllowedFor:(OADownloadMode *)downloadMode onlyNow:(BOOL)onlyNow
 {
-    if ( (onlyNow && [AFNetworkReachabilityManager sharedManager].isReachable) ||
-         (downloadMode.isDownloadViaAnyNetwork && [AFNetworkReachabilityManager sharedManager].isReachable) ||
-         (downloadMode.isDownloadOnlyViaWifi && [AFNetworkReachabilityManager sharedManager].isReachableViaWiFi) )
+    if ( (onlyNow && NetworkMonitor.shared.isReachable) ||
+         (downloadMode.isDownloadViaAnyNetwork && NetworkMonitor.shared.isReachable) ||
+         (downloadMode.isDownloadOnlyViaWifi && NetworkMonitor.shared.isReachableViaWiFi) )
     {
         return YES;
     }

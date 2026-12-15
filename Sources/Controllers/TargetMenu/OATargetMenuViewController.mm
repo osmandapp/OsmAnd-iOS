@@ -47,7 +47,6 @@
 #import "OAManageResourcesViewController.h"
 #import "OAResourcesUIHelper.h"
 #import "OAResourcesInstaller.h"
-#import <AFNetworking/AFNetworkReachabilityManager.h>
 #import "OAIAPHelper.h"
 #import "OAProducts.h"
 #import "OARootViewController.h"
@@ -413,7 +412,7 @@
                         [controller.delegate hideProgressBar];
                 });
                 
-                if (AFNetworkReachabilityManager.sharedManager.isReachable || isDownloading)
+                if (NetworkMonitor.shared.isReachable || isDownloading)
                 {
                     controller.localMapIndexItem = item;
                     if (item && [controller isKindOfClass:OAPOIViewController.class])
@@ -425,7 +424,7 @@
     }
     else if (controller && targetPoint.type == OATargetMapDownload)
     {
-        if (AFNetworkReachabilityManager.sharedManager.isReachable)
+        if (NetworkMonitor.shared.isReachable)
         {
             OAResourceItem *item = ((OADownloadMapObject *)targetPoint.targetObj).indexItem;
             OARepositoryResourceItem *repoItem = nil;
@@ -668,7 +667,7 @@
                 
                 if ([self.getTargetObj isKindOfClass:OADownloadMapObject.class])
                 {
-                    if (AFNetworkReachabilityManager.sharedManager.isReachable)
+                    if (NetworkMonitor.shared.isReachable)
                     {
                         OAResourceItem *item = ((OADownloadMapObject *) self.getTargetObj).indexItem;
                         self.localMapIndexItem = [item isKindOfClass:OARepositoryResourceItem.class] ? (OARepositoryResourceItem *) item : nil;
@@ -680,7 +679,7 @@
                                                    resourceType:OsmAnd::ResourcesManager::ResourceType::MapRegion
                                                      onComplete:^(NSArray<OAResourceItem *>* res) {
                         OARepositoryResourceItem *item = (OARepositoryResourceItem *)res[0];
-                        if (AFNetworkReachabilityManager.sharedManager.isReachable && item)
+                        if (NetworkMonitor.shared.isReachable && item)
                             self.localMapIndexItem = item;
                     }];
                 }

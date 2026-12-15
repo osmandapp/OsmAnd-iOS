@@ -13,7 +13,7 @@
 #import "OABackupHelper.h"
 #import "Localization.h"
 #import "OAColors.h"
-#import <AFNetworking/AFNetworkReachabilityManager.h>
+#import "OsmAnd_Maps-Swift.h"
 #import "GeneratedAssetSymbols.h"
 
 @implementation OABackupStatus
@@ -154,7 +154,7 @@ static OABackupStatus *ERROR;
         else if (info.itemsToUpload.count > 0 || info.itemsToDelete.count > 0 || info.itemsToLocalDelete.count > 0)
             return OABackupStatus.MAKE_BACKUP;
     }
-    else if (!AFNetworkReachabilityManager.sharedManager.isReachable)
+    else if (!NetworkMonitor.shared.isReachable)
     {
         return OABackupStatus.NO_INTERNET_CONNECTION;
     }

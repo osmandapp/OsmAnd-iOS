@@ -8,7 +8,6 @@
 
 #import "OAOsmAndLiveSelectionViewController.h"
 #import "Localization.h"
-#import <AFNetworking/AFNetworkReachabilityManager.h>
 #import "OsmAndApp.h"
 #import "OAValueTableViewCell.h"
 #import "OASwitchTableViewCell.h"

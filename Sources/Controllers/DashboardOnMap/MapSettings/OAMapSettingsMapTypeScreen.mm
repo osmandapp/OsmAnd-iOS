@@ -11,7 +11,7 @@
 #import "OARendererRegistry.h"
 #import "Localization.h"
 #import "OAApplicationMode.h"
-#import <AFNetworking/AFNetworkReachabilityManager.h>
+#import "OsmAnd_Maps-Swift.h"
 #import "OAResourcesUIHelper.h"
 #import "OAIAPHelper.h"
 #import "OAProducts.h"
@@ -307,7 +307,7 @@ typedef OsmAnd::ResourcesManager::ResourceType OsmAndResourceType;
         }
         else
         {
-            if (AFNetworkReachabilityManager.sharedManager.isReachable)
+            if (NetworkMonitor.shared.isReachable)
             {
                 OAMapSettingsViewController *mapSettingsViewController = [[OAMapSettingsViewController alloc] initWithSettingsScreen:EMapSettingsScreenOnlineSources];
                 [mapSettingsViewController show:vwController.parentViewController parentViewController:vwController animated:YES];

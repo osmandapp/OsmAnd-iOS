@@ -8,6 +8,7 @@
 
 #import <UIKit/UIKit.h>
 #import "OATargetPoint.h"
+#import "OADownloadMapLayerHelper.h"
 #import "OATargetPointView.h"
 #import "OACommonTypes.h"
 #import "OABaseTrackMenuHudViewController.h"
@@ -25,6 +26,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, strong, readonly, nullable) OAMapHudViewController* hudViewController;
 @property (nonatomic, readonly, nullable) OABaseScrollableHudViewController* scrollableHudViewController;
 @property (nonatomic, readonly, nullable) OABaseScrollableHudViewController* prevScrollableHudViewController;
+@property (nonatomic, readonly, nullable) OABaseScrollableHudViewController *suspendedPlanRouteController;
 @property (nonatomic, readonly) OAMapActions *mapActions;
 @property (nonatomic, readonly) OAMapWidgetRegistry *mapWidgetRegistry;
 @property (nonatomic, readonly, nullable) UIView *shadeView;
@@ -51,6 +53,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void) showScrollableHudViewController:(OABaseScrollableHudViewController *)controller;
 - (void) hideScrollableHudViewController;
+- (void)forceHidePlanRouteIfNeeded;
+- (void)disablePlanRouteSearchContextMenuForMapGesture;
 
 - (void) showRouteLineAppearanceViewController:(OABaseScrollableHudViewController *)controller;
 
@@ -166,6 +170,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void) openTargetViewWithRouteTargetPoint:(OARTargetPoint *)routeTargetPoint pushed:(BOOL)pushed;
 - (void) openTargetViewWithRouteTargetSelection:(OATargetPointType)type;
+- (BOOL)isSelectingNavigationPoint;
+- (BOOL)processNavigationPointSelection:(NSArray<OATargetPoint *> *)targetPoints;
 - (void) openTargetViewWithImpassableRoad:(unsigned long long)roadId pushed:(BOOL)pushed;
 - (void) openTargetViewWithImpassableRoadSelection;
 - (void) openTargetViewWithRouteDetails:(nullable OASGpxFile *)gpx analysis:(nullable OASGpxTrackAnalysis *)analysis;
@@ -190,7 +196,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void) openTargetViewWithNewGpxWptMovableTarget:(OASTrackItem *)gpx
                                  menuControlState:(OATargetMenuViewControllerState *)menuControlState;
 - (void) openTargetViewWithTransportRouteDetails:(NSInteger)routeIndex showFullScreen:(BOOL)showFullScreeen showRouteOnMap:(BOOL)showRouteOnMap;
-- (void) openTargetViewWithDownloadMapSource:(BOOL)pushed;
+- (void)openTargetViewWithDownloadMapSource:(BOOL)pushed layer:(EOADownloadMapLayer)layer;
 
 - (BOOL) hasGpxActiveTargetType;
 
@@ -239,6 +245,9 @@ NS_ASSUME_NONNULL_BEGIN
 - (void) openSearch:(OAQuickSearchType)searchType;
 - (void) openSearch:(OAQuickSearchType)searchType location:(nullable CLLocation *)location tabIndex:(NSInteger)tabIndex;
 - (void) openSearch:(OAQuickSearchType)searchType location:(nullable CLLocation *)location tabIndex:(NSInteger)tabIndex searchQuery:(nullable NSString *)searchQuery object:(nullable NSObject *)object;
+- (void)reopenSearch;
+- (void)closeQuickSearch;
+- (void)dismissSearch;
 
 - (void) setRouteTargetPoint:(BOOL)target intermediate:(BOOL)intermediate latitude:(double)latitude longitude:(double)longitude pointDescription:(nullable OAPointDescription *)pointDescription;
 

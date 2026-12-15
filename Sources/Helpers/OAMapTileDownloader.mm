@@ -15,13 +15,22 @@
 #import "OAMapRendererView.h"
 #import "OsmAndApp.h"
 
+#include <SkCodec.h>
+#include <SkData.h>
 #include <OsmAndCore/Utilities.h>
+#include <OsmAndCore/SkiaUtilities.h>
 #include <OsmAndCore/Map/OnlineRasterMapLayerProvider.h>
 #include <OsmAndCore/Map/OnlineTileSources.h>
 
 #define kDefaultUserAgent @"OsmAndiOS"
 
 #define kMaxRequests 50
+
+static BOOL OACanFullyDecodeTile(const void *bytes, size_t length)
+{
+    auto codec = SkCodec::MakeFromData(SkData::MakeWithoutCopy(bytes, length));
+    return codec && std::get<SkCodec::Result>(codec->getImage()) == SkCodec::kSuccess;
+}
 
 @implementation OAMapTileDownloader
 {
@@ -32,14 +41,15 @@
     NSInteger _activeDownloads;
     EOATileRequestType _type;
     
-    QVector<OsmAnd::AreaI> _areasByZoomIndex;
+    QVector<QPair<OsmAnd::ZoomLevel, OsmAnd::AreaI>> _tileAreas;
+    int _areaIndex;
     
     int _currZoom;
     int _currX;
     int _currY;
     OsmAnd::AreaI _currArea;
     
-    BOOL _cancelled;
+    std::atomic_bool _cancelled;
     
     OASQLiteTileSource *_sqliteSource;
     std::shared_ptr<const OsmAnd::IOnlineTileSources::Source> _onlineSource;
@@ -50,13 +60,14 @@
 {
     self = [super init];
     if (self) {
+        _cancelled = false;
         NSURLSessionConfiguration *backgroundSessionConfiguration = [NSURLSessionConfiguration defaultSessionConfiguration];
         backgroundSessionConfiguration.timeoutIntervalForRequest = 300.0;
         backgroundSessionConfiguration.timeoutIntervalForResource = 600.0;
         backgroundSessionConfiguration.HTTPMaximumConnectionsPerHost = 70;
         _urlSession = [NSURLSession sessionWithConfiguration:backgroundSessionConfiguration
                                                                delegate:nil
-                                                          delegateQueue:[NSOperationQueue mainQueue]];
+                                                          delegateQueue:nil];
         _item = item;
         _minZoom = minZoom;
         _maxZoom = maxZoom;
@@ -75,7 +86,6 @@
         {
             _type = EOATileRequestTypeUndefined;
         }
-        _areasByZoomIndex = [self getAreasForZooms];
         
         if (_type == EOATileRequestTypeSqlite)
         {
@@ -88,66 +98,66 @@
             _onlineSource = onlineItem.onlineTileSource;
             _downloadPath = [OsmAndApp.instance.cachePath stringByAppendingPathComponent:_onlineSource->name.toNSString()];
         }
+        _tileAreas = [self tileAreasForZooms];
     }
     return self;
 }
 
-- (BOOL) hasNextTileId
+- (OAMapTileDownloader *)downloaderForRetry
 {
-    if (_cancelled)
-        return NO;
-    
-    const auto largestArea = _areasByZoomIndex.last();
-    return !(_currZoom == _maxZoom && _currY + 1 > largestArea.bottomRight.y && _currX + 1 > largestArea.bottomRight.x);
+    OAMapTileDownloader *downloader = [[OAMapTileDownloader alloc] initWithItem:_item minZoom:_minZoom maxZoom:_maxZoom];
+    downloader->_tileAreas = _tileAreas;
+    return downloader;
 }
 
-- (OsmAnd::TileId) getNextTileId
+- (BOOL)hasNextTileId
+{
+    if (_cancelled || _tileAreas.isEmpty())
+        return NO;
+    return _currZoom == -1 || _areaIndex + 1 < _tileAreas.size()
+        || _currX < _currArea.right() || _currY < _currArea.bottom();
+}
+
+- (OsmAnd::TileId)getNextTileId
 {
     if (_currZoom == -1)
     {
-        _currZoom = _minZoom;
-        _currArea = _areasByZoomIndex[_currZoom - _minZoom];
-        _currX = _currArea.topLeft.x;
-        _currY = _currArea.topLeft.y - 1;
+        _areaIndex = 0;
+        _currZoom = _tileAreas.first().first;
+        _currArea = _tileAreas.first().second;
+        _currX = _currArea.left();
+        _currY = _currArea.top();
     }
-    
-    _currY++;
-    if (_currY > _currArea.bottomRight.y)
+    else if (_currY < _currArea.bottom())
+        _currY++;
+    else if (_currX < _currArea.right())
     {
         _currX++;
-        _currY = _currArea.topLeft.y;
+        _currY = _currArea.top();
     }
-    
-    if (_currX > _currArea.bottomRight.x)
+    else
     {
-        _currZoom++;
-        _currArea = _areasByZoomIndex[_currZoom - _minZoom];
-        _currX = _currArea.topLeft.x;
-        _currY = _currArea.topLeft.y;
+        _areaIndex++;
+        _currZoom = _tileAreas[_areaIndex].first;
+        _currArea = _tileAreas[_areaIndex].second;
+        _currX = _currArea.left();
+        _currY = _currArea.top();
     }
-    
     return OsmAnd::TileId::fromXY(_currX, _currY);
 }
 
-- (QVector<OsmAnd::AreaI>) getAreasForZooms
+- (QVector<QPair<OsmAnd::ZoomLevel, OsmAnd::AreaI>>)tileAreasForZooms
 {
-    QVector<OsmAnd::AreaI> res;
-    OAMapRendererView *mapView = [OARootViewController instance].mapPanel.mapViewController.mapView;
-    OsmAnd::AreaI bbox = [mapView getVisibleBBox31];
-    const auto topLeft = OsmAnd::Utilities::convert31ToLatLon(bbox.topLeft);
-    const auto bottomRight = OsmAnd::Utilities::convert31ToLatLon(bbox.bottomRight);
-    for (NSInteger zoom = _minZoom; zoom <= _maxZoom; zoom++)
+    QVector<QPair<OsmAnd::ZoomLevel, OsmAnd::AreaI>> result;
+    OAMapRendererView *mapView = OARootViewController.instance.mapPanel.mapViewController.mapView;
+    const auto visibleArea = mapView.renderer->getMapState().visibleBBoxShifted;
+    for (int zoom = _minZoom; zoom <= _maxZoom; zoom++)
     {
-        int x1 = OsmAnd::Utilities::getTileNumberX(zoom, topLeft.longitude);
-        int x2 = OsmAnd::Utilities::getTileNumberX(zoom, bottomRight.longitude);
-        int y1 = OsmAnd::Utilities::getTileNumberY(zoom, topLeft.latitude);
-        int y2 = OsmAnd::Utilities::getTileNumberY(zoom, bottomRight.latitude);
-        OsmAnd::AreaI area;
-        area.topLeft = OsmAnd::PointI(x1, y1);
-        area.bottomRight = OsmAnd::PointI(x2, y2);
-        res.push_back(area);
+        const auto tileZoom = static_cast<OsmAnd::ZoomLevel>(zoom);
+        for (const auto& area : [OAResourcesUIHelper tileAreasFor:_item visibleArea:visibleArea zoom:tileZoom])
+            result.push_back(qMakePair(tileZoom, area));
     }
-    return res;
+    return result;
 }
 
 - (void) skipDownload
@@ -161,11 +171,11 @@
     if (_type == EOATileRequestTypeUndefined)
         return;
     
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+    [_urlSession.delegateQueue addOperationWithBlock:^{
         for (NSInteger i = 0; i < kMaxRequests; i++) {
             [self startDownloadIfPossible];
         }
-    });
+    }];
 }
 
 - (void) startDownloadIfPossible
@@ -199,7 +209,8 @@
     BOOL isSqlite = _type == EOATileRequestTypeSqlite;
     if (isSqlite && _sqliteSource)
     {
-        if ([_sqliteSource getBytes:tileId.x y:tileId.y zoom:_currZoom])
+        NSData *cachedTile = [_sqliteSource getBytes:tileId.x y:tileId.y zoom:_currZoom];
+        if (cachedTile.length > 0 && OACanFullyDecodeTile(cachedTile.bytes, cachedTile.length))
         {
             return nil;
         }
@@ -219,7 +230,10 @@
         {
             NSString *urlToLoad = _onlineSource->urlToLoad.toNSString();
             QList<QString> randomsArray = OsmAnd::OnlineTileSources::parseRandoms(_onlineSource->randoms);
-            NSString *url = OsmAnd::OnlineRasterMapLayerProvider::buildUrlToLoad(QString::fromNSString(urlToLoad), randomsArray, tileId.x, tileId.y, OsmAnd::ZoomLevel(_currZoom)).toNSString();
+            int32_t serverY = tileId.y;
+            if (_onlineSource->invertedYTile)
+                serverY = (1 << _currZoom) - 1 - serverY;
+            NSString *url = OsmAnd::OnlineRasterMapLayerProvider::buildUrlToLoad(QString::fromNSString(urlToLoad), randomsArray, tileId.x, serverY, OsmAnd::ZoomLevel(_currZoom)).toNSString();
             return url;
         }
     }
@@ -240,26 +254,66 @@
     }
 }
 
+- (BOOL)isSuccessfulResponse:(NSURLResponse *)response location:(NSURL *)location error:(NSError *)error
+{
+    if (error || !location)
+        return NO;
+
+    if ([response isKindOfClass:NSHTTPURLResponse.class])
+    {
+        NSInteger statusCode = ((NSHTTPURLResponse *) response).statusCode;
+        if (statusCode < 200 || statusCode >= 300)
+            return NO;
+    }
+
+    return OsmAnd::SkiaUtilities::createImageFromFile(QFileInfo(QString::fromNSString(location.path))) != nullptr;
+}
+
+- (void)onTileFailed
+{
+    if (_cancelled)
+        return;
+
+    if (_delegate)
+        [_delegate onTileFailed];
+
+    _activeDownloads--;
+    [self startDownloadIfPossible];
+}
+
 - (void) downloadTile:(NSURL *)url toPath:(NSString *)path
 {
     _activeDownloads++;
-    NSURLSessionDownloadTask *task = [_urlSession downloadTaskWithURL:url completionHandler:^(NSURL * _Nullable location, NSURLResponse * _Nullable response, NSError * _Nullable error) {
-        NSError *err = nil;
+    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:url];
+    NSString *userAgent = _onlineSource->userAgent.toNSString();
+    [request addValue:userAgent.length > 0 ? userAgent : kDefaultUserAgent forHTTPHeaderField:@"User-Agent"];
+    NSURLSessionDownloadTask *task = [_urlSession downloadTaskWithRequest:request completionHandler:^(NSURL * _Nullable location, NSURLResponse * _Nullable response, NSError * _Nullable error) {
+        if (_cancelled)
+            return;
+
+        if (![self isSuccessfulResponse:response location:location error:error])
+        {
+            [self onTileFailed];
+            return;
+        }
+
         NSFileManager *fileManager = [NSFileManager defaultManager];
         NSString *dir = [path stringByDeletingLastPathComponent];
         [fileManager createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil];
         
         NSURL *targetURLDir = [NSURL fileURLWithPath:path];
         
-        if (targetURLDir && location)
+        if ([fileManager moveItemAtURL:location toURL:targetURLDir error:nil] || [fileManager fileExistsAtPath:path])
         {
-            [fileManager moveItemAtURL:location
-                                 toURL:targetURLDir
-                                 error:&err];
             if (_delegate)
                 [_delegate onTileDownloaded:YES];
-             _activeDownloads--;
+            
+            _activeDownloads--;
             [self startDownloadIfPossible];
+        }
+        else
+        {
+            [self onTileFailed];
         }
     }];
     [task resume];
@@ -274,15 +328,28 @@
     [request setHTTPMethod:@"GET"];
     [request addValue:tileSource.userAgent.length > 0 ? tileSource.userAgent : kDefaultUserAgent forHTTPHeaderField:@"User-Agent"];
     NSURLSessionDownloadTask *task = [_urlSession downloadTaskWithRequest:request completionHandler:^(NSURL * _Nullable location, NSURLResponse * _Nullable response, NSError * _Nullable error) {
-        NSData *data = [NSData dataWithContentsOfFile:location.path];
-        if (data)
+        if (_cancelled)
+            return;
+
+        if (![self isSuccessfulResponse:response location:location error:error])
         {
-            [tileSource insertImage:x y:y zoom:zoom data:data];
-            [NSFileManager.defaultManager removeItemAtURL:url error:nil];
+            [self onTileFailed];
+            return;
+        }
+
+        NSData *data = [NSData dataWithContentsOfFile:location.path];
+        if (data.length > 0 && OACanFullyDecodeTile(data.bytes, data.length) && [tileSource insertImage:x y:y zoom:zoom data:data])
+        {
+            [NSFileManager.defaultManager removeItemAtURL:location error:nil];
             if (_delegate)
                 [_delegate onTileDownloaded:YES];
+            
             _activeDownloads--;
             [self startDownloadIfPossible];
+        }
+        else
+        {
+            [self onTileFailed];
         }
     }];
     [task resume];
@@ -290,8 +357,10 @@
 
 - (void) cancellAllRequests
 {
-    [_urlSession invalidateAndCancel];
     _cancelled = YES;
+    [_urlSession.delegateQueue addOperationWithBlock:^{
+        [_urlSession invalidateAndCancel];
+    }];
 }
 
 @end

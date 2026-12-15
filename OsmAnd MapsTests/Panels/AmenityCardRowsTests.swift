@@ -78,9 +78,69 @@ final class AmenityCardRowsTests: XCTestCase {
         XCTAssertEqual(rows["test:status"]?.text, "air_conditioning_yes")
     }
 
-    func testCustomFieldMatchingAmenityFilterIsStillNotShown() {
-        let rows = buildRows(["test:route_id": "1234"])
-        XCTAssertNil(rows["test:route_id"])
+    func testCustomFieldsMatchingPoiFiltersKeepRawValues() {
+        let fields = ["test:route_id": "1234", "test:content": "abc", "test:wikipedia": "en:Richmond, Virginia",
+                      "vendor:wikipedia": "en:", "vendor:short_description": "Trail note"]
+        let rows = buildRows(fields)
+        for (key, value) in fields {
+            XCTAssertEqual(rows[key]?.text, value, key)
+            XCTAssertEqual(rows[key]?.isWiki, false, key)
+            XCTAssertTrue(rows[key]?.hiddenUrl.isEmpty ?? true, key)
+        }
+    }
+
+    func testImportedWaypointKeepsCustomWikipediaAsPlainText() throws {
+        // Keep the import fixture here: CI may use resources from a different branch.
+        let gpx = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <gpx version="1.1" creator="OsmAnd" xmlns="http://www.topografix.com/GPX/1/1"
+             xmlns:osmand="https://osmand.net" xmlns:test="https://test.net">
+            <wpt lat="37.5480870" lon="-77.4532843">
+                <name>Test filtered keys</name>
+                <extensions>
+                    <osmand:icon>place_town</osmand:icon>
+                    <osmand:background>circle</osmand:background>
+                    <osmand:color>#ff4e4eff</osmand:color>
+                    <test:route_id>1234</test:route_id>
+                    <test:content>abc</test:content>
+                    <test:wikipedia>en:Richmond, Virginia</test:wikipedia>
+                </extensions>
+            </wpt>
+        </gpx>
+        """
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".gpx")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try gpx.write(to: url, atomically: true, encoding: .utf8)
+        let file = GpxUtilities.shared.loadGpxFile(file: KFile(filePath: url.path))
+        XCTAssertNil(file.error)
+        XCTAssertEqual(file.getPointsList().count, 1)
+        let point = try XCTUnwrap(file.getPointsList().first)
+        let item = OAGpxWptItem.withGpxWpt(point)
+        let poi = OAGPXWptViewController.cardAmenity(forPoint: item, mapAmenity: nil)
+        let rows = buildRows(poi, genericRowKeys(point.getExtensionsToRead()))
+
+        XCTAssertEqual(rows["test:route_id"]?.text, "1234")
+        XCTAssertEqual(rows["test:content"]?.text, "abc")
+        let wikipedia = try XCTUnwrap(rows["test:wikipedia"])
+        XCTAssertEqual(wikipedia.text, "en:Richmond, Virginia")
+        XCTAssertFalse(wikipedia.isWiki)
+        XCTAssertTrue(wikipedia.hiddenUrl.isEmpty)
+        for key in ["icon", "background", "color"] {
+            XCTAssertNil(rows[key], key)
+        }
+    }
+
+    func testStandardWikipediaRulesStillFormatArticleLinks() throws {
+        for key in ["wikipedia", "wikipedia:en", "operator:wikipedia"] {
+            let builder = AmenityInfoRowParams.Builder(key: key)
+            let poiType = try XCTUnwrap(OAPOIType(name: key, category: OAPOIHelper.sharedInstance().otherPoiCategory))
+            poiType.isText = true
+            let rule = PoiAdditionalUiRules.shared.findRule(key: key, useGenericFallback: key == "wikipedia")
+            rule.apply(builder: builder, poiType: poiType, key: key, value: "en:Richmond, Virginia", subtype: nil)
+            XCTAssertEqual(builder.text, "Richmond, Virginia", key)
+            XCTAssertTrue(builder.isWiki, key)
+            XCTAssertEqual(builder.hiddenUrl, "http://en.wikipedia.org/wiki/Richmond,_Virginia", key)
+        }
     }
 
     func testKnownFilterOnlyPoiFieldIsNotShown() {
@@ -136,6 +196,96 @@ final class AmenityCardRowsTests: XCTestCase {
         let rows = buildRows(OAGPXWptViewController.cardAmenity(forPoint: item, mapAmenity: nil), keys)
 
         XCTAssertEqual(rows["test:country"]?.text, "Ukraine")
+    }
+
+    func testOpeningHoursKeepsRawScheduleAndIndependentCheckDate() throws {
+        let schedule = "Mo-Su sunrise-sunset; week 01-26 Sa 10:00-12:00"
+        let rows = buildRows(["amenity_opening_hours": schedule,
+                              "osm_tag_check_date_opening_hours": "2025-03-28",
+                              "osm_tag_check_date": "2025-11-18"])
+        let row = try XCTUnwrap(rows[OPENING_HOURS_TAG])
+        let view = try XCTUnwrap(row.collapsableView as? OACollapsableLabelView)
+        let text = try XCTUnwrap(view.label.attributedText)
+        let openingDate = try XCTUnwrap(CheckDateFormatter.format("2025-03-28"))
+        let generalDate = try XCTUnwrap(CheckDateFormatter.format("2025-11-18"))
+        XCTAssertTrue(text.string.hasPrefix(schedule + "\n"))
+        XCTAssertTrue(text.string.hasSuffix(openingDate))
+        XCTAssertFalse(text.string.contains(generalDate))
+        XCTAssertTrue(row.collapsed)
+        XCTAssertNil(rows[CHECK_DATE_OPENING_HOURS_TAG])
+        XCTAssertEqual(rows[CHECK_DATE_TAG]?.text, generalDate)
+        XCTAssertEqual(rows[CHECK_DATE_TAG]?.textPrefix, "Check date")
+        XCTAssertEqual(text.attribute(.font, at: 0, effectiveRange: nil) as? UIFont, .preferredFont(forTextStyle: .subheadline))
+        XCTAssertEqual(text.attribute(.font, at: text.length - 1, effectiveRange: nil) as? UIFont, .preferredFont(forTextStyle: .footnote))
+        XCTAssertEqual(text.attribute(.foregroundColor, at: text.length - 1, effectiveRange: nil) as? UIColor, .textColorSecondary)
+        for width in [CGFloat(240), 390, 700] {
+            view.adjustHeight(forWidth: width)
+            let bounds = text.boundingRect(with: CGSize(width: view.label.bounds.width, height: 10000),
+                                           options: .usesLineFragmentOrigin, context: nil)
+            XCTAssertGreaterThanOrEqual(view.label.bounds.height, ceil(bounds.height))
+        }
+    }
+
+    func testGeneralCheckDateDoesNotBecomeOpeningHoursCaption() throws {
+        let schedule = "Mo-Fr 09:00-18:00; Sa 10:00-12:00"
+        let rows = buildRows(["amenity_opening_hours": schedule, "osm_tag_check_date": "2025-11-18"])
+        let view = try XCTUnwrap(rows[OPENING_HOURS_TAG]?.collapsableView as? OACollapsableLabelView)
+        XCTAssertEqual(view.label.text, schedule)
+        XCTAssertEqual(rows[CHECK_DATE_TAG]?.text, CheckDateFormatter.format("2025-11-18"))
+        XCTAssertNil(rows[CHECK_DATE_OPENING_HOURS_TAG])
+    }
+
+    func testOpeningHoursWithoutDatesPreservesExistingScheduleFormatting() throws {
+        let schedule = "Mo,We 09:00-18:00; Sa 10:00-12:00"
+        let rows = buildRows(["amenity_opening_hours": schedule])
+        let view = try XCTUnwrap(rows[OPENING_HOURS_TAG]?.collapsableView as? OACollapsableLabelView)
+        XCTAssertEqual(view.label.text, "Mo, We 09:00-18:00; Sa 10:00-12:00")
+        XCTAssertNil(rows[CHECK_DATE_TAG])
+    }
+
+    func testOpeningHoursDateReadsNormalizedSavedKeys() throws {
+        let helper = AmenityUIHelper(infoBundle: AdditionalInfoBundle(poiTypes: OAPOIHelper.sharedInstance().kPoiTypes,
+                                                                      additionalInfo: ["amenity_opening_hours": "24/7",
+                                                                                       "osm_tag_check_date_opening_hours": "2025-03"]))
+        let row = try XCTUnwrap(helper.buildInternal().first { $0.key == OPENING_HOURS_TAG })
+        let view = try XCTUnwrap(row.collapsableView as? OACollapsableLabelView)
+        let text = try XCTUnwrap(view.label.text)
+        XCTAssertTrue(text.hasPrefix("24/7\n"))
+        XCTAssertTrue(text.hasSuffix("2025-03"))
+    }
+
+    func testGeneralCheckDatePreservesPartialAndInvalidValues() {
+        for date in ["2025-03", "2025-02-30", "checked recently"] {
+            let rows = buildRows(["osm_tag_check_date": date])
+            XCTAssertEqual(rows[CHECK_DATE_TAG]?.text, date)
+        }
+    }
+
+    func testWaypointAmenityWritesTagsWithoutReplacingExistingExtensions() {
+        let poi = OAPOI()
+        poi.setAdditionalInfo([OPENING_HOURS_TAG: "24/7", CHECK_DATE_OPENING_HOURS_TAG: "2025-03-28", CHECK_DATE_TAG: "2025-11-18"])
+        let point = WptPt()
+        point.lat = 50.4359905
+        point.lon = 30.5082094
+        point.ele = 123.5
+        point.speed = 4.5
+        point.time = 1730000000000
+        point.name = "Recorded waypoint"
+        point.getExtensionsToWrite()["test:country"] = "Ukraine"
+        point.setAmenity(poi)
+        point.setAmenity(nil)
+        let extensions = point.getExtensionsToRead()
+        XCTAssertEqual(extensions["amenity_opening_hours"], "24/7")
+        XCTAssertEqual(extensions["osm_tag_check_date_opening_hours"], "2025-03-28")
+        XCTAssertEqual(extensions["osm_tag_check_date"], "2025-11-18")
+        XCTAssertEqual(extensions["test:country"], "Ukraine")
+        XCTAssertNil(point.extensionsWriters)
+        XCTAssertEqual(point.lat, 50.4359905)
+        XCTAssertEqual(point.lon, 30.5082094)
+        XCTAssertEqual(point.ele, 123.5)
+        XCTAssertEqual(point.speed, 4.5)
+        XCTAssertEqual(point.time, 1730000000000)
+        XCTAssertEqual(point.name, "Recorded waypoint")
     }
 
     private func buildRows(_ extensions: [String: String],

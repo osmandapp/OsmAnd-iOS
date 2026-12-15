@@ -19,7 +19,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 @property (nonatomic) NSTimeInterval lastTimeEvaluatedRoute;
 @property (nonatomic) NSString *lastRouteCalcError;
-@property (nonatomic) NSString *lastRouteCalcErrorShort;
+@property (nonatomic, readonly, nullable) NSString *lastRouteCalcErrorShort;
 @property (nonatomic) long recalculateCountInInterval;
 @property (nonatomic) NSTimeInterval evalWaitInterval;
 

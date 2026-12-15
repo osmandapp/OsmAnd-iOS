@@ -37,6 +37,9 @@
 
 @implementation OAHistorySettingsViewController
 {
+    NSUInteger _dataRequest;
+    BOOL _dataRequestInvalidated;
+    BOOL _needsDataReload;
     OAAppSettings *_settings;
     OsmAndAppInstance _app;
     OAHistoryHelper *_historyHelper;
@@ -105,9 +108,20 @@
 
 - (void)viewWillAppear:(BOOL)animated
 {
+    BOOL needsReload = _dataRequestInvalidated && _needsDataReload;
+    _dataRequestInvalidated = NO;
     [super viewWillAppear:animated];
+    if (needsReload && !self.refreshOnAppear)
+        [self generateData];
 
     _decelerating = NO;
+}
+
+- (void)viewDidDisappear:(BOOL)animated
+{
+    _dataRequestInvalidated = YES;
+    ++_dataRequest;
+    [super viewDidDisappear:animated];
 }
 
 #pragma mark - Base UI
@@ -189,17 +203,44 @@
 
 - (void)generateData
 {
-    _data = [OATableDataModel model];
+    _needsDataReload = YES;
+    if (_dataRequestInvalidated)
+        return;
+    NSUInteger request = ++_dataRequest;
+    if (_historyType != EOAHistorySettingsTypeSearch || !_isLogHistoryOn)
+    {
+        [self generateDataWithSearchResults:@[] request:request];
+        return;
+    }
+    __weak __typeof(self) weakSelf = self;
+    [[[OAQuickSearchHelper instance] getCore] shallowSearchAsync:OASearchHistoryAPI.class text:@"" matcher:nil resortAll:NO removeDuplicates:NO completion:^(OASearchResultCollection *res) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            __strong __typeof(weakSelf) self = weakSelf;
+            if (self && request == self->_dataRequest)
+                [self generateDataWithSearchResults:res.getCurrentSearchResults ?: @[] request:request];
+        });
+    }];
+}
+
+- (void)generateDataWithSearchResults:(NSArray<OASearchResult *> *)searchResults request:(NSUInteger)request
+{
+    OATableDataModel *data = [OATableDataModel model];
     if (!self.tableView.editing && !_isTableViewEditing)
     {
-        OATableSectionData *switchSection = [_data createNewSection];
+        OATableSectionData *switchSection = [data createNewSection];
         [switchSection addRowFromDictionary:@{
             kCellTitleKey : [self getTitle],
             kCellTypeKey : [OASwitchTableViewCell getCellIdentifier] }
         ];
     }
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_BACKGROUND, 0), ^{
-        if (_isLogHistoryOn)
+    BOOL isLogHistoryOn = _isLogHistoryOn;
+    EOAHistorySettingsType historyType = _historyType;
+    OAHistoryHelper *historyHelper = _historyHelper;
+    OARTargetPoint *pointToStartBackup = _app.data.pointToStartBackup;
+    OARTargetPoint *pointToNavigateBackup = _app.data.pointToNavigateBackup;
+    __weak __typeof(self) weakSelf = self;
+    dispatch_async([self historyDataQueue], ^{
+        if (isLogHistoryOn)
         {
             CLLocation *newLocation = [OsmAndApp instance].locationServices.lastKnownLocation;
             CLLocationCoordinate2D myLocation = kCLLocationCoordinate2DInvalid;
@@ -210,9 +251,9 @@
             }
             
             NSMutableArray<OASearchHistoryTableItem *> *sortedHistoryItems = [NSMutableArray array];
-            if (_historyType == EOAHistorySettingsTypeMapMarkers)
+            if (historyType == EOAHistorySettingsTypeMapMarkers)
             {
-                NSArray<OAHistoryItem *> *mapMarkersHistoryItems = [_historyHelper getPointsHavingTypes:_historyHelper.destinationTypes limit:0];
+                NSArray<OAHistoryItem *> *mapMarkersHistoryItems = [historyHelper getPointsHavingTypes:historyHelper.destinationTypes limit:0];
                 for (OAHistoryItem *mapMarkerHistoryItem in mapMarkersHistoryItems)
                 {
                     OASearchHistoryTableItem *historyTableItem = [[OASearchHistoryTableItem alloc] initWithItem:mapMarkerHistoryItem mapCenterCoordinate:myLocation];
@@ -221,19 +262,26 @@
             }
             else
             {
-                if (_historyType == EOAHistorySettingsTypeSearch)
+                if (historyType == EOAHistorySettingsTypeSearch)
                 {
-                    for (OASearchResult *searchResult in [self getSearchHistoryResults])
+                    for (OASearchResult *searchResult in searchResults)
                     {
-                        OAHistoryItem *historyItem = [self getHistoryEntry:searchResult];
+                        OAHistoryItem *historyItem = [OAHistorySettingsViewController getHistoryEntry:searchResult];
                         if (historyItem)
                         {
                             OASearchHistoryTableItem *historyTableItem = [[OASearchHistoryTableItem alloc] initWithItem:historyItem mapCenterCoordinate:myLocation];
+                            if (![historyItem hasLocation])
+                                historyTableItem.title = searchResult.localeName;
                             [sortedHistoryItems addObject:historyTableItem];
                         }
                     }
+                    for (OAHistoryItem *historyItem in [historyHelper getPointsHavingTypes:@[@(OAHistoryTypePoiType), @(OAHistoryTypePoiFilter), @(OAHistoryTypeGpxFile)] limit:0])
+                    {
+                        if (![OASearchHistoryAPI searchResultForHistoryItem:historyItem])
+                            [sortedHistoryItems addObject:[[OASearchHistoryTableItem alloc] initWithItem:historyItem mapCenterCoordinate:myLocation]];
+                    }
                 }
-                else if (_historyType == EOAHistorySettingsTypeNavigation)
+                else if (historyType == EOAHistorySettingsTypeNavigation)
                 {
                     for (OAHistoryItem *historyItem in [[OAHistoryHelper sharedInstance] getPointsFromNavigation:0])
                     {
@@ -245,13 +293,11 @@
             
             OASearchHistoryTableItem *prevRouteHistoryTableitem;
             OATableRowData *prevRouteItem;
-            if (_historyType == EOAHistorySettingsTypeNavigation)
+            if (historyType == EOAHistorySettingsTypeNavigation)
             {
-                OARTargetPoint *pointToStartBackup = _app.data.pointToStartBackup;
-                OARTargetPoint *pointToNavigateBackup = _app.data.pointToNavigateBackup;
                 if (pointToNavigateBackup)
                 {
-                    OATableSectionData *prevRouteSection = [_data createNewSection];
+                    OATableSectionData *prevRouteSection = [data createNewSection];
                     [prevRouteSection setHeaderText:OALocalizedString(@"previous_route")];
                     
                     OAHistoryItem *prevRouteHistoryitem = [[OAHistoryItem alloc] initWithPointDescription:pointToNavigateBackup.pointDescription];
@@ -271,14 +317,14 @@
             
             if (sortedHistoryItems.count > 0)
             {
-                [self sortSearchResults:sortedHistoryItems];
+                [OAHistorySettingsViewController sortSearchResults:sortedHistoryItems];
                 
                 NSCalendar *calendar = NSCalendar.autoupdatingCurrentCalendar;
                 NSDate *today = [calendar startOfDayForDate:[NSDate date]];
                 NSDate *sevenDaysAgo = [calendar dateByAddingUnit:NSCalendarUnitDay value:-7 toDate:today options:0];
                 NSMutableDictionary<NSString *, NSMutableArray<OASearchHistoryTableItem *> *> *monthGroups = [NSMutableDictionary dictionary];
                 
-                OATableSectionData *lastSection = [_data createNewSection];
+                OATableSectionData *lastSection = [data createNewSection];
                 lastSection.headerText = OALocalizedString(@"last_seven_days");
                 
                 for (OASearchHistoryTableItem *historyTableItem in sortedHistoryItems)
@@ -311,7 +357,7 @@
                 }
                 for (NSString *monthName in monthGroups.allKeys)
                 {
-                    OATableSectionData *monthSection = [_data createNewSection];
+                    OATableSectionData *monthSection = [data createNewSection];
                     monthSection.headerText = monthName;
                     NSMutableArray<OASearchHistoryTableItem *> *groupHistoryItems = monthGroups[monthName];
                     for (OASearchHistoryTableItem *historyItem in groupHistoryItems)
@@ -324,19 +370,33 @@
             }
         }
         dispatch_async(dispatch_get_main_queue(), ^{
-            [UIView transitionWithView:self.view
-                              duration:.2
-                               options:UIViewAnimationOptionTransitionCrossDissolve
-                            animations:^
-                            {
-                                [self.tableView reloadData];
-                                [self applyLocalization];
-                                [self updateNavbar];
-                                [self updateBottomButtons];
-                            }
-                            completion:nil];
+            __strong __typeof(weakSelf) self = weakSelf;
+            if (!self || request != self->_dataRequest)
+                return;
+            self->_needsDataReload = NO;
+            [self applyHistoryData:data];
         });
     });
+}
+
+- (void)applyHistoryData:(OATableDataModel *)data
+{
+    _data = data;
+    [UIView transitionWithView:self.view
+                      duration:.2
+                       options:UIViewAnimationOptionTransitionCrossDissolve
+                    animations:^{
+                        [self.tableView reloadData];
+                        [self applyLocalization];
+                        [self updateNavbar];
+                        [self updateBottomButtons];
+                    }
+                    completion:nil];
+}
+
+- (dispatch_queue_t)historyDataQueue
+{
+    return dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0);
 }
 
 - (NSString *)getTitleForHeader:(NSInteger)section
@@ -386,11 +446,14 @@
         {
             cell.selectionStyle = self.tableView.editing ? UITableViewCellSelectionStyleDefault : UITableViewCellSelectionStyleNone;
             OASearchHistoryTableItem *historyItem = [item objForKey:@"historyItem"];
-            cell.titleLabel.text = historyItem.item.name;
+            cell.titleLabel.text = historyItem.title.length > 0 ? historyItem.title : historyItem.item.name;
             cell.leftIconView.image = [historyItem.item icon];
             cell.valueLabel.text = historyItem.item.typeName.length > 0 ? historyItem.item.typeName : OALocalizedString(@"shared_string_history");
             OADistanceDirection *distDir = [historyItem getEvaluatedDistanceDirection:_decelerating];
-            cell.descriptionLabel.text = [item.key isEqualToString:@"prevRoute"] ? item.descr : distDir.distance;
+            if ([item.key isEqualToString:@"prevRoute"])
+                cell.descriptionLabel.text = item.descr;
+            else
+                cell.descriptionLabel.text = [historyItem.item hasLocation] ? distDir.distance : nil;
         }
         return cell;
     }
@@ -429,7 +492,7 @@
 
 #pragma mark - Aditions
 
-- (void)sortSearchResults:(NSMutableArray<OASearchHistoryTableItem *> *)historyTableItems
++ (void)sortSearchResults:(NSMutableArray<OASearchHistoryTableItem *> *)historyTableItems
 {
     [historyTableItems sortUsingComparator:^NSComparisonResult(OASearchHistoryTableItem *h1, OASearchHistoryTableItem *h2) {
         NSTimeInterval lastTime1 = h1.item.date.timeIntervalSince1970;
@@ -449,17 +512,7 @@
     return itemsCount > 0 && selectedCount == itemsCount;
 }
 
-- (NSMutableArray<OASearchResult *> *)getSearchHistoryResults
-{
-    NSMutableArray<OASearchResult *> *searchResults = [NSMutableArray array];
-    OASearchUICore *searchUICore = [[OAQuickSearchHelper instance] getCore];
-    OASearchResultCollection *res = [searchUICore shallowSearch:OASearchHistoryAPI.class text:@"" matcher:nil resortAll:NO removeDuplicates:NO];
-    if (res)
-        [searchResults addObjectsFromArray:[res getCurrentSearchResults]];
-    return searchResults;
-}
-
-- (OAHistoryItem *)getHistoryEntry:(OASearchResult *)searchResult
++ (OAHistoryItem *)getHistoryEntry:(OASearchResult *)searchResult
 {
     if ([searchResult.object isKindOfClass:OAHistoryItem.class])
         return (OAHistoryItem *) searchResult.object;

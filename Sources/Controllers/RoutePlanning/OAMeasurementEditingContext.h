@@ -106,7 +106,7 @@ typedef NS_ENUM(NSInteger, EOACalculationMode)
 
 - (NSArray<OASWptPt *> *) setPoints:(OAGpxRouteApproximation *)gpxApproximation originalPoints:(NSArray<OASWptPt *> *)originalPoints mode:(OAApplicationMode *)mode;
 
-- (double) getRouteDistance;
+- (double)getRouteDistance;
 - (BOOL) isNewData;
 - (BOOL) hasRoutePoints;
 - (BOOL) isInMultiProfileMode;
@@ -131,6 +131,7 @@ typedef NS_ENUM(NSInteger, EOACalculationMode)
 - (BOOL) isLastPointSelected:(NSInteger)selectedPointPosition outer:(BOOL)outer;
 
 - (void) updateSegmentsForSnap;
+- (void) updateSegmentsForSnap:(BOOL)both;
 
 - (void) cancelSnapToRoad;
 

@@ -30,7 +30,7 @@
     if (self)
     {
         _destinationTypes = @[@(OAHistoryTypeDirection), @(OAHistoryTypeParking), @(OAHistoryTypeRouteWpt)];
-        _searchTypes = @[@(OAHistoryTypeFavorite), @(OAHistoryTypePOI), @(OAHistoryTypeAddress), @(OAHistoryTypeWpt), @(OAHistoryTypeLocation)];
+        _searchTypes = @[@(OAHistoryTypeFavorite), @(OAHistoryTypePOI), @(OAHistoryTypeAddress), @(OAHistoryTypeWpt), @(OAHistoryTypeLocation), @(OAHistoryTypePoiType), @(OAHistoryTypePoiFilter), @(OAHistoryTypeGpxFile)];
 
         _db = [[OAHistoryDB alloc] init];
         _historyPointAddObservable = [[OAObservable alloc] init];
@@ -69,7 +69,12 @@
 
 - (void)importBackupPoints:(NSArray<OAHistoryItem *> *)items
 {
-    [_db importBackupPoints:items];
+    [self importBackupPoints:items keepNewerEntries:NO];
+}
+
+- (void)importBackupPoints:(NSArray<OAHistoryItem *> *)items keepNewerEntries:(BOOL)keepNewerEntries
+{
+    [_db importBackupPoints:items keepNewerEntries:keepNewerEntries];
     for(OAHistoryItem *item in items)
     {
         [_historyPointAddObservable notifyEventWithKey:item];
@@ -121,6 +126,11 @@
 - (NSInteger)getPointsCountFromNavigation
 {
     return [_db getPointsCountFromNavigation];
+}
+
+- (NSArray<OAHistoryItem *> *)pointsFromSearch:(BOOL)fromSearch fromNavigation:(BOOL)fromNavigation limit:(int)limit
+{
+    return [_db pointsHavingSearchTypes:fromSearch ? _searchTypes : @[] fromNavigation:fromNavigation limit:limit];
 }
 
 - (OAHistoryItem *)getPointByName:(NSString *)name fromNavigation:(BOOL)fromNavigation

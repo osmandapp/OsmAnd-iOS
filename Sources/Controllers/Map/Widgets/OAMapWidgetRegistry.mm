@@ -71,7 +71,7 @@
     [self populateControlsContainer:stack
                                mode:mode
                         widgetPanel:widgetPanel
-                   screenLayoutMode:[ScreenLayoutModeWrapper defaultForAppMode:mode]];
+                   screenLayoutMode:[ScreenLayoutModeWrapper currentForAppMode:mode]];
 }
 
 - (void)populateControlsContainer:(OAWidgetPanelViewController *)stack
@@ -116,13 +116,26 @@
         currentPage = [NSMutableArray array];
     }
 
-    if (widgetsToShow.count == 1)
+    // Like Android LanesWidget: a special widget that is the last visible widget of the panel
+    // goes to the floating special container, whatever number of rows the panel has.
+    if (stack.specialPanelController)
     {
-        OABaseWidgetView *lastWidget = widgetsToShow[0].lastObject;
-        if (lastWidget.widgetType && lastWidget.widgetType.special && stack.specialPanelController)
+        NSMutableArray<OABaseWidgetView *> *lastPage = nil;
+        for (NSMutableArray<OABaseWidgetView *> *page in widgetsToShow.reverseObjectEnumerator)
+        {
+            if (page.count > 0)
+            {
+                lastPage = page;
+                break;
+            }
+        }
+        OABaseWidgetView *lastWidget = lastPage.lastObject;
+        if (lastWidget.widgetType && lastWidget.widgetType.special)
         {
             [stack.specialPanelController updateWidgetPages:@[@[lastWidget]]];
-            [widgetsToShow[0] removeLastObject];
+            [lastPage removeLastObject];
+            if (lastPage.count == 0 && widgetsToShow.count > 1)
+                [widgetsToShow removeObjectIdenticalTo:lastPage];
         }
     }
     [stack updateWidgetPages:widgetsToShow];
@@ -333,19 +346,19 @@
                                  screenLayoutMode:(ScreenLayoutMode)screenLayoutMode
 {
     NSNumber *layoutMode = [_settings.useSeparateLayouts get:appMode] ? @(screenLayoutMode) : nil;
-    return [self widgetsForAppMode:appMode layoutMode:layoutMode];
+    return [self widgetsForAppMode:appMode layoutMode:layoutMode screenLayoutMode:screenLayoutMode];
 }
 
 - (NSArray<OAMapWidgetInfo *> *)widgetsForAppMode:(OAApplicationMode *)appMode
                                        layoutMode:(NSNumber *)layoutMode
+                                 screenLayoutMode:(int)screenLayoutModeValue
 {
     BOOL useSeparateLayouts = layoutMode != nil;
-    ScreenLayoutMode screenLayoutMode = useSeparateLayouts
-        ? (ScreenLayoutMode)layoutMode.intValue
-        : ScreenLayoutModePortrait;
+    // Shared preferences still have orientation-dependent defaults.
+    ScreenLayoutMode screenLayoutMode = (ScreenLayoutMode)screenLayoutModeValue;
     if (_cachedAppMode == appMode
         && _cachedUseSeparateLayouts == useSeparateLayouts
-        && (!useSeparateLayouts || _cachedScreenLayoutMode == screenLayoutMode))
+        && _cachedScreenLayoutMode == screenLayoutMode)
     {
         return self.getAllWidgets;
     }
@@ -385,7 +398,7 @@
     return [self pagedWidgetsForPanel:appMode
                                 panel:panel
                           filterModes:filterModes
-                     screenLayoutMode:[ScreenLayoutModeWrapper defaultForAppMode:appMode]];
+                     screenLayoutMode:[ScreenLayoutModeWrapper currentForAppMode:appMode]];
 }
 
 - (NSArray<NSOrderedSet<OAMapWidgetInfo *> *> *)pagedWidgetsForPanel:(OAApplicationMode *)appMode
@@ -395,7 +408,7 @@
 {
     MutableOrderedDictionary<NSNumber *, NSMutableOrderedSet<OAMapWidgetInfo *> *> *widgetsByPages = [MutableOrderedDictionary dictionary];
     NSNumber *layoutMode = [_settings.useSeparateLayouts get:appMode] ? @(screenLayoutMode) : nil;
-    for (OAMapWidgetInfo *widgetInfo in [self widgetsForPanel:appMode filterModes:filterModes panels:@[panel] layoutMode:layoutMode])
+    for (OAMapWidgetInfo *widgetInfo in [self widgetsForPanel:appMode filterModes:filterModes panels:@[panel] layoutMode:layoutMode screenLayoutMode:screenLayoutMode])
     {
         NSInteger page = widgetInfo.pageIndex;
         NSMutableOrderedSet<OAMapWidgetInfo *> *widgetsOfPage = widgetsByPages[@(page)];
@@ -413,8 +426,9 @@
                                                 filterModes:(NSInteger)filterModes
                                                      panels:(NSArray<WidgetsPanel *> *)panels
                                                  layoutMode:(NSNumber *)layoutMode
+                                           screenLayoutMode:(int)screenLayoutMode
 {
-    NSArray<OAMapWidgetInfo *> *widgetInfos = [self widgetsForAppMode:appMode layoutMode:layoutMode];
+    NSArray<OAMapWidgetInfo *> *widgetInfos = [self widgetsForAppMode:appMode layoutMode:layoutMode screenLayoutMode:screenLayoutMode];
     return [self filteredWidgets:widgetInfos
                         appMode:appMode
                      layoutMode:layoutMode
@@ -487,7 +501,7 @@
 - (void) registerAllControls
 {
     OAApplicationMode *appMode = _settings.applicationMode.get;
-    ScreenLayoutMode screenLayoutMode = [ScreenLayoutModeWrapper defaultForAppMode:appMode];
+    ScreenLayoutMode screenLayoutMode = [ScreenLayoutModeWrapper currentForAppMode:appMode];
     NSArray<OAMapWidgetInfo *> *infos = [OAWidgetsInitializer createAllControlsWithAppMode:appMode screenLayoutMode:screenLayoutMode];
     [self reorderWidgets:infos];
     _cachedAppMode = appMode;

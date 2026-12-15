@@ -23,8 +23,13 @@ final class DeepLinkAppRouter: NSObject {
     }
     
     func openLastReleaseNotes() {
-        guard !(root.presentedViewController is OAWhatsNewBottomSheetViewController) else { return }
-        OAWhatsNewBottomSheetViewController().present(in: root)
+        guard ReleaseNotes.currentText != nil else {
+            openWhatsNew()
+            return
+        }
+
+        guard !((root.presentedViewController as? UINavigationController)?.viewControllers.first is WhatsNewViewController) else { return }
+        root.showMediumToLargeSheetViewController(WhatsNewViewController())
     }
     
     func openWhatsNew() {
@@ -273,6 +278,18 @@ final class DeepLinkAppRouter: NSObject {
         nav.pushViewController(ExternalSettingsWriteToTrackSettingsViewController(applicationMode: OAAppSettings.sharedManager().applicationMode.get()), animated: false)
     }
     
+    func openTripRecording() {
+        dismissAndPopToRoot { [root] _ in
+            root.mapPanel.closeRouteInfo()
+            // A stale card must not start a new recording after its track was saved or cleared.
+            guard let plugin = OAPluginsHelper.getEnabledPlugin(OAMonitoringPlugin.self) as? OAMonitoringPlugin,
+                  !plugin.saving,
+                  let trackHelper = OASavingTrackHelper.sharedInstance(),
+                  trackHelper.getIsRecording() || trackHelper.hasRecordedData else { return }
+            plugin.showTripRecordingDialog()
+        }
+    }
+
     func openTripRecordingSettings(appMode: OAApplicationMode) {
         guard let nav = root.navigationController else { return }
         guard !((nav.visibleViewController as? OATripRecordingSettingsViewController)?.settingsType == kTripRecordingSettingsScreenGeneral && (nav.visibleViewController as? OATripRecordingSettingsViewController)?.appMode.stringKey == appMode.stringKey) else { return }
@@ -322,6 +339,7 @@ final class DeepLinkAppRouter: NSObject {
     
     @discardableResult private func dismissAndPopToRoot(completion: ((UINavigationController) -> Void)? = nil) -> UINavigationController? {
         guard let nav = prepareRootNavigationTransition() else { return nil }
+        SceneWindowStateRestorer.cancelModalRestoration(for: root)
         if let completion {
             nav.dismiss(animated: false) {
                 nav.popToRootViewController(animated: false)

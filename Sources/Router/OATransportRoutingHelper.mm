@@ -27,7 +27,7 @@
 #include <transportRoutePlanner.h>
 #include <transportRoutingContext.h>
 
-#define MAX_WALKING_CNT 4
+#define MAX_WALKING_CNT 5
 
 @interface OAWalkingRouteSegment : NSObject
 

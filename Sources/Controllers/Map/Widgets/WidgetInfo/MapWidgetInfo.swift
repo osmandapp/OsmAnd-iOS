@@ -267,7 +267,9 @@ class MapWidgetInfo: NSObject, Comparable {
         } else if widgetsVisibility.contains(HIDE_PREFIX + key) {
             return false
         }
-        return WidgetsAvailabilityHelper.isWidgetVisibleByDefault(widgetId: key, appMode: appMode)
+        return WidgetsAvailabilityHelper.isWidgetVisibleByDefault(widgetId: key,
+                                                                  appMode: appMode,
+                                                                  screenLayoutMode: screenLayoutMode)
     }
     
     func getSettingsData(_ appMode: OAApplicationMode, _ widgetConfigurationParams: [String: Any]?, isCreate: Bool) -> OATableDataModel? {
@@ -280,6 +282,18 @@ class MapWidgetInfo: NSObject, Comparable {
     
     func handleRowSelected(_ item: OATableRowData, viewController: WidgetConfigurationViewController) -> Bool {
         return widget.handleRowSelected(item, viewController: viewController)
+    }
+    
+    func handleSwitchChanged(_ item: OATableRowData, isOn: Bool) -> Bool {
+        return widget.handleSwitchChanged(item, isOn: isOn)
+    }
+    
+    func applySettings(_ appMode: OAApplicationMode) {
+        widget.applySettings(appMode)
+    }
+    
+    func discardSettings() {
+        widget.discardSettings()
     }
     
     func enableDisableForMode(_ appMode: OAApplicationMode, enabled: NSNumber?) {

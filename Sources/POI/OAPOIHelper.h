@@ -49,9 +49,9 @@ const static int kSearchRadiusKm[] = {1, 2, 5, 10, 20, 50, 100};
 - (NSArray *) poiFiltersForCategory:(NSString *)categoryName;
 
 - (OAPOIType *) getPoiType:(NSString *)tag value:(NSString *)value;
-- (OAPOIType *) getPoiTypeByName:(NSString *)name;
+- (nullable OAPOIType *) getPoiTypeByName:(NSString *)name;
 - (nullable OAPOIType *) getPoiTypeByKey:(NSString *)name;
-- (OAPOIType *) getAnyPoiTypeByKey:(NSString *)name;
+- (nullable OAPOIType *) getAnyPoiTypeByKey:(NSString *)name;
 - (OAPOIBaseType *) getAnyPoiTypeByName:(NSString *)name;
 - (OAPOIType *) getPoiTypeByCategory:(NSString *)category name:(NSString *)name;
 - (OAPOIType *) getPoiTypeByKeyInCategory:(OAPOICategory *)category name:(NSString *)name;
@@ -61,6 +61,9 @@ const static int kSearchRadiusKm[] = {1, 2, 5, 10, 20, 50, 100};
 - (NSString *) getPoiTypeOptionalIcon:(NSString *)type;
 - (nullable NSString *) getPoiAdditionalCategoryIcon:(nullable NSString *)category;
 - (NSString *) replaceDeprecatedSubtype:(NSString *)subtype;
+
+/** The phrases of a language, `poi_<key>` to the name and its synonyms, or nil when the app has none for it. */
++ (nullable NSDictionary<NSString *, NSString *> *) loadPhraseFileForLanguage:(NSString *)languageCode;
 
 - (nullable NSString *) getPhraseByName:(NSString *)name;
 - (nullable NSString *) getPhraseByName:(NSString *)name withDefatultValue:(BOOL)withDefatultValue;

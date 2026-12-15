@@ -43,135 +43,6 @@ static NSInteger const kShadowViewTag = -992;
 static NSInteger const kQuickActionButtonTag = -991;
 static NSInteger const kMap3DModeButtonTag = -990;
 
-@implementation UIBezierPath (util)
-
-/**
- * Add a cubic bezier from the last point, approaching control points
- * (x1,y1) and (x2,y2), and ending at (x3,y3). If no moveTo() call has been
- * made for this contour, the first point is automatically set to (0,0).
- *
- * @param x1 The x-coordinate of the 1st control point on a cubic curve
- * @param y1 The y-coordinate of the 1st control point on a cubic curve
- * @param x2 The x-coordinate of the 2nd control point on a cubic curve
- * @param y2 The y-coordinate of the 2nd control point on a cubic curve
- * @param x3 The x-coordinate of the end point on a cubic curve
- * @param y3 The y-coordinate of the end point on a cubic curve
- */
-- (void) cubicToX:(float)x1 y1:(float)y1 x2:(float)x2 y2:(float)y2 x3:(float)x3 y3:(float)y3
-{
-    [self addCurveToPoint:CGPointMake(x3, y3) controlPoint1:CGPointMake(x1, y1) controlPoint2:CGPointMake(x2, y2)];
-}
-
-/**
- * Append the specified arc to the path as a new contour. If the start of
- * the path is different from the path's current last point, then an
- * automatic lineTo() is added to connect the current contour to the
- * start of the arc. However, if the path is empty, then we call moveTo()
- * with the first point of the arc.
- *
- * @param oval        The bounds of oval defining shape and size of the arc
- * @param startAngle  Starting angle (in degrees) where the arc begins
- * @param sweepAngle  Sweep angle (in degrees) measured clockwise
- */
-- (void) arcTo:(CGRect)oval startAngle:(float)startAngle sweepAngle:(float)sweepAngle
-{
-    CGPoint center = CGPointMake(CGRectGetMidX(oval), CGRectGetMidY(oval));
-    CGFloat dX = (CGRectGetMaxX(oval) - CGRectGetMinX(oval));
-    CGFloat dY = (CGRectGetMaxY(oval) - CGRectGetMinY(oval));
-    CGFloat radius = MAX(dX, dY) / 2.0;
-    
-    if (dX == dY)
-    {
-        [self addArcWithCenter:center radius:radius startAngle:[OAUtilities degToRadf:startAngle] endAngle:[OAUtilities degToRadf:startAngle + sweepAngle] clockwise:sweepAngle > 0];
-    }
-    else
-    {
-        CGAffineTransform t = CGAffineTransformIdentity;
-        if (dX > dY)
-        {
-            t = CGAffineTransformMakeScale(1.0, dY / dX);
-            t = CGAffineTransformTranslate(t, 0, (dX - dY) * (dY / dX));
-        }
-        else if (dY > dX)
-        {
-            t = CGAffineTransformMakeScale(dX / dY, 1.0);
-            t = CGAffineTransformTranslate(t, (dY - dX) * (dX / dY), 0);
-        }
-        
-        CGPathRef cgPath = self.CGPath;
-        CGMutablePathRef mutablePath = CGPathCreateMutableCopy(cgPath);
-        
-        CGPathAddArc(mutablePath, &t, center.x, center.y, radius, [OAUtilities degToRadf:startAngle], [OAUtilities degToRadf:startAngle + sweepAngle], sweepAngle < 0);
-        
-        self.CGPath = mutablePath;
-        CGPathRelease(mutablePath);
-    }
-    
-    //arcTo(oval.left, oval.top, oval.right, oval.bottom, startAngle, sweepAngle, false);
-}
-
-/**
- * Add the specified arc to the path as a new contour.
- *
- * @param oval The bounds of oval defining the shape and size of the arc
- * @param startAngle Starting angle (in degrees) where the arc begins
- * @param sweepAngle Sweep angle (in degrees) measured clockwise
- */
-- (void) addArc:(CGRect)oval startAngle:(float)startAngle sweepAngle:(float)sweepAngle
-{
-    CGPoint center = CGPointMake(CGRectGetMidX(oval), CGRectGetMidY(oval));
-    CGFloat dX = (CGRectGetMaxX(oval) - CGRectGetMinX(oval));
-    CGFloat dY = (CGRectGetMaxY(oval) - CGRectGetMinY(oval));
-    CGFloat radius = MAX(dX, dY) / 2.0;
-        
-    if (dX == dY)
-    {
-        [self addArcWithCenter:center radius:radius startAngle:[OAUtilities degToRadf:startAngle] endAngle:[OAUtilities degToRadf:startAngle + sweepAngle] clockwise:sweepAngle > 0];
-    }
-    else
-    {
-        CGAffineTransform t = CGAffineTransformIdentity;
-        if (dX > dY)
-        {
-            t = CGAffineTransformMakeScale(1.0, dY / dX);
-            t = CGAffineTransformTranslate(t, 0, (dX - dY) * (dY / dX));
-        }
-        else if (dY > dX)
-        {
-            t = CGAffineTransformMakeScale(dX / dY, 1.0);
-            t = CGAffineTransformTranslate(t, (dY - dX) * (dX / dY), 0);
-        }
-        
-        CGPathRef cgPath = self.CGPath;
-        CGMutablePathRef mutablePath = CGPathCreateMutableCopy(cgPath);
-        
-        CGPathAddArc(mutablePath, &t, center.x, center.y, radius, [OAUtilities degToRadf:startAngle], [OAUtilities degToRadf:startAngle + sweepAngle], sweepAngle < 0);
-        
-        self.CGPath = mutablePath;
-        CGPathRelease(mutablePath);
-    }
-    
-    //addArc(oval.left, oval.top, oval.right, oval.bottom, startAngle, sweepAngle);
-}
-
-- (void) moveToX:(CGFloat)x y:(CGFloat)y
-{
-    [self moveToPoint:CGPointMake(x, y)];
-}
-
-- (void) lineToX:(CGFloat)x y:(CGFloat)y
-{
-    [self addLineToPoint:CGPointMake(x, y)];
-}
-
-- (void) rLineToX:(CGFloat)x y:(CGFloat)y
-{
-    CGPoint currentPoint = self.currentPoint;
-    [self addLineToPoint:CGPointMake(currentPoint.x + x, currentPoint.y + y)];
-}
-
-@end
-
 @implementation NSMutableArray (util)
 
 + (instancetype)arrayWithObject:(NSObject *)object count:(NSUInteger)cnt
@@ -1319,9 +1190,9 @@ static NSMutableArray<NSString *> * _accessingSecurityScopedResource;
         {
             [NSFileManager.defaultManager removeItemAtPath:filePath error:nil];
         }
-        else if (remove && [filePath containsString:[[OsmAndApp instance].gpxPath stringByAppendingPathComponent:TEMP_DIR]])
+        else if (remove && [filePath.stringByDeletingLastPathComponent isEqualToString:[self importTempPath]])
         {
-            [NSFileManager.defaultManager removeItemAtPath:[[OsmAndApp instance].gpxPath stringByAppendingPathComponent:TEMP_DIR] error:nil];
+            [NSFileManager.defaultManager removeItemAtPath:filePath error:nil];
         }
         else
         {
@@ -1334,6 +1205,11 @@ static NSMutableArray<NSString *> * _accessingSecurityScopedResource;
             }
         }
     }
+}
+
++ (NSString *)importTempPath
+{
+    return [NSTemporaryDirectory() stringByAppendingPathComponent:TEMP_DIR];
 }
 
 + (BOOL) iosVersionIsAtLeast:(NSString*)testVersion
@@ -1438,6 +1314,8 @@ static NSMutableArray<NSString *> * _accessingSecurityScopedResource;
 {
     NSArray* tmpDirectory = [[NSFileManager defaultManager] contentsOfDirectoryAtPath:NSTemporaryDirectory() error:NULL];
     for (NSString *file in tmpDirectory) {
+        if ([file isEqualToString:TEMP_DIR])
+            continue;
         [[NSFileManager defaultManager] removeItemAtPath:[NSString stringWithFormat:@"%@%@", NSTemporaryDirectory(), file] error:NULL];
     }
 }
@@ -2151,14 +2029,14 @@ static const double d180PI = 180.0 / M_PI_2;
     if (NSThread.isMainThread)
     {
         CGFloat statusBarHeight = [OAUtilities getStatusBarHeight];
-        CGFloat screenHeigth = [UIApplication sharedApplication].mainWindow ? [UIApplication sharedApplication].mainWindow.frame.size.height : UIScreen.mainScreen.bounds.size.height;
-        return screenHeigth - ((statusBarHeight == 40.0) ? (statusBarHeight - 20.0) : 0);
+        CGFloat screenHeight = [UIApplication sharedApplication].mainWindow ? [UIApplication sharedApplication].mainWindow.frame.size.height : UIScreen.mainScreen.bounds.size.height;
+        return screenHeight - ((statusBarHeight == 40.0) ? (statusBarHeight - 20.0) : 0);
     }
     __block CGFloat result;
     dispatch_sync(dispatch_get_main_queue(), ^{
         CGFloat statusBarHeight = [OAUtilities getStatusBarHeight];
-        CGFloat screenHeigth = [UIApplication sharedApplication].mainWindow ? [UIApplication sharedApplication].mainWindow.frame.size.height : UIScreen.mainScreen.bounds.size.height;
-        result = screenHeigth - ((statusBarHeight == 40.0) ? (statusBarHeight - 20.0) : 0);
+        CGFloat screenHeight = [UIApplication sharedApplication].mainWindow ? [UIApplication sharedApplication].mainWindow.frame.size.height : UIScreen.mainScreen.bounds.size.height;
+        result = screenHeight - ((statusBarHeight == 40.0) ? (statusBarHeight - 20.0) : 0);
     });
     return result;
 }
@@ -2450,6 +2328,16 @@ static const double d180PI = 180.0 / M_PI_2;
     return [UIDevice currentDevice].userInterfaceIdiom == UIUserInterfaceIdiomPad;
 }
 
++ (BOOL)isPhoneDuo
+{
+#if TARGET_OS_SIMULATOR
+    NSString *modelIdentifier = NSProcessInfo.processInfo.environment[@"SIMULATOR_MODEL_IDENTIFIER"];
+#else
+    NSString *modelIdentifier = [UIDevice machine];
+#endif
+    return [modelIdentifier isEqualToString:@"iPhone19,4"];
+}
+
 + (BOOL) isColorBright:(UIColor *)color
 {
     CGFloat luminance = 0;
@@ -2588,10 +2476,16 @@ static const double d180PI = 180.0 / M_PI_2;
 
 + (UIView *) setupTableHeaderViewWithText:(NSAttributedString *)text tintColor:(UIColor *)tintColor icon:(UIImage *)icon iconFrameSize:(CGFloat)iconFrameSize iconBackgroundColor:(UIColor *)iconBackgroundColor iconContentMode:(UIViewContentMode)contentMode iconYOffset:(CGFloat)iconYOffset
 {
+    CGFloat margin = OAUtilities.getLeftMargin;
+    return [self setupTableHeaderViewWithText:text tintColor:tintColor icon:icon iconFrameSize:iconFrameSize iconBackgroundColor:iconBackgroundColor iconContentMode:contentMode iconYOffset:iconYOffset parentViewWidth:DeviceScreenWidth contentInsets:UIEdgeInsetsMake(0., margin, 0., margin)];
+}
+
++ (UIView *)setupTableHeaderViewWithText:(NSAttributedString *)text tintColor:(UIColor *)tintColor icon:(UIImage *)icon iconFrameSize:(CGFloat)iconFrameSize iconBackgroundColor:(UIColor *)iconBackgroundColor iconContentMode:(UIViewContentMode)contentMode iconYOffset:(CGFloat)iconYOffset parentViewWidth:(CGFloat)parentViewWidth contentInsets:(UIEdgeInsets)contentInsets
+{
     BOOL hasIcon = iconFrameSize > 0;
     CGFloat iconOffset = hasIcon ? 12 + iconFrameSize + 20 : 0;
-    CGFloat textWidth = DeviceScreenWidth - (20 + OAUtilities.getLeftMargin * 2) - iconOffset;
-    UILabel *label = [[UILabel alloc] initWithFrame:CGRectMake(20 + OAUtilities.getLeftMargin, 0.0, textWidth, CGFLOAT_MAX)];
+    CGFloat textWidth = parentViewWidth - contentInsets.left - contentInsets.right - 20 - iconOffset;
+    UILabel *label = [[UILabel alloc] initWithFrame:CGRectMake(20 + contentInsets.left, 0.0, textWidth, CGFLOAT_MAX)];
     label.adjustsFontForContentSizeCategory = YES;
     label.attributedText = text;
     label.numberOfLines = 0;
@@ -2601,13 +2495,13 @@ static const double d180PI = 180.0 / M_PI_2;
     frame.size.height = label.frame.size.height;
     frame.origin.y = 12.0;
     label.frame = frame;
-    UIView *tableHeaderView = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, DeviceScreenWidth, label.frame.size.height + 16)];
+    UIView *tableHeaderView = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, parentViewWidth, label.frame.size.height + 16)];
     [tableHeaderView addSubview:label];
     
     if (hasIcon)
     {
         CGFloat yOffset = iconYOffset == 0 ? tableHeaderView.frame.size.height / 2 - iconFrameSize / 2 : iconYOffset;
-        UIView *imageContainer = [[UIView alloc] initWithFrame:CGRectMake(DeviceScreenWidth - 20 - OAUtilities.getLeftMargin - iconFrameSize, yOffset, iconFrameSize, iconFrameSize)];
+        UIView *imageContainer = [[UIView alloc] initWithFrame:CGRectMake(parentViewWidth - 20 - contentInsets.right - iconFrameSize, yOffset, iconFrameSize, iconFrameSize)];
         imageContainer.backgroundColor = iconBackgroundColor;
         
         UIImageView *imageView = [[UIImageView alloc] init];
@@ -2866,39 +2760,17 @@ static const double d180PI = 180.0 / M_PI_2;
 
 + (NSString *) createNewFileName:(NSString *)oldName
 {
-    NSString *ext = oldName.pathExtension;
-    NSString *nameWithoutExt = oldName.stringByDeletingPathExtension;
+    NSString *extension = oldName.pathExtension;
+    NSString *name = oldName.stringByDeletingPathExtension;
     
-    NSMutableString *numberSection = [NSMutableString string];
-    NSInteger i = nameWithoutExt.length - 1;
-    BOOL hasNameNumberSection = NO;
-    NSCharacterSet *numericSet = [NSCharacterSet decimalDigitCharacterSet];
-    do {
-        unichar c = [nameWithoutExt characterAtIndex:i];
-        if ([numericSet characterIsMember:c])
-        {
-            [numberSection insertString:[NSString stringWithFormat:@"%C", c] atIndex:0];
-        }
-        else if (c == ' ' && numberSection.length > 0)
-        {
-            hasNameNumberSection = YES;
-            break;
-        }
-        else
-        {
-            break;
-        }
-        i--;
-    } while (i >= 0);
-    NSInteger newNumberValue = (hasNameNumberSection ? [numberSection integerValue] : 0) + 1;
-    
-    NSString *newName;
-    if (newNumberValue == 1)
-        newName = [[NSString stringWithFormat:@"%@ %ld", nameWithoutExt, newNumberValue] stringByAppendingPathExtension:ext];
-    else
-        newName = [[NSString stringWithFormat:@"%@ %ld", [nameWithoutExt substringToIndex:i], newNumberValue] stringByAppendingPathExtension:ext];
-    
-    return newName;
+    NSRange counterRange = [name rangeOfString:@"\\s[(]\\d+[)]$" options:NSRegularExpressionSearch];
+    if (counterRange.location != NSNotFound)
+    {
+        NSInteger counter = [[name substringWithRange:NSMakeRange(counterRange.location + 2, counterRange.length - 3)] integerValue];
+        NSString *prefix = [name substringToIndex:counterRange.location + 2];
+        return [[NSString stringWithFormat:@"%@%ld)", prefix, counter + 1] stringByAppendingPathExtension:extension];
+    }
+    return [[name stringByAppendingString:@" (2)"] stringByAppendingPathExtension:extension];
 }
 
 + (NSString *)convertToPermittedFileName:(NSString *)filename {
@@ -2976,12 +2848,12 @@ static const double d180PI = 180.0 / M_PI_2;
     }
 }
 
-+ (NSString *) getFormattedValue:(NSString *)value unit:(NSString *)unit
++ (NSString *)formattedValue:(NSString *)value unit:(NSString *)unit
 {
-    return [self getFormattedValue:value unit:unit separateWithSpace:YES];
+    return [self formattedValue:value unit:unit separateWithSpace:YES];
 }
 
-+ (NSString *) getFormattedValue:(NSString *)value unit:(NSString *)unit separateWithSpace:(BOOL)separateWithSpace
++ (NSString *)formattedValue:(NSString *)value unit:(NSString *)unit separateWithSpace:(BOOL)separateWithSpace
 {
     return [NSString stringWithFormat:separateWithSpace ? OALocalizedString(@"ltr_or_rtl_combine_via_space") : @"%@%@", value, unit];
 }

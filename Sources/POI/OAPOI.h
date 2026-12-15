@@ -22,6 +22,10 @@ extern NSString * const OPERATOR_TAG;
 extern NSString * const DESCRIPTION_TAG;
 extern NSString * const ROUTE_TAG;
 extern NSString * const OPENING_HOURS_TAG;
+extern NSString * const CHECK_DATE_TAG;
+extern NSString * const CHECK_DATE_OPENING_HOURS_TAG;
+extern NSString * const XMAS_OPENING_HOURS_TAG;
+extern NSString * const XMAS_DAY_DATE_TAG;
 extern NSString * const POPULATION_TAG;
 extern NSString * const WIDTH_TAG;
 extern NSString * const HEIGHT_TAG;
@@ -75,7 +79,7 @@ extern NSString * const WIKIMEDIA_COMMONS_TAG;
 static int DEFAULT_ELO = 900;
 
 
-@class OAPOIType, OARenderedObject;
+@class OAPOIType, OARenderedObject, OASAmenity;
 
 @interface OAPOIRoutePoint : NSObject
 
@@ -88,12 +92,19 @@ static int DEFAULT_ELO = 900;
 
 @interface OAPOI : OAMapObject
 
+/** Attaching the source also records the displayed names, before any subsequent native edits. */
+@property (nonatomic, nullable) OASAmenity *sharedAmenity;
+
+/** Copies source names plus native edits, excluding unchanged display fallbacks. */
+- (void)copyNamesToSharedAmenity:(OASAmenity * _Nonnull)amenity;
+
 @property (nonatomic, nullable) OAPOIType *type; // in android here is category:  private PoiCategory type;
 @property (nonatomic, nullable) NSString *subType;
 @property (nonatomic, readonly) BOOL hasOpeningHours;
 @property (nonatomic, nullable) NSString *openingHours;
 @property (nonatomic) NSString *desc;
 @property (nonatomic) BOOL isPlace;
+@property (nonatomic) BOOL nameFromType;
 @property (nonatomic) NSString *buildingNumber;
 
 @property (nonatomic, assign) double distanceMeters;
@@ -138,7 +149,7 @@ static int DEFAULT_ELO = 900;
 
 - (nullable NSString *) getAdditionalInfo:(NSString *)key;
 - (NSArray<NSString *> *) getAdditionalInfoKeys;
-- (NSString *)getOsmandPoiKey;
+- (nullable NSString *)getOsmandPoiKey;
 
 - (void)setAdditionalInfo:(NSDictionary<NSString *, NSString *> *)additionalInfo;
 - (void)setAdditionalInfo:(NSString *)tag value:(NSString *)value;

@@ -45,6 +45,9 @@ static inline UIColor * colorFromARGB(NSInteger rgbValue)
     return UIColorFromARGB(rgbValue);
 }
 
+static NSString * const kLTRMark = @"\u200e"; // left-to-right mark
+static NSString * const kRTLMark = @"\u200f"; // right-to-left mark
+
 static inline BOOL NSStringIsEmpty(NSString * _Nullable string)
 {
     return !string || string.length == 0;
@@ -92,17 +95,6 @@ static inline double normalizeDouble(double v)
     }
     return v;
 }
-
-@interface UIBezierPath (util)
-
-- (void) cubicToX:(float)x1 y1:(float)y1 x2:(float)x2 y2:(float)y2 x3:(float)x3 y3:(float)y3;
-- (void) arcTo:(CGRect)oval startAngle:(float)startAngle sweepAngle:(float)sweepAngle;
-- (void) addArc:(CGRect)oval startAngle:(float)startAngle sweepAngle:(float)sweepAngle;
-- (void) moveToX:(CGFloat)x y:(CGFloat)y;
-- (void) lineToX:(CGFloat)x y:(CGFloat)y;
-- (void) rLineToX:(CGFloat)x y:(CGFloat)y;
-
-@end
 
 @interface NSMutableArray (util)
 
@@ -313,6 +305,7 @@ static inline double normalizeDouble(double v)
 
 + (BOOL) getAccessToFile:(NSString *)filePath;
 + (void) denyAccessToFile:(NSString *)filePath removeFromInbox:(BOOL)remove;
++ (NSString *)importTempPath;
 
 + (BOOL) iosVersionIsAtLeast:(NSString*)testVersion;
 + (BOOL) iosVersionIsExactly:(NSString*)testVersion;
@@ -400,6 +393,7 @@ static inline double normalizeDouble(double v)
 + (BOOL)isiOSAppOnMac;
 + (BOOL) isIPhone;
 + (BOOL) isIPad;
++ (BOOL)isPhoneDuo;
 + (void)adjustViewsToNotch:(CGSize)size topView:(UIView *)topView middleView:(UIView *)middleView bottomView:(UIView *)bottomView
         navigationBarHeight:(CGFloat)navigationBarHeight toolBarHeight:(CGFloat)toolBarHeight statusBarHeight:(CGFloat)statusBarHeight;
 + (BOOL) isPortrait;
@@ -420,6 +414,7 @@ static inline double normalizeDouble(double v)
 + (UIView *) setupTableHeaderViewWithText:(NSAttributedString *)attributedText isBigTitle:(BOOL)isBigTitle topOffset:(CGFloat)topOffset bottomOffset:(CGFloat)bottomOffset rightIconName:(nullable NSString *)iconName tintColor:(nullable UIColor *)tintColor parentViewWidth:(CGFloat)parentViewWidth;
 + (UIView *) setupTableHeaderViewWithText:(NSAttributedString *)text tintColor:(nullable UIColor *)tintColor icon:(nullable UIImage *)icon iconFrameSize:(CGFloat)iconFrameSize iconBackgroundColor:(nullable UIColor *)iconBackgroundColor iconContentMode:(UIViewContentMode)contentMode;
 + (UIView *) setupTableHeaderViewWithText:(NSAttributedString *)text tintColor:(UIColor *)tintColor icon:(UIImage *)icon iconFrameSize:(CGFloat)iconFrameSize iconBackgroundColor:(UIColor *)iconBackgroundColor iconContentMode:(UIViewContentMode)contentMode iconYOffset:(CGFloat)iconYOffset;
++ (UIView *)setupTableHeaderViewWithText:(NSAttributedString *)text tintColor:(UIColor *)tintColor icon:(UIImage *)icon iconFrameSize:(CGFloat)iconFrameSize iconBackgroundColor:(UIColor *)iconBackgroundColor iconContentMode:(UIViewContentMode)contentMode iconYOffset:(CGFloat)iconYOffset parentViewWidth:(CGFloat)parentViewWidth contentInsets:(UIEdgeInsets)contentInsets;
 
 + (UIView *) setupTableHeaderViewWithAttributedText:(NSAttributedString *)attributedText topCenterIconName:(NSString *)iconName iconSize:(CGFloat)iconSize parentViewWidth:(CGFloat)parentViewWidth;
 
@@ -454,8 +449,8 @@ static inline double normalizeDouble(double v)
 
 + (void) showMenuInView:(UIView *)parentView fromView:(UIView *)targetView;
 
-+ (NSString *) getFormattedValue:(NSString *)value unit:(NSString *)unit;
-+ (NSString *) getFormattedValue:(NSString *)value unit:(NSString *)unit separateWithSpace:(BOOL)separateWithSpace;
++ (NSString *)formattedValue:(NSString *)value unit:(NSString *)unit;
++ (NSString *)formattedValue:(NSString *)value unit:(NSString *)unit separateWithSpace:(BOOL)separateWithSpace;
 
 + (NSString *)buildGeoUrl:(double)latitude longitude:(double)longitude zoom:(int)zoom label:(NSString *)label;
 

@@ -15,6 +15,10 @@
 #import "OAPluginsHelper.h"
 #import "OAAutoObserverProxy.h"
 #import "OAAisTrackerLayer.h"
+#import "OARootViewController.h"
+#import "OAMapPanelViewController.h"
+#import "OAMapHudViewController.h"
+#import "OAWeatherToolbar.h"
 
 @implementation OAMapLayers
 {
@@ -146,6 +150,8 @@
 {
     // layers are updated on the main thread
     dispatch_async(dispatch_get_main_queue(), ^{
+        if (!OsmAndApp.instance.isInBackgroundOnDevice)
+            [[OARootViewController instance].mapPanel.hudViewController.weatherToolbar refreshForecastIfNeeded];
         if (!OsmAndApp.instance.isInBackground)
             for (OAMapLayer *layer in _layers.objectEnumerator)
                 if (layer.invalidated)

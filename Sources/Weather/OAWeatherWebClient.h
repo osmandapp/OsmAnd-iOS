@@ -45,6 +45,7 @@ class OAWeatherWebClient : public OsmAnd::IWebClient
 private:
     NSURLSession *_urlSession;
     OAAtomicInteger *_activeRequestsCounter;
+    NSCache<NSString *, NSNumber *> *_missingTileRetryTimes;
 protected:
 public:
     OAWeatherWebClient();

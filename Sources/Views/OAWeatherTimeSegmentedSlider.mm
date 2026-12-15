@@ -134,10 +134,10 @@ static const int kForecastWholeDayMarksCount = 24 * kForecastStepsPerHour + 1; /
     NSDate *date = [OAUtilities getCurrentTimezoneDate:[NSDate date]];
     NSInteger minimumForCurrentMark = [_currentTimezoneCalendar startOfDayForDate:date].timeIntervalSince1970;
     NSInteger currentValue = date.timeIntervalSince1970;
-    self.currentMarkX = index == 0 ? (currentValue - minimumForCurrentMark) : -1;
     date = [_currentTimezoneCalendar startOfDayForDate:date];
     date = [_currentTimezoneCalendar dateByAddingUnit:NSCalendarUnitDay value:1 toDate:date options:0];
     self.maximumForCurrentMark = [_currentTimezoneCalendar startOfDayForDate:date].timeIntervalSince1970 - minimumForCurrentMark;
+    self.currentMarkX = index == 0 ? (currentValue - minimumForCurrentMark) : -1;
 }
 
 - (NSString *) getSelectingMarkTitleTextAtIndex:(NSInteger)index

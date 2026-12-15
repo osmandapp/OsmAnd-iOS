@@ -367,11 +367,13 @@ static CGFloat kMarkWidth = 2;
     CGFloat trackWidth = trackRect.size.width - [self getExtraThumbInset] * 2;
     CGFloat trackHeight = trackRect.size.height;
     CGFloat inset = (self.frame.size.width - trackRect.size.width) / 2 + [self getExtraThumbInset];
+    BOOL isRTL = [self isDirectionRTL];
 
     if (_currentMarkX != -1)
     {
+        CGFloat currentValue = _currentMarkX / _maximumForCurrentMark;
         _currentMarkView.frame = CGRectMake(
-                inset + _currentMarkX / _maximumForCurrentMark * trackWidth - trackHeight / 2,
+                inset + (isRTL ? 1 - currentValue : currentValue) * trackWidth - trackHeight / 2,
                 trackRect.origin.y + trackHeight / 2 - kCurrentMarkHeight / 2 - 2.,
                 trackHeight,
                 kCurrentMarkHeight
@@ -390,7 +392,11 @@ static CGFloat kMarkWidth = 2;
     }
 
     if (_currentLeftLineView)
-        _currentLeftLineView.frame = CGRectMake(inset, trackRect.origin.y, _currentMarkView.frame.origin.x - inset, trackHeight);
+    {
+        CGFloat startX = isRTL ? CGRectGetMaxX(_currentMarkView.frame) : inset;
+        CGFloat endX = isRTL ? inset + trackWidth : _currentMarkView.frame.origin.x;
+        _currentLeftLineView.frame = CGRectMake(startX, trackRect.origin.y, endX - startX, trackHeight);
+    }
 
     if (_currentRightLineView)
         _currentRightLineView.frame = CGRectMake(inset, trackRect.origin.y, trackWidth, trackHeight);
@@ -466,7 +472,7 @@ static CGFloat kMarkWidth = 2;
     {
         CGFloat step = (CGFloat) i / ([self getMarksCount] - 1);
         BOOL filled = _isCustomSlider
-                ? step <= currentValue
+                ? (isRTL ? 1 - step : step) <= currentValue
                 : (value > (isRTL ? 1 - step : step)) || (value == (isRTL ? 1 - step : step));
 
         _markViews[i].backgroundColor = _isCustomSlider

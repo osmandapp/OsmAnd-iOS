@@ -723,7 +723,7 @@ static const CGFloat kCompactPortraitPanelWidthRatio = 0.5;
 - (void)showWeatherToolbar
 {
     OAMapPanelViewController *mapPanel = [OARootViewController instance].mapPanel;
-    if (!mapPanel.hudViewController.weatherToolbar.needsSettingsForToolbar)
+    if (_weatherToolbar.hidden && !mapPanel.hudViewController.weatherToolbar.needsSettingsForToolbar)
     {
         mapPanel.mapViewController.mapLayers.weatherDate = [NSDate date];
         [_weatherToolbar resetHandlersData];

@@ -32,6 +32,7 @@
 #import "GeneratedAssetSymbols.h"
 
 static int kDefaultZoom = 10;
+static const NSInteger kNextDayStartHour = 9;
 
 static NSInteger kForecastMaxStepsCount = FORECAST_ANIMATION_DURATION_HOURS * [OAWeatherTimeSegmentedSlider getForecastStepsPerHour];
 
@@ -65,7 +66,6 @@ typedef NS_ENUM(NSInteger, EOAWeatherToolbarAnimationState) {
 
     OAWeatherToolbarLayersHandler *_layersHandler;
     OAWeatherToolbarDatesHandler *_datesHandler;
-    NSInteger _previousSelectedDayIndex;
     float _prevZoom;
     OsmAnd::PointI _prevTarget31;
     NSArray<OAWeatherWidget *> *_weatherWidgetControlsArray;
@@ -116,8 +116,6 @@ typedef NS_ENUM(NSInteger, EOAWeatherToolbarAnimationState) {
     self.hidden = YES;
     _app = [OsmAndApp instance];
     _plugin = (OAWeatherPlugin *) [OAPluginsHelper getPlugin:OAWeatherPlugin.class];
-    _previousSelectedDayIndex = 0;
-
     _layersHandler = [[OAWeatherToolbarLayersHandler alloc] init];
     _datesHandler = [[OAWeatherToolbarDatesHandler alloc] init];
     _datesHandler.delegate = self;
@@ -195,12 +193,9 @@ typedef NS_ENUM(NSInteger, EOAWeatherToolbarAnimationState) {
 - (void)resetHandlersData
 {
     dispatch_async(dispatch_get_main_queue(), ^{
-        _previousSelectedDayIndex = 0;
         [self.dateCollectionView setSelectedIndex:0];
         [_layersHandler updateData];
         [_datesHandler updateData];
-        NSInteger selectedTimeIndex = [self.timeSliderView getSelectedTimeIndex:[OAUtilities getCurrentTimezoneDate:[NSDate date]]];
-        self.timeSliderView.selectedMark = selectedTimeIndex;
         [self updateData:[_datesHandler getData] index:0];
         [self.dateCollectionView reloadData];
         [self configureWidgetControlsStackView];
@@ -571,22 +566,14 @@ typedef NS_ENUM(NSInteger, EOAWeatherToolbarAnimationState) {
 
 - (void)updateData:(NSArray *)data index:(NSInteger)index
 {
+    [self stopAnimation];
     [self.timeSliderView updateTimeValues:data[index][@"value"]];
     [self.timeSliderView setCurrentMark:index];
     [self.timeSliderView setNumberOfMarks:9 additionalMarksBetween:index > 0 ? 0 : 2];
-    
-    NSInteger selectedTimeIndex = self.timeSliderView.selectedMark;
-    if (_previousSelectedDayIndex == 0 && index > 0)
-        selectedTimeIndex = (NSInteger) round(selectedTimeIndex / 3);
-    else if (_previousSelectedDayIndex > 0 && index == 0)
-        selectedTimeIndex *= 3;
-    
-    self.timeSliderView.selectedMark = selectedTimeIndex;
+    self.timeSliderView.selectedMark = index > 0 ? kNextDayStartHour / 3 : [self.timeSliderView getSelectedTimeIndex:[OAUtilities getCurrentTimezoneDate:[NSDate date]]];
     [self timeChanged:nil];
-    
     [self.dateCollectionView setValues:data withSelectedIndex:index];
     [self.dateCollectionView reloadData];
-    _previousSelectedDayIndex = index;
     [self updateWidgetsInfo];
 }
 

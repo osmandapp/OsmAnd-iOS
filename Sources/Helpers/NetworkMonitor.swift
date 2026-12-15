@@ -91,7 +91,8 @@ final class NetworkMonitor: NSObject {
 
     private static func status(of path: NWPath) -> NetworkReachabilityStatus {
         guard path.status == .satisfied else { return .notReachable }
-        // Same split as before: cellular is WWAN, any other interface (Wi-Fi, Ethernet, ...) counts as Wi-Fi.
-        return path.usesInterfaceType(.cellular) ? .reachableViaWWAN : .reachableViaWiFi
+        // Cellular, and Wi-Fi or USB tethered to a phone's Personal Hotspot (an expensive path), count as WWAN,
+        // so "Wi-Fi only" downloads do not use mobile data. Any other interface counts as Wi-Fi.
+        return path.isExpensive || path.usesInterfaceType(.cellular) ? .reachableViaWWAN : .reachableViaWiFi
     }
 }

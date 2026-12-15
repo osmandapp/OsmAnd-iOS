@@ -11,8 +11,6 @@
 
 #define kTrackNoHeading -1.0
 
-FOUNDATION_EXPORT NSNotificationName const OARecordingTrackAnalysisUpdatedNotification;
-
 @class OASGpxFile, OASGpxTrackAnalysis, OASTrkSegment, OASWptPt, TrackRecordingSnapshot;
 
 @interface OASavingTrackHelper : NSObject

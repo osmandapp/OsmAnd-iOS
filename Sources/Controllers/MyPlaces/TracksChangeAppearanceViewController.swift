@@ -1378,9 +1378,6 @@ extension TracksChangeAppearanceViewController: ColorCollectionViewControllerDel
 extension TracksChangeAppearanceViewController: UIColorPickerViewControllerDelegate {
     func colorPickerViewControllerDidFinish(_ viewController: UIColorPickerViewController) {
         let colorItem = addAndGetNewColorItem(viewController.selectedColor)
-        guard let colorsIndexPath = colorsCollectionIndexPath,
-              let colorCell = tableView.cellForRow(at: colorsIndexPath) as? OACollectionSingleLineTableViewCell,
-              let colorHandler = colorCell.getCollectionHandler() as? OAColorCollectionHandler else { return }
-        colorHandler.moveAccessibilityFocus(to: colorItem, afterDismissing: viewController)
+        getColorHandler()?.moveAccessibilityFocus(to: colorItem, afterDismissing: viewController)
     }
 }

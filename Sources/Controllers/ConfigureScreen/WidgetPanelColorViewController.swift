@@ -95,6 +95,11 @@ final class WidgetPanelColorViewController: OABaseScrollableHudViewController {
         isNightColorMode ? currentNightColorItem : currentDayColorItem
     }
 
+    private var paletteColorHandler: OAColorCollectionHandler? {
+        let cell = tableView.cellForRow(at: IndexPath(row: Row.palette.rawValue, section: 0)) as? OACollectionSingleLineTableViewCell
+        return cell?.getCollectionHandler() as? OAColorCollectionHandler
+    }
+
     private var navigationTopInset: CGFloat {
         let safeAreaTop = view.safeAreaInsets.top
         guard let window = view.window,
@@ -536,11 +541,6 @@ final class WidgetPanelColorViewController: OABaseScrollableHudViewController {
         }
     }
 
-    private var paletteColorHandler: OAColorCollectionHandler? {
-        let cell = tableView.cellForRow(at: IndexPath(row: Row.palette.rawValue, section: 0)) as? OACollectionSingleLineTableViewCell
-        return cell?.getCollectionHandler() as? OAColorCollectionHandler
-    }
-
     private func setSelectedColorItem(_ colorItem: PaletteItemSolid) {
         if isNightColorMode {
             currentNightColorItem = colorItem
@@ -789,11 +789,7 @@ extension WidgetPanelColorViewController: ColorCollectionViewControllerDelegate 
         guard index != NSNotFound else { return }
         appearanceCollection.deleteColor(colorItem)
         sortedColorItems.remove(at: index)
-        guard let handler = paletteColorHandler else { return }
-        if appearanceCollection.isSameColorItem(handler.getSelectedItem(), secondItem: colorItem) {
-            handler.setSelectedIndexPath(nil)
-        }
-        handler.removeColor(IndexPath(row: index, section: 0))
+        paletteColorHandler?.removeColorItem(colorItem)
     }
 }
 

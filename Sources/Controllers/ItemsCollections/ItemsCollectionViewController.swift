@@ -166,11 +166,11 @@ final class ItemsCollectionViewController: OABaseNavbarViewController {
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
         guard isBeingDismissed || navigationController?.isBeingDismissed == true else { return }
-        var view: UIView? = hostColorHandler?.getCollectionView()
-        while let current = view, !(current is OAColorsPaletteCell) {
-            view = current.superview
+        var paletteCellView: UIView? = hostColorHandler?.getCollectionView()
+        while let current = paletteCellView, !(current is OAColorsPaletteCell) {
+            paletteCellView = current.superview
         }
-        guard let allColorsButton = (view as? OAColorsPaletteCell)?.bottomButton else { return }
+        guard let allColorsButton = (paletteCellView as? OAColorsPaletteCell)?.bottomButton else { return }
         UIAccessibility.post(notification: .screenChanged, argument: allColorsButton)
     }
     

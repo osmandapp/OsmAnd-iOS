@@ -8,7 +8,6 @@
 
 #import "OAColorsTableViewCell.h"
 #import "OAColorsCollectionViewCell.h"
-#import "OAColorCollectionHandler.h"
 #import "OAColors.h"
 #import "OsmAnd_Maps-Swift.h"
 #import "GeneratedAssetSymbols.h"
@@ -100,8 +99,8 @@
         cell.isAccessibilityElement = YES;
         cell.accessibilityLabel = indexPath.row < _colorAccessibilityLabels.count
             ? _colorAccessibilityLabels[indexPath.row]
-            : [OAColorCollectionHandler accessibilityLabelForColorInt:(color & 0xFFFFFF) | 0xFF000000];
-        cell.accessibilityTraits = isSelected ? UIAccessibilityTraitButton | UIAccessibilityTraitSelected : UIAccessibilityTraitButton;
+            : [ColorCollectionHandlerAccessibility labelForColorInt:(color & 0xFFFFFF) | 0xFF000000];
+        cell.accessibilityTraits = [ColorCollectionHandlerAccessibility traitsForSelected:isSelected];
     }
     
     return cell;

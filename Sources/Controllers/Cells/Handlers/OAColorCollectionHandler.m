@@ -546,21 +546,11 @@ static OAColorCollectionHandler *ColorHandlerInTableRow(UITableView *tableView, 
         cell.selectionView.layer.borderWidth = 0;
         cell.selectionView.layer.borderColor = UIColor.clearColor.CGColor;
     }
-    [self configureAccessibilityForCell:cell colorItem:colorItem selected:isSelected];
+    [ColorCollectionHandlerAccessibility configure:cell colorInt:colorItem.colorInt selected:isSelected customActions:[self accessibilityCustomActionsForColorItem:colorItem]];
     return cell;
 }
 
 #pragma mark - Accessibility
-
-+ (NSString *)accessibilityLabelForColorInt:(NSInteger)colorInt
-{
-    return [ColorCollectionHandlerAccessibility labelForColorInt:colorInt];
-}
-
-- (void)configureAccessibilityForCell:(OAColorsCollectionViewCell *)cell colorItem:(OASPaletteItemSolid *)colorItem selected:(BOOL)selected
-{
-    [ColorCollectionHandlerAccessibility configure:cell colorInt:colorItem.colorInt selected:selected customActions:[self accessibilityCustomActionsForColorItem:colorItem]];
-}
 
 - (NSArray<UIAccessibilityCustomAction *> *)accessibilityCustomActionsForColorItem:(OASPaletteItemSolid *)colorItem
 {
@@ -570,11 +560,12 @@ static OAColorCollectionHandler *ColorHandlerInTableRow(UITableView *tableView, 
     if (colorItem.isEditable)
     {
         [actions addObject:[[UIAccessibilityCustomAction alloc] initWithName:OALocalizedString(@"shared_string_edit_color") actionHandler:^BOOL(UIAccessibilityCustomAction * _Nonnull customAction) {
-            NSIndexPath *indexPath = [weakSelf indexForColorItem:colorItem];
+            __typeof(self) strongSelf = weakSelf;
+            NSIndexPath *indexPath = [strongSelf indexForColorItem:colorItem];
             if (!indexPath)
                 return NO;
 
-            [weakSelf onContextMenuItemEdit:indexPath];
+            [strongSelf onContextMenuItemEdit:indexPath];
             return YES;
         }]];
     }

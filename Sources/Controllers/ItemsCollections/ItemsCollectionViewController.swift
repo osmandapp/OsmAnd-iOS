@@ -48,10 +48,6 @@ final class ItemsCollectionViewController: OABaseNavbarViewController {
     weak var delegate: ColorCollectionViewControllerDelegate?
     weak var iconsDelegate: IconsCollectionViewControllerDelegate?
     weak var hostColorHandler: OAColorCollectionHandler?
-    weak var hostPaletteTableView: UITableView?
-    var hostPaletteIndexPath: IndexPath?
-    private var hostAccessibilityFocusColorItem: PaletteItemSolid?
-    private var moveHostAccessibilityFocusOnDismiss: ((UIViewController?) -> Void)?
 
     private let iconNamesKey = "iconNamesKey"
     private let poiCategoryNameKey = "poiCategoryNameKey"
@@ -165,15 +161,6 @@ final class ItemsCollectionViewController: OABaseNavbarViewController {
         } else if collectionType == .poiIconCategories || collectionType == .profileIconCategories || collectionType == .baseAppearanceCategories {
             setupSearch()
         }
-    }
-    
-    override func viewWillDisappear(_ animated: Bool) {
-        super.viewWillDisappear(animated)
-        guard isBeingDismissed || isMovingFromParent || navigationController?.isBeingDismissed == true,
-              let hostAccessibilityFocusColorItem,
-              let data = colorCollectionHandler?.getData() as? [[PaletteItemSolid]],
-              data.joined().contains(where: { $0.id == hostAccessibilityFocusColorItem.id }) else { return }
-        moveHostAccessibilityFocusOnDismiss?(self)
     }
     
     // MARK: - Base UI
@@ -601,16 +588,6 @@ final class ItemsCollectionViewController: OABaseNavbarViewController {
 
     // MARK: - Additions
     
-    private func selectColorItemInHost(_ colorItem: PaletteItemSolid) {
-        hostAccessibilityFocusColorItem = colorItem
-        if let hostPaletteTableView, let hostPaletteIndexPath {
-            moveHostAccessibilityFocusOnDismiss = OAColorCollectionHandler.accessibilityFocusMover(to: colorItem, in: hostPaletteTableView, at: hostPaletteIndexPath)
-        } else if let hostColorHandler {
-            moveHostAccessibilityFocusOnDismiss = hostColorHandler.accessibilityFocusMover(to: colorItem)
-        }
-        delegate?.selectColorItem(colorItem)
-    }
-    
     private func openColorPicker(with colorItem: PaletteItemSolid?) {
         addedColorItem = nil
         let colorPicker = OAColorPickerViewController()
@@ -839,7 +816,7 @@ extension ItemsCollectionViewController: OACollectionCellDelegate {
         } else {
             selectedColorItem = colorCollectionHandler?.getSelectedItem()
             if let selectedColorItem {
-                selectColorItemInHost(selectedColorItem)
+                delegate?.selectColorItem(selectedColorItem)
             }
         }
         
@@ -955,7 +932,7 @@ extension ItemsCollectionViewController: UIColorPickerViewControllerDelegate {
             selectedColorItem = newColorItem
             addedColorItem = newColorItem
             colorCollectionHandler?.addAndSelectColor(IndexPath(row: 0, section: 0), newItem: newColorItem)
-            selectColorItemInHost(newColorItem)
+            delegate.selectColorItem(newColorItem)
         } else {
             let editingIndexPath = editColorIndexPath ?? IndexPath(row: 0, section: 0)
             guard editingIndexPath.row < colorItems.count else { return }
@@ -975,7 +952,7 @@ extension ItemsCollectionViewController: UIColorPickerViewControllerDelegate {
                 }
             }
 
-            selectColorItemInHost(editingColor)
+            delegate.selectColorItem(editingColor)
         }
     }
 }

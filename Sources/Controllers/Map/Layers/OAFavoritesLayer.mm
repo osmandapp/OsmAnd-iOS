@@ -19,7 +19,7 @@
 #import "OAFavoritesHelper.h"
 #import "OATargetInfoViewController.h"
 #import "OAParkingPositionPlugin.h"
-#import "OAPlugin.h"
+#import "OAPluginsHelper.h"
 #import "OAAppSettings.h"
 #import "OAAppData.h"
 #import "OARootViewController.h"
@@ -52,7 +52,7 @@ static const int START_ZOOM = 6;
     return kFavoritesLayerId;
 }
 
-- (void) initLayer
+- (void)initLayer
 {
     [super initLayer];
  
@@ -60,6 +60,10 @@ static const int START_ZOOM = 6;
     _showCaptionsCache = self.showCaptions;
     _textScaleFactor = [[OAAppSettings sharedManager].textSize get];
     _favoritesUpdateQueue = dispatch_queue_create("com.osmand.favorites.update", DISPATCH_QUEUE_SERIAL);
+    [NSNotificationCenter.defaultCenter addObserver:self
+                                          selector:@selector(onPluginStateChanged:)
+                                              name:OAPluginsHelperPluginStateChangedNotification
+                                            object:nil];
     
     [OAFavoritesHelper getFavoritesCollection]->collectionChangeObservable.attach(reinterpret_cast<OsmAnd::IObservable::Tag>((__bridge const void*)self),
                                                                 [self]
@@ -106,12 +110,33 @@ static const int START_ZOOM = 6;
     return [OAAppSettings.sharedManager.mapSettingShowFavorites get];
 }
 
-- (void) deinitLayer
+- (void)deinitLayer
 {
     [super deinitLayer];
+    [NSNotificationCenter.defaultCenter removeObserver:self name:OAPluginsHelperPluginStateChangedNotification object:nil];
     
     [OAFavoritesHelper getFavoritesCollection]->collectionChangeObservable.detach(reinterpret_cast<OsmAnd::IObservable::Tag>((__bridge const void*)self));
     [OAFavoritesHelper getFavoritesCollection]->favoriteLocationChangeObservable.detach(reinterpret_cast<OsmAnd::IObservable::Tag>((__bridge const void*)self));
+}
+
+- (void)onPluginStateChanged:(NSNotification *)notification
+{
+    if ([notification.object isKindOfClass:OAParkingPositionPlugin.class])
+        [self reloadFavorites];
+}
+
+- (OAFavoriteItem *)hiddenParkingPoint
+{
+    if (![OAPluginsHelper isEnabled:OAParkingPositionPlugin.class])
+        return nil;
+
+    OAFavoriteGroup *personal = [OAFavoritesHelper groupByName:kPersonalCategory];
+    for (OAFavoriteItem *point in personal.points)
+    {
+        if (point.specialPointType == OASpecialPointType.PARKING && !point.isVisible)
+            return point;
+    }
+    return nil;
 }
 
 - (void)show
@@ -124,6 +149,9 @@ static const int START_ZOOM = 6;
 
 - (void)updateFavoritesProvider
 {
+    if (!self.isVisible)
+        return;
+
     const auto rasterTileSize = self.mapViewController.referenceTileSizeRasterOrigInPixels;
     const auto pointsOrder = self.pointsOrder;
     const auto showCaptions = self.showCaptions;
@@ -131,9 +159,13 @@ static const int START_ZOOM = 6;
     const auto captionTopSpace = self.captionTopSpace;
     const float textScale = _textScaleFactor;
     const auto hiddenPoint = _hiddenPointPos31;
+    OAFavoriteItem *parking = self.hiddenParkingPoint;
+    const auto hiddenParking = parking ? parking.favorite : nullptr;
 
     dispatch_async(_favoritesUpdateQueue, ^{
         auto favorites = [OAFavoritesHelper getFavoritesCollection]->getVisibleFavoriteLocations();
+        if (hiddenParking && !favorites.contains(hiddenParking))
+            favorites.append(hiddenParking);
         
         QList<OsmAnd::PointI> hiddenPoints;
         if (hiddenPoint != OsmAnd::PointI())
@@ -144,6 +176,9 @@ static const int START_ZOOM = 6;
             captionStyle, captionTopSpace, rasterTileSize, textScale);
 
         dispatch_async(dispatch_get_main_queue(), ^{
+            if (!self.isVisible)
+                return;
+
             [self.mapViewController runWithRenderSync:^{
                 if (_favoritesMapProvider)
                     [self.mapView removeTiledSymbolsProvider:_favoritesMapProvider];
@@ -250,7 +285,7 @@ static const int START_ZOOM = 6;
     }
 }
 
-- (OATargetPoint *) getTargetPointCpp:(const void *)obj
+- (OATargetPoint *)getTargetPointCpp:(const void *)obj
 {
     if (const auto favLoc = reinterpret_cast<const OsmAnd::IFavoriteLocation *>(obj))
     {
@@ -260,23 +295,23 @@ static const int START_ZOOM = 6;
         double favLon = OsmAnd::Utilities::get31LongitudeX(favLoc->getPosition31().x);
         targetPoint.location = CLLocationCoordinate2DMake(favLat, favLon);
 
-        OAFavoriteItem *storedItem = [OAFavoritesHelper getVisibleFavByLat:favLat lon:favLon];
-        targetPoint.title = storedItem ? [storedItem getDisplayName] : favLoc->getTitle().toNSString();
-        targetPoint.titleAddress = storedItem ? [storedItem getAddress] : favLoc->getAddress().toNSString();
-        if (storedItem && storedItem.specialPointType == [OASpecialPointType PARKING])
-            targetPoint.type = OATargetParking;
-        targetPoint.symbolGroupId = favLoc->getGroup().toNSString();
-        targetPoint.icon = [self getFavoriteImage:favLoc];
-        
+        OAFavoriteItem *storedItem = nil;
         for (OAFavoriteItem *point in [OAFavoritesHelper getFavoriteItems])
         {
-            if (favLoc->isEqual(point.favorite.get()))
+            if (favLoc == point.favorite.get() || favLoc->isEqual(point.favorite.get()))
             {
-                targetPoint.targetObj = point;
+                storedItem = point;
                 break;
             }
         }
-        
+        targetPoint.targetObj = storedItem;
+        targetPoint.title = storedItem ? [storedItem getDisplayName] : favLoc->getTitle().toNSString();
+        targetPoint.titleAddress = storedItem ? [storedItem getAddress] : favLoc->getAddress().toNSString();
+        if (storedItem.specialPointType == OASpecialPointType.PARKING)
+            targetPoint.type = OATargetParking;
+        targetPoint.symbolGroupId = favLoc->getGroup().toNSString();
+        targetPoint.icon = [self getFavoriteImage:favLoc];
+
         targetPoint.sortIndex = (NSInteger)targetPoint.type;
         return targetPoint;
     }
@@ -286,7 +321,7 @@ static const int START_ZOOM = 6;
     }
 }
 
-- (void) collectObjectsFromPoint:(MapSelectionResult *)result unknownLocation:(BOOL)unknownLocation excludeUntouchableObjects:(BOOL)excludeUntouchableObjects
+- (void)collectObjectsFromPoint:(MapSelectionResult *)result unknownLocation:(BOOL)unknownLocation excludeUntouchableObjects:(BOOL)excludeUntouchableObjects
 {
     if (![self isVisible] || [self.mapViewController getMapZoom] < START_ZOOM)
         return;
@@ -301,9 +336,10 @@ static const int START_ZOOM = 6;
     if (touchPolygon31.isEmpty())
         return;
     
+    OAFavoriteItem *hiddenParking = self.hiddenParkingPoint;
     for (OAFavoriteItem *favouritePoint in favouritePoints)
     {
-        if (!favouritePoint.isVisible)
+        if (!favouritePoint.isVisible && favouritePoint != hiddenParking)
             continue;
         
         double lat = [favouritePoint getLatitude];

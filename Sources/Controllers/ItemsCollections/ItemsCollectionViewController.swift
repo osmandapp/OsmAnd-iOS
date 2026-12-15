@@ -163,6 +163,17 @@ final class ItemsCollectionViewController: OABaseNavbarViewController {
         }
     }
     
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        guard isBeingDismissed || navigationController?.isBeingDismissed == true else { return }
+        var view: UIView? = hostColorHandler?.getCollectionView()
+        while let current = view, !(current is OAColorsPaletteCell) {
+            view = current.superview
+        }
+        guard let allColorsButton = (view as? OAColorsPaletteCell)?.bottomButton else { return }
+        UIAccessibility.post(notification: .screenChanged, argument: allColorsButton)
+    }
+    
     // MARK: - Base UI
 
     override func registerCells() {

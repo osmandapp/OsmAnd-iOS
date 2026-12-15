@@ -48,6 +48,7 @@
 static const double kProjectedStepSlack = 4.0;
 static const double kMinProjectedStep = 24.0;
 static const double kCenterProjectionTolerance = 2.0;
+static const float kCircleStepZoomThreshold = 2.0;
 
 static double maxGlobeDistance()
 {
@@ -98,7 +99,8 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
     CLLocationDirection _cachedHeading;
     float _cachedMapZoom;
     int _cacheIntZoom;
-    double _mapScale;
+    float _circleStepZoom;
+    BOOL _circleStepKept;
     double _mapScaleUnrounded;
     NSTimeInterval _cachedTimestamp;
     
@@ -371,7 +373,6 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
     _cachedCenter31 = [self getCenter31];
     _cachedCenterLatLon = [self getCenterLatLon];
     _hasCachedCenterLatLon = [self isLatLonAtCenterPoint:_cachedCenterLatLon];
-    _cachedMapDensity = [_mapDensity get];
     _cachedMapElevation = _mapViewController.mapView.elevationAngle;
     _cachedHeading = _app.locationServices.lastKnownHeading;
     _cachedMapAzimuth = _mapViewController.mapView.azimuth;
@@ -380,8 +381,39 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
     _cachedViewportXScale = _mapViewController.mapView.viewportXScale;
     _cachedWidth = self.bounds.size.width;
     _cachedHeight = self.bounds.size.height;
-    
-    [self updateDistance];
+
+    _circleStepKept = [self shouldKeepCircleStep];
+    if (!_circleStepKept)
+    {
+        _circleStepZoom = _cachedMapZoom;
+        [self updateDistance];
+    }
+}
+
+- (BOOL)shouldKeepCircleStep
+{
+    return _radius > 0
+        && _hasCachedCenterLatLon
+        && [self isZoomingOrRotatingMap]
+        && fabsf(_cachedMapZoom - _circleStepZoom) < kCircleStepZoomThreshold;
+}
+
+- (BOOL)isZoomingOrRotatingMap
+{
+    return _mapViewController.zoomingByGesture
+        || _mapViewController.zoomingByTapGesture
+        || _mapViewController.rotatingByGesture
+        || [self isZoomAnimating];
+}
+
+- (BOOL)isZoomAnimating
+{
+    OAMapRendererView *mapView = _mapViewController.mapView;
+    if (!_mapViewController.mapViewLoaded || !mapView || !mapView.mapAnimator)
+        return NO;
+
+    const auto zoomAnimation = mapView.mapAnimator->getCurrentAnimation(kUserInteractionAnimationKey, OsmAnd::MapAnimator::AnimatedValue::Zoom);
+    return zoomAnimation && !zoomAnimation->isPaused();
 }
 
 - (void) updateCenter:(CGPoint)center
@@ -426,7 +458,7 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
     _roundedDist = [OAOsmAndFormatter calculateRoundedDist:referenceDistance];
     _radius = _sphericalMap
         ? MAX(1, kMapRulerMaxWidth * _roundedDist / referenceDistance)
-        : _mapScale / _cachedMapDensity / [[UIScreen mainScreen] scale];
+        : _roundedDist / _cachedMapDensity / [[UIScreen mainScreen] scale];
     [self updateText];
 }
 
@@ -500,37 +532,34 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
 
 - (void) drawCircle:(int)circleNumber center:(CGPoint)center inContext:(CGContextRef)ctx
 {
-    if (!_mapViewController.zoomingByGesture)
-    {
-        double circleRadius = _radius * circleNumber;
-        double distance = [self distanceForPixelRadius:circleRadius];
-        if (_sphericalMap && ![self.class isVisibleGlobeDistance:distance])
-            return;
+    double circleRadius = _radius * circleNumber;
+    double distance = [self distanceForPixelRadius:circleRadius];
+    if (_sphericalMap && ![self.class isVisibleGlobeDistance:distance])
+        return;
 
-        NSMutableArray<NSMutableArray<NSValue *> *> *arrays = [NSMutableArray array];
-        NSMutableArray<NSValue *> *points = [NSMutableArray array];
-        for (int a = -180; a <= 180; a+= CIRCLE_ANGLE_STEP)
+    NSMutableArray<NSMutableArray<NSValue *> *> *arrays = [NSMutableArray array];
+    NSMutableArray<NSValue *> *points = [NSMutableArray array];
+    for (int a = -180; a <= 180; a+= CIRCLE_ANGLE_STEP)
+    {
+        auto latLon = [self calculateDestinationPoint:_cachedCenterLatLon distance:distance bearing:a];
+        CGPoint screenPoint;
+        BOOL projected = [self convertLatLon:latLon toScreenPoint:&screenPoint];
+        // Do not connect points across a gap or a globe projection discontinuity.
+        if (points.count > 0 && (!projected || [self isProjectionDiscontinuity:points.lastObject.CGPointValue currentPoint:screenPoint pixelRadius:circleRadius]))
         {
-            auto latLon = [self calculateDestinationPoint:_cachedCenterLatLon distance:distance bearing:a];
-            CGPoint screenPoint;
-            BOOL projected = [self convertLatLon:latLon toScreenPoint:&screenPoint];
-            // Do not connect points across a gap or a globe projection discontinuity.
-            if (points.count > 0 && (!projected || [self isProjectionDiscontinuity:points.lastObject.CGPointValue currentPoint:screenPoint pixelRadius:circleRadius]))
-            {
-                [arrays addObject:points];
-                points = [NSMutableArray array];
-            }
-            if (projected)
-                [points addObject:[NSValue valueWithCGPoint:screenPoint]];
-        }
-        if (points.count > 0)
             [arrays addObject:points];
-        
-        for (NSMutableArray<NSValue *> *points in arrays)
-        {
-            [self drawLineByPoints:points color:_textShadowColor strokeWidth:_strokeWidth*3 inContext:ctx];
-            [self drawLineByPoints:points color:_circleColor strokeWidth:_strokeWidth inContext:ctx];
+            points = [NSMutableArray array];
         }
+        if (projected)
+            [points addObject:[NSValue valueWithCGPoint:screenPoint]];
+    }
+    if (points.count > 0)
+        [arrays addObject:points];
+
+    for (NSMutableArray<NSValue *> *points in arrays)
+    {
+        [self drawLineByPoints:points color:_textShadowColor strokeWidth:_strokeWidth*3 inContext:ctx];
+        [self drawLineByPoints:points color:_circleColor strokeWidth:_strokeWidth inContext:ctx];
     }
 }
 
@@ -610,18 +639,15 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
 
 - (void) drawCompassCircle:(int)circleNumber center:(CGPoint)center inContext:(CGContextRef)ctx
 {
-    if (!_mapViewController.zoomingByGesture)
-    {
-        double radiusLength = _radius * circleNumber;
-        double innerRadiusLength = radiusLength - _strokeWidth / 2;
-        
-        [self drawCircle:circleNumber center:center inContext:ctx];
-        [self drawCompassCents:center innerRadiusLength:innerRadiusLength radiusLength:radiusLength inContext:ctx];
-        [self drawCardinalDirections:center radiusLength:radiusLength];
-        [self drawTriangleArrowByRadius:radiusLength angle:0 center:center color:_northArrowColor inContext:ctx];
-        [self drawTriangleArrowByRadius:radiusLength angle:_cachedHeading center:center color:_headingArrowColor inContext:ctx];
-        [self drawCompassCircleText:circleNumber center:center radiusLength:radiusLength inContext:ctx];
-    }
+    double radiusLength = _radius * circleNumber;
+    double innerRadiusLength = radiusLength - _strokeWidth / 2;
+
+    [self drawCircle:circleNumber center:center inContext:ctx];
+    [self drawCompassCents:center innerRadiusLength:innerRadiusLength radiusLength:radiusLength inContext:ctx];
+    [self drawCardinalDirections:center radiusLength:radiusLength];
+    [self drawTriangleArrowByRadius:radiusLength angle:0 center:center color:_northArrowColor inContext:ctx];
+    [self drawTriangleArrowByRadius:radiusLength angle:_cachedHeading center:center color:_headingArrowColor inContext:ctx];
+    [self drawCompassCircleText:circleNumber center:center radiusLength:radiusLength inContext:ctx];
 }
 
 - (void) drawCompassCircleText:(int)circleNumber center:(CGPoint)center radiusLength:(double)radiusLength inContext:(CGContextRef)ctx
@@ -890,7 +916,7 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
 
 - (double)distanceForPixelRadius:(double)pixelRadius
 {
-    return _sphericalMap && _radius > 0
+    return _radius > 0
         ? _roundedDist * pixelRadius / _radius
         : pixelRadius * _cachedMapDensity * [[UIScreen mainScreen] scale];
 }
@@ -1031,9 +1057,7 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
         }
         
         OAMapRendererView *mapRendererView = _mapViewController.mapView;
-        BOOL rulerVisible = [_mapViewController calculateMapRuler] != 0
-            && !_mapViewController.zoomingByGesture
-            && !_mapViewController.rotatingByGesture;
+        BOOL rulerVisible = _mapViewController.mapViewLoaded && mapRendererView.currentPixelsToMetersScaleFactor != 0;
         if (_rulerDrawingSuppressed != !rulerVisible)
         {
             _rulerDrawingSuppressed = !rulerVisible;
@@ -1059,8 +1083,6 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
         BOOL sphericalMapChanged = _cachedSphericalMap != sphericalMap;
         if (_firstUpdate || (visible && _cachedRulerMode != RULER_MODE_NO_CIRCLES) || centerChanged || viewportChanged || modeChanged)
         {
-            _cachedMapDensity = mapRendererView.currentPixelsToMetersScaleFactor;
-            double fullMapScale = _cachedMapDensity * kMapRulerMaxWidth * [[UIScreen mainScreen] scale];
             float mapAzimuth = mapRendererView.azimuth;
             float mapZoom = mapRendererView.zoom;
             int targetUpdatingThreshold = TARGET31_UPDATING_THRESHOLD;
@@ -1080,8 +1102,14 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
             BOOL wasRotated = abs(mapAzimuth - _cachedMapAzimuth) > RULER_ROTATION_UPDATING_THRESHOLD;
             BOOL wasElevated = abs(_cachedMapElevation - _mapViewController.mapView.elevationAngle) > ELEVATION_UPDATING_THRESHOLD;
 
+            BOOL zoomingOrRotating = [self isZoomingOrRotatingMap];
+            BOOL circleStepOutdated = _circleStepKept && !zoomingOrRotating;
+
             double oneFrameTime = 1.0 / FRAMES_PER_SECOND;
-            BOOL wasUpdatedRecently = ([[NSDate date] timeIntervalSince1970] - _cachedTimestamp) < oneFrameTime && !modeChanged;
+            BOOL wasUpdatedRecently = ([[NSDate date] timeIntervalSince1970] - _cachedTimestamp) < oneFrameTime
+                && !modeChanged
+                && !zoomingOrRotating
+                && !circleStepOutdated;
 
             BOOL mapMoved = (wasTargetChanged || centerChanged || viewportChanged
                              || _cachedWidth != viewSize.width
@@ -1089,7 +1117,9 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
                              || wasRotated
                              || _cachedMapZoom != mapZoom
                              || modeChanged
-                             || sphericalMapChanged);
+                             || sphericalMapChanged
+                             || zoomingOrRotating
+                             || circleStepOutdated);
             
             BOOL compassVisible = _settings.showCompassControlRuler.get && [_mapViewController getMapZoom] > SHOW_COMPASS_MIN_ZOOM;
             double heading = _app.locationServices.lastKnownHeading;
@@ -1105,9 +1135,6 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
             _cachedViewportYScale = viewportYScale;
             _cachedViewportXScale = viewportXScale;
             _cachedHeading = _app.locationServices.lastKnownHeading;
-            _mapScaleUnrounded = fullMapScale;
-            _mapScale = [OAOsmAndFormatter calculateRoundedDist:_mapScaleUnrounded];
-            _radius = (_mapScale / _cachedMapDensity) / [[UIScreen mainScreen] scale];
             _maxRadius = [self calculateMaxRadiusInPx];
             
              _needUpdate |= _firstUpdate || mapMoved || shouldUpdateCompass;

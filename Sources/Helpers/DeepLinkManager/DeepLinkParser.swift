@@ -429,7 +429,8 @@ final class DeepLinkParser: NSObject {
             return true
         }
         
-        if isMapPoiURLWithTypeOrName(url) {
+        if OAUtilities.isOsmAndSite(url), OAUtilities.isPathPrefix(url, pathPrefix: "/map/poi"),
+           hasQueryValue(url, names: ["type", "name"]) {
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
                 self.handleMapPoiURLWhenMapIsReady(url, rootViewController: rootViewController)
@@ -559,25 +560,7 @@ final class DeepLinkParser: NSObject {
     }
     
     @discardableResult private func handleIncomingMapPoiURL(_ url: URL, rootViewController: OARootViewController) -> Bool {
-        let params = mapPoiTypeAndName(url)
-        if params.type != nil {
-            return handleIncomingAmenityURL(url, rootViewController: rootViewController)
-        } else if params.name != nil {
-            return handleIncomingFavouriteURL(url, rootViewController: rootViewController)
-        }
-
-        return false
-    }
-
-    // A "/map/poi" link that has only "pin" (a shared location) is not a POI or favourite link:
-    // it must fall through to the plain "set pin on map" handling.
-    private func isMapPoiURLWithTypeOrName(_ url: URL) -> Bool {
-        let params = mapPoiTypeAndName(url)
-        return params.type != nil || params.name != nil
-    }
-
-    private func mapPoiTypeAndName(_ url: URL) -> (type: String?, name: String?) {
-        guard OAUtilities.isOsmAndSite(url), OAUtilities.isPathPrefix(url, pathPrefix: "/map/poi") else { return (nil, nil) }
+        guard OAUtilities.isOsmAndSite(url), OAUtilities.isPathPrefix(url, pathPrefix: "/map/poi") else { return false }
         let items = URLComponents(url: url, resolvingAgainstBaseURL: true)?.queryItems ?? []
         var nameParam: String?
         var typeParam: String?
@@ -590,7 +573,13 @@ final class DeepLinkParser: NSObject {
             }
         }
         
-        return (typeParam, nameParam)
+        if !(typeParam?.isEmpty ?? true) {
+            return handleIncomingAmenityURL(url, rootViewController: rootViewController)
+        } else if !(nameParam?.isEmpty ?? true) {
+            return handleIncomingFavouriteURL(url, rootViewController: rootViewController)
+        }
+        
+        return false
     }
     
     private func handleIncomingAmenityURL(_ url: URL, rootViewController: OARootViewController) -> Bool {
@@ -698,6 +687,13 @@ final class DeepLinkParser: NSObject {
         request.osmId = parsedOsmId
         request.mainAmenityType = subType
         return OAAmenitySearcher.sharedInstance().searchDetailedObject(with: request)
+    }
+    
+    // A "/map/poi" link with only "pin" is a shared location, not a POI or favourite:
+    // it must fall through to the plain "set pin on map" handling.
+    private func hasQueryValue(_ url: URL, names: Set<String>) -> Bool {
+        let items = URLComponents(url: url, resolvingAgainstBaseURL: true)?.queryItems ?? []
+        return items.contains { names.contains($0.name.lowercased()) && normalizeQueryValue($0.value) != nil }
     }
     
     private func normalizeQueryValue(_ rawValue: String?) -> String? {

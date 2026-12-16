@@ -43,6 +43,12 @@ final class CarPlayService: NSObject {
         OsmAndApp.swiftInstance().locationServices?.resumeForCarPlayIfSuspended()
     }
     
+    func centerOnMyLocation(on mapViewController: OAMapViewController?) {
+        guard let mapViewController, !mapViewController.attachedToCarPlayWindow,
+              let app = OsmAndApp.swiftInstance(), app.locationServices?.denied != true else { return }
+        app.mapMode = .positionTrack
+    }
+
     func disconnectScene(_ sceneType: CarPlaySceneType) {
         guard OsmAndApp.swiftInstance().initialized else {
             return

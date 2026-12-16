@@ -82,7 +82,7 @@ final class CarPlaySceneDelegate: UIResponder {
             }
             if shouldCenterOnMyLocation {
                 shouldCenterOnMyLocation = false
-                centerOnMyLocation()
+                CarPlayService.shared.centerOnMyLocation(on: mapVc)
             }
             carPlayMapController = OACarPlayMapViewController(carPlay: window, mapViewController: mapVc)
             carPlayDashboardController = OACarPlayDashboardInterfaceController(interfaceController: interfaceController)
@@ -104,13 +104,6 @@ final class CarPlaySceneDelegate: UIResponder {
             }
         }
         addListeners()
-    }
-    
-    /// A drive starts from the car position, not from the last place viewed on the map.
-    /// A calculated route still opens as a route overview: it moves the map and unlinks it again.
-    private func centerOnMyLocation() {
-        guard let app = OsmAndApp.swiftInstance(), app.locationServices?.denied != true else { return }
-        app.mapMode = .positionTrack
     }
     
     private func addListeners() {

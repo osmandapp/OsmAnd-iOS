@@ -28,6 +28,7 @@ FOUNDATION_EXPORT NSNotificationName const OALaunchUpdateStateNotification;
 
 - (BOOL)initialize;
 - (BOOL)isAppInitializing;
+- (void)shutdownAppAndCore;
 
 - (void)scheduleBackgroundDataFetch;
 

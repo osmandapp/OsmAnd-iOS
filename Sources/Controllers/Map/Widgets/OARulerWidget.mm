@@ -323,13 +323,16 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
             if (showCompass)
                 [self updateHeading];
             
-            int compassCircleId = [self getCompassCircleIndex:circleCenterPoint];
-            for (NSUInteger i = _cacheDistances.count; i >= 1; i--)
+            if (_hasCachedCenterLatLon)
             {
-                if (showCompass && i == compassCircleId)
-                    [self drawCompassCircle:compassCircleId center:circleCenterPoint inContext:ctx];
-                else
-                    [self drawRulerCircle:((int)i) center:circleCenterPoint inContext:ctx];
+                int compassCircleId = [self getCompassCircleIndex:circleCenterPoint];
+                for (NSUInteger i = _cacheDistances.count; i >= 1; i--)
+                {
+                    if (showCompass && i == compassCircleId)
+                        [self drawCompassCircle:compassCircleId center:circleCenterPoint inContext:ctx];
+                    else
+                        [self drawRulerCircle:((int)i) center:circleCenterPoint inContext:ctx];
+                }
             }
         }
     }
@@ -401,6 +404,12 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
     _cachedWidth = self.bounds.size.width;
     _cachedHeight = self.bounds.size.height;
 
+    if (!_hasCachedCenterLatLon)
+    {
+        _circleStepKept = NO;
+        return;
+    }
+
     _circleStepKept = [self shouldKeepCircleStep];
     if (!_circleStepKept)
     {
@@ -412,7 +421,6 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
 - (BOOL)shouldKeepCircleStep
 {
     return _radius > 0
-        && _hasCachedCenterLatLon
         && [self isZoomingOrRotatingMap]
         && fabsf(_cachedMapZoom - _circleStepZoom) < kCircleStepZoomThreshold;
 }
@@ -544,9 +552,6 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
 - (void) updateText
 {
     _cacheDistances = [NSMutableArray new];
-    if (!_hasCachedCenterLatLon)
-        return;
-
     double maxCircleRadius = _maxRadius;
     int i = 1;
     while ((maxCircleRadius -= _radius) > 0)

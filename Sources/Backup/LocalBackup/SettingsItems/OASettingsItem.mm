@@ -339,8 +339,14 @@ NSInteger const kSettingsItemErrorCodeAlreadyRead = 1;
         return NO;
     }
 
-    NSDictionary<NSString *, NSString *> *settings;
-    settings = [[OAMigrationManager shared] changeJsonMigrationToV2:json];
+    NSDictionary<NSString *, NSString *> *settings = [json isKindOfClass:NSDictionary.class]
+        ? [[OAMigrationManager shared] changeJsonMigrationToV2:json] : nil;
+    if (!settings)
+    {
+        if (error)
+            *error = [NSError errorWithDomain:kSettingsHelperErrorDomain code:kSettingsHelperErrorCodeIllegalType userInfo:nil];
+        return NO;
+    }
     
     NSMutableDictionary<NSString *, NSString *> *rendererSettings = [NSMutableDictionary new];
     NSMutableDictionary<NSString *, NSString *> *routingSettings = [NSMutableDictionary new];

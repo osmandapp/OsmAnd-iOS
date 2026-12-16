@@ -1137,7 +1137,6 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
             _cachedWidth = viewSize.width;
             _cachedHeight = viewSize.height;
             _cachedHeading = heading;
-            _cachedMapAzimuth = mapAzimuth;
             _cachedViewportYScale = viewportYScale;
             _cachedViewportXScale = viewportXScale;
             _cachedHeading = _app.locationServices.lastKnownHeading;

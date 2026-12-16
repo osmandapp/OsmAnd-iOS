@@ -109,6 +109,36 @@
     }
 }
 
+- (void)testRoutingReloadDoesNotWaitForAppInitialization
+{
+    id<OsmAndAppProtocol> app = OsmAndApp.instance;
+    OASRoutingConfigurationBuilder *builtIn = [app sharedDefaultRoutingConfig];
+    XCTAssertNotNil(builtIn);
+
+    // Call loadRoutingFiles directly from the test thread so unrelated UI startup work
+    // on the main queue cannot consume the timeout before the reload starts.
+    XCTAssertTrue(NSThread.isMainThread);
+    dispatch_semaphore_t monitorHeld = dispatch_semaphore_create(0);
+    dispatch_semaphore_t reloaded = dispatch_semaphore_create(0);
+    XCTestExpectation *finished = [self expectationWithDescription:@"Routing reload during startup"];
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        // Model initialize holding the app monitor while search waits for the main queue.
+        long result;
+        @synchronized (app)
+        {
+            dispatch_semaphore_signal(monitorHeld);
+            result = dispatch_semaphore_wait(reloaded, dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC));
+        }
+        XCTAssertEqual(result, 0L, @"Routing reload waited for the app monitor");
+        [finished fulfill];
+    });
+    XCTAssertEqual(dispatch_semaphore_wait(monitorHeld, dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC)), 0L);
+    [app loadRoutingFiles];
+    dispatch_semaphore_signal(reloaded);
+    [self waitForExpectations:@[finished] timeout:10];
+    XCTAssertEqual([app sharedDefaultRoutingConfig], builtIn);
+}
+
 - (void)testSharedPlannerRoutesAsTheCppOne
 {
     NSString *jsonFilePath = [[NSBundle bundleForClass:[self class]] pathForResource:@"test_turn_lanes" ofType:@"json" inDirectory:@"test-resources"];

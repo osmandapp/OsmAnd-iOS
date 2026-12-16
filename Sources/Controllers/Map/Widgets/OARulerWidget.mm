@@ -208,6 +208,7 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
     _centerIconNight = [UIImage imageNamed:ACImageNameIcRulerCenterLight];
     _imageView.image = _settings.isAppMapNightMode ? _centerIconNight : _centerIconDay;
     self.hidden = YES;
+    self.layer.drawsAsynchronously = YES;
 
     _degrees = [NSMutableArray arrayWithCapacity:72];
     for (int i = 0; i < 72; i++)

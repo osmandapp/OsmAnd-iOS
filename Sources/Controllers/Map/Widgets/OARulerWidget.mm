@@ -110,6 +110,7 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
     int _cacheIntZoom;
     float _circleStepZoom;
     BOOL _circleStepKept;
+    BOOL _azimuthAnimating;
     double _mapScaleUnrounded;
     NSTimeInterval _cachedTimestamp;
     
@@ -430,10 +431,10 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
     return _mapViewController.zoomingByGesture
         || _mapViewController.zoomingByTapGesture
         || _mapViewController.rotatingByGesture
-        || [self isZoomAnimating];
+        || [self isAnimatingValue:OsmAnd::MapAnimator::AnimatedValue::Zoom];
 }
 
-- (BOOL)isZoomAnimating
+- (BOOL)isAnimatingValue:(OsmAnd::MapAnimator::AnimatedValue)animatedValue
 {
     OAMapRendererView *mapView = _mapViewController.mapView;
     if (!_mapViewController.mapViewLoaded || !mapView || !mapView.mapAnimator)
@@ -441,7 +442,7 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
 
     for (const auto& animation : mapView.mapAnimator->getAllAnimations())
     {
-        if (animation->getAnimatedValue() == OsmAnd::MapAnimator::AnimatedValue::Zoom && !animation->isPaused())
+        if (animation->getAnimatedValue() == animatedValue && !animation->isPaused())
             return YES;
     }
     return NO;
@@ -1280,12 +1281,16 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
 
             BOOL zoomingOrRotating = [self isZoomingOrRotatingMap];
             BOOL circleStepOutdated = _circleStepKept && !zoomingOrRotating;
+            BOOL azimuthAnimating = [self isAnimatingValue:OsmAnd::MapAnimator::AnimatedValue::Azimuth];
+            BOOL azimuthAnimationFinished = _azimuthAnimating && !azimuthAnimating;
+            _azimuthAnimating = azimuthAnimating;
 
             double oneFrameTime = 1.0 / FRAMES_PER_SECOND;
             BOOL wasUpdatedRecently = ([[NSDate date] timeIntervalSince1970] - _cachedTimestamp) < oneFrameTime
                 && !modeChanged
                 && !zoomingOrRotating
-                && !circleStepOutdated;
+                && !circleStepOutdated
+                && !azimuthAnimationFinished;
 
             BOOL mapMoved = (wasTargetChanged || centerChanged || viewportChanged
                              || _cachedWidth != viewSize.width
@@ -1295,7 +1300,8 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
                              || modeChanged
                              || sphericalMapChanged
                              || zoomingOrRotating
-                             || circleStepOutdated);
+                             || circleStepOutdated
+                             || azimuthAnimationFinished);
             
             BOOL compassVisible = _settings.showCompassControlRuler.get && [_mapViewController getMapZoom] > SHOW_COMPASS_MIN_ZOOM;
             double heading = _app.locationServices.lastKnownHeading;

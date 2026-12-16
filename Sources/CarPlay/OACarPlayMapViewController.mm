@@ -18,6 +18,8 @@
 #import "OsmAndApp.h"
 #import "OsmAnd_Maps-Swift.h"
 
+#include <OsmAndCore/Utilities.h>
+
 #define kViewportXNonShifted 1.0
 
 @interface OACarPlayMapViewController ()
@@ -33,6 +35,9 @@
     CGFloat _cachedViewportY;
 
     BOOL _isInNavigationMode;
+    BOOL _isShowingRoutePreview;
+    OAGpxBounds _routeBounds;
+    CGRect _previewFrame;
     
     OAAlarmWidget *_alarmWidget;
     SpeedometerView *_speedometerView;
@@ -174,6 +179,12 @@
 
 - (void)updateMapCenterPoint
 {
+    if (_isShowingRoutePreview)
+    {
+        [self updateRoutePreview];
+        return;
+    }
+
     if (UIApplication.sharedApplication.isCarPlayDashboardActive)
         return;
     
@@ -410,14 +421,47 @@
 
 - (void)centerMapOnRoute:(CLLocationCoordinate2D)topLeft bottomRight:(CLLocationCoordinate2D)bottomRight
 {
-    CGSize screenBBox = self.view.frame.size;
-    [[OARootViewController instance].mapPanel displayAreaOnMap:topLeft
-                                                   bottomRight:bottomRight
-                                                    screenBBox:screenBBox
-                                                   bottomInset:0.
-                                                     leftInset:0.
-                                                      topInset:0.
-                                          changeElevationAngle:YES];
+    if (!CLLocationCoordinate2DIsValid(topLeft) || !CLLocationCoordinate2DIsValid(bottomRight))
+        return;
+
+    _routeBounds.topLeft = topLeft;
+    _routeBounds.bottomRight = bottomRight;
+    _routeBounds.center = CLLocationCoordinate2DMake((topLeft.latitude + bottomRight.latitude) / 2.0,
+                                                    (topLeft.longitude + bottomRight.longitude) / 2.0);
+    _isShowingRoutePreview = YES;
+    _previewFrame = CGRectNull;
+    [self updateMapCenterPoint];
+}
+
+- (void)updateRoutePreview
+{
+    if (_mapVc.parentViewController != self || !self.view.window || _mapVc.view.window != self.view.window)
+        return;
+
+    CGRect bounds = self.view.bounds;
+    CGRect frame = self.view.safeAreaLayoutGuide.layoutFrame;
+    if (CGRectIsEmpty(bounds) || CGRectIsEmpty(frame))
+        return;
+
+    CGFloat padding = MIN(30.0, MIN(frame.size.width, frame.size.height) / 5.0);
+    frame = CGRectInset(frame, padding, padding);
+    if ([self isLeftSideDriving])
+        frame.origin.x += padding;
+    frame.size.width -= padding;
+
+    [_mapVc setViewportForCarPlayScaleX:2.0 * CGRectGetMidX(frame) / bounds.size.width
+                                      y:2.0 * CGRectGetMidY(frame) / bounds.size.height];
+    if (CGRectEqualToRect(_previewFrame, frame))
+        return;
+
+    _previewFrame = frame;
+    CGFloat zoom = [OARootViewController.instance.mapPanel zoomForBounds:_routeBounds mapSize:frame.size];
+    const OsmAnd::LatLon center(_routeBounds.center.latitude, _routeBounds.center.longitude);
+    _mapVc.mapView.azimuth = 0.0;
+    _mapVc.mapView.elevationAngle = 90.0;
+    [_mapVc goToPosition:[OANativeUtilities convertFromPointI:OsmAnd::Utilities::convertLatLonTo31(center)]
+                 andZoom:zoom
+                animated:NO];
 }
 
 - (BOOL)isLeftSideDriving
@@ -427,19 +471,24 @@
 
 - (void)enterNavigationMode
 {
-    _cachedViewportX = _mapVc.mapView.viewportXScale;
+    if (!_isInNavigationMode)
+        _cachedViewportX = _mapVc.mapView.viewportXScale;
     _isInNavigationMode = YES;
+    _isShowingRoutePreview = NO;
     [self.view layoutIfNeeded];
+    [self updateMapCenterPoint];
 }
 
 - (void)exitNavigationMode
 {
     if (_isInNavigationMode)
     {
+        _isShowingRoutePreview = NO;
         if (_cachedViewportX != 0)
             [_mapVc setViewportForCarPlayScaleX:_cachedViewportX];
         
         _isInNavigationMode = NO;
+        [self updateMapCenterPoint];
     }
 }
 

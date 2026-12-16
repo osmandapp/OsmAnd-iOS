@@ -245,6 +245,7 @@ static char kMapSourceUpdateQueueKey;
     int _targetChangedFrameId;
     OsmAnd::PointI _targetPixel;
     BOOL _pendingTargetRestore;
+    BOOL _pendingCarPlayPanTarget;
     OsmAnd::PointI _carPlayScreenPoint;
     NSMutableArray<OATouchLocation *> *_moveTouchLocations;
     NSMutableArray<OATouchLocation *> *_zoomTouchLocations;
@@ -580,6 +581,13 @@ static char kMapSourceUpdateQueueKey;
     
     if (_pendingTargetRestore)
         [self restorePreviousTarget];
+
+    if (_pendingCarPlayPanTarget && !_mapView.mapAnimator->getCurrentAnimation(kUserInteractionAnimationKey, OsmAnd::MapAnimator::AnimatedValue::Target))
+    {
+        _pendingCarPlayPanTarget = NO;
+        if (_attachedToCarPlayWindow && _app.mapMode == OAMapModeFree && !_targetChanged)
+            [_mapView resetMapTarget];
+    }
 }
 
 - (void) viewDidLoad
@@ -1301,6 +1309,8 @@ static char kMapSourceUpdateQueueKey;
 
     if (state == UIGestureRecognizerStateBegan && numberOfTouches > 0)
     {
+        _pendingCarPlayPanTarget = NO;
+        _movingByGesture = YES;
         [self storeTargetPosition:nil scheduleRestore:NO];
 
         CGPoint touchPoint = CGPointMake(_targetPixel.x, _targetPixel.y);
@@ -1313,10 +1323,16 @@ static char kMapSourceUpdateQueueKey;
         return;
     }
 
-    if (state == UIGestureRecognizerStateChanged && _carPlayMapTouchLocation)
+    BOOL hasTranslation = state == UIGestureRecognizerStateChanged && _carPlayMapTouchLocation;
+    BOOL hasMomentum = state == UIGestureRecognizerStateEnded && !CGPointEqualToPoint(screenVelocity, CGPointZero);
+    if (hasTranslation || hasMomentum)
     {
         _app.mapMode = OAMapModeFree;
         [[OAMapViewTrackingUtilities instance] checkMapLinkedToLocation];
+    }
+
+    if (hasTranslation)
+    {
         _carPlayScreenPoint = OsmAnd::PointI(_carPlayScreenPoint.x + translation.x * _mapView.contentScaleFactor, _carPlayScreenPoint.y + translation.y * _mapView.contentScaleFactor);
         auto touchLocation31 = [OANativeUtilities convertFromPoint31:_carPlayMapTouchLocation.touchLocation31];
         [_mapView setMapTarget:_carPlayScreenPoint location31:touchLocation31];
@@ -1333,12 +1349,8 @@ static char kMapSourceUpdateQueueKey;
         while (![_mapView resumeSymbolsUpdate]);
         _movingByGesture = NO;
     }
-    else
-    {
-        _movingByGesture = YES;
-    }
 
-    if (state == UIGestureRecognizerStateEnded)
+    if (hasMomentum)
     {
         if (screenVelocity.x > 0)
             screenVelocity.x = MIN(screenVelocity.x, kTargetMoveVelocityLimit);
@@ -1373,6 +1385,7 @@ static char kMapSourceUpdateQueueKey;
         
         _mapView.mapAnimator->animateFlatTargetWith(velocity, OsmAnd::PointD(kTargetMoveDeceleration * scale31, kTargetMoveDeceleration * scale31), kUserInteractionAnimationKey);
         _mapView.mapAnimator->resume();
+        _pendingCarPlayPanTarget = YES;
     }
 }
 
@@ -3118,6 +3131,8 @@ static char kMapSourceUpdateQueueKey;
 - (void) setAttachedToCarPlayWindow:(BOOL)attachedToCarPlayWindow
 {
     _attachedToCarPlayWindow = attachedToCarPlayWindow;
+    if (!attachedToCarPlayWindow)
+        _pendingCarPlayPanTarget = NO;
     [self applyFrameRefreshRateLimit];
 }
 

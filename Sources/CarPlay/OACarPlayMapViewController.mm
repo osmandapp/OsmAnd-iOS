@@ -10,6 +10,7 @@
 #import "OAMapViewController.h"
 #import "OAMapRendererView.h"
 #import "OARootViewController.h"
+#import "OARoutingHelper.h"
 #import "OAMapPanelViewController.h"
 #import "OANativeUtilities.h"
 #import "OAMapViewTrackingUtilities.h"
@@ -20,7 +21,8 @@
 
 #include <OsmAndCore/Utilities.h>
 
-#define kViewportXNonShifted 1.0
+static const CGFloat kRoutePreviewMaxPadding = 30.0;
+static const CGFloat kRoutePreviewPaddingFraction = 0.2;
 
 @interface OACarPlayMapViewController ()
 
@@ -31,13 +33,11 @@
     CPWindow *_window;
     OAMapViewController *_mapVc;
 
-    CGFloat _cachedViewportX;
-    CGFloat _cachedViewportY;
-
     BOOL _isInNavigationMode;
     BOOL _isShowingRoutePreview;
     OAGpxBounds _routeBounds;
     CGRect _previewFrame;
+    __weak OARouteCalculationResult *_manuallyAdjustedRoute;
     
     OAAlarmWidget *_alarmWidget;
     SpeedometerView *_speedometerView;
@@ -49,12 +49,17 @@
     OAAutoObserverProxy *_applicationModeObserver;
 }
 
-- (instancetype) initWithCarPlayWindow:(CPWindow *)window mapViewController:(OAMapViewController *)mapVC
+- (instancetype)initWithCarPlayWindow:(CPWindow *)window
+                     mapViewController:(OAMapViewController *)mapVC
+                    previousController:(OACarPlayMapViewController *)previousController
 {
     self = [super init];
     if (self) {
         _window = window;
         _mapVc = mapVC;
+        if (previousController)
+            _manuallyAdjustedRoute = previousController->_manuallyAdjustedRoute;
+        [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(onMapGestureAction:) name:kNotificationMapGestureAction object:mapVC];
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(onProfileSettingSet:) name:kNotificationSetProfileSetting object:nil];
         _applicationModeObserver = [[OAAutoObserverProxy alloc] initWith:self
                                                              withHandler:@selector(onApplicationModeChanged)
@@ -179,15 +184,15 @@
 
 - (void)updateMapCenterPoint
 {
+    if (_mapVc.parentViewController != self || !self.viewIfLoaded.window || _mapVc.view.window != self.view.window)
+        return;
+
     if (_isShowingRoutePreview)
     {
         [self updateRoutePreview];
         return;
     }
 
-    if (UIApplication.sharedApplication.isCarPlayDashboardActive)
-        return;
-    
     UIEdgeInsets insets = self.view.safeAreaInsets;
     CGFloat heightOffset = [self heightOffsetForInsets:insets];
 
@@ -315,6 +320,7 @@
         [_mapVc.mapView setMSAAEnabled:[[OAAppSettings sharedManager].enableMsaaForСarPlay get]];
         [_mapVc.mapView resumeRendering];
         _mapVc.attachedToCarPlayWindow = YES;
+        [self updateMapCenterPoint];
     }
 }
 
@@ -344,6 +350,17 @@
 }
 
 // MARK: OACarPlayDashboardDelegate
+
+- (void)onMapGestureAction:(NSNotification *)notification
+{
+    [self markRoutePreviewAdjusted];
+}
+
+- (void)markRoutePreviewAdjusted
+{
+    if (_isShowingRoutePreview && _mapVc.parentViewController == self)
+        _manuallyAdjustedRoute = [OARoutingHelper.sharedInstance getRoute];
+}
 
 - (void) onMapControlPressed:(CPPanDirection)panDirection
 {
@@ -377,6 +394,7 @@
         }
     }
     
+    [self markRoutePreviewAdjusted];
     translation.x *= _mapVc.mapView.contentScaleFactor;
     translation.y *= _mapVc.mapView.contentScaleFactor;
     
@@ -401,21 +419,25 @@
 
 - (void)onZoomInPressed
 {
+    [self markRoutePreviewAdjusted];
     [_mapVc zoomIn];
 }
 
 - (void)onZoomOutPressed
 {
+    [self markRoutePreviewAdjusted];
     [_mapVc zoomOut];
 }
 
 - (void)onCenterMapPressed
 {
+    [self markRoutePreviewAdjusted];
     [[OAMapViewTrackingUtilities instance] backToLocationImpl];
 }
 
 - (void)on3DMapPressed
 {
+    [self markRoutePreviewAdjusted];
     [[OAMapViewTrackingUtilities instance] switchMap3dMode];
 }
 
@@ -424,6 +446,8 @@
     if (!CLLocationCoordinate2DIsValid(topLeft) || !CLLocationCoordinate2DIsValid(bottomRight))
         return;
 
+    if (_manuallyAdjustedRoute != [OARoutingHelper.sharedInstance getRoute])
+        _manuallyAdjustedRoute = nil;
     _routeBounds.topLeft = topLeft;
     _routeBounds.bottomRight = bottomRight;
     _routeBounds.center = CLLocationCoordinate2DMake((topLeft.latitude + bottomRight.latitude) / 2.0,
@@ -435,23 +459,20 @@
 
 - (void)updateRoutePreview
 {
-    if (_mapVc.parentViewController != self || !self.view.window || _mapVc.view.window != self.view.window)
-        return;
-
     CGRect bounds = self.view.bounds;
     CGRect frame = self.view.safeAreaLayoutGuide.layoutFrame;
     if (CGRectIsEmpty(bounds) || CGRectIsEmpty(frame))
         return;
 
-    CGFloat padding = MIN(30.0, MIN(frame.size.width, frame.size.height) / 5.0);
+    CGFloat padding = MIN(kRoutePreviewMaxPadding, MIN(frame.size.width, frame.size.height) * kRoutePreviewPaddingFraction);
     frame = CGRectInset(frame, padding, padding);
-    if ([self isLeftSideDriving])
+    if (CGRectGetMidX(frame) < CGRectGetMidX(bounds))
         frame.origin.x += padding;
     frame.size.width -= padding;
 
     [_mapVc setViewportForCarPlayScaleX:2.0 * CGRectGetMidX(frame) / bounds.size.width
                                       y:2.0 * CGRectGetMidY(frame) / bounds.size.height];
-    if (CGRectEqualToRect(_previewFrame, frame))
+    if (_manuallyAdjustedRoute || CGRectEqualToRect(_previewFrame, frame))
         return;
 
     _previewFrame = frame;
@@ -471,8 +492,6 @@
 
 - (void)enterNavigationMode
 {
-    if (!_isInNavigationMode)
-        _cachedViewportX = _mapVc.mapView.viewportXScale;
     _isInNavigationMode = YES;
     _isShowingRoutePreview = NO;
     [self.view layoutIfNeeded];
@@ -481,15 +500,10 @@
 
 - (void)exitNavigationMode
 {
-    if (_isInNavigationMode)
-    {
-        _isShowingRoutePreview = NO;
-        if (_cachedViewportX != 0)
-            [_mapVc setViewportForCarPlayScaleX:_cachedViewportX];
-        
-        _isInNavigationMode = NO;
-        [self updateMapCenterPoint];
-    }
+    _isShowingRoutePreview = NO;
+    _manuallyAdjustedRoute = nil;
+    _isInNavigationMode = NO;
+    [self updateMapCenterPoint];
 }
 
 - (void)onLocationChanged

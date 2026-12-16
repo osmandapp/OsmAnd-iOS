@@ -245,7 +245,7 @@ static char kMapSourceUpdateQueueKey;
     int _targetChangedFrameId;
     OsmAnd::PointI _targetPixel;
     BOOL _pendingTargetRestore;
-    BOOL _pendingCarPlayPanTarget;
+    std::shared_ptr<OsmAnd::IAnimation> _carPlayPanAnimation;
     OsmAnd::PointI _carPlayScreenPoint;
     NSMutableArray<OATouchLocation *> *_moveTouchLocations;
     NSMutableArray<OATouchLocation *> *_zoomTouchLocations;
@@ -582,11 +582,16 @@ static char kMapSourceUpdateQueueKey;
     if (_pendingTargetRestore)
         [self restorePreviousTarget];
 
-    if (_pendingCarPlayPanTarget && !_mapView.mapAnimator->getCurrentAnimation(kUserInteractionAnimationKey, OsmAnd::MapAnimator::AnimatedValue::Target))
+    if (_carPlayPanAnimation)
     {
-        _pendingCarPlayPanTarget = NO;
-        if (_attachedToCarPlayWindow && _app.mapMode == OAMapModeFree && !_targetChanged)
-            [_mapView resetMapTarget];
+        const auto current = _mapView.mapAnimator->getCurrentAnimation(kUserInteractionAnimationKey, OsmAnd::MapAnimator::AnimatedValue::Target);
+        if (current != _carPlayPanAnimation)
+        {
+            const bool completed = _carPlayPanAnimation->getTimePassed() >= _carPlayPanAnimation->getDuration();
+            _carPlayPanAnimation.reset();
+            if (completed && !current && _attachedToCarPlayWindow && _app.mapMode == OAMapModeFree && !_targetChanged)
+                [_mapView resetMapTarget];
+        }
     }
 }
 
@@ -1309,7 +1314,11 @@ static char kMapSourceUpdateQueueKey;
 
     if (state == UIGestureRecognizerStateBegan && numberOfTouches > 0)
     {
-        _pendingCarPlayPanTarget = NO;
+        if (_carPlayPanAnimation)
+        {
+            _mapView.mapAnimator->cancelAnimation(_carPlayPanAnimation);
+            _carPlayPanAnimation.reset();
+        }
         _movingByGesture = YES;
         [self storeTargetPosition:nil scheduleRestore:NO];
 
@@ -1384,8 +1393,8 @@ static char kMapSourceUpdateQueueKey;
         velocity.y = -velocityInMapSpace.y * scale31;
         
         _mapView.mapAnimator->animateFlatTargetWith(velocity, OsmAnd::PointD(kTargetMoveDeceleration * scale31, kTargetMoveDeceleration * scale31), kUserInteractionAnimationKey);
+        _carPlayPanAnimation = _mapView.mapAnimator->getCurrentAnimation(kUserInteractionAnimationKey, OsmAnd::MapAnimator::AnimatedValue::Target);
         _mapView.mapAnimator->resume();
-        _pendingCarPlayPanTarget = YES;
     }
 }
 
@@ -3132,7 +3141,7 @@ static char kMapSourceUpdateQueueKey;
 {
     _attachedToCarPlayWindow = attachedToCarPlayWindow;
     if (!attachedToCarPlayWindow)
-        _pendingCarPlayPanTarget = NO;
+        _carPlayPanAnimation.reset();
     [self applyFrameRefreshRateLimit];
 }
 

@@ -640,6 +640,9 @@ static OAColorCollectionHandler *ColorHandlerInTableRow(UITableView *tableView, 
                 if (!focusTarget.window || (focusedView && focusTarget == focusedView))
                     return;
 
+                UITableView *hostTableView = weakTableView;
+                if (hostTableView && [focusTarget isDescendantOfView:hostTableView])
+                    [hostTableView scrollRectToVisible:[focusTarget convertRect:focusTarget.bounds toView:hostTableView] animated:NO];
                 UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, focusTarget);
             }];
         });

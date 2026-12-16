@@ -25,26 +25,9 @@
         return;
 
     [XCTestObservationCenter.sharedTestObservationCenter removeTestObserver:self];
-    [self performSelectorOnMainThread:@selector(prepareForExit) withObject:nil waitUntilDone:YES];
-}
 
-- (void)prepareForExit
-{
-    OAAppDelegate *delegate = (OAAppDelegate *)UIApplication.sharedApplication.delegate;
-    // Short tests can finish while startup still needs the main run loop.
-    NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:90];
-    while (delegate.isAppInitializing)
-    {
-        if (deadline.timeIntervalSinceNow <= 0)
-        {
-            NSLog(@"Timed out waiting for the test host to finish startup before shutdown");
-            return;
-        }
-        [NSRunLoop.currentRunLoop runMode:NSDefaultRunLoopMode beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.1]];
-    }
-
-    // UIKit can still run queued work after testBundleDidFinish:. Register last so
-    // shutdown runs at process exit, before the static Qt thread is destroyed.
+    // UIKit can still run queued work after testBundleDidFinish:.
+    // Stop Core at process exit, before the static Qt thread is destroyed.
     std::atexit([] {
         @autoreleasepool
         {

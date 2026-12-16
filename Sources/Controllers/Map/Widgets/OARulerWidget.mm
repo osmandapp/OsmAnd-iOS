@@ -12,6 +12,7 @@
 #import "OALocationServices.h"
 #import "OAUtilities.h"
 #import "OAMapUtils.h"
+#import "OANativeUtilities.h"
 #import "OATextInfoWidget.h"
 #import "OARootViewController.h"
 #import "OAMapViewController.h"
@@ -28,6 +29,7 @@
 #import "GeneratedAssetSymbols.h"
 
 #include <OsmAndCore/Utilities.h>
+#include <algorithm>
 #include <vector>
 
 #define kMapRulerMaxWidth 120
@@ -50,6 +52,12 @@ static const double kProjectedStepSlack = 4.0;
 static const double kMinProjectedStep = 24.0;
 static const double kCenterProjectionTolerance = 2.0;
 static const float kCircleStepZoomThreshold = 2.0;
+static const int kCircleSamplesCount = 360 / CIRCLE_ANGLE_STEP;
+static const double kMinMeasurableGlobeRadius = 8.0;
+static const double kGlobeDistanceGrowthFactor = 10.0;
+static const double kGlobeDistanceConvergenceTolerance = 0.01;
+static const int kGlobeDistanceMaxRefinements = 4;
+static const int kGlobeDistanceMaxAttempts = 16;
 
 static double maxGlobeDistance()
 {
@@ -117,6 +125,13 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
     double _globeNadirLatitudeCos;
     double _globeNadirLongitude;
     double _globeHorizonCos;
+    BOOL _heightmapsActive;
+    BOOL _terrainShiftsActive;
+    BOOL _terrainSampled[kCircleSamplesCount];
+    BOOL _terrainSampleHasHeight[kCircleSamplesCount];
+    BOOL _terrainShiftKnown[kCircleSamplesCount];
+    OsmAnd::PointI _terrainSample31[kCircleSamplesCount];
+    CGPoint _terrainShifts[kCircleSamplesCount];
     BOOL _isPlanRoutePreview;
     BOOL _rulerDrawingSuppressed;
     
@@ -293,6 +308,8 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
     _imageView.center = circleCenterPoint;
     _sphericalMap = [_settings.sphericalMap get];
     [self updateGlobeHorizon];
+    _heightmapsActive = _mapViewController.mapView.heightmapSupported;
+    _terrainShiftsActive = NO;
     if ([self rulerModeOn])
     {
         [self updateStyles];
@@ -372,9 +389,9 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
     _cacheMetricSystem = currentMetricSystem;
     _cachedMapZoom = _mapViewController.mapView.zoom;
     _cacheIntZoom = int(_mapViewController.getMapZoom);
-    _cachedCenter31 = [self getCenter31];
-    _cachedCenterLatLon = [self getCenterLatLon];
-    _hasCachedCenterLatLon = [self isLatLonAtCenterPoint:_cachedCenterLatLon];
+    BOOL centerOnMap = [self findCenter31:&_cachedCenter31] || !_sphericalMap;
+    _cachedCenterLatLon = OsmAnd::Utilities::convert31ToLatLon(_cachedCenter31);
+    _hasCachedCenterLatLon = centerOnMap && [self isLatLonAtCenterPoint:_cachedCenterLatLon];
     _cachedMapElevation = _mapViewController.mapView.elevationAngle;
     _cachedHeading = _app.locationServices.lastKnownHeading;
     _cachedMapAzimuth = _mapViewController.mapView.azimuth;
@@ -414,8 +431,12 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
     if (!_mapViewController.mapViewLoaded || !mapView || !mapView.mapAnimator)
         return NO;
 
-    const auto zoomAnimation = mapView.mapAnimator->getCurrentAnimation(kUserInteractionAnimationKey, OsmAnd::MapAnimator::AnimatedValue::Zoom);
-    return zoomAnimation && !zoomAnimation->isPaused();
+    for (const auto& animation : mapView.mapAnimator->getAllAnimations())
+    {
+        if (animation->getAnimatedValue() == OsmAnd::MapAnimator::AnimatedValue::Zoom && !animation->isPaused())
+            return YES;
+    }
+    return NO;
 }
 
 - (void) updateCenter:(CGPoint)center
@@ -468,21 +489,36 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
 {
     // currentPixelsToMetersScaleFactor follows Web Mercator, so calibrate it against the active globe projection.
     double distance = pixelRadius * _cachedMapDensity * [[UIScreen mainScreen] scale];
-    if (![self.class isValidGlobeDistance:distance])
-        return NAN;
-
+    double maxProjectedDistance = maxGlobeDistance() / 2;
     CGPoint center = [self getCenterPoint];
-    for (int i = 0; i < 2; i++)
+    int refinements = 0;
+    for (int attempt = 0; attempt < kGlobeDistanceMaxAttempts; attempt++)
     {
-        double projectedRadius = [self globePixelRadiusForDistance:distance center:center];
-        if (!isfinite(projectedRadius) || projectedRadius < 1)
+        if (![self.class isValidGlobeDistance:distance])
             return NAN;
+
+        double projectedRadius = [self globePixelRadiusForDistance:distance center:center];
+        if (!isfinite(projectedRadius))
+            return NAN;
+
+        if (projectedRadius < kMinMeasurableGlobeRadius)
+        {
+            if (distance >= maxProjectedDistance)
+                return NAN;
+            distance = MIN(distance * kGlobeDistanceGrowthFactor, maxProjectedDistance);
+            continue;
+        }
+
         double correctedDistance = distance * pixelRadius / projectedRadius;
         if (![self.class isValidGlobeDistance:correctedDistance])
             return NAN;
+
+        BOOL converged = ABS(correctedDistance - distance) <= distance * kGlobeDistanceConvergenceTolerance;
         distance = correctedDistance;
+        if (converged || ++refinements >= kGlobeDistanceMaxRefinements)
+            return distance;
     }
-    return distance;
+    return NAN;
 }
 
 - (double)globePixelRadiusForDistance:(double)distance center:(CGPoint)center
@@ -496,7 +532,7 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
     {
         auto latLon = [self calculateDestinationPoint:_cachedCenterLatLon distance:distance bearing:bearing];
         CGPoint screenPoint;
-        if ([self convertLatLon:latLon toScreenPoint:&screenPoint])
+        if ([self convertLatLon:latLon bearing:bearing toScreenPoint:&screenPoint])
         {
             radiusSum += hypot(screenPoint.x - center.x, screenPoint.y - center.y);
             samplesCount++;
@@ -539,21 +575,26 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
     if (_sphericalMap && ![self.class isVisibleGlobeDistance:distance])
         return;
 
+    OsmAnd::LatLon latLons[kCircleSamplesCount];
+    [self sampleCircleWithDistance:distance latLons:latLons];
+    CGPoint screenPoints[kCircleSamplesCount + 1];
+    BOOL projected[kCircleSamplesCount + 1];
+    for (int i = 0; i <= kCircleSamplesCount; i++)
+        projected[i] = [self convertLatLon:latLons[i % kCircleSamplesCount] bearing:[self.class sampleBearing:i] toScreenPoint:&screenPoints[i]];
+    double maxStep = [self maxProjectedStepForPoints:screenPoints projected:projected count:kCircleSamplesCount + 1 pixelRadius:circleRadius];
+
     NSMutableArray<NSMutableArray<NSValue *> *> *arrays = [NSMutableArray array];
     NSMutableArray<NSValue *> *points = [NSMutableArray array];
-    for (int a = -180; a <= 180; a+= CIRCLE_ANGLE_STEP)
+    for (int i = 0; i <= kCircleSamplesCount; i++)
     {
-        auto latLon = [self calculateDestinationPoint:_cachedCenterLatLon distance:distance bearing:a];
-        CGPoint screenPoint;
-        BOOL projected = [self convertLatLon:latLon toScreenPoint:&screenPoint];
         // Do not connect points across a gap or a globe projection discontinuity.
-        if (points.count > 0 && (!projected || [self isProjectionDiscontinuity:points.lastObject.CGPointValue currentPoint:screenPoint pixelRadius:circleRadius]))
+        if (points.count > 0 && (!projected[i] || [self isProjectionDiscontinuity:points.lastObject.CGPointValue currentPoint:screenPoints[i] maxStep:maxStep]))
         {
             [arrays addObject:points];
             points = [NSMutableArray array];
         }
-        if (projected)
-            [points addObject:[NSValue valueWithCGPoint:screenPoint]];
+        if (projected[i])
+            [points addObject:[NSValue valueWithCGPoint:screenPoints[i]]];
     }
     if (points.count > 0)
         [arrays addObject:points];
@@ -870,11 +911,6 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
     return CGPointMake(centerPixel.x / screenScale, centerPixel.y / screenScale);
 }
 
-- (OsmAnd::LatLon) getCenterLatLon
-{
-    return OsmAnd::Utilities::convert31ToLatLon([self getCenter31]);
-}
-
 - (BOOL)isLatLonAtCenterPoint:(OsmAnd::LatLon)latLon
 {
     if (!_sphericalMap || ABS(latLon.latitude) < MAX_LATITUDE_KEY)
@@ -886,13 +922,11 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
         && hypot(screenPoint.x - centerPoint.x, screenPoint.y - centerPoint.y) <= kCenterProjectionTolerance;
 }
 
-- (OsmAnd::PointI) getCenter31
+- (BOOL)findCenter31:(OsmAnd::PointI *)center31
 {
     OAMapRendererView *mapRendererView = _mapViewController.mapView;
-    OsmAnd::PointI target31;
     auto centerPixel = mapRendererView.getCenterPixel;
-    [mapRendererView convert:CGPointMake(centerPixel.x, centerPixel.y) toLocation:&target31];
-    return target31;
+    return [mapRendererView convert:CGPointMake(centerPixel.x, centerPixel.y) toLocation:center31];
 }
 
 - (BOOL)convertPoint:(CGPoint)point toScreenPoint:(CGPoint *)screenPoint
@@ -917,7 +951,7 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
 {
     double distance = [self distanceForPixelRadius:radius];
     auto pointLatLon = [self calculateDestinationPoint:_cachedCenterLatLon distance:distance bearing:angle];
-    return [self convertLatLon:pointLatLon toScreenPoint:screenPoint];
+    return [self convertLatLon:pointLatLon bearing:angle toScreenPoint:screenPoint];
 }
 
 - (double)distanceForPixelRadius:(double)pixelRadius
@@ -927,21 +961,135 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
         : pixelRadius * _cachedMapDensity * [[UIScreen mainScreen] scale];
 }
 
-- (BOOL)convertLatLon:(OsmAnd::LatLon)latLon toScreenPoint:(CGPoint *)screenPoint
+- (BOOL)convertLatLon:(OsmAnd::LatLon)latLon bearing:(double)bearing toScreenPoint:(CGPoint *)screenPoint
 {
     // Flat maps have no drawable surface beyond the Web Mercator latitude boundary.
     double absoluteLatitude = ABS(latLon.latitude);
     if (absoluteLatitude > (_sphericalMap ? maxProjectableGlobeLatitude() : MAX_LATITUDE_KEY))
         return NO;
 
-    OAMapRendererView *mapView = _mapViewController.mapView;
-    if (!_sphericalMap)
+    if (_sphericalMap && absoluteLatitude > MAX_LATITUDE_KEY)
+        return [self projectGlobeLatLon:latLon toScreenPoint:screenPoint] && [self isVisibleOnGlobe:latLon];
+
+    auto pos31 = OsmAnd::Utilities::convertLatLonTo31(latLon);
+    if (![_mapViewController.mapView convert:&pos31 toScreen:screenPoint checkOffScreen:YES])
+        return NO;
+    if (_sphericalMap && ![self isVisibleOnGlobe:latLon])
+        return NO;
+
+    [self applyTerrainShiftAt31:pos31 bearing:bearing toScreenPoint:screenPoint];
+    return YES;
+}
+
++ (double)sampleBearing:(int)sampleIndex
+{
+    return -180 + sampleIndex * CIRCLE_ANGLE_STEP;
+}
+
+- (void)sampleCircleWithDistance:(double)distance latLons:(OsmAnd::LatLon *)latLons
+{
+    _terrainShiftsActive = _heightmapsActive;
+    if (_terrainShiftsActive)
     {
-        auto pos31 = OsmAnd::Utilities::convertLatLonTo31(latLon);
-        return [mapView convert:&pos31 toScreen:screenPoint checkOffScreen:YES];
+        std::fill_n(_terrainSampled, kCircleSamplesCount, NO);
+        std::fill_n(_terrainShiftKnown, kCircleSamplesCount, NO);
+    }
+    for (int i = 0; i < kCircleSamplesCount; i++)
+    {
+        latLons[i] = [self calculateDestinationPoint:_cachedCenterLatLon distance:distance bearing:[self.class sampleBearing:i]];
+        if (_terrainShiftsActive && ABS(latLons[i].latitude) <= MAX_LATITUDE_KEY)
+        {
+            _terrainSampled[i] = YES;
+            _terrainSample31[i] = OsmAnd::Utilities::convertLatLonTo31(latLons[i]);
+            _terrainSampleHasHeight[i] = [self hasHeightAt31:_terrainSample31[i]];
+        }
+    }
+}
+
+- (BOOL)hasHeightAt31:(OsmAnd::PointI)location31
+{
+    return [_mapViewController.mapView getLocationHeightInMeters:location31] > kMinAltitudeValue;
+}
+
+- (void)applyTerrainShiftAt31:(OsmAnd::PointI)location31 bearing:(double)bearing toScreenPoint:(CGPoint *)screenPoint
+{
+    if (!_terrainShiftsActive)
+        return;
+
+    double shiftedBearing = fmod(bearing + 180, 360);
+    if (shiftedBearing < 0)
+        shiftedBearing += 360;
+    double position = shiftedBearing / CIRCLE_ANGLE_STEP;
+    int index = MAX(0, MIN(static_cast<int>(floor(position)), kCircleSamplesCount - 1));
+    double fraction = position - index;
+    BOOL hasHeight = fraction == 0 && _terrainSampled[index] && _terrainSample31[index] == location31
+        ? _terrainSampleHasHeight[index]
+        : [self hasHeightAt31:location31];
+    if (hasHeight)
+        return;
+
+    int nextIndex = (index + 1) % kCircleSamplesCount;
+    [self calculateTerrainShiftAtIndex:index];
+    [self calculateTerrainShiftAtIndex:nextIndex];
+    screenPoint->x += _terrainShifts[index].x + (_terrainShifts[nextIndex].x - _terrainShifts[index].x) * fraction;
+    screenPoint->y += _terrainShifts[index].y + (_terrainShifts[nextIndex].y - _terrainShifts[index].y) * fraction;
+}
+
+- (void)calculateTerrainShiftAtIndex:(int)index
+{
+    if (_terrainShiftKnown[index])
+        return;
+
+    _terrainShiftKnown[index] = YES;
+    _terrainShifts[index] = CGPointZero;
+    if (!_terrainSampled[index])
+        return;
+
+    if (_terrainSampleHasHeight[index])
+    {
+        [self calculateOwnTerrainShiftAtIndex:index];
+        return;
     }
 
-    return [self projectGlobeLatLon:latLon toScreenPoint:screenPoint] && [self isVisibleOnGlobe:latLon];
+    int previous = [self findHeightSampleFrom:index direction:-1];
+    int next = [self findHeightSampleFrom:index direction:1];
+    if (previous < 0 || next < 0)
+        return;
+
+    [self calculateTerrainShiftAtIndex:previous];
+    [self calculateTerrainShiftAtIndex:next];
+    int toPrevious = [self cyclicSampleDistanceFrom:previous to:index];
+    int gap = toPrevious + [self cyclicSampleDistanceFrom:index to:next];
+    double fraction = gap > 0 ? static_cast<double>(toPrevious) / gap : 0;
+    _terrainShifts[index] = CGPointMake(_terrainShifts[previous].x + (_terrainShifts[next].x - _terrainShifts[previous].x) * fraction,
+                                        _terrainShifts[previous].y + (_terrainShifts[next].y - _terrainShifts[previous].y) * fraction);
+}
+
+- (void)calculateOwnTerrainShiftAtIndex:(int)index
+{
+    OAMapRendererView *mapView = _mapViewController.mapView;
+    OsmAnd::PointI location31 = _terrainSample31[index];
+    CGPoint elevatedPoint;
+    CGPoint flatPoint;
+    if ([mapView convert:&location31 toScreen:&elevatedPoint checkOffScreen:YES]
+        && [mapView obtainScreenPointFromPosition:&location31 toScreen:&flatPoint checkOffScreen:YES])
+        _terrainShifts[index] = CGPointMake(elevatedPoint.x - flatPoint.x, elevatedPoint.y - flatPoint.y);
+}
+
+- (int)findHeightSampleFrom:(int)from direction:(int)direction
+{
+    for (int step = 1; step < kCircleSamplesCount; step++)
+    {
+        int index = [self cyclicSampleDistanceFrom:0 to:from + direction * step];
+        if (_terrainSampled[index] && _terrainSampleHasHeight[index])
+            return index;
+    }
+    return -1;
+}
+
+- (int)cyclicSampleDistanceFrom:(int)from to:(int)to
+{
+    return ((to - from) % kCircleSamplesCount + kCircleSamplesCount) % kCircleSamplesCount;
 }
 
 - (BOOL)projectGlobeLatLon:(OsmAnd::LatLon)latLon toScreenPoint:(CGPoint *)screenPoint
@@ -992,11 +1140,28 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
     return _globeNadirLatitudeSin * sin(latitude) + _globeNadirLatitudeCos * cos(latitude) * cos(longitudeDelta) > _globeHorizonCos;
 }
 
-- (BOOL) isProjectionDiscontinuity:(CGPoint)previousPoint currentPoint:(CGPoint)currentPoint pixelRadius:(double)pixelRadius
+- (double)maxProjectedStepForPoints:(const CGPoint *)points projected:(const BOOL *)projected count:(int)count pixelRadius:(double)pixelRadius
 {
-    double expectedStep = 2 * ABS(pixelRadius) * sin([self toRadians:CIRCLE_ANGLE_STEP] / 2);
-    double maxProjectedStep = MAX(kMinProjectedStep, expectedStep * kProjectedStepSlack);
-    return hypot(currentPoint.x - previousPoint.x, currentPoint.y - previousPoint.y) > maxProjectedStep;
+    double steps[kCircleSamplesCount + 1];
+    int stepsCount = 0;
+    for (int i = 1; i < count && stepsCount < kCircleSamplesCount + 1; i++)
+    {
+        if (projected[i - 1] && projected[i])
+            steps[stepsCount++] = hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+    }
+    double flatStep = 2 * ABS(pixelRadius) * sin([self toRadians:CIRCLE_ANGLE_STEP] / 2);
+    double limit = MAX(kMinProjectedStep, flatStep * kProjectedStepSlack);
+    if (stepsCount > 0)
+    {
+        std::nth_element(steps, steps + stepsCount / 2, steps + stepsCount);
+        limit = MAX(limit, steps[stepsCount / 2] * kProjectedStepSlack);
+    }
+    return limit;
+}
+
+- (BOOL)isProjectionDiscontinuity:(CGPoint)previousPoint currentPoint:(CGPoint)currentPoint maxStep:(double)maxStep
+{
+    return hypot(currentPoint.x - previousPoint.x, currentPoint.y - previousPoint.y) > maxStep;
 }
 
 - (OsmAnd::LatLon) calculateDestinationPoint:(OsmAnd::LatLon)center distance:(double)distance bearing:(double)bearing

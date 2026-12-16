@@ -12,6 +12,7 @@ final class Catalog: NSObject {
     let wid: String
     let name: String
     let catalogId: String
+    let catalogDescription: String?
 
     override var hash: Int {
         var hasher = Hasher()
@@ -21,10 +22,11 @@ final class Catalog: NSObject {
         return hasher.finalize()
     }
 
-    init(wid: String, name: String, catalogId: String) {
+    init(wid: String, name: String, catalogId: String, catalogDescription: String? = nil) {
         self.wid = wid
         self.name = name
         self.catalogId = catalogId
+        self.catalogDescription = catalogDescription
         super.init()
     }
 

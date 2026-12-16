@@ -55,6 +55,10 @@ final class GPXDataItemGPXFileWrapper: NSObject {
         return ""
     }
 
+    var lineStyle: GpxLineStyleType {
+        GpxLineStyleType.companion.getLineStyleType(typeName: gpxDataItem?.lineStyleTypeName ?? gpxFile?.getLineStyleTypeName())
+    }
+
     var color: Int {
         if let gpxDataItem {
             return gpxDataItem.color

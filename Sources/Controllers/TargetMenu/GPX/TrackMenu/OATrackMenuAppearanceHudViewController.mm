@@ -2637,6 +2637,7 @@ static const NSInteger kColorsSection = 1;
         {
             [self.settings.currentTrackWidth resetToDefault];
             [self.settings.currentTrackShowArrows resetToDefault];
+            [self.settings.currentTrackLineStyle resetToDefault];
             [self.settings.currentTrackShowStartFinish resetToDefault];
             [self.settings.currentTrackIsJoinSegments resetToDefault];
             [self.settings.currentTrackVerticalExaggerationScale resetToDefault];
@@ -2649,6 +2650,7 @@ static const NSInteger kColorsSection = 1;
             
             [self.doc setWidthWidth:[self.settings.currentTrackWidth get]];
             [self.doc setShowArrowsShowArrows:[self.settings.currentTrackShowArrows get]];
+            [self.doc setLineStyleTypeLineStyleType:[self.settings.currentTrackLineStyle get]];
             [self.doc setShowStartFinishShowStartFinish:[self.settings.currentTrackShowStartFinish get]];
             // setVerticalExaggerationScale -> setAdditionalExaggerationAdditionalExaggeration (SharedLib)
             [self.doc setAdditionalExaggerationAdditionalExaggeration:[self.settings.currentTrackVerticalExaggerationScale get]];

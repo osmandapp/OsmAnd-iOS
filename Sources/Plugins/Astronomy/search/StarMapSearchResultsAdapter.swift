@@ -13,6 +13,8 @@ final class StarMapSearchResultsAdapter: NSObject, UITableViewDataSource, UITabl
         let entries: [StarMapSearchEntry]
         let categoryPreset: StarMapSearchCategoryFilter?
         let useExploreRowLayout: Bool
+        // Text above the results, e.g. the description of the opened catalog
+        var headerText: String?
 
         static let empty = Snapshot(entries: [],
                                     categoryPreset: nil,
@@ -60,15 +62,38 @@ final class StarMapSearchResultsAdapter: NSObject, UITableViewDataSource, UITabl
     }
     
     func tableView(_ tableView: UITableView, viewForHeaderInSection section: Int) -> UIView? {
-        UIView()
+        guard let headerText = snapshot.headerText, !headerText.isEmpty else {
+            return UIView()
+        }
+        let headerView = UIView()
+        headerView.preservesSuperviewLayoutMargins = true
+        let label = UILabel()
+        label.translatesAutoresizingMaskIntoConstraints = false
+        label.text = headerText
+        label.numberOfLines = 0
+        label.font = .preferredFont(forTextStyle: .subheadline)
+        label.adjustsFontForContentSizeCategory = true
+        label.textColor = .textColorSecondary
+        headerView.addSubview(label)
+        NSLayoutConstraint.activate([
+            label.leadingAnchor.constraint(equalTo: headerView.layoutMarginsGuide.leadingAnchor),
+            label.trailingAnchor.constraint(equalTo: headerView.layoutMarginsGuide.trailingAnchor),
+            label.topAnchor.constraint(equalTo: headerView.topAnchor, constant: 8),
+            label.bottomAnchor.constraint(equalTo: headerView.bottomAnchor, constant: -12)
+        ])
+        return headerView
     }
     
     func tableView(_ tableView: UITableView, heightForHeaderInSection section: Int) -> CGFloat {
-        16
+        hasHeaderText ? UITableView.automaticDimension : 16
     }
 
     func tableView(_ tableView: UITableView, estimatedHeightForHeaderInSection section: Int) -> CGFloat {
-        16
+        hasHeaderText ? 60 : 16
+    }
+
+    private var hasHeaderText: Bool {
+        snapshot.headerText?.isEmpty == false
     }
 
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {

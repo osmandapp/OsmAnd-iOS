@@ -500,7 +500,8 @@ final class StarMapSearchViewController: UIViewController {
                 let categoryPreset = searchState.categoryPreset()
                 searchAdapter.submitSnapshot(StarMapSearchResultsAdapter.Snapshot(entries: visibleEntries,
                                                                                   categoryPreset: categoryPreset,
-                                                                                  useExploreRowLayout: false))
+                                                                                  useExploreRowLayout: false,
+                                                                                  headerText: getOpenedCatalogDescription()))
                 searchRecycler.dataSource = searchAdapter
                 searchRecycler.delegate = searchAdapter
             }
@@ -824,6 +825,18 @@ final class StarMapSearchViewController: UIViewController {
         controller.onDismiss = onDismiss
         controller.applyRedFilter(enabled: redFilterEnabled)
         navigationController?.pushViewController(controller, animated: true)
+    }
+
+    // The description of the opened catalog, shown above its objects
+    private func getOpenedCatalogDescription() -> String? {
+        guard searchState.quickPresetType == .CATALOG_WID else {
+            return nil
+        }
+        let description = dataProvider.getCatalogs()
+            .first { $0.wid == searchState.quickPresetCatalogWid }?
+            .catalogDescription?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return description?.isEmpty == false ? description : nil
     }
 
     private func getBrowseTitle() -> String {

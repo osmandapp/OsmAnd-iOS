@@ -82,11 +82,12 @@ final class AstroDataDbProvider: AstroDataProvider {
             return []
         }
 
-        return db.rows("SELECT catalogWid, catalogName FROM Catalogs").compactMap { row in
+        // SELECT * because databases generated before catalogDescription was added have no such column
+        return db.rows("SELECT * FROM Catalogs").compactMap { row in
             guard let wid = row.string("catalogWid"), let name = row.string("catalogName") else {
                 return nil
             }
-            return Catalog(wid: wid, name: name, catalogId: "")
+            return Catalog(wid: wid, name: name, catalogId: "", catalogDescription: row.string("catalogDescription"))
         }
     }
 
@@ -250,7 +251,8 @@ final class AstroDataDbProvider: AstroDataProvider {
                 }
                 allCatalogsMap[wikiId, default: []].append(Catalog(wid: baseCatalog.wid,
                                                                    name: baseCatalog.name,
-                                                                   catalogId: catalogId))
+                                                                   catalogId: catalogId,
+                                                                   catalogDescription: baseCatalog.catalogDescription))
             }
         }
 

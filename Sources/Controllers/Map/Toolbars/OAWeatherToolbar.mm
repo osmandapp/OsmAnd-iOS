@@ -127,8 +127,8 @@ typedef NS_ENUM(NSInteger, EOAWeatherToolbarAnimationState) {
     
     [self.timeSliderView commonInit];
     self.timeSliderView.datesHandler = _datesHandler;
-    [self.timeSliderView removeTarget:self action:NULL forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside];
-    [self.timeSliderView addTarget:self action:@selector(timeChanged:) forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside | UIControlEventValueChanged];
+    [self.timeSliderView addTarget:self action:@selector(timeChanged:) forControlEvents:UIControlEventValueChanged];
+    [self.timeSliderView addTarget:self action:@selector(stopAnimation) forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside];
 
     _layerChangeObservers = [NSMutableArray array];
     for (OAWeatherBand *band in [OAWeatherHelper sharedInstance].bands)
@@ -535,12 +535,9 @@ typedef NS_ENUM(NSInteger, EOAWeatherToolbarAnimationState) {
 
 - (void)timeChanged:(UISlider *)sender
 {
-    BOOL fromUser = sender != nil;
-    if (fromUser)
-        [self stopAnimation];
-        
+    [self stopAnimation];
     _selectedDate = [self.timeSliderView getSelectedDate];
-    [self updateSelectedDate:_selectedDate forAnimation:!fromUser resetPeriod:NO];
+    [self updateSelectedDate:_selectedDate forAnimation:NO resetPeriod:NO];
 }
 
 - (void) updateSliderValue
@@ -567,11 +564,10 @@ typedef NS_ENUM(NSInteger, EOAWeatherToolbarAnimationState) {
 - (void)updateData:(NSArray *)data index:(NSInteger)index
 {
     [self stopAnimation];
-    [self.timeSliderView updateTimeValues:data[index][@"value"]];
-    [self.timeSliderView setCurrentMark:index];
-    [self.timeSliderView setNumberOfMarks:9 additionalMarksBetween:index > 0 ? 0 : 2];
-    self.timeSliderView.selectedMark = index > 0 ? kNextDayStartHour / 3 : [self.timeSliderView getSelectedTimeIndex:[OAUtilities getCurrentTimezoneDate:[NSDate date]]];
-    [self timeChanged:nil];
+    NSDate *now = index == 0 ? [NSDate date] : nil;
+    [self.timeSliderView updateTimeValues:data[index][@"value"] currentDate:now forecastStartHour:kNextDayStartHour];
+    _selectedDate = now ?: [self.timeSliderView getSelectedDate];
+    [self updateSelectedDate:_selectedDate forAnimation:YES resetPeriod:NO];
     [self.dateCollectionView setValues:data withSelectedIndex:index];
     [self.dateCollectionView reloadData];
     [self updateWidgetsInfo];

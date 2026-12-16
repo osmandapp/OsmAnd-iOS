@@ -37,10 +37,12 @@
     OsmAnd::ZoomLevel _cachedZoom;
     NSDate *_cachedDate;
     NSString *_cachedWeatherSource;
+    NSUInteger _requestGeneration;
     CGSize _cachedViewFrame;
     
     NSMeasurementFormatter *_formatter;
     NSString *_cachedBandUnit;
+    NSString *_displayedBandUnit;
     
     OsmAndAppInstance _app;
 }
@@ -88,6 +90,7 @@
     if (_cachedTarget31 == target31 && _cachedFixedPixel == fixedPixel && !centerPixelChanged && _cachedZoom == zoom && !frameChanged && _cachedDate && [_cachedDate isEqualToDate:date] && !needToUpdate && !weatherSourceChanged)
         return false;
 
+    NSUInteger requestGeneration = ++_requestGeneration;
     if ([currentWeatherSource isEqualToString:@"ecmwf"])
     {
         if (_band == WEATHER_BAND_CLOUD || _band == WEATHER_BAND_WIND_SPEED)
@@ -122,7 +125,7 @@
     __weak OAWeatherWidget *selfWeak = self;
     
     OsmAnd::WeatherTileResourcesManager::ObtainValueAsyncCallback _callback =
-        [selfWeak, needToUpdate, bandUnit]
+        [selfWeak, requestGeneration, bandUnit]
         (const bool succeeded,
             OsmAnd::PointI requestedPoint31,
             int64_t requestedTime,
@@ -130,33 +133,38 @@
             const std::shared_ptr<OsmAnd::Metric>& metric)
         {
             dispatch_async(dispatch_get_main_queue(), ^{
+                OAWeatherWidget *widget = selfWeak;
+                if (!widget || widget->_requestGeneration != requestGeneration)
+                    return;
+
                 if (succeeded)
                 {
-                    if (selfWeak.cachedValue != value || needToUpdate)
+                    if (widget.cachedValue != value || ![widget->_displayedBandUnit isEqualToString:bandUnit])
                     {
-                        selfWeak.cachedValue = value;
-                        const auto bandValue = [OsmAndApp instance].resourcesManager->getWeatherResourcesManager()->getConvertedBandValue(selfWeak.band, value);
-                        const auto bandValueStr = [OsmAndApp instance].resourcesManager->getWeatherResourcesManager()->getFormattedBandValue(selfWeak.band, bandValue, true);
+                        widget.cachedValue = value;
+                        widget->_displayedBandUnit = bandUnit;
+                        const auto bandValue = [OsmAndApp instance].resourcesManager->getWeatherResourcesManager()->getConvertedBandValue(widget.band, value);
+                        const auto bandValueStr = [OsmAndApp instance].resourcesManager->getWeatherResourcesManager()->getFormattedBandValue(widget.band, bandValue, true);
 
-                        BOOL unitsWithBigFont = selfWeak.band == WEATHER_BAND_TEMPERATURE;
-                        if (unitsWithBigFont && !selfWeak.shouldAlwaysSeparateValueAndUnitText)
+                        BOOL unitsWithBigFont = widget.band == WEATHER_BAND_TEMPERATURE;
+                        if (unitsWithBigFont && !widget.shouldAlwaysSeparateValueAndUnitText)
                         {
                             NSString *fullText = [NSString stringWithFormat:@"%@ %@", bandValueStr.toNSString(), bandUnit];
-                            [selfWeak setText:fullText subtext:nil];
+                            [widget setText:fullText subtext:nil];
                         }
                         else
                         {
-                            [selfWeak setText:bandValueStr.toNSString() subtext:bandUnit];
+                            [widget setText:bandValueStr.toNSString() subtext:bandUnit];
                         }
                     }
                 }
-                else if (selfWeak.cachedValue != selfWeak.undefined)
+                else if (widget.cachedValue != widget.undefined)
                 {
-                    selfWeak.cachedValue = selfWeak.undefined;
-                    if (selfWeak.useDashSymbolWhenTextIsEmpty)
-                        [selfWeak setText:@"-" subtext:nil];
+                    widget.cachedValue = widget.undefined;
+                    if (widget.useDashSymbolWhenTextIsEmpty)
+                        [widget setText:@"-" subtext:nil];
                     else
-                        [selfWeak setText:nil subtext:nil];
+                        [widget setText:nil subtext:nil];
                 }
             });
         };

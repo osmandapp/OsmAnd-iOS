@@ -215,6 +215,11 @@ static CGFloat kMarkWidth = 2;
     return _numberOfMarks + (_numberOfMarks - 1) * _additionalMarksBetween;
 }
 
+- (NSString *)customMarkAtIndex:(NSInteger)index value:(CGFloat *)value
+{
+    return nil;
+}
+
 - (void)createMarks:(NSInteger)marks
 {
     for (UIView *v in self.subviews)
@@ -230,6 +235,7 @@ static CGFloat kMarkWidth = 2;
 
     NSInteger ii = 1;
     NSInteger additionalStep = 0;
+    BOOL isRTL = [self isDirectionRTL];
     for (int i = 0; i < marks; i++)
     {
         UIView *mark = [[UIView alloc] initWithFrame:CGRectMake(
@@ -239,7 +245,8 @@ static CGFloat kMarkWidth = 2;
                 _isCustomSlider ? kCustomMarkHeight : kMarkHeight
         )];
 
-        if (_additionalMarksBetween > 0 && ii == i)
+        NSString *title = [self customMarkAtIndex:isRTL ? marks - 1 - i : i value:NULL];
+        if (title ? title.length == 0 : _additionalMarksBetween > 0 && ii == i)
         {
             mark.tag = kAdditionalMarkTag + i;
             ii++;
@@ -262,7 +269,7 @@ static CGFloat kMarkWidth = 2;
                 titleLabel.autoresizingMask = UIViewAutoresizingFlexibleWidth;
                 titleLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
                 titleLabel.adjustsFontForContentSizeCategory = YES;
-                titleLabel.text = [(titleValue < 10 ? @"0" : @"") stringByAppendingString:[NSString stringWithFormat:@"%li", titleValue]];
+                titleLabel.text = title ?: [(titleValue < 10 ? @"0" : @"") stringByAppendingString:[NSString stringWithFormat:@"%li", titleValue]];
                 titleLabel.backgroundColor = UIColor.clearColor;
                 titleLabel.tag = kTitleLabelTag + i;
 
@@ -278,7 +285,7 @@ static CGFloat kMarkWidth = 2;
         [_markViews addObject:mark];
     }
     
-    if ([self isDirectionRTL])
+    if (isRTL && ![self customMarkAtIndex:0 value:NULL])
     {
         _titleViews = [[[_titleViews reverseObjectEnumerator] allObjects] mutableCopy];
     }
@@ -320,10 +327,14 @@ static CGFloat kMarkWidth = 2;
             : (trackRect.origin.y + trackHeight / 2 - markHeight / 2);
 
     NSInteger marksCount = [self getMarksCount];
+    BOOL isRTL = [self isDirectionRTL];
     NSInteger ii = 0;
     for (int i = 0; i < marksCount; i++)
     {
         UIView *mark = [self getMarkView:i];
+        CGFloat value;
+        if ([self customMarkAtIndex:isRTL ? marksCount - 1 - i : i value:&value])
+            x = inset + trackWidth * (isRTL ? 1 - value : value);
         if (i == 0)
             mark.frame = CGRectMake(x, y, trackHeight, markHeight);
         else if (mark.tag >= kAdditionalMarkTag)
@@ -468,13 +479,14 @@ static CGFloat kMarkWidth = 2;
     BOOL isRTL = [self isDirectionRTL];
     CGFloat value = self.value;
     CGFloat currentValue = _currentMarkX / _maximumForCurrentMark;
-    for (int i = 0; i < [self getMarksCount]; i++)
+    NSInteger marksCount = [self getMarksCount];
+    for (int i = 0; i < marksCount; i++)
     {
-        CGFloat step = (CGFloat) i / ([self getMarksCount] - 1);
-        BOOL filled = _isCustomSlider
-                ? (isRTL ? 1 - step : step) <= currentValue
-                : (value > (isRTL ? 1 - step : step)) || (value == (isRTL ? 1 - step : step));
-
+        NSInteger index = isRTL ? marksCount - 1 - i : i;
+        CGFloat step = (CGFloat)i / (marksCount - 1);
+        CGFloat markValue = isRTL ? 1 - step : step;
+        [self customMarkAtIndex:index value:&markValue];
+        BOOL filled = _isCustomSlider ? markValue <= currentValue : value >= markValue;
         _markViews[i].backgroundColor = _isCustomSlider
                 ? filled ? [UIColor colorNamed:ACColorNameSliderMinimum] : [UIColor colorNamed:ACColorNameTintGray]
                 : filled ? [UIColor colorNamed:ACColorNameMenuButton] : [UIColor colorNamed:ACColorNameSliderGray];

@@ -152,6 +152,8 @@
 
 - (void)onItemSelected:(NSInteger)index
 {
+    if (index < 2)
+        [self updateData];
     if (self.delegate)
         [self.delegate updateData:_data index:index];
 }

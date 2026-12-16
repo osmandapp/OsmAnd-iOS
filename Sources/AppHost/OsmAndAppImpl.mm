@@ -162,6 +162,8 @@ static OASBoolean *boxedMatch(OsmAnd::ICU::MatchResult result)
 
     BOOL _firstLaunch;
     UNORDERED_map<std::string, std::shared_ptr<RoutingConfigurationBuilder>> _customRoutingConfigs;
+    // Plugin imports reload routing on the main queue while initialize holds self and waits for that queue.
+    NSObject *_sharedRoutingConfigsLock;
     // The OsmAndShared routing configs, by the file they were parsed from ("" is the built in one).
     NSMutableDictionary<NSString *, OASRoutingConfigurationBuilder *> *_sharedRoutingConfigs;
 
@@ -222,6 +224,7 @@ static OASBoolean *boxedMatch(OsmAnd::ICU::MatchResult result)
         _initializedCore = NO;
         _initialized = NO;
         _terminating = NO;
+        _sharedRoutingConfigsLock = [[NSObject alloc] init];
 
         // Get default paths
         _dataPath = [NSSearchPathForDirectoriesInDomains(NSLibraryDirectory, NSUserDomainMask, YES) firstObject];
@@ -1130,7 +1133,7 @@ static OASBoolean *boxedMatch(OsmAnd::ICU::MatchResult result)
                 fileName = key;
         }
     }
-    @synchronized (self)
+    @synchronized (_sharedRoutingConfigsLock)
     {
         if (!_sharedRoutingConfigs)
             _sharedRoutingConfigs = [NSMutableDictionary dictionary];
@@ -1154,7 +1157,7 @@ static OASBoolean *boxedMatch(OsmAnd::ICU::MatchResult result)
 
 - (OASRoutingConfigurationBuilder *) sharedDefaultRoutingConfig
 {
-    @synchronized (self)
+    @synchronized (_sharedRoutingConfigsLock)
     {
         if (!_sharedRoutingConfigs)
             _sharedRoutingConfigs = [NSMutableDictionary dictionary];
@@ -1201,7 +1204,7 @@ static OASBoolean *boxedMatch(OsmAnd::ICU::MatchResult result)
 
 - (void) loadRoutingFiles
 {
-    @synchronized (self)
+    @synchronized (_sharedRoutingConfigsLock)
     {
         // the custom files are read again below; their OsmAndShared twins when they are next asked for
         OASRoutingConfigurationBuilder *builtIn = _sharedRoutingConfigs[@""];

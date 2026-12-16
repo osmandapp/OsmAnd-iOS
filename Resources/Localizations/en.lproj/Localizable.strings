@@ -5166,3 +5166,10 @@
 "free_version_title" = "Free version";
 "get_unlimited_downloads" = "Get unlimited downloads";
 "favorite_folder_invalid_name" = "Folder name can't contain / or %@";
+"gpx_line_style" = "Line style";
+"gpx_line_style_solid" = "Solid";
+"gpx_line_style_dashed" = "Dashed";
+"gpx_line_style_dotted" = "Dotted";
+"gpx_line_style_desc_unavailable_for_color" = "Dashed and dotted line styles are not available for non-solid track color.";
+"gpx_line_style_desc_unavailable_for_3d" = "Dashed and dotted line styles are not available for a 3D track.";
+"gpx_color_desc_unavailable_for_style" = "Only solid track color is available for a dashed or dotted line style.";

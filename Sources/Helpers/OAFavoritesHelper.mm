@@ -950,12 +950,6 @@ static NSOperationQueue *_favQueue;
              fileGroups:(NSDictionary<NSString *, OAFavoriteGroup *> *)fileGroups
                 deleted:(NSSet<NSString *> *)deleted
 {
-    NSOperationQueue *saveQueue = [[NSOperationQueue alloc] init];
-    saveQueue.maxConcurrentOperationCount = 2;
-    saveQueue.qualityOfService = NSQualityOfServiceUserInitiated;
-    dispatch_semaphore_t snapshotSlots = dispatch_semaphore_create(saveQueue.maxConcurrentOperationCount);
-    NSMutableDictionary<NSString *, NSOperation *> *operationsByPath = [NSMutableDictionary dictionary];
-
     for (OAFavoriteGroup *localGroup in localGroups)
     {
         OAFavoriteGroup *fileGroup = fileGroups[localGroup.name];
@@ -981,31 +975,11 @@ static NSOperationQueue *_favQueue;
         if (![localGroup isEqual:fileGroup])
         {
             NSString *fileGroupPath = [OsmAndApp.instance favoritesStorageFilename:localGroup.name];
-
-            // Limit snapshots before preparing them, including those waiting to be written.
-            dispatch_semaphore_wait(snapshotSlots, DISPATCH_TIME_FOREVER);
-            __block OASGpxFile *gpx;
             @autoreleasepool {
-                gpx = [self asGpxFile:@[localGroup]];
+                [self saveFile:@[localGroup] file:fileGroupPath];
             }
-            NSBlockOperation *operation = [NSBlockOperation blockOperationWithBlock:^{
-                @autoreleasepool {
-                    [OASGpxUtilities.shared writeGpxFileFile:[[OASKFile alloc] initWithFilePath:fileGroupPath] gpxFile:gpx];
-                    gpx = nil;
-                }
-                dispatch_semaphore_signal(snapshotSlots);
-            }];
-            // Encoded group names may resolve to the same file. Preserve their write order.
-            NSString *pathKey = fileGroupPath.precomposedStringWithCanonicalMapping.lowercaseString;
-            NSOperation *previousOperation = operationsByPath[pathKey];
-            if (previousOperation)
-                [operation addDependency:previousOperation];
-            operationsByPath[pathKey] = operation;
-            [saveQueue addOperation:operation];
         }
     }
-
-    [saveQueue waitUntilAllOperationsAreFinished];
 }
 
 + (void)saveFile:(NSArray<OAFavoriteGroup *> *)favoriteGroups file:(NSString *)file

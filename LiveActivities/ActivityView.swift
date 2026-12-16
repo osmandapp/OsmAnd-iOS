@@ -8,13 +8,14 @@ struct ActivityView: View {
         static let contentSpacing: CGFloat = 6
         static let contentPadding: CGFloat = 10
         static let dynamicIslandPadding: CGFloat = 0
-        static let dynamicIslandHorizontalPadding: CGFloat = 16
         static let detailsItemSpacing: CGFloat = 12
+        static let expandedStatusItemSpacing: CGFloat = 6
         static let detailsSpacerMinLength: CGFloat = 0
         static let descriptionTextSpacing: CGFloat = 2
         static let metricLabelSpacing: CGFloat = 2
         static let metricsSpacerMinLength: CGFloat = 8
         static let symbolSize: CGFloat = 42
+        static let expandedStatusSymbolSize: CGFloat = 28
         static let progressBarHeight: CGFloat = 4
         static let progressBarBackgroundOpacity = 0.12
         static let progressPercentageDecimalPlaces = 0
@@ -22,39 +23,58 @@ struct ActivityView: View {
         static let metricValueMinimumScaleFactor: CGFloat = 0.7
     }
 
+    static let expandedHorizontalPadding: CGFloat = 16
+
     let attributes: LiveActivityAttributes
     let state: LiveActivityContent
     var isDynamicIsland = false
     var isDataOutdated = false
 
     var body: some View {
-        contentView
-            // Keep the single-row recording layout within the Live Activity height limit.
-            .dynamicTypeSize(...(attributes.kind == .recording ? DynamicTypeSize.xxLarge : .accessibility5))
-            .foregroundStyle(.primary)
-            .accessibilityElement(children: .contain)
-            .environment(\.layoutDirection, state.localizedLayoutDirection ?? layoutDirection)
+        applyLiveActivityStyle(to: contentView)
     }
 
-    @Environment(\.layoutDirection)
-    private var layoutDirection
+    var expandedRecordingHeaderView: some View {
+        applyLiveActivityStyle(
+            to: ViewThatFits(in: .horizontal) {
+                activityDetailsView()
+                activityDetailsView(isProminentSpeed: false)
+                    .dynamicTypeSize(...DynamicTypeSize.large)
+                activityDetailsView(isProminentSpeed: false)
+                    .dynamicTypeSize(...DynamicTypeSize.small)
+            }
+            .minimumScaleFactor(Constants.metricValueMinimumScaleFactor)
+            .padding(.horizontal, Self.expandedHorizontalPadding)
+        )
+    }
+
+    private var isExpandedRecording: Bool {
+        isDynamicIsland && attributes.kind == .recording
+    }
+
+    private var showsRecordingSpeed: Bool {
+        attributes.kind == .recording && !isDataOutdated && !state.isLocationUnavailable && !state.speedText.isEmpty
+    }
 
     private var contentView: some View {
         VStack(alignment: .leading, spacing: Constants.contentSpacing) {
             if !isDynamicIsland {
                 headerView
             }
-            activityDetailsView
+            if !isExpandedRecording {
+                activityDetailsView()
+                    .padding(.leading, isDynamicIsland && state.phase == .paused ? Self.expandedHorizontalPadding : Constants.dynamicIslandPadding)
+            }
             if !state.isLocationUnavailable, let progress = state.progress {
                 routeProgressView(progress)
             }
             if !state.isLocationUnavailable || attributes.kind == .recording {
                 tripMetricsView
-                    .padding(.horizontal, isDynamicIsland && attributes.kind == .navigation ? Constants.dynamicIslandHorizontalPadding : Constants.dynamicIslandPadding)
+                    .padding(.horizontal, isDynamicIsland && attributes.kind == .navigation ? Self.expandedHorizontalPadding : Constants.dynamicIslandPadding)
             }
         }
         .padding(isDynamicIsland ? Constants.dynamicIslandPadding : Constants.contentPadding)
-        .padding(.horizontal, isDynamicIsland && attributes.kind == .recording ? Constants.dynamicIslandHorizontalPadding : Constants.dynamicIslandPadding)
+        .padding(.horizontal, isExpandedRecording ? Self.expandedHorizontalPadding : Constants.dynamicIslandPadding)
     }
 
     private var activityDescriptionAccessibilityLabel: String {
@@ -74,19 +94,6 @@ struct ActivityView: View {
         Text(attributes.appName)
             .font(.subheadline.bold())
             .foregroundStyle(LiveActivityColors.accent)
-    }
-
-    private var activityDetailsView: some View {
-        HStack(spacing: Constants.detailsItemSpacing) {
-            if !isDynamicIsland || attributes.kind == .recording {
-                activitySymbolView
-            }
-            activityDescriptionView
-            Spacer(minLength: Constants.detailsSpacerMinLength)
-            if !isDataOutdated, !state.isLocationUnavailable, attributes.kind == .recording, !state.speedText.isEmpty {
-                recordingSpeedView
-            }
-        }
     }
 
     private var activityDescriptionView: some View {
@@ -162,8 +169,9 @@ struct ActivityView: View {
     }
 
     private var activitySymbolView: some View {
-        ActivitySymbolView(kind: attributes.kind, state: state, isDataOutdated: isDataOutdated)
-            .frame(width: Constants.symbolSize, height: Constants.symbolSize)
+        let symbolSize = isExpandedRecording ? Constants.expandedStatusSymbolSize : Constants.symbolSize
+        return ActivitySymbolView(kind: attributes.kind, state: state, isDataOutdated: isDataOutdated)
+            .frame(width: symbolSize, height: symbolSize)
             // The adjacent description and metrics already include these details.
             .accessibilityValue("")
     }
@@ -178,10 +186,6 @@ struct ActivityView: View {
             .lineLimit(state.phase == .calculating ? nil : Constants.singleLineLimit)
     }
 
-    private var recordingSpeedView: some View {
-        metricView(state.speedText, label: state.localizedString("shared_string_speed"), isProminent: true, alignment: .trailing)
-    }
-
     @ViewBuilder private var tripMetricsView: some View {
         if attributes.kind == .recording {
             ViewThatFits(in: .horizontal) {
@@ -191,6 +195,33 @@ struct ActivityView: View {
         } else {
             tripMetricsRowView
         }
+    }
+
+    private func activityDetailsView(isProminentSpeed: Bool = true) -> some View {
+        HStack(spacing: isExpandedRecording ? Constants.expandedStatusItemSpacing : Constants.detailsItemSpacing) {
+            if !isDynamicIsland || isExpandedRecording {
+                activitySymbolView
+            }
+            activityDescriptionView
+            Spacer(minLength: Constants.detailsSpacerMinLength)
+            if showsRecordingSpeed {
+                recordingSpeedView(isProminent: isProminentSpeed)
+            }
+        }
+    }
+
+    private func recordingSpeedView(isProminent: Bool) -> some View {
+        metricView(state.speedText, label: state.localizedString("shared_string_speed"), isProminent: isProminent, alignment: .trailing)
+    }
+
+    private func applyLiveActivityStyle<Content: View>(to content: Content) -> some View {
+        let layoutDirection = state.localizedLayoutDirection
+        return content
+            // Keep recording content within the Live Activity height limit.
+            .dynamicTypeSize(...(attributes.kind == .recording ? DynamicTypeSize.xxLarge : .accessibility5))
+            .foregroundStyle(.primary)
+            .accessibilityElement(children: .contain)
+            .transformEnvironment(\.layoutDirection) { $0 = layoutDirection ?? $0 }
     }
 
     private func routeProgressView(_ progress: Double) -> some View {

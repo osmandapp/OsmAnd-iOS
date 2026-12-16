@@ -27,19 +27,24 @@ enum LiveActivityColors {
     }()
 }
 
+extension LayoutDirection {
+    init?(languageCode: String) {
+        switch Locale.Language(identifier: languageCode).characterDirection {
+        case .leftToRight:
+            self = .leftToRight
+        case .rightToLeft:
+            self = .rightToLeft
+        default:
+            return nil
+        }
+    }
+}
+
 extension LiveActivityContent {
     private static let englishBundle = localizationBundle(for: "en")
 
     var localizedLayoutDirection: LayoutDirection? {
-        guard let languageCode = displayLanguageCode else { return nil }
-        switch Locale.Language(identifier: languageCode).characterDirection {
-        case .leftToRight:
-            return .leftToRight
-        case .rightToLeft:
-            return .rightToLeft
-        default:
-            return nil
-        }
+        displayLanguageCode.flatMap(LayoutDirection.init(languageCode:))
     }
 
     private var displayLanguageCode: String? {

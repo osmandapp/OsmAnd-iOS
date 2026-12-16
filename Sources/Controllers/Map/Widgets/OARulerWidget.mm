@@ -28,6 +28,7 @@
 #import "GeneratedAssetSymbols.h"
 
 #include <OsmAndCore/Utilities.h>
+#include <vector>
 
 #define kMapRulerMaxWidth 120
 #define DRAW_TIME 2
@@ -666,6 +667,9 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
 
 - (void) drawCompassCents:(CGPoint)center innerRadiusLength:(double)innerRadiusLength radiusLength:(double)radiusLength inContext:(CGContextRef)ctx
 {
+    std::vector<CGPoint> centSegments;
+    std::vector<CGPoint> cardinalSegments;
+    centSegments.reserve(_degrees.count * 2);
     for (int i = 0; i < _degrees.count; i++)
     {
         double degree = _degrees[i].floatValue;
@@ -691,8 +695,8 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
             if ([self convertPoint:CGPointMake(center.x, startY) toScreenPoint:&startScreenPoint]
                 && [self convertPoint:CGPointMake(center.x, stopY) toScreenPoint:&stopScreenPoint])
             {
-                [self drawLineFrom:startScreenPoint stopPoint:stopScreenPoint color:_textShadowColor strokeWidth:_strokeWidth*3 inContext:ctx];
-                [self drawLineFrom:startScreenPoint stopPoint:stopScreenPoint color:_cardinalLinesColor strokeWidth:_strokeWidth inContext:ctx];
+                cardinalSegments.push_back(startScreenPoint);
+                cardinalSegments.push_back(stopScreenPoint);
             }
         }
         else
@@ -701,21 +705,31 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
             if ([self convertPoint:CGPointMake(lineStartX, lineStartY) toScreenPoint:&startScreenPoint]
                 && [self convertPoint:CGPointMake(lineStopX, lineStopY) toScreenPoint:&stopScreenPoint])
             {
-                [self drawLineFrom:startScreenPoint stopPoint:stopScreenPoint color:_textShadowColor strokeWidth:_strokeWidth*3 inContext:ctx];
-                [self drawLineFrom:startScreenPoint stopPoint:stopScreenPoint color:_circleColor strokeWidth:_strokeWidth inContext:ctx];
-            }
-        }
-        if (i % 9 == 0 && i != 18)
-        {
-            CGPoint startScreenPoint, stopScreenPoint;
-            if ([self convertPoint:CGPointMake(lineStartX, lineStartY) toScreenPoint:&startScreenPoint]
-                && [self convertPoint:CGPointMake(lineStopX, lineStopY) toScreenPoint:&stopScreenPoint])
-            {
-                [self drawLineFrom:startScreenPoint stopPoint:stopScreenPoint color:_textShadowColor strokeWidth:_strokeWidth*3 inContext:ctx];
-                [self drawLineFrom:startScreenPoint stopPoint:stopScreenPoint color:_cardinalLinesColor strokeWidth:_strokeWidth inContext:ctx];
+                centSegments.push_back(startScreenPoint);
+                centSegments.push_back(stopScreenPoint);
+                if (i % 9 == 0)
+                {
+                    cardinalSegments.push_back(startScreenPoint);
+                    cardinalSegments.push_back(stopScreenPoint);
+                }
             }
         }
     }
+    [self drawLineSegments:centSegments color:_circleColor inContext:ctx];
+    [self drawLineSegments:cardinalSegments color:_cardinalLinesColor inContext:ctx];
+}
+
+- (void)drawLineSegments:(const std::vector<CGPoint> &)segments color:(UIColor *)color inContext:(CGContextRef)ctx
+{
+    if (segments.empty())
+        return;
+
+    [_textShadowColor set];
+    CGContextSetLineWidth(ctx, _strokeWidth * 3);
+    CGContextStrokeLineSegments(ctx, segments.data(), segments.size());
+    [color set];
+    CGContextSetLineWidth(ctx, _strokeWidth);
+    CGContextStrokeLineSegments(ctx, segments.data(), segments.size());
 }
 
 - (NSInteger) getCompassLineHeight:(int)index
@@ -784,15 +798,6 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
         return _cardinalDirections[index];
     else
         return @"";
-}
-
-- (void) drawLineFrom:(CGPoint)startPoint stopPoint:(CGPoint)stopPoint color:(UIColor *)color strokeWidth:(CGFloat)strokeWidth inContext:(CGContextRef)ctx
-{
-    [color set];
-    CGContextSetLineWidth(ctx, strokeWidth);
-    CGContextMoveToPoint(ctx, startPoint.x, startPoint.y);
-    CGContextAddLineToPoint(ctx, stopPoint.x, stopPoint.y);
-    CGContextStrokePath(ctx);
 }
 
 - (void) drawLineByPoints:(NSMutableArray<NSValue *> *)points color:(UIColor *)color strokeWidth:(CGFloat)strokeWidth inContext:(CGContextRef)ctx

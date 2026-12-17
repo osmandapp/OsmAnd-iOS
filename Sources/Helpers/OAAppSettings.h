@@ -1538,6 +1538,7 @@ typedef NS_ENUM(NSInteger, EOAWikiDataSourceType)
 @property (nonatomic) OACommonLong *favoritesLastUploadedTime;
 @property (nonatomic) OACommonLong *backupLastUploadedTime;
 
+@property (nonatomic, readonly) NSString *rotatingUserId;
 @property (nonatomic) OACommonString *userIosId;
 @property (nonatomic) OACommonInteger *autoZoom3DAngle;
 @property (nonatomic) OACommonInteger *delayToStartNavigation;

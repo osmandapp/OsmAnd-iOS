@@ -386,6 +386,7 @@ static NSString * const proSubscriptionDurationKey = @"proSubscriptionDuration";
 static NSString * const purchaseIdentifiersKey = @"purchaseIdentifiers";
 
 static NSString * const userIosIdKey = @"userIosId";
+static NSString * const obsoleteCloudRegistrationIdKey = @"osmandCloudRegistrationDeviceId";
 
 static NSString * const favoritesLastUploadedTimeKey = @"favoritesLastUploadedTime";
 static NSString * const backupLastUploadedTimeKey = @"backupLastUploadedTime";
@@ -7132,6 +7133,14 @@ static NSString *kOfflineKey = @"OFFLINE";
         [_globalPreferences setObject:_showDownloadMapDialog forKey:@"show_download_map_dialog"];
 
         NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+        NSString *obsoleteCloudId = [defaults stringForKey:obsoleteCloudRegistrationIdKey];
+        if (obsoleteCloudId.length > 0)
+        {
+            if ([obsoleteCloudId isEqualToString:[defaults stringForKey:backupNativeDeviceIdKey]])
+                [defaults removeObjectForKey:backupNativeDeviceIdKey];
+            [defaults removeObjectForKey:obsoleteCloudRegistrationIdKey];
+        }
+
         if (![defaults boolForKey:analyticsConsentMigratedKey])
         {
             NSNumber *legacyValue = [defaults objectForKey:sendAnonymousAppUsageDataKey];
@@ -8603,6 +8612,23 @@ static NSString *kOfflineKey = @"OFFLINE";
 - (long) getLastGloblalSettingsModifiedTime
 {
     return [[[NSUserDefaults standardUserDefaults] objectForKey:lastGlobalSettingsModifiedTimeKey] longValue];
+}
+
+- (NSString *)rotatingUserId
+{
+    @synchronized (_userIosId)
+    {
+        NSString *identifier = _userIosId.get;
+        NSDate *now = NSDate.date;
+        if (identifier.length > 0 && _userIosIdExpiredTime.get > now.timeIntervalSince1970)
+            return identifier;
+
+        identifier = [NSUUID.UUID.UUIDString stringByReplacingOccurrencesOfString:@"-" withString:@""];
+        NSDate *expiration = [NSCalendar.currentCalendar dateByAddingUnit:NSCalendarUnitMonth value:3 toDate:now options:0];
+        [_userIosId set:identifier];
+        [_userIosIdExpiredTime set:(long)expiration.timeIntervalSince1970];
+        return identifier;
+    }
 }
 
 - (BOOL)isAnonymousDataEnabled

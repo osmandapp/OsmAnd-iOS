@@ -1009,8 +1009,9 @@ static OASBoolean *boxedMatch(OsmAnd::ICU::MatchResult result)
 {
     NSMutableString *res = [NSMutableString stringWithFormat:@"https://download.osmand.net/get_indexes?gzip&osmandver=%@", OAAppVersion.getVersionForUrl];
     [res appendFormat:@"&nd=%d&ns=%d", self.getAppInstalledDays, self.getAppExecCount];
-    if (self.getUserIosId.length > 0)
-        [res appendFormat:@"&aid=%@", self.getUserIosId];
+    NSString *aid = self.getUserIosId;
+    if (aid.length > 0)
+        [res appendFormat:@"&aid=%@", aid];
     return res;
 }
 
@@ -1710,32 +1711,10 @@ static OASBoolean *boxedMatch(OsmAnd::ICU::MatchResult result)
         [[OAAppSettings sharedManager].drivingRegion set:drg.region];
 }
 
-- (NSString *)getUserIosId {
-    OAAppSettings *settings = [OAAppSettings sharedManager];
-    if (!settings.isAnonymousDataEnabled)
-        return @"";
-    NSString *userIosId = settings.userIosId.get;
-    
-    if (userIosId.length == 0 || [self isUserIosIdExpired])
-    {
-        userIosId = [[[NSUUID UUID] UUIDString] stringByReplacingOccurrencesOfString:@"-" withString:@""];
-        [settings.userIosId set:userIosId];
-        
-        NSDateComponents *components = [[NSDateComponents alloc] init];
-        components.month = 3;
-        NSDate *expireDate = [[NSCalendar currentCalendar] dateByAddingComponents:components
-                                                                           toDate:[NSDate date]
-                                                                          options:0];
-        NSTimeInterval expireTimeInterval = [expireDate timeIntervalSince1970];
-        [settings.userIosIdExpiredTime set:expireTimeInterval];
-    }
-    return userIosId;
-}
-
-- (BOOL)isUserIosIdExpired
+- (NSString *)getUserIosId
 {
-    double userIosIdExpiredTime = [[[OAAppSettings sharedManager] userIosIdExpiredTime] get];
-    return userIosIdExpiredTime <= [[NSDate date] timeIntervalSince1970];
+    OAAppSettings *settings = OAAppSettings.sharedManager;
+    return settings.isAnonymousDataEnabled ? settings.rotatingUserId : @"";
 }
 
 - (int) getAppExecCount

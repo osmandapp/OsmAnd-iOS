@@ -24,6 +24,38 @@ final class AnalyticsTests: XCTestCase {
         XCTAssertTrue(AnalyticsConsent.initialSelection(for: preference))
     }
 
+    func testCloudRegistrationUsesRotatingIdentifier() throws {
+        let settings = OAAppSettings.sharedManager()
+        let cloud = try XCTUnwrap(OABackupHelper.sharedInstance())
+        let app = try XCTUnwrap(OsmAndApp.swiftInstance())
+        let originalId = settings.userIosId
+        let originalExpiry = settings.userIosIdExpiredTime
+        let idKey = UUID().uuidString
+        let expiryKey = UUID().uuidString
+        settings.userIosId = OACommonString.withKey(idKey, defValue: "").makeGlobal()
+        settings.userIosIdExpiredTime = OACommonLong.withKey(expiryKey, defValue: 0).makeGlobal()
+        defer {
+            settings.userIosId = originalId
+            settings.userIosIdExpiredTime = originalExpiry
+            UserDefaults.standard.removeObject(forKey: idKey)
+            UserDefaults.standard.removeObject(forKey: expiryKey)
+        }
+
+        let first = try XCTUnwrap(cloud.registrationDeviceId)
+        XCTAssertFalse(first.isEmpty)
+        XCTAssertEqual(first, settings.userIosId.get())
+        XCTAssertEqual(first, cloud.registrationDeviceId)
+        settings.userIosIdExpiredTime.set(1)
+        let now = Date()
+        let rotated = try XCTUnwrap(cloud.registrationDeviceId)
+        XCTAssertFalse(rotated.isEmpty)
+        XCTAssertNotEqual(first, rotated)
+        XCTAssertEqual(rotated, settings.rotatingUserId)
+        XCTAssertEqual(app.getUserIosId(), settings.isAnonymousDataEnabled ? rotated : "")
+        let expected = try XCTUnwrap(Calendar.current.date(byAdding: .month, value: 3, to: now))
+        XCTAssertEqual(TimeInterval(settings.userIosIdExpiredTime.get()), expected.timeIntervalSince1970, accuracy: 2)
+    }
+
     func testScreenControllerNamesResolve() {
         let module = String(reflecting: AnalyticsScreen.self).components(separatedBy: ".").first ?? ""
         for name in AnalyticsScreen.names.keys {

@@ -39,8 +39,6 @@
 
 #define kUpdateIdOperation @"Update order id"
 
-static NSString * const kRegistrationDeviceId = @"osmandCloudRegistrationDeviceId";
-
 static NSString *INFO_EXT = @"info";
 
 static NSString *SERVER_URL = @"https://osmand.net";
@@ -162,17 +160,7 @@ static const NSUInteger EMPTY_TRASH_CHUNK_SIZE = 50;
 
 - (NSString *)registrationDeviceId
 {
-    @synchronized (self)
-    {
-        NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
-        NSString *deviceId = [defaults stringForKey:kRegistrationDeviceId];
-        if (deviceId.length == 0)
-        {
-            deviceId = NSUUID.UUID.UUIDString;
-            [defaults setObject:deviceId forKey:kRegistrationDeviceId];
-        }
-        return deviceId;
-    }
+    return _settings.rotatingUserId;
 }
 
 - (NSString *) getDeviceId

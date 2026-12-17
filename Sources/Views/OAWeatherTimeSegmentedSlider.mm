@@ -12,6 +12,7 @@
 #import "OAMapPanelViewController.h"
 #import "OAMapLayers.h"
 #import "OAWeatherToolbarHandlers.h"
+#import "OAWeatherHelper.h"
 
 static const double kForecastStepDuration = 2.5; // 2.5 minutes step
 static const int kForecastStepsPerHour = 60.0 / kForecastStepDuration; // 24 steps in hour
@@ -44,7 +45,7 @@ static const int kForecastStepsPerHour = 60.0 / kForecastStepDuration; // 24 ste
     NSDateComponents *dayComponents = [_currentTimezoneCalendar components:NSCalendarUnitYear | NSCalendarUnitMonth | NSCalendarUnitDay fromDate:date];
     NSDate *startOfDay;
     NSTimeInterval duration;
-    [calendar rangeOfUnit:NSCalendarUnitDay startDate:&startOfDay interval:&duration forDate:[calendar dateFromComponents:dayComponents]];
+    [calendar rangeOfUnit:NSCalendarUnitDay startDate:&startOfDay interval:&duration forDate:now ?: [calendar dateFromComponents:dayComponents]];
     BOOL today = now != nil;
     self.maximumForCurrentMark = duration;
     self.currentMarkX = today ? MAX(0, MIN([now timeIntervalSinceDate:startOfDay], duration)) : -1;
@@ -76,19 +77,7 @@ static const int kForecastStepsPerHour = 60.0 / kForecastStepDuration; // 24 ste
     _markTitles = markTitles;
     self.stepsAmountWithoutDrawMark = timeValues.count;
     [self setNumberOfMarks:markIndices.count];
-    NSDate *selection;
-    if (today)
-    {
-        [calendar rangeOfUnit:NSCalendarUnitHour startDate:&selection interval:NULL forDate:now];
-        NSDate *clockChange = [calendar.timeZone nextDaylightSavingTimeTransitionAfterDate:selection];
-        if (clockChange && [clockChange compare:now] != NSOrderedDescending)
-            selection = clockChange;
-    }
-    else
-    {
-        selection = [calendar dateBySettingHour:hour minute:0 second:0 ofDate:startOfDay options:0];
-    }
-
+    NSDate *selection = today ? [OAWeatherHelper roundForecastTimeToDataStep:now] : [calendar dateBySettingHour:hour minute:0 second:0 ofDate:startOfDay options:0];
     NSInteger lastIndex = self.stepsAmountWithoutDrawMark - 1;
     NSInteger index = lround([selection timeIntervalSinceDate:startOfDay] / (kForecastStepDuration * 60));
     self.value = (CGFloat)MAX(0, MIN(index, lastIndex)) / lastIndex;

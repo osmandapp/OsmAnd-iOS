@@ -566,7 +566,7 @@ typedef NS_ENUM(NSInteger, EOAWeatherToolbarAnimationState) {
     [self stopAnimation];
     NSDate *now = index == 0 ? [NSDate date] : nil;
     [self.timeSliderView updateTimeValues:data[index][@"value"] currentDate:now forecastStartHour:kNextDayStartHour];
-    _selectedDate = now ?: [self.timeSliderView getSelectedDate];
+    _selectedDate = [self.timeSliderView getSelectedDate];
     [self updateSelectedDate:_selectedDate forAnimation:YES resetPeriod:NO];
     [self.dateCollectionView setValues:data withSelectedIndex:index];
     [self.dateCollectionView reloadData];

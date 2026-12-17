@@ -40,7 +40,8 @@
 
 - (NSArray<OAMapWidgetInfo *> *)getAllWidgets;
 - (NSArray<OAMapWidgetInfo *> *)widgetsForAppMode:(OAApplicationMode *)appMode
-                                     layoutMode:(nullable NSNumber *)layoutMode;
+                                     layoutMode:(nullable NSNumber *)layoutMode
+                               screenLayoutMode:(int)screenLayoutMode;
 - (NSMutableOrderedSet<OAMapWidgetInfo *> *)filteredWidgets:(NSArray<OAMapWidgetInfo *> *)widgetInfos
                                                   appMode:(OAApplicationMode *)appMode
                                                layoutMode:(nullable NSNumber *)layoutMode
@@ -49,7 +50,8 @@
 - (NSMutableOrderedSet<OAMapWidgetInfo *> *)widgetsForPanel:(OAApplicationMode *)appMode
                                                 filterModes:(NSInteger)filterModes
                                                      panels:(NSArray<WidgetsPanel *> *)panels
-                                                 layoutMode:(nullable NSNumber *)layoutMode;
+                                                 layoutMode:(nullable NSNumber *)layoutMode
+                                           screenLayoutMode:(int)screenLayoutMode;
 
 - (void) enableDisableWidgetForMode:(OAApplicationMode *)appMode
                          widgetInfo:(OAMapWidgetInfo *)widgetInfo

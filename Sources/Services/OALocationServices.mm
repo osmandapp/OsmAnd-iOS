@@ -25,6 +25,7 @@
 #import "OASavingTrackHelper.h"
 #import "OsmAnd_Maps-Swift.h"
 #import "OAAverageSpeedComputer.h"
+#import "OAPluginsHelper.h"
 
 #define _(name) OALocationServices__##name
 #define commonInit _(commonInit)
@@ -53,6 +54,7 @@
     OAAutoObserverProxy* _mapModeObserver;
     OAAutoObserverProxy* _followTheRouteObserver;
     OAAutoObserverProxy* _simulateRoutingObserver;
+    OAAutoObserverProxy *_trackRecordingObserver;
 
     BOOL _waitingForAuthorization;
 
@@ -109,6 +111,10 @@
     _simulateRoutingObserver = [[OAAutoObserverProxy alloc] initWith:self
                                                          withHandler:@selector(onSimulateRoutingChanged)
                                                           andObserve:_app.simulateRoutingObservable];
+
+    _trackRecordingObserver = [[OAAutoObserverProxy alloc] initWith:self
+                                                     withHandler:@selector(onTrackRecordingChanged)
+                                                      andObserve:_app.trackStartStopRecObservable];
 
     _waitingForAuthorization = NO;
 
@@ -479,7 +485,7 @@
     return kCLLocationAccuracyThreeKilometers;
 }
 
-- (void) updateRequestedAccuracy
+- (void)updateRequestedAccuracy
 {
     CLLocationManager *manager = self.getLocationManager;
     if (!manager)
@@ -488,13 +494,14 @@
         return;
 
     CLLocationAccuracy newDesiredAccuracy = [self desiredAccuracy];
-    if (manager.desiredAccuracy == newDesiredAccuracy || self.status != OALocationServicesStatusActive)
+    OALocationServicesStatus status = self.status;
+    if (manager.desiredAccuracy == newDesiredAccuracy
+        || (status != OALocationServicesStatusActive && status != OALocationServicesStatusAuthorizing))
         return;
 
     @synchronized(_lock)
     {
-        if ([self doStop])
-            [self doStart];
+        manager.desiredAccuracy = newDesiredAccuracy;
     }
 }
 
@@ -545,6 +552,22 @@
     });
 }
 
+- (void)onTrackRecordingChanged
+{
+    dispatch_async(dispatch_get_main_queue(), ^{
+        OALocationServicesStatus status = self.status;
+        if (status == OALocationServicesStatusActive || status == OALocationServicesStatusAuthorizing)
+            [self updateRequestedAccuracy];
+        else if (_settings.mapSettingTrackRecording)
+        {
+            if (status == OALocationServicesStatusSuspended)
+                [self resume];
+            else
+                [self start];
+        }
+    });
+}
+
 - (void) onSimulateRoutingChanged
 {
     if (!_settings.simulateNavigation && [_locationSimulation isRouteAnimating])
@@ -559,6 +582,23 @@
 - (void) onDeviceBatteryStateDidChange
 {
     [self updateRequestedAccuracy];
+}
+
+- (void)resumeForCarPlayIfSuspended
+{
+    if (self.status == OALocationServicesStatusSuspended)
+        [self resume];
+}
+
+- (void)suspendAfterCarPlayDisconnectIfIdle
+{
+    UIScene *phoneScene = UIApplication.sharedApplication.mainScene;
+    if (phoneScene && (phoneScene.activationState == UISceneActivationStateForegroundActive
+                       || phoneScene.activationState == UISceneActivationStateForegroundInactive))
+        return;
+
+    if (![self shouldBeRunningInBackground])
+        [self suspend];
 }
 
 - (void) onApplicationDidEnterBackground
@@ -773,7 +813,7 @@
         [OASavingTrackHelper.sharedInstance updateLocation:location heading:_lastHeading];
         [AverageSpeedComputerService.shared updateLocation:location];
         [[OAAverageGlideComputer shared] updateLocation:location];
-        //OsmandPlugin.updateLocationPlugins(location);
+        [OAPluginsHelper updateLocationPlugins:location];
     }
     
     // 2. routing

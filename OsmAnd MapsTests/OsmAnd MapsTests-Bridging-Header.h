@@ -3,3 +3,11 @@
 //
 
 #import "OpeningHoursParserTestSupport.h"
+#import "OAUtilities.h"
+#import "OAPOI.h"
+#import "OAAmenityInfoRow.h"
+#import "OAGpxWptItem.h"
+#import "OAGPXWptViewController.h"
+
+#import "OALabel.h"
+#import "OACollapsableLabelView.h"

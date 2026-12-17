@@ -940,24 +940,14 @@ typedef NS_ENUM(NSInteger, EOAQuickSearchCoordinatesTextField)
 - (void) addHistoryItem:(OASearchResult *)searchResult
 {
     if (searchResult.location && [[OAAppSettings sharedManager].searchHistory get])
-    {
-        OAHistoryItem *h = [[OAHistoryItem alloc] init];
-        h.name = [OAQuickSearchListItem getName:searchResult];
-        h.latitude = searchResult.location.coordinate.latitude;
-        h.longitude = searchResult.location.coordinate.longitude;
-        h.date = [NSDate date];
-        h.iconName = [OAQuickSearchListItem getIconName:searchResult];
-        h.typeName = [OAQuickSearchListItem getTypeName:searchResult];
-        h.hType = OAHistoryTypeLocation;
-        [[OAHistoryHelper sharedInstance] addPoint:h];
-    }
+        [[OAHistoryHelper sharedInstance] addPoint:[OAQuickSearchListItem historyItem:searchResult]];
 }
 
 - (void) showMapMenuForLocationPoint:(CLLocation *)location
 {
     OAMapPanelViewController* mapPanel = [OARootViewController instance].mapPanel;
     OAMapViewController* mapVC = mapPanel.mapViewController;
-    OATargetPoint *targetPoint = [mapVC.mapLayers.contextMenuLayer getUnknownTargetPoint:_searchLocation.coordinate.latitude longitude:_searchLocation.coordinate.longitude];
+    OATargetPoint *targetPoint = [mapVC.mapLayers.contextMenuLayer unknownTargetPoint:_searchLocation.coordinate.latitude longitude:_searchLocation.coordinate.longitude];
     targetPoint.centerMap = YES;
     [mapPanel showContextMenu:targetPoint];
     [self.presentingViewController.presentingViewController dismissViewControllerAnimated:YES completion:nil];

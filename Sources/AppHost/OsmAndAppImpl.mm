@@ -29,6 +29,7 @@
 #import "OAMapCreatorHelper.h"
 #import "OAOcbfHelper.h"
 #import "OAQuickSearchHelper.h"
+#import "OAReverseGeocoder.h"
 #import "OADiscountHelper.h"
 #import "OARoutingHelper.h"
 #import "OATargetPointsHelper.h"
@@ -57,6 +58,8 @@
 #include <QHash>
 #include <OsmAndCore.h>
 #include <OsmAndCore/IWebClient.h>
+#include <OsmAndCore/ICU.h>
+#import "OsmAndSharedWrapper.h"
 #include "OAWebClient.h"
 #include "OAWeatherWebClient.h"
 #include "CoreResourcesFromBundleProvider.h"
@@ -75,23 +78,74 @@
 #include <OsmAndCore/Map/WeatherTileResourcesManager.h>
 #include <OsmAndCore/Map/MapRendererPerformanceMetrics.h>
 #include <openingHoursParser.h>
+#include <QVarLengthArray>
 #include <OsmAndCore/Search/CommonWords.h>
 
-#define MILS_IN_DEGREE 17.777778f
+static const double VERSION_3_10 = 3.10;
+static const double VERSION_3_14 = 3.14;
+static const double VERSION_4_2 = 4.2;
+static const double VERSION_4_4_1 = 4.41;
+static const double VERSION_4_7_5 = 4.75;
+static const double VERSION_5_5 = 5.5;
 
-#define VERSION_3_10 3.10
-#define VERSION_3_14 3.14
-#define VERSION_4_2 4.2
-#define VERSION_4_4_1 4.41
-#define VERSION_4_7_4 4.74
-#define VERSION_4_7_5 4.75
-
-#define kAppData @"app_data"
-#define kBuildVersion @"buildVersion"
+static NSString * const kAppData = @"app_data";
+static NSString * const kBuildVersion = @"buildVersion";
 
 NSString *const OARepositoryUpdateFinishedNotification = @"OARepositoryUpdateFinishedNotification";
 
 #define _(name)
+// NSString may expose contiguous UTF-16 directly. The inline buffer covers ordinary map names.
+class OASearchString
+{
+    QVarLengthArray<UniChar, 128> _buffer;
+public:
+    const int length;
+    const UniChar *characters;
+    explicit OASearchString(NSString *string)
+        : length(static_cast<int>(string.length)), characters(CFStringGetCharactersPtr((__bridge CFStringRef)string))
+    {
+        if (!characters)
+        {
+            _buffer.resize(length);
+            [string getCharacters:_buffer.data() range:NSMakeRange(0, length)];
+            characters = _buffer.constData();
+        }
+    }
+};
+
+@interface OASearchCollationProvider : NSObject <OASIOSSearchCollationProvider>
+@end
+
+@implementation OASearchCollationProvider
+
+static OASBoolean *boxedMatch(OsmAnd::ICU::MatchResult result)
+{
+    if (result == OsmAnd::ICU::MatchResult::Unavailable)
+        return nil;
+    return [OASBoolean numberWithBool:result == OsmAnd::ICU::MatchResult::Match];
+}
+
+- (OASBoolean *)containsLocale:(NSString *)locale base:(NSString *)base part:(NSString *)part
+{
+    const OASearchString text(base), query(part);
+    return boxedMatch(OsmAnd::ICU::containsAligned(QString::fromNSString(locale), text.characters, text.length,
+                                                   query.characters, query.length));
+}
+
+- (OASBoolean *)equalsAtAnyLocale:(NSString *)locale base:(NSString *)base part:(NSString *)part
+                           length:(int32_t)length offsets:(OASKotlinIntArray *)offsets count:(int32_t)count
+{
+    if (count < 0 || count > offsets.size) return nil;
+    const OASearchString text(base), query(part);
+    QVarLengthArray<int32_t, 64> positions(count);
+    for (int i = 0; i < count; i++)
+        positions[i] = [offsets getIndex:i];
+    return boxedMatch(OsmAnd::ICU::equalsAtAny(QString::fromNSString(locale), text.characters, text.length,
+                                               query.characters, query.length, length, positions.constData(), count));
+}
+
+@end
+
 @implementation OsmAndAppImpl
 {
     BOOL _initializedCore;
@@ -108,6 +162,8 @@ NSString *const OARepositoryUpdateFinishedNotification = @"OARepositoryUpdateFin
 
     BOOL _firstLaunch;
     UNORDERED_map<std::string, std::shared_ptr<RoutingConfigurationBuilder>> _customRoutingConfigs;
+    // Plugin imports reload routing on the main queue while initialize holds self and waits for that queue.
+    NSObject *_sharedRoutingConfigsLock;
     // The OsmAndShared routing configs, by the file they were parsed from ("" is the built in one).
     NSMutableDictionary<NSString *, OASRoutingConfigurationBuilder *> *_sharedRoutingConfigs;
 
@@ -168,6 +224,7 @@ NSString *const OARepositoryUpdateFinishedNotification = @"OARepositoryUpdateFin
         _initializedCore = NO;
         _initialized = NO;
         _terminating = NO;
+        _sharedRoutingConfigsLock = [[NSObject alloc] init];
 
         // Get default paths
         _dataPath = [NSSearchPathForDirectoriesInDomains(NSLibraryDirectory, NSUserDomainMask, YES) firstObject];
@@ -378,7 +435,9 @@ NSString *const OARepositoryUpdateFinishedNotification = @"OARepositoryUpdateFin
             // Initialize OsmAnd Core
             NSLog(@"OsmAndApp InitializeCore start");
             const std::shared_ptr<CoreResourcesFromBundleProvider> coreResourcesFromBundleProvider(new CoreResourcesFromBundleProvider());
-            OsmAnd::InitializeCore(coreResourcesFromBundleProvider);
+            if (!OsmAnd::InitializeCore(coreResourcesFromBundleProvider))
+                return NO;
+            OASIOSSearchCollation.shared.provider = [[OASearchCollationProvider alloc] init];
             _initializedCore = YES;
             NSLog(@"OsmAndApp InitializeCore finish");
             return YES;
@@ -448,18 +507,9 @@ NSString *const OARepositoryUpdateFinishedNotification = @"OARepositoryUpdateFin
     if (resetSettings)
     {
         LogStartup(@"resetSettings start");
-        int freeMaps = -1;
-        if ([defaults objectForKey:@"freeMapsAvailable"]) {
-            freeMaps = (int)[defaults integerForKey:@"freeMapsAvailable"];
-        }
-
         NSString *appDomain = [[NSBundle mainBundle] bundleIdentifier];
         [defaults removePersistentDomainForName:appDomain];
         [defaults synchronize];
-
-        if (freeMaps != -1) {
-            [defaults setInteger:freeMaps forKey:@"freeMapsAvailable"];
-        }
 
         [defaults registerDefaults:[self inflateInitialUserDefaults]];
         NSDictionary *defHideAllGPX = [NSDictionary dictionaryWithObject:@(NO) forKey:@"hide_all_gpx"];
@@ -673,6 +723,11 @@ NSString *const OARepositoryUpdateFinishedNotification = @"OARepositoryUpdateFin
             [OAAppSettings sharedManager].requireUploadPurchases = YES;
             LogStartup(@"version < 4.7.5 migration done");
         }
+        if (prevVersion < VERSION_5_5)
+        {
+            [OAAppSettings sharedManager].shouldShowOutdatedMapsWarning = YES;
+            LogStartup(@"version < 5.5 migration done");
+        }
 
         [[NSUserDefaults standardUserDefaults] setFloat:currentVersion forKey:@"appVersion"];
     }
@@ -770,6 +825,9 @@ NSString *const OARepositoryUpdateFinishedNotification = @"OARepositoryUpdateFin
     [self loadWorldRegions];
     [self addRegionNamesToCommonWords];
     LogStartup(@"world regions loaded");
+
+    [self loadSharedRegions];
+    LogStartup(@"shared world regions loaded");
 
     [OAManageResourcesViewController prepareData];
     LogStartup(@"manage resources view controller data prepared");
@@ -1075,7 +1133,7 @@ NSString *const OARepositoryUpdateFinishedNotification = @"OARepositoryUpdateFin
                 fileName = key;
         }
     }
-    @synchronized (self)
+    @synchronized (_sharedRoutingConfigsLock)
     {
         if (!_sharedRoutingConfigs)
             _sharedRoutingConfigs = [NSMutableDictionary dictionary];
@@ -1099,7 +1157,7 @@ NSString *const OARepositoryUpdateFinishedNotification = @"OARepositoryUpdateFin
 
 - (OASRoutingConfigurationBuilder *) sharedDefaultRoutingConfig
 {
-    @synchronized (self)
+    @synchronized (_sharedRoutingConfigsLock)
     {
         if (!_sharedRoutingConfigs)
             _sharedRoutingConfigs = [NSMutableDictionary dictionary];
@@ -1146,7 +1204,7 @@ NSString *const OARepositoryUpdateFinishedNotification = @"OARepositoryUpdateFin
 
 - (void) loadRoutingFiles
 {
-    @synchronized (self)
+    @synchronized (_sharedRoutingConfigsLock)
     {
         // the custom files are read again below; their OsmAndShared twins when they are next asked for
         OASRoutingConfigurationBuilder *builtIn = _sharedRoutingConfigs[@""];
@@ -1238,6 +1296,7 @@ NSString *const OARepositoryUpdateFinishedNotification = @"OARepositoryUpdateFin
 {
     NSString *voiceProvider = [[OAAppSettings sharedManager].voiceProvider get:applicationMode];
     OAVoiceRouter *vrt = [OARoutingHelper sharedInstance].getVoiceRouter;
+    [[vrt getPlayer] clear];
     [vrt setPlayer:[[OATTSCommandPlayerImpl alloc] initWithVoiceRouter:vrt voiceProvider:voiceProvider]];
 }
 
@@ -1277,7 +1336,7 @@ NSString *const OARepositoryUpdateFinishedNotification = @"OARepositoryUpdateFin
     
     if (async)
     {
-        dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_BACKGROUND, 0), ^{
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
             
             self.resourcesManager->updateRepository();
             
@@ -1375,6 +1434,23 @@ NSString *const OARepositoryUpdateFinishedNotification = @"OARepositoryUpdateFin
     [self applyWorldRegions:[self readWorldRegions]];
 }
 
+// The regions of the shared search, and the names its common words take from them, so they are
+// read before any search. A file that cannot be read leaves them out; the C++ search has its own.
+- (void) loadSharedRegions
+{
+    NSString *ocbfPathLib = [NSHomeDirectory() stringByAppendingString:@"/Documents/Resources/regions.ocbf"];
+    OASOsmandRegions *regions = [[OASOsmandRegions alloc] initWithIsInitialized:NO];
+    [regions setLocaleLocale:[OAUtilities currentLang] ?: @"en" country:[NSLocale.currentLocale objectForKey:NSLocaleCountryCode]];
+    NSError *error = nil;
+    if (![regions prepareFileFileName:ocbfPathLib error:&error])
+    {
+        NSLog(@"Shared regions not read from %@: %@", ocbfPathLib, error);
+        [regions close];
+        return;
+    }
+    [OASOsmandRegions.companion setDefaultRegions:regions];
+}
+
 - (void) addRegionNamesToCommonWords
 {
     NSMutableArray<NSString *> *regionNames = [NSMutableArray array];
@@ -1423,6 +1499,8 @@ NSString *const OARepositoryUpdateFinishedNotification = @"OARepositoryUpdateFin
 
 - (void) shutdown
 {
+    [[OAReverseGeocoder instance] stop];
+
     if (_initialized)
     {
         [OAQuickSearchHelper.instance cancelSearch:YES];
@@ -1569,6 +1647,7 @@ NSString *const OARepositoryUpdateFinishedNotification = @"OARepositoryUpdateFin
 
 - (void) onApplicationWillEnterForeground
 {
+    [InstallAttribution checkAndReport];
     [[OADiscountHelper instance] checkAndDisplay];
 }
 

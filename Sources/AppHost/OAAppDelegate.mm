@@ -22,14 +22,12 @@
 #import "OAPOILayer.h"
 #import "OADownloadTask.h"
 #import "OAMapViewState.h"
-#import "OAIAPHelper.h"
 #import "OAChoosePlanHelper.h"
 #import "Localization.h"
 #import "OALog.h"
 #import "OARoutingHelper.h"
 #import "OATargetPointsHelper.h"
 #import "OAMapActions.h"
-#import "OADiscountHelper.h"
 #import "OALinks.h"
 #import "OADownloadsManager.h"
 #import "OABackupHelper.h"
@@ -54,6 +52,7 @@
 #define kFetchDataUpdatesId @"net.osmand.fetchDataUpdates"
 
 static const NSTimeInterval kCheckUpdatesInterval = 3600;
+static const NSTimeInterval kTerminationTimeLimit = 4;
 
 NSNotificationName const OALaunchUpdateStateNotification = @"OALaunchUpdateStateNotification";
 
@@ -189,7 +188,8 @@ NSNotificationName const OALaunchUpdateStateNotification = @"OALaunchUpdateState
                     break;
                 }
             }
-            if (!mapInstalled && !AppEnvironment.isUITesting)
+
+            if (!mapInstalled && !AppEnvironment.isUITesting && (!FreeVersionMapDownloads.shared.isFreeVersion || !FreeVersionMapDownloads.shared.freeRegion))
             {
                 [self configureAppLaunchEvent:AppLaunchEventFirstLaunch];
                 LogStartup(@"initialize: first launch detected (no maps)");
@@ -210,8 +210,11 @@ NSNotificationName const OALaunchUpdateStateNotification = @"OALaunchUpdateState
             [self requestUpdatesOnNetworkReachable];
             LogStartup(@"initialize: requested updates on network reachable");
 
+            [InstallAttribution checkAndReport];
+
             _appInitDone = YES;
             _appInitializing = NO;
+            [LiveActivityManager.shared refresh];
 
             [[UIApplication sharedApplication] endBackgroundTask:_appInitTask];
             _appInitTask = UIBackgroundTaskInvalid;
@@ -305,6 +308,8 @@ NSNotificationName const OALaunchUpdateStateNotification = @"OALaunchUpdateState
     [OACrashReportPromptCoordinator.shared start];
     [OACrashDiagnosticsManager.shared start];
     [OAMemoryLog.sharedInstance start];
+    // The Bluetooth central is shared by all scenes and must be configured once per launch.
+    [BLEInitHeader configure];
     _didFinishLaunching = YES;
    
     if (!_dataFetchQueue)
@@ -424,6 +429,13 @@ NSNotificationName const OALaunchUpdateStateNotification = @"OALaunchUpdateState
 - (void)applicationWillTerminate:(UIApplication *)application
 {
     NSLog(@"OAAppDelegate applicationWillTerminate");
+    // Releasing the renderer and the core waits for their running tasks without a limit
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kTerminationTimeLimit * NSEC_PER_SEC)),
+                   dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0), ^{
+        NSLog(@"OAAppDelegate termination did not finish in %.0f s, exiting", kTerminationTimeLimit);
+        _exit(0);
+    });
+    [LiveActivityManager.shared endNavigationActivityOnTermination];
     [_app shutdown];
     OAMapViewController *mapVc = OARootViewController.instance.mapPanel.mapViewController;
     [mapVc onApplicationDestroyed];

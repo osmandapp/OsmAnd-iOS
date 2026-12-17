@@ -511,7 +511,7 @@
 "map_settings_under" = "שכבת רקע";
 "shared_string_online_maps" = "מפות מקוונות";
 "shared_string_transparency" = "שקיפות";
-"map_transparency" = "שקיפות מפת הבסיס";
+"map_transparency" = "נראות מפת הבסיס";
 "street_level_imagery" = "תמונות ברמת רחוב";
 "shared_string_terrain" = "תוואי שטח";
 "shared_string_legend" = "מקרא";
@@ -4550,7 +4550,6 @@
 "tracks_stats_are_being_calculated" = "מתבצע חישוב סטטיסטיקת המסלולים…";
 "routing_engine_shared" = "ניתוב באמצעות OsmAndShared";
 "screen_elements" = "רכיבי מסך";
-"screen_elements_descr" = "מצב לרוחב משתמש באותם רכיבי מסך כמו מצב לאורך. שינויים בכיוון אחד חלים על שניהם.";
 "switch_to_independent" = "מעבר לעצמאי";
 "screen_elements_mode_descr" = "יש לבחור אם מצב לאורך ומצב לרוחב יחלקו את אותם רכיבי מסך או יהיו להם ערכות עצמאיות.";
 "screen_elements_shared" = "משותף";

@@ -189,7 +189,7 @@ typedef OsmAnd::ResourcesManager::ResourceType OsmAndResourceType;
             kCellTitleKey : OALocalizedString(@"visibility"),
             kCellIconNameKey : ACImageNameIcCustomVisibility,
             kCellIconTintColor : UIColor.secondaryLabelColor,
-            @"value" : [NSString stringWithFormat:@"%d%%", [_terrainMode getTransparency]]
+            @"value" : [NSString stringWithFormat:@"%d%%", _terrainMode.transparencyPercent]
         }];
         if (!isTerrainShadows)
         {

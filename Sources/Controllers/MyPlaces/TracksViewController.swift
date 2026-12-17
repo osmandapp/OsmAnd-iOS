@@ -74,12 +74,7 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
     
     fileprivate var shouldReload = false
     
-    fileprivate var rootFolder: TrackFolder! {
-        didSet {
-            indexingCountSeeded = false
-            cachedIndexingRemaining = 0
-        }
-    }
+    fileprivate var rootFolder: TrackFolder!
     fileprivate var visibleTracksFolder: TrackFolder!
     fileprivate var currentFolder: TrackFolder!
     fileprivate var smartFolder: SmartFolder!
@@ -120,16 +115,20 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
 
     private var tableData = OATableDataModel()
     private var asyncLoader: TrackFolderLoaderTask?
+    private var loaderRootFolder: TrackFolder?
     private var hasReceivedFirstBatch = false
-    private var isLoadingInProgress = false
+    private var isLoadingInProgress = false {
+        didSet {
+            indexingTracker.setLoading(isLoadingInProgress, by: self)
+        }
+    }
     private weak var indexingRing: IndexingProgressRingView?
     private var indexingProgressTimer: Timer?
     private var loaderRefreshTimer: Timer?
     private var lastLoaderRefreshTime: TimeInterval = 0
     private static let loaderRefreshInterval: TimeInterval = 0.5
-    private var cachedIndexingRemaining = 0
-    private var cachedIndexingTotal = 0
-    private var indexingCountSeeded = false
+    fileprivate var indexingTracker = TracksIndexingTracker()
+    private var isIndexingRowShown = false
 
     private var recCell: OATwoButtonsTableViewCell?
     private var baseFilters: TracksSearchFilter?
@@ -255,37 +254,29 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
     }
     
     private func isIndexingInProgress() -> Bool {
-        let helper = GpxDbHelper.shared
-        guard helper.isReading() || helper.isFilesystemReconciliationRunning() else {
-            cachedIndexingRemaining = 0
-            cachedIndexingTotal = 0
-            indexingCountSeeded = false
-            return false
-        }
-        if !indexingCountSeeded, let counts = indexingCounts() {
-            cachedIndexingRemaining = max(0, counts.total - counts.done)
-            cachedIndexingTotal = counts.total
-            indexingCountSeeded = true
-        }
-        return cachedIndexingRemaining > 0
+        indexingTracker.isInProgress
     }
 
-    private func refreshIndexingRow() {
-        if isIndexingInProgress() {
-            startIndexingProgressTimer()
-        } else {
-            stopIndexingProgressTimer()
-        }
-        updateIndexingRingProgress()
+    private func shouldShowIndexingRow(isEditing: Bool) -> Bool {
+        !isEditing && isIndexingInProgress()
+    }
+
+    private func isIndexerBusy() -> Bool {
+        let helper = GpxDbHelper.shared
+        return helper.isReading() || helper.isFilesystemReconciliationRunning()
+    }
+
+    private func refreshIndexingState() {
+        indexingTracker.refresh(rootFolder: rootFolder)
     }
 
     private func updateIndexingRingProgress() {
-        let done = max(0, cachedIndexingTotal - cachedIndexingRemaining)
-        indexingRing?.progress = cachedIndexingTotal > 0 ? CGFloat(done) / CGFloat(cachedIndexingTotal) : 0
+        indexingRing?.progress = indexingTracker.progress
     }
 
-    private func addCalculatingStatsSectionIfNeeded() {
-        guard !tableView.isEditing, isIndexingInProgress() else { return }
+    private func addCalculatingStatsSectionIfNeeded(isEditing: Bool) {
+        isIndexingRowShown = shouldShowIndexingRow(isEditing: isEditing)
+        guard isIndexingRowShown else { return }
         let section = OATableSectionData()
         section.key = calculatingStatsKey
         let row = section.createNewRow()
@@ -295,32 +286,33 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
         tableData.addSection(section, at: 0)
     }
 
-    private func indexingCounts() -> (done: Int, total: Int)? {
-        guard let root = rootFolder else { return nil }
-        let items = root.getFlattenedTrackItems()
-        guard !items.isEmpty else { return nil }
-        let done = items.reduce(into: 0) { count, item in
-            if item.dataItem != nil { count += 1 }
+    private func startIndexingProgressTimerIfNeeded() {
+        guard indexingProgressTimer == nil,
+              view.window != nil,
+              isIndexingRowShown || isIndexingInProgress() || isIndexerBusy() else {
+            return
         }
-        return (done, items.count)
-    }
-
-    private func startIndexingProgressTimer() {
-        guard indexingProgressTimer == nil, view.window != nil else { return }
         let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
-            guard let self else { return }
-            let counts = self.indexingCounts()
-            self.cachedIndexingRemaining = max(0, (counts?.total ?? 0) - (counts?.done ?? 0))
-            self.cachedIndexingTotal = counts?.total ?? 0
-            if self.isIndexingInProgress() {
-                self.updateIndexingRingProgress()
-            } else {
-                self.stopIndexingProgressTimer()
-                self.updateData()
-            }
+            self?.onIndexingProgressTimerTick()
         }
         RunLoop.main.add(timer, forMode: .common)
         indexingProgressTimer = timer
+    }
+
+    private func onIndexingProgressTimerTick() {
+        refreshIndexingState()
+        if isIndexingRowShown != shouldShowIndexingRow(isEditing: tableView.isEditing) {
+            guard !isContextMenuVisible else {
+                shouldReloadTableView = true
+                return
+            }
+            updateData()
+        } else {
+            updateIndexingRingProgress()
+        }
+        if !isIndexingRowShown && !isIndexingInProgress() && !isIndexerBusy() {
+            stopIndexingProgressTimer()
+        }
     }
 
     private func stopIndexingProgressTimer() {
@@ -343,6 +335,7 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
     
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        refreshIndexingState()
         setupNavbar()
         updateNavigationBarTitle()
         tableView.tableHeaderView = setupHeaderView()
@@ -361,7 +354,7 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
             if !isLoadingInProgress {
                 reloadTracks()
             }
-        } else if isIndexingInProgress() {
+        } else if isIndexingInProgress() || isIndexingRowShown {
             updateData()
         }
     }
@@ -430,7 +423,7 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
             view.backgroundColor = tableView.backgroundColor
         }
         
-        sortMode = getTracksSortMode()
+        sortMode = tracksSortMode()
         sortModeForSearch = getSearchTracksSortMode()
         tableView.register(UINib(nibName: OAButtonTableViewCell.reuseIdentifier, bundle: nil), forCellReuseIdentifier: OAButtonTableViewCell.reuseIdentifier)
         tableView.register(UINib(nibName: OATwoButtonsTableViewCell.reuseIdentifier, bundle: nil), forCellReuseIdentifier: OATwoButtonsTableViewCell.reuseIdentifier)
@@ -445,7 +438,7 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
         navigationItem.searchController = nil
         definesPresentationContext = true
         reloadTableViewOnAppearIfNeeded()
-        refreshIndexingRow()
+        startIndexingProgressTimerIfNeeded()
     }
     
     override func viewWillDisappear(_ animated: Bool) {
@@ -460,7 +453,9 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
     }
 
     deinit {
-        asyncLoader?.cancel()
+        if isLoadingInProgress {
+            asyncLoader?.cancel()
+        }
         indexingProgressTimer?.invalidate()
         loaderRefreshTimer?.invalidate()
         unregisterNotificationsAndObservers()
@@ -528,8 +523,8 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
     }
     
     private func reloadTracks(forceLoad: Bool = false) {
-        if let asyncLoader {
-            asyncLoader.cancel()
+        if isLoadingInProgress {
+            asyncLoader?.cancel()
         }
         isLoadingInProgress = false
 
@@ -538,6 +533,7 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
         }
         let file = KFile(filePath: OsmAndApp.swiftInstance().gpxPath)
         rootFolder = OsmAndShared.TrackFolder(dirFile: file, parentFolder: nil)
+        loaderRootFolder = rootFolder
         
         let kotlinEmptyArray: KotlinArray<KotlinUnit> = [].toKotlinArray()
         
@@ -550,7 +546,8 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
         generateData(isEditing: isEditing)
         tableView.reloadData()
         setupTableFooter(isEditing: isEditing)
-        refreshIndexingRow()
+        updateIndexingRingProgress()
+        startIndexingProgressTimerIfNeeded()
     }
     
     private func updateAllFoldersVCData(forceLoad: Bool = false) {
@@ -738,7 +735,7 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
             }
         }
 
-        addCalculatingStatsSectionIfNeeded()
+        addCalculatingStatsSectionIfNeeded(isEditing: isEditing)
 
         let lastNonEmptySection = mainSection.rowCount() > 0 ? mainSection : recordingTracksSection
         if let lastNonEmptySection, lastNonEmptySection.rowCount() > 0 {
@@ -1049,7 +1046,7 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
         filterButton.configuration = currentConfig
     }
     
-    private func setTracksSortMode(_ sortMode: TracksSortMode, isSortingSubfolders: Bool) {
+    private func updateTracksSortMode(_ sortMode: TracksSortMode, isSortingSubfolders: Bool) {
         var sortModes = settings.getTracksSortModes()
         if isSmartFolder, let smartFolder = smartFolder {
             sortModes[smartFolder.getId()] = sortMode.value
@@ -1071,7 +1068,7 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
         settings.searchTracksSortModes.set(sortMode.value)
     }
     
-    private func getTracksSortMode() -> TracksSortMode {
+    private func tracksSortMode() -> TracksSortMode {
         let sortModes = settings.getTracksSortModes()
         if isSmartFolder, let smartFolder {
             if let sortModeValue = sortModes[smartFolder.getId()] {
@@ -1326,6 +1323,7 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
         vc.currentFolder = subfolder
         vc.currentFolderPath = subfolder.relativePath
         vc.rootFolder = rootFolder
+        vc.indexingTracker = indexingTracker
         vc.visibleTracksFolder = visibleTracksFolder
         vc.hostVCDelegate = self
         navigationController?.pushViewController(vc, animated: true)
@@ -1367,6 +1365,7 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
         vc.smartFolder = smartFolder
         vc.organizedGroup = group
         vc.rootFolder = rootFolder
+        vc.indexingTracker = indexingTracker
         vc.currentFolder = currentFolder
         vc.visibleTracksFolder = visibleTracksFolder
         vc.hostVCDelegate = self
@@ -1403,7 +1402,7 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
         } else {
             newMode = TracksSortModeHelper.defaultSortMode(for: smartFolder.getId())
         }
-        setTracksSortMode(newMode, isSortingSubfolders: false)
+        updateTracksSortMode(newMode, isSortingSubfolders: false)
         sortMode = newMode
         updateSortButtonAndMenu()
     }
@@ -1977,9 +1976,15 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
                           renameToNewName: track.gpxFileName,
                           deleteOriginalFile: false,
                           openTrack: false,
-                          trackItem: track)
+                          trackItem: track) { [weak self] _ in
+            guard let self else { return }
+            if isContextMenuVisible {
+                shouldUpdateAllFolders = true
+            } else {
+                updateAllFoldersVCData(forceLoad: true)
+            }
+        }
         selectedTrack = nil
-        shouldUpdateAllFolders = true
     }
     
     private func onTrackRenameClicked(_ track: TrackItem?) {
@@ -2090,6 +2095,7 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
             }
             bottomSheet?.present(in: rootVC)
         } else {
+            savingHelper.startNewSegment()
             settings.mapSettingTrackRecording = true
             updateData()
         }
@@ -2147,7 +2153,12 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
                  shouldReloadTableView = true
                  return
              }
+             let wasIndexingRowShown = isIndexingRowShown
              generateData()
+             guard wasIndexingRowShown == isIndexingRowShown else {
+                 tableView.reloadData()
+                 return
+             }
              
              let section = 0
              guard tableView.numberOfSections > section else {
@@ -2322,7 +2333,8 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
                           renameToNewName: nil,
                           deleteOriginalFile: true,
                           openTrack: false,
-                          trackItem: trackItem)
+                          trackItem: trackItem,
+                          completion: nil)
     }
     
     private func renameVisibleTracks(oldPath: String, newPath: String) {
@@ -2369,31 +2381,13 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
     }
     
     private func renameSortModeKey(from oldBasePath: String, to newBasePath: String) {
-        let sortModes = settings.getTracksSortModes()
-        var updatedSortModes = [String: String]()
-        for (key, value) in sortModes {
-            if key.hasPrefix(oldBasePath) {
-                let newPathCount = oldBasePath.count
-                let modifiedKey = newBasePath + key.dropFirst(newPathCount)
-                updatedSortModes[modifiedKey] = value
-            } else {
-                updatedSortModes[key] = value
-            }
-        }
-        
-        settings.saveTracksSortModes(updatedSortModes)
+        TracksSortModeHelper.renameFolderSortModes(from: oldBasePath, to: newBasePath, settings: settings)
     }
-    
+
     private func removeSortMode(forFolderPath folderPath: String) {
-        let sortModes = settings.getTracksSortModes()
-        var updatedSortModes = [String: String]()
-        for (key, value) in sortModes where !key.hasPrefix(folderPath) {
-            updatedSortModes[key] = value
-        }
-        
-        settings.saveTracksSortModes(updatedSortModes)
+        TracksSortModeHelper.removeFolderSortModes(for: folderPath, settings: settings)
     }
-   
+
     // Whole path components only: a plain substring test also matched folder names occurring
     // inside a track's own file name, which left those tracks out of "Select all"
     private func isTrack(_ track: GpxDataItem, insideSelectedFolderOf currentFolder: TrackFolder) -> Bool {
@@ -2438,6 +2432,7 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
         let vc = TracksViewController(isRootFolder: false, isSmartFolder: true)
         vc.smartFolder = smartFolder
         vc.rootFolder = rootFolder
+        vc.indexingTracker = indexingTracker
         vc.currentFolder = currentFolder
         vc.visibleTracksFolder = visibleTracksFolder
         vc.hostVCDelegate = self
@@ -2714,6 +2709,7 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
                         vc.currentFolder = subfolder
                         vc.currentFolderPath = subfolderPath
                         vc.rootFolder = rootFolder
+                        vc.indexingTracker = indexingTracker
                         vc.visibleTracksFolder = visibleTracksFolder
                         vc.hostVCDelegate = self
                         show(vc)
@@ -2784,7 +2780,7 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
     }
     
     override func tableView(_ tableView: UITableView, willEndContextMenuInteraction configuration: UIContextMenuConfiguration, animator: (any UIContextMenuInteractionAnimating)?) {
-        animator?.addCompletion { [weak self] in
+        let applyDeferredUpdates = { [weak self] in
             guard let self else { return }
             let shouldUpdateAllFolders = self.shouldUpdateAllFolders
             let shouldReloadTableView = self.shouldReloadTableView
@@ -2798,6 +2794,12 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
             self.isContextMenuVisible = false
             self.shouldUpdateAllFolders = false
             self.shouldReloadTableView = false
+        }
+        // No animator on macOS ("Designed for iPad"): the menu is already closed
+        if let animator {
+            animator.addCompletion(applyDeferredUpdates)
+        } else {
+            applyDeferredUpdates()
         }
     }
     
@@ -2945,6 +2947,7 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
     
     fileprivate func updateHostVCWith(rootFolder: TrackFolder, visibleTracksFolder: TrackFolder) {
         self.rootFolder = rootFolder
+        loaderRootFolder = nil
         self.visibleTracksFolder = visibleTracksFolder
         shouldReload = true
         if let hostVCDelegate {
@@ -2975,7 +2978,8 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
                               renameToNewName: nil,
                               deleteOriginalFile: true,
                               openTrack: false,
-                              trackItem: track)
+                              trackItem: track,
+                              completion: nil)
         } else if let folderPath = selectedFolderPath {
             performMove(toFolder: selectedFolderName, tracks: nil, folders: [folderPath])
         }
@@ -3123,6 +3127,10 @@ extension TracksViewController: TrackFolderLoaderTaskLoadTracksListener {
 
     func deferredLoadTracksFinished(folder: TrackFolder) {
         debugPrint("function: \(#function)")
+        guard folder === loaderRootFolder else {
+            propagateLoaderRefresh(force: true)
+            return
+        }
         hasReceivedFirstBatch = true
         isLoadingInProgress = false
         onLoadFinished(folder: folder, endRefresh: true)
@@ -3131,8 +3139,12 @@ extension TracksViewController: TrackFolderLoaderTaskLoadTracksListener {
 
     func loadTracksFinished(folder: TrackFolder) {
         debugPrint("function: \(#function)")
-        hasReceivedFirstBatch = true
         isLoadingInProgress = false
+        guard folder === loaderRootFolder else {
+            onRefreshEnd()
+            return
+        }
+        hasReceivedFirstBatch = true
         onLoadFinished(folder: folder, endRefresh: true, openSubfolder: true)
         propagateLoaderRefresh(force: true)
     }
@@ -3201,8 +3213,8 @@ extension TracksViewController {
     }
 
     private func applySortModeForGroups(_ mode: TracksSortMode) {
-        setTracksSortMode(mode, isSortingSubfolders: false)
-        sortMode = getTracksSortMode()
+        updateTracksSortMode(mode, isSortingSubfolders: false)
+        sortMode = tracksSortMode()
         updateSortButtonAndMenu()
         updateData()
     }
@@ -3258,8 +3270,8 @@ extension TracksViewController {
                 self.setSearchTracksSortMode(sortType)
                 self.sortModeForSearch = getSearchTracksSortMode()
             } else {
-                self.setTracksSortMode(sortType, isSortingSubfolders: isSortingSubfolders)
-                self.sortMode = getTracksSortMode()
+                self.updateTracksSortMode(sortType, isSortingSubfolders: isSortingSubfolders)
+                self.sortMode = tracksSortMode()
             }
             updateSortButtonAndMenu()
             if !self.isEditFilterActive {

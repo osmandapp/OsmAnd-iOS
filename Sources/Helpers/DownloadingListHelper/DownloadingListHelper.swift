@@ -60,10 +60,12 @@ final class DownloadingListHelper: NSObject, DownloadingCellResourceHelperDelega
         cell.imgView.image = .icCustomMultiDownload
         cell.imgView.tintColor = .iconColorActive
         
-        var title = localizedString("downloading") + ": "
+        var title = localizedString("downloading")
         let tasks = getDownloadingTasks()
-        if let downloadingTask = tasks.first(where: { $0.state == .running }) {
-            title += downloadingTask.title
+        if let downloadingTask = tasks.first(where: { $0.state == .running }),
+           let taskTitle = downloadingTask.title,
+           !taskTitle.isEmpty {
+            title += ": " + taskTitle
         }
         cell.textView.text = title
         
@@ -109,7 +111,7 @@ final class DownloadingListHelper: NSObject, DownloadingCellResourceHelperDelega
             if let hostViewController = self.hostDelegate as? UIViewController, !hostViewController.isViewLoaded || hostViewController.view.window == nil {
                 return
             }
-            self.hostDelegate?.onDownloadingCellResourceNeedUpdate(nil)
+            self.hostDelegate?.onDownloadingCellResourceNeedUpdate?(nil)
         }
     }
     
@@ -132,11 +134,11 @@ final class DownloadingListHelper: NSObject, DownloadingCellResourceHelperDelega
     // MARK: - DownloadingCellResourceHelperDelegate
    
     func onDownloadingCellResourceNeedUpdate(_ task: OADownloadTask?) {
-        hostDelegate?.onDownloadingCellResourceNeedUpdate(task)
+        hostDelegate?.onDownloadingCellResourceNeedUpdate?(task)
     }
 
     func onStopDownload(_ resourceItem: OAResourceSwiftItem) {
-        hostDelegate?.onStopDownload(resourceItem)
+        hostDelegate?.onStopDownload?(resourceItem)
     }
     
     func onDownloadTaskFinished(resourceId: String) {

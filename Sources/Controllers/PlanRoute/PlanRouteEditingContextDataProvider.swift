@@ -151,10 +151,6 @@ final class PlanRouteEditingContextDataProvider: PlanRouteDataProvider {
         bridge.shouldShowApproximationWarning
     }
 
-    var approximationWarningViewController: UIViewController? {
-        bridge.approximationWarningViewController
-    }
-
     var canStartNewSegment: Bool {
         bridge.isAddNewSegmentAllowed
     }
@@ -243,6 +239,10 @@ final class PlanRouteEditingContextDataProvider: PlanRouteDataProvider {
         }
     }
 
+    func beginApproximationSession() -> UIViewController? {
+        bridge.beginApproximationSession()
+    }
+
     func startElevationCalculation(useNearbyRoads: Bool) {
         bridge.startElevationCalculation(withNearbyRoads: useNearbyRoads)
     }
@@ -318,12 +318,12 @@ final class PlanRouteEditingContextDataProvider: PlanRouteDataProvider {
         bridge.clearAllPoints()
     }
 
-    func saveAs(fileName: String, folder: String?, showOnMap: Bool, onComplete: @escaping (Bool, String?) -> Void) {
-        bridge.save(as: fileName, folder: folder, showOnMap: showOnMap, onComplete: onComplete)
+    func saveAs(fileName: String, folder: String?, showOnMap: Bool, simplified: Bool, onComplete: @escaping (Bool, String?) -> Void) {
+        bridge.save(as: fileName, folder: folder, showOnMap: showOnMap, simplified: simplified, onComplete: onComplete)
     }
 
-    func saveAsCopy(fileName: String, folder: String?, showOnMap: Bool, onComplete: @escaping (Bool, String?) -> Void) {
-        bridge.save(asCopy: fileName, folder: folder, showOnMap: showOnMap, onComplete: onComplete)
+    func saveAsCopy(fileName: String, folder: String?, showOnMap: Bool, simplified: Bool, onComplete: @escaping (Bool, String?) -> Void) {
+        bridge.save(asCopy: fileName, folder: folder, showOnMap: showOnMap, simplified: simplified, onComplete: onComplete)
     }
 
     func appendToTrack(filePath: String, onComplete: @escaping (Bool) -> Void) {
@@ -395,9 +395,9 @@ final class PlanRouteEditingContextDataProvider: PlanRouteDataProvider {
             guard let pointIndex = routeSegments.last?.pointIndexes.last else { return }
             bridge.apply(effectiveMode, pointIndex: pointIndex, wholeRoute: false)
         } else if case let .profileGroup(group, _) = context {
-            applyMode(effectiveMode, pointIndexes: group.points.map(\.index))
+            applyMode(effectiveMode, pointIndexes: group.profilePointIndexes)
         } else if case let .wholeSegment(segment) = context {
-            let pointIndexes = segment.groups.flatMap { $0.points.map(\.index) }
+            let pointIndexes = segment.groups.flatMap(\.profilePointIndexes)
             applyMode(effectiveMode, pointIndexes: pointIndexes)
         } else {
             bridge.apply(effectiveMode, pointIndex: context.applyPointIndex, wholeRoute: context.applyWholeRoute)
@@ -588,7 +588,8 @@ final class PlanRouteEditingContextDataProvider: PlanRouteDataProvider {
         return PlanRouteProfileGroup(appMode: group.appMode,
                                      distance: group.distance,
                                      lastPointIndex: group.lastGlobalIndex,
-                                     points: points)
+                                     points: points,
+                                     profilePointIndexes: group.profilePointIndexes.map(\.intValue))
     }
 
     private func mapPoint(_ point: PlanRoutePointData, distanceFromStart: Double) -> PlanRoutePoint {

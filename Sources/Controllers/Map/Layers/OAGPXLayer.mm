@@ -9,6 +9,7 @@
 #import "OAGPXLayer.h"
 #import "OAAppData.h"
 #import "OAMapViewController.h"
+#import "OAMapLayers.h"
 #import "OAMapRendererView.h"
 #import "OARootViewController.h"
 #import "OAMapPanelViewController.h"
@@ -132,6 +133,9 @@ namespace
 @implementation OAGPXLayer
 {
     std::shared_ptr<OAWaypointsMapLayerProvider> _waypointsMapProvider;
+    NSArray<OASWptPt *> *_displayedWaypoints;
+    NSDictionary<NSString *, NSNumber *> *_displayedPointsModifiedTimes;
+    BOOL _waypointsNightMode;
     std::shared_ptr<OsmAnd::GpxAdditionalIconsProvider> _startFinishProvider;
     BOOL _showCaptionsCache;
     OsmAnd::PointI _hiddenPointPos31;
@@ -195,6 +199,9 @@ namespace
 
     [self cancelSplitLabels];
     [self.mapView removeTiledSymbolsProvider:_waypointsMapProvider];
+    _waypointsMapProvider = nullptr;
+    _displayedWaypoints = nil;
+    _displayedPointsModifiedTimes = nil;
     [self removeStartFinishProvider];
     [self.mapView removeKeyedSymbolsProvider:_linesCollection];
 
@@ -709,7 +716,7 @@ namespace
         [self.mapView addKeyedSymbolsProvider:_linesCollection];
     }
     [self setVectorLineProvider:_linesCollection sync:YES];
-    [self refreshGpxWaypoints];
+    [self refreshGpxWaypointsIfChanged];
     [self refreshStartFinishPoints];
 }
 
@@ -1639,41 +1646,89 @@ colorizationScheme:(int)colorizationScheme
     }
 }
 
+- (BOOL)isDisplayingGpxFiles:(NSDictionary<NSString *, OASGpxFile *> *)gpxFiles
+{
+    if (_gpxFiles.count != gpxFiles.count)
+        return NO;
+
+    for (NSString *path in gpxFiles)
+    {
+        if (_gpxFiles[path] != gpxFiles[path])
+            return NO;
+    }
+    return YES;
+}
+
 - (void) refreshGpxWaypoints
+{
+    [self refreshGpxWaypoints:[self collectVisibleWaypoints]];
+}
+
+- (void)refreshGpxWaypointsIfChanged
+{
+    NSArray<OASWptPt *> *points = [self collectVisibleWaypoints];
+    if (_waypointsMapProvider
+        && _waypointsNightMode == self.nightMode
+        && [_displayedPointsModifiedTimes isEqualToDictionary:[self collectPointsModifiedTimes]]
+        && [self isDisplayingSameWaypoints:points])
+        return;
+
+    [self refreshGpxWaypoints:points];
+}
+
+- (BOOL)isDisplayingSameWaypoints:(NSArray<OASWptPt *> *)points
+{
+    if (points.count != _displayedWaypoints.count)
+        return NO;
+
+    for (NSUInteger i = 0; i < points.count; i++)
+    {
+        if (points[i] != _displayedWaypoints[i])
+            return NO;
+    }
+    return YES;
+}
+
+- (NSArray<OASWptPt *> *)collectVisibleWaypoints
+{
+    NSMutableArray<OASWptPt *> *points = [NSMutableArray array];
+    for (NSString *key in _gpxFiles)
+    {
+        OASGpxFile *value = _gpxFiles[key];
+        NSArray<OASWptPt *> *waypoints = value.getPointsList;
+        if (waypoints.count == 0)
+            continue;
+
+        for (OASWptPt *waypoint in waypoints)
+        {
+            OASGpxUtilitiesPointsGroup *group = [value.pointsGroups objectForKey:waypoint.category ?: @""];
+            if (!group || !group.hidden)
+                [points addObject:waypoint];
+        }
+    }
+    return [points copy];
+}
+
+- (NSDictionary<NSString *, NSNumber *> *)collectPointsModifiedTimes
+{
+    NSMutableDictionary<NSString *, NSNumber *> *times = [NSMutableDictionary dictionary];
+    for (NSString *key in _gpxFiles)
+        times[key] = @(_gpxFiles[key].pointsModifiedTime);
+    return [times copy];
+}
+
+- (void)refreshGpxWaypoints:(NSArray<OASWptPt *> *)points
 {
     if (_waypointsMapProvider)
     {
         [self.mapView removeTiledSymbolsProvider:_waypointsMapProvider];
         _waypointsMapProvider = nullptr;
     }
+    _displayedWaypoints = nil;
+    _displayedPointsModifiedTimes = nil;
 
     if (_gpxFiles.allKeys.count > 0)
     {
-        NSMutableArray<OASWptPt *> *points = [NSMutableArray array];
-        
-        for (NSString *key in _gpxFiles.allKeys) {
-            OASGpxFile *value = [_gpxFiles objectForKey:key];
-            if (!value)
-                continue;
-
-            if (value.getPointsList.count > 0)
-            {
-                NSString *filePath = key;
-                OASGpxFile *gpx = [_cachedTracks.allKeys containsObject:filePath]
-                        ? _cachedTracks[filePath][@"gpxFile"]
-                        : key == nil
-                			? OASavingTrackHelper.sharedInstance.currentTrack
-                			: [self getGpxItem:QString::fromNSString(key)];
-
-                for (OASWptPt *waypoint in value.getPointsList)
-                {
-                    OASGpxUtilitiesPointsGroup *group = [gpx.pointsGroups objectForKey:waypoint.category ?: @""];
-                    if (!group || !group.hidden)
-                        [points addObject:waypoint];
-                }
-            }
-        }
-        
         const auto rasterTileSize = self.mapViewController.referenceTileSizeRasterOrigInPixels;
         QList<OsmAnd::PointI> hiddenPoints;
         if (_hiddenPointPos31 != OsmAnd::PointI())
@@ -1682,6 +1737,9 @@ colorizationScheme:(int)colorizationScheme
         _waypointsMapProvider.reset(new OAWaypointsMapLayerProvider(points, self.pointsOrder - (int)points.count - 1, hiddenPoints,
                                                                     self.showCaptions, self.captionStyle, self.captionTopSpace, rasterTileSize, _textScaleFactor));
         [self.mapView addTiledSymbolsProvider:_waypointsMapProvider];
+        _displayedWaypoints = [points copy];
+        _displayedPointsModifiedTimes = [self collectPointsModifiedTimes];
+        _waypointsNightMode = self.nightMode;
     }
 }
 
@@ -1805,7 +1863,7 @@ colorizationScheme:(int)colorizationScheme
 
     NSMutableDictionary<NSString *, OASGpxFile *> *activeGpx = [OASelectedGPXHelper.instance.activeGpx mutableCopy];
     OASGpxFile *currentTrackGpxFile = [OASavingTrackHelper sharedInstance].currentTrack;
-    if (currentTrackGpxFile)
+    if (currentTrackGpxFile && self.mapViewController.recTrackShowing)
         activeGpx[kCurrentTrack] = currentTrackGpxFile;
     
     for (NSString *key in activeGpx.allKeys)
@@ -1852,16 +1910,15 @@ colorizationScheme:(int)colorizationScheme
         }
         // NOTE: The old logic called processPoints during each initialization of the document (OAGPXDocument -> OASGpxFile). This was necessary for the correct recalculation for getPointsToDisplay. Now this is handled by recalculateProcessPoint. If recalculation is needed, call [document recalculateProcessPoint
         [document recalculateProcessPoint];
-        NSArray<OASWptPt *> *points;
+        NSArray<OASWptPt *> *points = nil;
         for (OASTrkSegment *segment in [document getPointsToDisplayWithIsJoinSegments:isJointSegments])
         {
-            points = [self findLineInPolygon31:touchPolygon31 points:[segment points]];
+            points = [self findLineInPolygon31:touchPolygon31 points:segment.points];
             if (points)
                 break;
         }
-        
         if (points)
-            [result collect:gpxDataItem ? : [OASavingTrackHelper sharedInstance].currentTrack provider:self];
+            [result collect:gpxDataItem ?: currentTrackGpxFile provider:self];
     }
 }
 
@@ -2081,16 +2138,30 @@ colorizationScheme:(int)colorizationScheme
     else if ([obj isKindOfClass:[OASWptPt class]])
     {
         OASWptPt *item = (OASWptPt *)obj;
-        NSArray *foundWptGroups = self.mapViewController.foundWptGroups;
-        NSString *foundWptDocPath = self.mapViewController.foundWptDocPath;
-        
+        OASGpxFile *gpxFile = nil;
+        NSString *docPath = nil;
+        if (![[OASelectedGPXHelper instance] findGpxFile:&gpxFile path:&docPath containingWaypoint:item])
+            return nil;
+
         OAGpxWptItem *wptItem = [[OAGpxWptItem alloc] init];
         wptItem.point = item;
-        wptItem.groups = foundWptGroups;
-        wptItem.docPath = foundWptDocPath;
+        wptItem.gpxFile = gpxFile;
+        wptItem.groups = [self visibleWaypointGroupNames:gpxFile];
+        wptItem.docPath = docPath;
         return [self getTargetPoint:wptItem touchLocation:nil];
     }
     return nil;
+}
+
+- (NSArray<NSString *> *)visibleWaypointGroupNames:(OASGpxFile *)gpxFile
+{
+    NSMutableSet<NSString *> *names = [NSMutableSet set];
+    for (OASWptPt *waypoint in gpxFile.getPointsList)
+    {
+        if (waypoint.category.length > 0 && ![self isPointHidden:gpxFile point:waypoint])
+            [names addObject:waypoint.category];
+    }
+    return names.allObjects;
 }
 
 - (OATargetPoint *) getTargetPointCpp:(const void *)obj
@@ -2104,7 +2175,7 @@ colorizationScheme:(int)colorizationScheme
         return;
     
     [self collectWptFromPoint:result unknownLocation:unknownLocation excludeUntouchableObjects:excludeUntouchableObjects];
-    if (!excludeUntouchableObjects)
+    if (!excludeUntouchableObjects && ![self.mapViewController.mapLayers.routePlanningLayer isInMeasurementMode])
         [self collectTracksFromPoint:result showTrackPointMenu:NO];
 }
 
@@ -2122,7 +2193,11 @@ colorizationScheme:(int)colorizationScheme
     if (touchPolygon31.isEmpty())
         return;
     
-    NSArray<OASGpxFile *> *visibleGpxFiles = [[OASelectedGPXHelper instance] getSelectedGPXFiles];
+    NSMutableArray<OASGpxFile *> *visibleGpxFiles = [[[OASelectedGPXHelper instance] getSelectedGPXFiles] mutableCopy];
+    OASGpxFile *currentTrack = [OASavingTrackHelper sharedInstance].currentTrack;
+    if (currentTrack && self.mapViewController.recTrackShowing)
+        [visibleGpxFiles addObject:currentTrack];
+
     for (OASGpxFile *g in visibleGpxFiles)
     {
         NSArray<OASWptPt *> *pts = [self getSelectedFilePoints:g];
@@ -2242,37 +2317,34 @@ colorizationScheme:(int)colorizationScheme
     return NO;
 }
 
-- (void) applyNewObjectPosition:(id)object position:(CLLocationCoordinate2D)position
+- (BOOL)applyNewObjectPosition:(id)object position:(CLLocationCoordinate2D)position
 {
     if (object && [self isObjectMovable:object])
     {
         OAGpxWptItem *item = (OAGpxWptItem *)object;
         
-        if (item.docPath)
+        if (item.docPath.length > 0)
         {
-            item.point.lat = position.latitude;
-            item.point.lon = position.longitude;
+            [item prepareForEditing];
+            CLLocationCoordinate2D previousPosition = item.point.position;
             item.point.position = position;
-
-            OASGpxFile *gpxFile = [[OASelectedGPXHelper instance] getGpxFileFor:item.docPath];
-            if (gpxFile)
+            if (![self.mapViewController updateWpts:@[item] docPath:item.docPath updateMap:YES])
             {
-                OASKFile *file = [[OASKFile alloc] initWithFilePath:item.docPath];
-                gpxFile.author = [OAAppVersion getFullVersionWithAppName];
-                [OASGpxUtilities.shared writeGpxFileFile:file gpxFile:gpxFile];
-                
-                NSDictionary<NSString *, OASGpxFile *> *dic = @{ item.docPath : gpxFile };
-                [self refreshGpxTracks:dic reset:YES];
+                item.point.position = previousPosition;
+                return NO;
             }
         }
         else
         {
             OASavingTrackHelper *helper = [OASavingTrackHelper sharedInstance];
-            [helper updatePointCoordinates:item.point newLocation:position];
+            if (![helper updatePointCoordinates:item.originalPoint newLocation:position])
+                return NO;
             item.point.position = position;
             [self.app.updateRecTrackOnMapObservable notifyEventWithKey:@(YES)];
         }
+        return YES;
     }
+    return NO;
 }
 
 - (UIImage *)getPointIcon:(id)object

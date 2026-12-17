@@ -102,11 +102,11 @@ final class DownloadingListViewController: OABaseNavbarViewController, Downloadi
 
     func onDownloadingCellResourceNeedUpdate(_ task: OADownloadTask?) {
         fetchResources()
-        delegate?.onDownloadingCellResourceNeedUpdate(task)
+        delegate?.onDownloadingCellResourceNeedUpdate?(task)
     }
 
     func onStopDownload(_ resourceItem: OAResourceSwiftItem) {
-        delegate?.onStopDownload(resourceItem)
+        delegate?.onStopDownload?(resourceItem)
     }
     
     func onDownloadTaskFinished(resourceId: String) {

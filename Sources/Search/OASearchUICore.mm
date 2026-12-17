@@ -18,6 +18,7 @@
 #import "OASearchCoreAPI.h"
 #import "OAPOIHelper.h"
 #import "OAUtilities.h"
+#import "OAMapUtils.h"
 #import "OASearchResultMatcher.h"
 #import "OASearchCoreFactory.h"
 #import "OACustomSearchPoiFilter.h"
@@ -28,6 +29,7 @@
 #import "OAPOI.h"
 #import "OsmAnd_Maps-Swift.h"
 #import "OAMemoryLog.h"
+#import "OASharedSearchUICore.h"
 
 #include <OsmAndCore.h>
 #include <OsmAndCore/Utilities.h>
@@ -57,6 +59,8 @@ typedef NS_ENUM(NSInteger, EOAResultCompareStep) {
 
 @interface OASearchUICore ()
 
+- (OASearchResultCollection *)performShallowSearch:(Class)cl text:(NSString *)text matcher:(OAResultMatcher<OASearchResult *> *)matcher resortAll:(BOOL)resortAll removeDuplicates:(BOOL)removeDuplicates searchSettings:(OASearchSettings *)searchSettings;
+
 @end
 
 const static NSArray<NSNumber *> *compareStepValues = @[@(EOATopVisible),
@@ -77,6 +81,7 @@ const static NSArray<NSNumber *> *compareStepValues = @[@(EOATopVisible),
 @property (nonatomic) OASearchPhrase *phrase;
 @property (nonatomic) CLLocation *loc;
 @property (nonatomic) BOOL sortByName;
+@property (nonatomic) OASearchSortType sortType;
 
 @end
 
@@ -90,10 +95,17 @@ const static NSArray<NSNumber *> *compareStepValues = @[@(EOATopVisible),
         _phrase = phrase;
         _loc = [phrase getLastTokenLocation];
         _sortByName = [phrase isSortByName];
-    
+        _sortType = [[phrase getSettings] getSortType];
+
         __weak OASearchResultComparator *weakSelf = self;
         _comparator = ^NSComparisonResult(OASearchResult * _Nonnull o1, OASearchResult * _Nonnull o2)
         {
+            if (weakSelf.sortType == OASearchSortTypeOnlyByDistance)
+            {
+                NSComparisonResult r = [weakSelf compareDistance:o1 o2:o2];
+                if (r != NSOrderedSame)
+                    return r;
+            }
             for (NSNumber *stepN in compareStepValues)
             {
                 EOAResultCompareStep step = (EOAResultCompareStep) stepN.integerValue;
@@ -105,6 +117,21 @@ const static NSArray<NSNumber *> *compareStepValues = @[@(EOATopVisible),
         };
     }
     return self;
+}
+
+- (NSComparisonResult)compareDistance:(OASearchResult *)o1 o2:(OASearchResult *)o2
+{
+    if (!o1.location || !o2.location)
+    {
+        if (o1.location == o2.location)
+            return NSOrderedSame;
+        return o1.location ? NSOrderedDescending : NSOrderedAscending;
+    }
+    if (!_loc)
+        return NSOrderedSame;
+    double distance1 = [OAMapUtils getDistance:_loc.coordinate second:o1.location.coordinate];
+    double distance2 = [OAMapUtils getDistance:_loc.coordinate second:o2.location.coordinate];
+    return [OAUtilities compareDouble:distance1 y:distance2];
 }
 
 // -1 - means 1st is less (higher) than 2nd
@@ -259,6 +286,10 @@ const static NSArray<NSNumber *> *compareStepValues = @[@(EOATopVisible),
 
 - (instancetype)initWithPhrase:(OASearchPhrase *)phrase
 {
+    // a collection of results of the shared search is one as well
+    if (![self isKindOfClass:OASharedSearchResultCollection.class] && [phrase isKindOfClass:OASharedSearchPhrase.class])
+        return [[OASharedSearchResultCollection alloc] initWithPhrase:phrase];
+
     self = [super init];
     if (self)
     {
@@ -374,7 +405,7 @@ const static NSArray<NSNumber *> *compareStepValues = @[@(EOATopVisible),
             NSNumber *osmIdObj = (that.obfId == [OAMapObject getInvalidObfId] || (int64_t)that.obfId < 0) ? nil : @(osmId);
             NSString *wikidata = [that getWikidata];
 
-            if (that.isRouteTrack)
+            if (that.isRouteTrack || that.isSuperRoute)
             {
                 osmIdObj = nil;
                 wikidata = nil; // do not merge routes
@@ -518,6 +549,26 @@ const static NSArray<NSNumber *> *compareStepValues = @[@(EOATopVisible),
     return unique;
 }
 
+- (NSArray<OASearchResult *> *)getVisibleSpatialSearchResults
+{
+    return [self getCurrentSearchResults];
+}
+
+- (BOOL)isSkipSorting
+{
+    return NO;
+}
+
+- (BOOL)hasMoreSpatialSearchResults
+{
+    return NO;
+}
+
+- (BOOL)showMoreSpatialSearchResults
+{
+    return NO;
+}
+
 - (NSArray<OASearchResult *> *) getCurrentSearchResults
 {
     return [NSArray arrayWithArray:_searchResults];
@@ -541,7 +592,7 @@ const static NSArray<NSNumber *> *compareStepValues = @[@(EOATopVisible),
 
     for (OASearchResult *s in _searchResults) {
         const auto amenity = std::dynamic_pointer_cast<const OsmAnd::Amenity>(s.amenity);
-        if (!amenity || (s.alternateName && s.alternateName.length > 0)) {
+        if (!amenity || s.addressName.length > 0) {
             continue;
         }
         [OASearchResultCollection updateSearchResultAddress:s amenity:amenity dominatedCity:dominatedCity];
@@ -714,6 +765,33 @@ const static NSArray<NSNumber *> *compareStepValues = @[@(EOATopVisible),
     }
 }
 
++ (OASearchResult *)searchResultWithPoi:(OAPOI *)poi phrase:(OASearchPhrase *)phrase
+{
+    OASearchSettings *settings = [phrase getSettings];
+    OASearchResult *result = [[OASearchResult alloc] initWithPhrase:phrase];
+    result.object = poi;
+    result.objectType = EOAObjectTypePoi;
+    result.location = [[CLLocation alloc] initWithLatitude:poi.latitude longitude:poi.longitude];
+    result.preferredZoom = PREFERRED_POI_ZOOM;
+    NSString *name = [poi getName:[settings getLang] transliterate:[settings isTransliterate]];
+    result.localeName = name.length > 0 ? name : [poi getSubTypeStr];
+    result.cityName = poi.cityName;
+
+    NSString *city = result.cityName ?: @"";
+    NSString *street = [poi getAdditionalInfo:@"addr_street"];
+    if (street.length == 0)
+    {
+        result.addressName = city;
+    }
+    else
+    {
+        NSString *houseNumber = [poi getAdditionalInfo:@"addr_housenumber"];
+        NSString *addr = houseNumber.length > 0 ? [NSString stringWithFormat:@"%@ %@", street, houseNumber] : street;
+        result.addressName = [self createAddressString:result.cityName mainCity:[self getMainCityName:city] dominatedCity:nil addr:addr];
+    }
+    return result;
+}
+
 + (void) updateSearchResultAddress:(OASearchResult *)s amenity:(std::shared_ptr<const OsmAnd::Amenity>)amenity dominatedCity:(NSString *)dominatedCity
 {
     NSString *city = s.cityName ?: @"";
@@ -721,7 +799,7 @@ const static NSArray<NSNumber *> *compareStepValues = @[@(EOATopVisible),
     QString qStreetName = [OASearchResultCollection getAdditionalInfo:amenity key:"addr_street"];
     if (qStreetName.isEmpty())
     {
-        s.alternateName = city;
+        s.addressName = city;
     }
     else
     {
@@ -733,7 +811,7 @@ const static NSArray<NSNumber *> *compareStepValues = @[@(EOATopVisible),
         {
             addr = [NSString stringWithFormat:@"%@ %@", streetName, hno];
         }
-        s.alternateName = [self createAddressString:s.cityName mainCity:mainCity dominatedCity:dominatedCity addr:addr];
+        s.addressName = [self createAddressString:s.cityName mainCity:mainCity dominatedCity:dominatedCity addr:addr];
     }
 }
 
@@ -782,17 +860,35 @@ const static NSArray<NSNumber *> *compareStepValues = @[@(EOATopVisible),
     return nil;
 }
 
-- (OASearchResultCollection *) shallowSearch:(Class)cl text:(NSString *)text matcher:(OAResultMatcher<OASearchResult *> *)matcher
+- (void)shallowSearchAsync:(Class)cl text:(NSString *)text matcher:(OAResultMatcher<OASearchResult *> *)matcher completion:(void (^)(OASearchResultCollection *))completion
 {
-    return [self shallowSearch:cl text:text matcher:matcher resortAll:YES removeDuplicates:YES];
+    [self shallowSearchAsync:cl text:text matcher:matcher resortAll:YES removeDuplicates:YES completion:completion];
 }
 
-- (OASearchResultCollection *) shallowSearch:(Class)cl text:(NSString *)text matcher:(OAResultMatcher<OASearchResult *> *)matcher resortAll:(BOOL)resortAll removeDuplicates:(BOOL)removeDuplicates
+- (void)shallowSearchAsync:(Class)cl text:(NSString *)text matcher:(OAResultMatcher<OASearchResult *> *)matcher resortAll:(BOOL)resortAll removeDuplicates:(BOOL)removeDuplicates completion:(void (^)(OASearchResultCollection *))completion
 {
-    return [self shallowSearch:cl text:text matcher:matcher resortAll:resortAll removeDuplicates:removeDuplicates searchSettings:_searchSettings];
+    [self shallowSearchAsync:cl text:text matcher:matcher resortAll:resortAll removeDuplicates:removeDuplicates searchSettings:[self getSearchSettings] completion:completion];
 }
 
-- (OASearchResultCollection *) shallowSearch:(Class)cl text:(NSString *)text matcher:(OAResultMatcher<OASearchResult *> *)matcher resortAll:(BOOL)resortAll removeDuplicates:(BOOL)removeDuplicates searchSettings:(OASearchSettings *)searchSettings
+- (void)shallowSearchAsync:(Class)cl text:(NSString *)text matcher:(OAResultMatcher<OASearchResult *> *)matcher resortAll:(BOOL)resortAll removeDuplicates:(BOOL)removeDuplicates searchSettings:(OASearchSettings *)searchSettings completion:(void (^)(OASearchResultCollection *))completion
+{
+    OASearchSettings *settings = [[OASearchSettings alloc] initWithSettings:searchSettings];
+    dispatch_async(_taskQueue, ^{
+        OASearchResultCollection *collection = nil;
+        @try
+        {
+            collection = [self performShallowSearch:cl text:text matcher:matcher resortAll:resortAll removeDuplicates:removeDuplicates searchSettings:settings];
+        }
+        @catch (NSException *error)
+        {
+            NSLog(@"OASearchUICore.shallowSearchAsync error %@", error);
+        }
+        if (completion)
+            completion(collection);
+    });
+}
+
+- (OASearchResultCollection *) performShallowSearch:(Class)cl text:(NSString *)text matcher:(OAResultMatcher<OASearchResult *> *)matcher resortAll:(BOOL)resortAll removeDuplicates:(BOOL)removeDuplicates searchSettings:(OASearchSettings *)searchSettings
 {
     OASearchCoreAPI *api = [self getApiByClass:cl];
     if (api)
@@ -859,6 +955,11 @@ const static NSArray<NSNumber *> *compareStepValues = @[@(EOATopVisible),
 }
 
 
+- (OASearchResultCollection *)createResultCollectionForPhrase:(OASearchPhrase *)phrase api:(id)api
+{
+    return [[OASearchResultCollection alloc] initWithPhrase:phrase];
+}
+
 - (OASearchResultCollection *) getCurrentSearchResult
 {
     return _currentSearchResult;
@@ -897,6 +998,9 @@ const static NSArray<NSNumber *> *compareStepValues = @[@(EOATopVisible),
 
 - (BOOL) filterOneResult:(OASearchResult *)object phrase:(OASearchPhrase *)phrase
 {
+    if (![phrase isSearchTypeAllowed:object.objectType])
+        return NO;
+
     OANameStringMatcher *nameStringMatcher = [phrase getFirstUnknownNameStringMatcher];
     return [nameStringMatcher matches:object.localeName] || [nameStringMatcher matchesMap:object.otherNames];
 }

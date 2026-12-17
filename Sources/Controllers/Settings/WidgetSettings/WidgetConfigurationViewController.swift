@@ -36,7 +36,6 @@ final class WidgetConfigurationViewController: OABaseButtonsViewController, Widg
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        tableView.setContentOffset(CGPoint(x: 0, y: 1), animated: false)
         if createNew && !WidgetType.isComplexWidget(widgetInfo.widget.widgetType?.id ?? "") {
             if let selectedAppMode {
                 widgetConfigurationParams = ["selectedAppMode": selectedAppMode]
@@ -45,6 +44,15 @@ final class WidgetConfigurationViewController: OABaseButtonsViewController, Widg
             widgetConfigurationParams = [:]
         }
         configureNavigationButtons()
+    }
+    
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        if createNew {
+            widgetInfo.discardSettings()
+        } else {
+            widgetInfo.applySettings(selectedAppMode)
+        }
     }
     
     override func registerCells() {
@@ -96,7 +104,9 @@ final class WidgetConfigurationViewController: OABaseButtonsViewController, Widg
             outCell = cell
         } else if item.cellType == OASwitchTableViewCell.reuseIdentifier {
             let cell = tableView.dequeueReusableCell(withIdentifier: OASwitchTableViewCell.reuseIdentifier, for: indexPath) as! OASwitchTableViewCell
-            cell.descriptionVisibility(false)
+            let hasDescr = !(item.descr ?? "").isEmpty
+            cell.descriptionVisibility(hasDescr)
+            cell.descriptionLabel.text = item.descr
             let hasIcon = item.iconName != nil
             cell.titleLabel.text = item.title
             cell.switchView.removeTarget(nil, action: nil, for: .allEvents)
@@ -105,16 +115,16 @@ final class WidgetConfigurationViewController: OABaseButtonsViewController, Widg
                 if !createNew {
                     selected = pref.get(selectedAppMode)
                 } else {
-                    if let value = widgetConfigurationParams?[pref.key] as? Bool {
-                        selected = value
-                    } else {
-                        selected = pref.defValue
-                    }
+                    selected = (widgetConfigurationParams?[pref.key] as? Bool)
+                        ?? (item.obj(forKey: "initial_value") as? Bool)
+                        ?? pref.defValue
                 }
                 
                 if createNew, !WidgetType.isComplexWidget(widgetInfo.widget.widgetType?.id ?? ""), pref.key.hasPrefix("simple_widget_show_icon") {
                     widgetConfigurationParams?["isVisibleIcon"] = selected
                 }
+            } else {
+                selected = item.bool(forKey: "value")
             }
             
             cell.switchView.isOn = selected
@@ -352,10 +362,13 @@ final class WidgetConfigurationViewController: OABaseButtonsViewController, Widg
                 vc.appMode = selectedAppMode
                 vc.screenTitle = item.descr ?? item.title
                 vc.pref = item.obj(forKey: "pref") as? OACommonPreference
-                if let widgetConfigurationParams, let pref = vc.pref, let value = widgetConfigurationParams[pref.key] {
+                if let pref = vc.pref, let value = widgetConfigurationParams?[pref.key] {
                     vc.widgetConfigurationParams = [pref.key: value]
                 } else {
                     vc.widgetConfigurationParams = [:]
+                    if createNew {
+                        vc.widgetConfigurationSelectedValue = item.obj(forKey: "initial_value") as? String
+                    }
                 }
                 vc.onWidgetChangeParamsAction = { [weak self] params in
                     guard let self,
@@ -396,8 +409,8 @@ final class WidgetConfigurationViewController: OABaseButtonsViewController, Widg
         isFirstGenerateData = false
         if widgetInfo.key == WidgetType.markersTopBar.id || widgetInfo.key.hasPrefix(WidgetType.markersTopBar.id + MapWidgetInfo.DELIMITER) {
             OsmAndApp.swiftInstance().data.destinationsChangeObservable.notifyEvent()
-        } else if widgetInfo.key == WidgetType.radiusRuler.id || widgetInfo.key.hasPrefix(WidgetType.radiusRuler.id + MapWidgetInfo.DELIMITER) {
-            (widgetInfo.widget as? RulerDistanceWidget)?.updateRulerObservable.notifyEvent()
+        } else if !createNew, let rulerWidget = widgetInfo.widget as? RulerDistanceWidget {
+            rulerWidget.onRulerUpdate()
         } else if let textWidget = self.widgetInfo.widget as? OBDTextWidget {
             textWidget.updatePrefs(prefsChanged: true)
         }
@@ -459,6 +472,12 @@ final class WidgetConfigurationViewController: OABaseButtonsViewController, Widg
         
         let indexPath = IndexPath(row: sw.tag & 0x3FF, section: sw.tag >> 10)
         let data = tableData.item(for: indexPath)
+        if widgetInfo.handleSwitchChanged(data, isOn: sw.isOn) {
+            if let key = data.key {
+                widgetConfigurationParams?[key] = sw.isOn
+            }
+            return false
+        }
         
         let pref = data.obj(forKey: "pref") as! OACommonBoolean
         if !createNew {

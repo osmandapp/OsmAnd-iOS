@@ -1,0 +1,15 @@
+<svg width="140" height="140" viewBox="0 0 140 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="16" y="8" width="108" height="124" rx="20" fill="#2F2442"/>
+  <rect x="20" y="12" width="100" height="116" rx="16" fill="#5CC3E5"/>
+  <path d="M20 28C20 19.163 27.163 12 36 12H104C112.837 12 120 19.163 120 28V40H20V28Z" fill="#FFD400"/>
+  <path d="M20 112H120C120 120.837 112.837 128 104 128H36C27.163 128 20 120.837 20 112Z" fill="#FFD400"/>
+  <rect x="94" y="46" width="26" height="8" rx="1" fill="#FFD400"/>
+  <rect x="27" y="98" width="8" height="8" rx="1" fill="#FFFFFF"/>
+  <circle cx="30.5" cy="50.5" r="4.5" fill="#FFFFFF"/>
+  <circle cx="43.5" cy="50.5" r="4.5" fill="#FFFFFF"/>
+  <circle cx="30.5" cy="63.5" r="4.5" fill="#FFFFFF"/>
+  <circle cx="95.5" cy="102" r="4.5" fill="#FFFFFF"/>
+  <circle cx="108.5" cy="102" r="4.5" fill="#FFFFFF"/>
+  <circle cx="108.5" cy="89" r="4.5" fill="#FFFFFF"/>
+  <path d="M20 70H120" stroke="#2F2442" stroke-opacity="0.24" stroke-width="1.25" stroke-dasharray="3 3"/>
+</svg>

@@ -48,8 +48,16 @@ NS_ASSUME_NONNULL_BEGIN
                                              text:(NSString *)text
                                               tag:(NSInteger)tag;
 - (BOOL)isAppearanceChanged;
+- (BOOL)isIconNameChanged:(nullable NSString *)iconName;
+- (BOOL)isBackgroundIconNameChanged:(nullable NSString *)backgroundIconName;
+- (nullable UIColor *)appearanceColor;
+- (NSString *)appearanceIconName;
+- (nullable NSString *)appearanceBackgroundIconName;
+- (void)changeSaveButtonAvailabilityWithGroup;
 - (nullable OAFavoriteGroup *)existingGroupFor:(nullable NSString *)name;
 - (BOOL)allowsValidationForGroupName;
+- (BOOL)isGroupNameValid:(NSString *)name;
+- (void)generateActionSection;
 
 - (PoiIconCollectionHandler *) getPoiIconCollectionHandler;
 

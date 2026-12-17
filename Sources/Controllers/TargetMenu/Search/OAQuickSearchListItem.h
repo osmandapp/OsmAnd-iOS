@@ -8,9 +8,11 @@
 
 #import <Foundation/Foundation.h>
 #import "OADistanceDirection.h"
+#if defined(__cplusplus)
 #import "OACity.h"
+#endif
 
-@class OASearchResult, OAPointDescription, OASGpxDataItem;
+@class OASearchResult, OAPointDescription, OASGpxDataItem, OAHistoryItem;
 
 typedef NS_ENUM(NSInteger, EOAQuickSearchListItemType)
 {
@@ -35,6 +37,11 @@ typedef NS_ENUM(NSInteger, EOAQuickSearchListItemType)
 + (NSString *)getIconName:(OASearchResult *)searchResult;
 + (NSString *)getItemIcon:(OAPointDescription *)pd;
 + (NSString *)getTypeName:(OASearchResult *)searchResult;
+// the type of a poi without its address or city, for a list that shows the address on a line of its own
++ (NSString *)getPoiTypeNameWithoutAddress:(OASearchResult *)searchResult;
++ (OAHistoryItem *)historyItem:(OASearchResult *)searchResult;
++ (OAHistoryItem *)categoryHistoryItem:(OASearchResult *)searchResult;
++ (OAHistoryItem *)trackHistoryItem:(OASearchResult *)searchResult;
 
 
 - (OADistanceDirection *)getEvaluatedDistanceDirection:(BOOL)decelerating;

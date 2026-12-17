@@ -36,7 +36,9 @@ class WidgetGroupItemsViewController: OABaseNavbarViewController {
         let settings = OAAppSettings.sharedManager()
         let appMode = settings.applicationMode.get()
         let layoutMode = settings.useSeparateLayouts.get(appMode) ? NSNumber(value: screenLayoutMode.rawValue) : nil
-        let widgetInfos: [MapWidgetInfo] = widgetRegistry.widgets(forAppMode: appMode, layoutMode: layoutMode)
+        let widgetInfos: [MapWidgetInfo] = widgetRegistry.widgets(forAppMode: appMode,
+                                                                 layoutMode: layoutMode,
+                                                                 screenLayoutMode: screenLayoutMode.rawValue)
         for widget in sortedWidgets {
             guard let widgetInfo = widgetInfos.first(where: { $0.widgetType() == widget && !$0.isCustomWidget() }) else { continue }
             let row = section.createNewRow()

@@ -31,6 +31,7 @@
 #import "OANativeUtilities.h"
 #import "OATransportRouteController.h"
 #import "OAFavoriteViewController.h"
+#import "OARouteTargetSelectionViewController.h"
 #import "OAFavoritesHelper.h"
 #import "OAPlugin.h"
 #import "OAParkingPositionPlugin.h"
@@ -38,6 +39,7 @@
 #import "OAMapDownloadController.h"
 #import "OAShareMenuActivity.h"
 #import "OAPOI.h"
+#import "OAPOILocationType.h"
 #import "OAWikiMenuViewController.h"
 #import "OAGPXWptViewController.h"
 #import "OAButton.h"
@@ -134,6 +136,8 @@ static const NSInteger _buttonsCount = 4;
     CGFloat _headerOffset;
     CGFloat _fullOffset;
     CGFloat _fullScreenOffset;
+
+    BOOL _rotationInProgress;
 
     BOOL _hideButtons;
     BOOL _hiding;
@@ -370,6 +374,19 @@ static const NSInteger _buttonsCount = 4;
     [self.customController applyGradient:useGradient alpha:alpha];
 }
 
+- (CGFloat)effectiveStatusBarHeight
+{
+    UIWindow *window = self.window ?: self.parentView.window ?: [OARootViewController instance].view.window;
+    CGFloat safeAreaTop = MAX(self.safeAreaInsets.top, window.safeAreaInsets.top);
+    return MAX(safeAreaTop, window.windowScene.statusBarManager.statusBarFrame.size.height);
+}
+
+- (CGFloat)effectiveRightSafeAreaInset
+{
+    UIWindow *window = self.window ?: self.parentView.window ?: [OARootViewController instance].view.window;
+    return MAX(MAX(self.safeAreaInsets.right, self.parentView.safeAreaInsets.right), window.safeAreaInsets.right);
+}
+
 - (void) updateToolbarFrame:(BOOL)landscape
 {
     if (_toolbarAnimating)
@@ -431,7 +448,7 @@ static const NSInteger _buttonsCount = 4;
     [self.parentView addSubview:self.customController.navBar];
     
     BOOL showTopControls = [self.customController showTopControls];
-    _toolbarHeight = showTopControls ? _customController.getNavBarHeight : OAUtilities.getStatusBarHeight;
+    _toolbarHeight = showTopControls ? _customController.getNavBarHeight : [self effectiveStatusBarHeight];
     
     [self.menuViewDelegate targetUpdateControlsLayout:showTopControls customStatusBarStyle:[OAAppSettings sharedManager].isAppMapNightMode ? UIStatusBarStyleLightContent : UIStatusBarStyleDarkContent];
     
@@ -480,7 +497,7 @@ static const NSInteger _buttonsCount = 4;
         else
             newTopToolbarFrame.origin.y = -newTopToolbarFrame.size.height;
      
-        _toolbarHeight = OAUtilities.getStatusBarHeight;
+        _toolbarHeight = [self effectiveStatusBarHeight];
 
         [self.menuViewDelegate targetUpdateControlsLayout:NO customStatusBarStyle:UIStatusBarStyleDefault];
 
@@ -587,8 +604,14 @@ static const NSInteger _buttonsCount = 4;
     return self.superview && [self getTopToolbarAlpha] == 1.;
 }
 
-- (CGFloat) toolbarHeight
+- (CGFloat)toolbarHeight
 {
+    if ([self.customController isKindOfClass:OARouteTargetSelectionViewController.class])
+    {
+        BOOL toolbarVisible = self.superview && !_hiding && !self.customController.navBar.hidden;
+        return toolbarVisible ? CGRectGetHeight(self.customController.navBar.bounds) : [self effectiveStatusBarHeight];
+    }
+
     return _toolbarHeight;
 }
 
@@ -621,6 +644,7 @@ static const NSInteger _buttonsCount = 4;
 
 - (void) prepareForRotation:(UIInterfaceOrientation)toInterfaceOrientation
 {
+    [self cancelScrollingForRotation];
     if ([self isLandscapeSupported] && [OAUtilities isLandscape:toInterfaceOrientation])
     {
         [self showTopToolbarWithAnimation:NO forceToShowIfTypeFloating:NO];
@@ -628,9 +652,80 @@ static const NSInteger _buttonsCount = 4;
     }
 }
 
+- (void)cancelScrollingForRotation
+{
+    NSAssert(NSThread.isMainThread, @"Context menu gestures must be cancelled on the main thread");
+    // Both rotation callbacks may run. Cancel the gesture only once per transition.
+    if (_rotationInProgress)
+        return;
+    _rotationInProgress = YES;
+    [self cancelScrollingInView:self];
+}
+
+- (void)finishRotation
+{
+    if (!_hiding)
+    {
+        // Recompute geometry without snapping the current scroll position to a mode anchor.
+        [self doLayoutSubviews:NO];
+        if (![self isLandscape])
+            [self updateModeAfterRotation];
+        [self setNeedsLayout];
+    }
+    _rotationInProgress = NO;
+}
+
+- (void)updateModeAfterRotation
+{
+    // Match normal drag mode selection, but keep the current reading position.
+    CGFloat offsetY = self.contentOffset.y;
+    CGFloat headerDist = ABS(offsetY - _headerOffset);
+    CGFloat expandedDist = ABS(offsetY - _fullOffset);
+    CGFloat fullScreenDist = ABS(offsetY - _fullScreenOffset);
+    BOOL supportFull = !self.customController || [self.customController supportFullMenu];
+    BOOL supportFullScreen = !self.customController || [self.customController supportFullScreen];
+
+    if (headerDist < expandedDist && headerDist < fullScreenDist)
+    {
+        [self requestHeaderOnlyMode:NO];
+    }
+    else if (expandedDist < headerDist && expandedDist < fullScreenDist && supportFull)
+    {
+        [self requestFullMode:NO];
+    }
+    else if (supportFullScreen)
+    {
+        [self requestFullScreenMode:NO];
+    }
+    else
+    {
+        [self requestHeaderOnlyMode:NO];
+    }
+}
+
+- (void)cancelScrollingInView:(UIView *)view
+{
+    if ([view isKindOfClass:UIScrollView.class])
+    {
+        UIScrollView *scrollView = (UIScrollView *)view;
+        // Cancel the current touch sequence before the menu changes geometry.
+        // Keep disabled recognizers disabled (e.g. non-scrolling details tables).
+        UIPanGestureRecognizer *pan = scrollView.panGestureRecognizer;
+        if (pan.enabled)
+        {
+            pan.enabled = NO;
+            pan.enabled = YES;
+        }
+        [scrollView setContentOffset:scrollView.contentOffset animated:NO];
+    }
+    for (UIView *subview in view.subviews)
+        [self cancelScrollingInView:subview];
+}
+
 - (void) clearCustomControllerIfNeeded
 {
-    _toolbarHeight = OAUtilities.getStatusBarHeight;
+    _rotationInProgress = NO;
+    _toolbarHeight = [self effectiveStatusBarHeight];
     
     _bottomBarVisible = NO;
     _bottomBarHeight = 0.;
@@ -876,7 +971,7 @@ static const NSInteger _buttonsCount = 4;
         if ([self isLandscape])
         {
             frame.origin.x = -DeviceScreenWidth;
-            frame.origin.y = OAUtilities.getStatusBarHeight;
+            frame.origin.y = 0.;
             self.frame = frame;
 
             frame.origin.x = 0.0;
@@ -909,10 +1004,7 @@ static const NSInteger _buttonsCount = 4;
     else
     {
         CGRect frame = self.frame;
-        if ([self isLandscape])
-            frame.origin.y = OAUtilities.getStatusBarHeight;
-        else
-            frame.origin.y = 0;
+        frame.origin.y = 0.;
         
         self.frame = frame;
         CFTimeInterval animationDuration = (CACurrentMediaTime() - animationStartTime) * 1000.0;
@@ -1014,6 +1106,11 @@ static const NSInteger _buttonsCount = 4;
     [self stopLocationUpdate];
 }
 
+- (BOOL)isHiding
+{
+    return _hiding;
+}
+
 - (BOOL) preHide
 {
     if (self.customController)
@@ -1077,7 +1174,7 @@ static const NSInteger _buttonsCount = 4;
     {
         [self doLayoutSubviews:NO];
 
-        if ([_customController showDetailsButton])
+        if ([_customController showDetailsButton] && [_customController isKindOfClass:OATargetInfoViewController.class])
         {
             NSIndexPath *collapseDetailsCellIndex = [NSIndexPath indexPathForRow:0 inSection:0];
             [((OATargetInfoViewController *)_customController).tableView reloadRowsAtIndexPaths:@[collapseDetailsCellIndex] withRowAnimation:UITableViewRowAnimationAutomatic];
@@ -1090,6 +1187,15 @@ static const NSInteger _buttonsCount = 4;
     [self doLayoutSubviews:YES];
 }
 
+- (BOOL)shouldUseSingleLineAddress
+{
+    // Parking uses this label for the remaining time and parking date on separate lines.
+    if (_sliderView.hidden || _showFull || _showFullScreen || _targetPoint.type == OATargetParking)
+        return NO;
+
+    return ![self.customController getAttributedTypeStr];
+}
+
 - (CGPoint) doLayoutSubviews:(BOOL)adjustOffset
 {
     [self doUpdateUI];
@@ -1098,6 +1204,7 @@ static const NSInteger _buttonsCount = 4;
     {
         _showFull = NO;
         _showFullScreen = NO;
+        [self onMenuStateChanged];
     }
     BOOL hasVisibleToolbar = self.customController && [self.customController hasTopToolbar] && !self.customController.navBar.hidden;
     BOOL hasVisibleBottomBar = self.customController && [self.customController hasBottomToolbar] && !self.customController.bottomToolBarView.hidden;
@@ -1116,6 +1223,7 @@ static const NSInteger _buttonsCount = 4;
     CGFloat itemsX = 16.0 + [OAUtilities getLeftMargin];
     CGFloat topLabelY = _targetPoint.type == OATargetRouteDetails ? 16.0 : 20.0;
     CGFloat controlButtonsHeight = [self calculateControlButtonsHeight];
+    CGFloat rightSafe = landscape ? 0. : [self effectiveRightSafeAreaInset];
     
     CGRect sliderFrame = _sliderView.frame;
     sliderFrame.origin.x = _containerView.frame.size.width / 2 - _sliderView.frame.size.width / 2;
@@ -1133,16 +1241,36 @@ static const NSInteger _buttonsCount = 4;
         textX += 10.0;
     CGFloat width = (landscape ? (OAUtilities.isIPad ? [self getViewWidthForPad] : kInfoViewLandscapeWidth) + [OAUtilities getLeftMargin] : DeviceScreenWidth);
     
-    CGFloat labelPreferredWidth = width - textX - 40.0 - [OAUtilities getLeftMargin];
+    CGFloat labelPreferredWidth = width - textX - 40.0 - [OAUtilities getLeftMargin] - rightSafe;
     
+    BOOL singleLineAddress = [self shouldUseSingleLineAddress];
+    // For a selected map location, the resolved address replaces the title placeholder.
+    // Keep that title at one line while collapsed as well as the address subtitle.
+    BOOL singleLineTitle = singleLineAddress && _targetPoint.type == OATargetPOI
+        && [_targetPoint.targetObj isKindOfClass:OAPOI.class]
+        && [((OAPOI *)_targetPoint.targetObj).type isKindOfClass:OAPOILocationType.class]
+        && ([_targetPoint.title isEqualToString:OALocalizedString(@"map_no_address")]
+            || [_targetPoint.title isEqualToString:_targetPoint.titleAddress]);
+    _addressLabel.numberOfLines = singleLineTitle ? 1 : 0;
     _addressLabel.preferredMaxLayoutWidth = labelPreferredWidth;
-    CGFloat addressHeight = [OAUtilities calculateTextBounds:_addressLabel.text width:labelPreferredWidth font:_addressLabel.font].height;
+    CGFloat addressHeight = singleLineTitle
+        ? ceil(_addressLabel.font.lineHeight)
+        : [OAUtilities calculateTextBounds:_addressLabel.text width:labelPreferredWidth font:_addressLabel.font].height;
     _addressLabel.frame = CGRectMake(itemsX, topLabelY, labelPreferredWidth, addressHeight);
     if ([_addressLabel isDirectionRTL])
         _addressLabel.textAlignment = NSTextAlignmentRight;
     
+    // Reserve one line in the collapsed menu so an asynchronously loaded address cannot
+    // change the menu height. Allow wrapping after expansion to show the full address.
+    _coordinateLabel.numberOfLines = singleLineAddress ? 1 : 0;
     CGFloat coordinateHeight;
-    if (_coordinateLabel.attributedText)
+    if (singleLineAddress)
+    {
+        UIFont *typeFont = [UIFont scaledSystemFontOfSize:15.0 weight:UIFontWeightSemibold];
+        UIFont *addressFont = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
+        coordinateHeight = ceil(MAX(typeFont.lineHeight, addressFont.lineHeight));
+    }
+    else if (_coordinateLabel.attributedText)
         coordinateHeight = [OAUtilities calculateTextBounds:_coordinateLabel.attributedText width:labelPreferredWidth].height;
     else
         coordinateHeight = [OAUtilities calculateTextBounds:_coordinateLabel.text width:labelPreferredWidth font:_coordinateLabel.font].height;
@@ -1230,6 +1358,9 @@ static const NSInteger _buttonsCount = 4;
     CGFloat infoViewHeight = (!self.customController || [self.customController hasInfoView]) && !_hideButtons ? _backViewRoute.bounds.size.height : 0;
     
     _topView.frame = CGRectMake(0.0, 0.0, width, topViewHeight);
+    CGRect imageFrame = _imageView.frame;
+    imageFrame.origin.x = width - rightSafe - kMargin - imageFrame.size.width;
+    _imageView.frame = imageFrame;
     _controlButtonsView.hidden = controlButtonsHeight == 0;
     if (!_controlButtonsView.hidden)
     {
@@ -1241,7 +1372,7 @@ static const NSInteger _buttonsCount = 4;
         _controlButtonRight.enabled = self.customController.rightControlButton && !self.customController.rightControlButton.disabled;
         _controlButtonDownload.enabled = self.customController.downloadControlButton && !self.customController.downloadControlButton.disabled;
         CGFloat x = itemsX;
-        CGFloat w = (width - 32.0 - 8.0 - [OAUtilities getLeftMargin]) / 2.0;
+        CGFloat w = (width - 32.0 - 8.0 - [OAUtilities getLeftMargin] - rightSafe) / 2.0;
         CGFloat downloadY = 4.0;
         CGRect leftControlButtonFrame = CGRectMake(x, 4.0, w, 32.0);
         x += w + 8.0;
@@ -1260,18 +1391,18 @@ static const NSInteger _buttonsCount = 4;
             if (![_controlButtonDownload isDirectionRTL])
                 _controlButtonDownload.frame = CGRectMake(itemsX, downloadY, w, 32.0);
             else
-                _controlButtonDownload.frame = CGRectMake(width - itemsX - w, downloadY, w, 32.0);
+                _controlButtonDownload.frame = CGRectMake(width - rightSafe - kMargin - w, downloadY, w, 32.0);
         }
         if (!_downloadProgressBar.hidden && !_downloadProgressLabel.hidden && !_downloadCancelButton.hidden)
         {
-            CGFloat viewWidth = width - 32.0 - OAUtilities.getLeftMargin;
+            CGFloat viewWidth = width - 32.0 - OAUtilities.getLeftMargin - rightSafe;
             _downloadProgressLabel.frame = CGRectMake(itemsX, downloadY, viewWidth, 17.0);
             _downloadCancelButton.frame = CGRectMake(viewWidth - 15.0, CGRectGetMaxY(_downloadProgressLabel.frame) - 10.0, 30.0, 30.0);
             _downloadProgressBar.frame = CGRectMake(itemsX, CGRectGetMaxY(_downloadProgressLabel.frame) + 5.0, viewWidth - _downloadCancelButton.frame.size.width - 16.0, 5.0);
         }
     }
     CGFloat containerViewHeight = topViewHeight + controlButtonsHeight + buttonsHeight + infoViewHeight;
-    _containerView.frame = CGRectMake(0.0, landscape ? (toolBarHeight > 0 ? toolBarHeight : [OAUtilities getStatusBarHeight]) : DeviceScreenHeight - containerViewHeight - self.customController.detailsButtonHeight, width, containerViewHeight);
+    _containerView.frame = CGRectMake(0.0, landscape ? (toolBarHeight > 0 ? toolBarHeight : [self effectiveStatusBarHeight]) : DeviceScreenHeight - containerViewHeight - self.customController.detailsButtonHeight, width, containerViewHeight);
     CGFloat bottomToolBarHeight = self.customController.hasBottomToolbar ? self.customController.bottomToolBarView.frame.size.height : 0.0;
     
     if (self.customController && [self.customController hasContent])
@@ -1303,7 +1434,9 @@ static const NSInteger _buttonsCount = 4;
     else
         _fullScreenOffset = _headerY + topViewHeight - toolBarHeight;
     
-    CGFloat contentHeight = _headerY + _fullScreenHeight;
+    // The details row belongs to the content view, whose origin excludes this height.
+    // Match its actual bottom so scrolling cannot expose the map below the card.
+    CGFloat contentHeight = _headerY + _fullScreenHeight - detailsButtonHeight;
     
     if (landscape)
     {
@@ -1315,6 +1448,10 @@ static const NSInteger _buttonsCount = 4;
         _topOverscrollView.hidden = YES;
     }
     _bottomOverscrollView.frame = CGRectMake(0, contentHeight, width, 1000.0);
+    if (self.customController && ![self.customController hasContent])
+        _bottomOverscrollView.backgroundColor = self.customController.contentView.backgroundColor;
+    else
+        _bottomOverscrollView.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
 
     self.frame = CGRectMake(0, 0, width, DeviceScreenHeight);
     self.contentInset = UIEdgeInsetsMake(0, 0, self.customController ? self.customController.keyboardSize.height : 0, 0);
@@ -1356,7 +1493,7 @@ static const NSInteger _buttonsCount = 4;
     _buttonsView.frame = CGRectMake(0.0, _topView.frame.origin.y + topViewHeight + controlButtonsHeight, width, infoViewHeight + heightWithMargin);
     _buttonsColoredView.frame = CGRectMake(0.0, kOATargetPointButtonsViewHeight, width, _buttonsView.frame.size.height - kOATargetPointButtonsViewHeight);
 
-    CGFloat backViewWidth = (_buttonsView.frame.size.width - leftSafe - kMargin * 2 - kButtonsSideMargin * (_buttonsCount - 1)) / _buttonsCount;
+    CGFloat backViewWidth = (_buttonsView.frame.size.width - leftSafe - rightSafe - kMargin * 2 - kButtonsSideMargin * (_buttonsCount - 1)) / _buttonsCount;
     CGFloat x = leftSafe + kMargin;
     if ([_backViewRoute isDirectionRTL])
     {
@@ -1366,7 +1503,7 @@ static const NSInteger _buttonsCount = 4;
         x += backViewWidth + kButtonsSideMargin;
         _backView2.frame = CGRectMake(x, kButtonsTopMargin, backViewWidth, kOATargetPointButtonsViewHeight - kButtonsBottomMargin);
         x += backViewWidth + kButtonsSideMargin;
-        _backView1.frame = CGRectMake(x, kButtonsTopMargin, _buttonsView.frame.size.width - x - kMargin, kOATargetPointButtonsViewHeight - kButtonsBottomMargin);
+        _backView1.frame = CGRectMake(x, kButtonsTopMargin, _buttonsView.frame.size.width - x - kMargin - rightSafe, kOATargetPointButtonsViewHeight - kButtonsBottomMargin);
     }
     else
     {
@@ -1376,7 +1513,7 @@ static const NSInteger _buttonsCount = 4;
         x += backViewWidth + kButtonsSideMargin;
         _backView3.frame = CGRectMake(x, kButtonsTopMargin, backViewWidth, kOATargetPointButtonsViewHeight - kButtonsBottomMargin);
         x += backViewWidth + kButtonsSideMargin;
-        _backView4.frame = CGRectMake(x, kButtonsTopMargin, _buttonsView.frame.size.width - x - kMargin, kOATargetPointButtonsViewHeight - kButtonsBottomMargin);
+        _backView4.frame = CGRectMake(x, kButtonsTopMargin, _buttonsView.frame.size.width - x - kMargin - rightSafe, kOATargetPointButtonsViewHeight - kButtonsBottomMargin);
     }
     if (_backView4.hidden)
         _backView4.hidden = NO;
@@ -1428,7 +1565,7 @@ static const NSInteger _buttonsCount = 4;
         [_buttonRoute setImage:[UIImage imageNamed:ACImageNameLeftMenuIconNavigation].imageWithHorizontallyFlippedOrientation forState:UIControlStateNormal];
         _buttonRoute.semanticContentAttribute = UISemanticContentAttributeForceLeftToRight;
         _buttonRoute.titleEdgeInsets = UIEdgeInsetsMake(0, 4, 0, 0);
-        _buttonShowInfo.frame = CGRectMake(_backViewRoute.frame.size.width - _buttonShowInfo.frame.size.width - kMargin, 5, _buttonShowInfo.frame.size.width, _buttonShowInfo.frame.size.height);
+        _buttonShowInfo.frame = CGRectMake(_backViewRoute.frame.size.width - _buttonShowInfo.frame.size.width - kMargin - rightSafe, 5, _buttonShowInfo.frame.size.width, _buttonShowInfo.frame.size.height);
     }
     else
     {
@@ -1436,7 +1573,7 @@ static const NSInteger _buttonsCount = 4;
         [_buttonRoute setImage:[UIImage imageNamed:ACImageNameLeftMenuIconNavigation] forState:UIControlStateNormal];
         _buttonRoute.semanticContentAttribute = UISemanticContentAttributeForceRightToLeft;
         _buttonRoute.imageEdgeInsets = UIEdgeInsetsMake(0, 4, 0, 0);
-        _buttonRoute.frame = CGRectMake(_backViewRoute.frame.size.width - _buttonRoute.frame.size.width - kMargin, 5, _buttonRoute.frame.size.width + 4, _buttonRoute.frame.size.height);
+        _buttonRoute.frame = CGRectMake(_backViewRoute.frame.size.width - _buttonRoute.frame.size.width - kMargin - rightSafe, 5, _buttonRoute.frame.size.width + 4, _buttonRoute.frame.size.height);
     }
     [_buttonFavorite setSemanticContentAttribute:UISemanticContentAttributeForceLeftToRight];
     [_buttonShare setSemanticContentAttribute:UISemanticContentAttributeForceLeftToRight];
@@ -1754,6 +1891,8 @@ static const NSInteger _buttonsCount = 4;
     else
     {
         self.addressStr = _targetPoint.titleAddress;
+        // Restore the default font when reusing an attributed subtitle for plain text.
+        _coordinateLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
     }
         
     [_coordinateLabel setText:self.addressStr];
@@ -2059,13 +2198,22 @@ static const NSInteger _buttonsCount = 4;
 
 - (IBAction) buttonFavoriteClicked:(id)sender
 {
+    // a favorite target can come without its item (e.g. the "Add favorite" quick action), then it is added, not edited
+    OAFavoriteItem *item = nil;
     if (self.targetPoint.type == OATargetFavorite)
+    {
+        if ([self.targetPoint.targetObj isKindOfClass:OAFavoriteItem.class])
+            item = self.targetPoint.targetObj;
+        else if ([self.customController isKindOfClass:OAFavoriteViewController.class])
+            item = ((OAFavoriteViewController *) self.customController).favorite;
+    }
+
+    if (item)
     {
         self.customController.topToolbarType = ETopToolbarTypeFixed;
         [self showFullMenu];
         [self.customController activateEditing];
-        
-        OAFavoriteItem *item = self.targetPoint.targetObj;
+
         [self.menuViewDelegate targetPointEditFavorite:item];
         return;
     }
@@ -2279,7 +2427,7 @@ static const NSInteger _buttonsCount = 4;
     if (alpha > 0)
     {
         CGFloat a = _fullOffset;
-        CGFloat c = self.contentOffset.y - [OAUtilities getStatusBarHeight];
+        CGFloat c = self.contentOffset.y - [self effectiveStatusBarHeight];
         alpha = c / a;
         if (alpha < 0)
             alpha = 0.0;
@@ -2298,7 +2446,7 @@ static const NSInteger _buttonsCount = 4;
     CGFloat alpha = self.alpha;
     if (alpha > 0 && ![self isLandscape])
     {
-        CGFloat a = _headerY - [OAUtilities getStatusBarHeight];
+        CGFloat a = _headerY - [self effectiveStatusBarHeight];
         CGFloat b = _headerY - self.customController.navBar.frame.size.height;
         CGFloat c = self.contentOffset.y + self.customController.navBar.frame.size.height;
         alpha = (c - b) / (a - b);
@@ -2430,8 +2578,11 @@ static const NSInteger _buttonsCount = 4;
         newOffset = _customController.needsLayoutOnModeChange ? [self doLayoutSubviews:NO] : [self calculateNewOffset];
         if (!_showFullScreen)
         {
+            // Rotation keeps the reading position; a normal drag snaps to the mode anchor.
+            BOOL useCurrentOffset = _rotationInProgress;
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.05 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-                [self.menuViewDelegate targetViewHeightChanged:[self getVisibleHeightWithOffset:newOffset] animated:YES];
+                CGFloat height = useCurrentOffset ? [self getVisibleHeight] : [self getVisibleHeightWithOffset:newOffset];
+                [self.menuViewDelegate targetViewHeightChanged:height animated:YES];
             });
         }
     }
@@ -2631,6 +2782,8 @@ static const NSInteger _buttonsCount = 4;
     if (copysign(1.0, newOffset.y - targetContentOffset->y) != copysign(1.0, velocity.y))
     {
         dispatch_async(dispatch_get_main_queue(), ^{
+            if (_rotationInProgress)
+                return;
             [self setContentOffset:newOffset animated:YES];
         });
     }
@@ -2642,6 +2795,12 @@ static const NSInteger _buttonsCount = 4;
 
 - (void) scrollViewWillEndDragging:(UIScrollView *)scrollView withVelocity:(CGPoint)velocity targetContentOffset:(inout CGPoint *)targetContentOffset
 {
+    // Cancelling the pan during rotation must not select a mode or dismiss the menu.
+    if (_rotationInProgress)
+    {
+        *targetContentOffset = scrollView.contentOffset;
+        return;
+    }
     //BOOL slidingUp = velocity.y > 0;
     BOOL slidingDown = velocity.y < -0.3;
     

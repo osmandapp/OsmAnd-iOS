@@ -31,6 +31,9 @@ final class MigrationManager: NSObject {
         case migrateCoordinateGridFormatIds
         case migrateKeepScreenOnMode
         case migrateLegacyRouteWidgets
+        case migrateTerrainTransparencyToAlpha255
+        case migrateLastUsedFavoriteIcons
+        case migrateWidgetVisibilityArrays
     }
     
     private enum LegacyWidgetPanelOrder {
@@ -68,6 +71,10 @@ final class MigrationManager: NSObject {
         if isFirstLaunch {
             MigrationKey.allCases.forEach { defaults.set(true, forKey: $0.rawValue) }
         } else {
+            if !defaults.bool(forKey: MigrationKey.migrateWidgetVisibilityArrays.rawValue) {
+                migrateWidgetVisibilityArrays(OAApplicationMode.allPossibleValues())
+                defaults.set(true, forKey: MigrationKey.migrateWidgetVisibilityArrays.rawValue)
+            }
 
             /*  Migration 1, sync with android
 
@@ -158,6 +165,22 @@ final class MigrationManager: NSObject {
                 migrateCoordinateGridFormatIds()
                 defaults.set(true, forKey: MigrationKey.migrateCoordinateGridFormatIds.rawValue)
             }
+            if !defaults.bool(forKey: MigrationKey.migrateTerrainTransparencyToAlpha255.rawValue) {
+                migrateTerrainTransparencyToAlpha255()
+                defaults.set(true, forKey: MigrationKey.migrateTerrainTransparencyToAlpha255.rawValue)
+            }
+            if !defaults.bool(forKey: MigrationKey.migrateLastUsedFavoriteIcons.rawValue) {
+                migrateLastUsedFavoriteIcons()
+                defaults.set(true, forKey: MigrationKey.migrateLastUsedFavoriteIcons.rawValue)
+            }
+        }
+    }
+
+    private func migrateLastUsedFavoriteIcons() {
+        let storedIcons = settings.lastUsedFavIcons.get()
+        let icons = settings.lastUsedFavIcons.normalizedIcons(storedIcons)
+        if icons != storedIcons {
+            settings.lastUsedFavIcons.set(icons)
         }
     }
 
@@ -215,6 +238,24 @@ final class MigrationManager: NSObject {
         }
     }
 
+    @nonobjc
+    func migrateWidgetVisibilityArrays(_ modes: [OAApplicationMode]) {
+        let preferences = [settings.mapInfoControls] + ScreenLayoutMode.allCases.map {
+            settings.mapInfoControls(NSNumber(value: $0.rawValue))
+        }
+        for mode in modes {
+            for preference in preferences where preference.isSet(for: mode) {
+                guard let entries = preference.getPrefValue(mode) as? [Any] else { continue }
+                // Older imports split semicolon-separated IDs into arrays of arrays.
+                let ids = entries.flatMap { entry in
+                    (entry as? [Any] ?? [entry]).compactMap { $0 as? String }
+                }
+                let visibility = ids.filter { !$0.isEmpty }.joined(separator: SETTINGS_SEPARATOR)
+                preference.restoreProfileString(visibility, mode: mode)
+            }
+        }
+    }
+
     private func migrateWidgetLayoutPreferences() {
         let sourceVisibility = settings.mapInfoControls(nil)
         let sourceCustomKeys = settings.customWidgetKeys(nil)
@@ -244,6 +285,17 @@ final class MigrationManager: NSObject {
             if !defaults.bool(forKey: MigrationKey.migrateLegacyRouteWidgets.rawValue) {
                 keepLegacyRouteWidgetsForCustomizedProfiles()
                 defaults.set(true, forKey: MigrationKey.migrateLegacyRouteWidgets.rawValue)
+            }
+        }
+    }
+
+    // Terrain transparency was stored in percent, now it is 0-255 alpha like on Android.
+    private func migrateTerrainTransparencyToAlpha255() {
+        for type in TerrainMode.TerrainType.allCases {
+            let pref = settings.registerIntPreference(type.name + "_transparency", defValue: Int32(TerrainMode.defaultTransparency(type))).makeProfile()
+            for mode in OAApplicationMode.allPossibleValues() where pref.isSet(for: mode) {
+                let percent = min(max(pref.get(mode), 0), 100)
+                pref.set(Int32((Double(percent) * 2.55).rounded(.up)), mode: mode)
             }
         }
     }
@@ -867,16 +919,26 @@ final class MigrationManager: NSObject {
 
     // MARK: - Import old versions
 
-    func changeJsonMigrationToV2(_ json: [String: String]) -> [String: String] {
+    func changeJsonMigrationToV2(_ json: [String: Any]) -> [String: String]? {
 
         // change keys inside old json import file after "Migration 1"
 
         let changeSettingKeys = [
+            "mapInfoControls": "map_info_controls",
             "top_widget_panel_order": "widget_top_panel_order",
             "bottom_widget_panel_order": "widget_bottom_panel_order",
             "shared_string_automatic": "driving_region_automatic",
             "external_input_device": "selected_external_input_device",
-            "star_watcher_settings": "astronomy_settings"
+            "star_watcher_settings": "astronomy_settings",
+            "HILLSHADE_min_zoom": "hillshade_min_zoom",
+            "HILLSHADE_max_zoom": "hillshade_max_zoom",
+            "HILLSHADE_transparency": "hillshade_transparency",
+            "SLOPE_min_zoom": "slope_min_zoom",
+            "SLOPE_max_zoom": "slope_max_zoom",
+            "SLOPE_transparency": "slope_transparency",
+            "HEIGHT_min_zoom": "height_min_zoom",
+            "HEIGHT_max_zoom": "height_max_zoom",
+            "HEIGHT_transparency": "height_transparency"
         ]
 
         let changeWidgetIds = [
@@ -896,9 +958,21 @@ final class MigrationManager: NSObject {
             "map_info_controls"
         ]
         
-        let json = changeRouteRecalculationValuesForJson(json)
+        var settings = json
+        let visibilityKeys = ["mapInfoControls", "map_info_controls"] + ScreenLayoutMode.allCases.map {
+            "\($0.key)_map_info_controls"
+        }
+        for key in visibilityKeys where !(settings[key] is String) {
+            settings.removeValue(forKey: key)
+        }
+        if settings["map_info_controls"] != nil {
+            settings.removeValue(forKey: "mapInfoControls")
+        }
+        guard let stringSettings = settings as? [String: String] else { return nil }
+        let json = changeRouteRecalculationValuesForJson(stringSettings)
+        let replacedKeys = Set(json.keys.compactMap { changeSettingKeys[$0] })
 
-        return Dictionary(uniqueKeysWithValues: json.map {
+        return Dictionary(uniqueKeysWithValues: json.filter { !replacedKeys.contains($0.key) }.map {
             var settingKey = $0
             var value = $1
             if let newKey = changeSettingKeys[settingKey], !newKey.isEmpty {

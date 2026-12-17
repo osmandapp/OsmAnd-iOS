@@ -880,7 +880,7 @@ static std::shared_ptr<const OsmAnd::Amenity> OAGetAmenityFromSearchResult(const
     poi.cityName = amenity->getCityFromTagGroups(QString::fromNSString(lang)).toNSString();
     
     NSMutableDictionary *names = [NSMutableDictionary dictionary];
-    NSString *nameLocalized = [OAPOIHelper processLocalizedNames:amenity->localizedNames nativeName:amenity->nativeName names:names];
+    NSString *nameLocalized = [OAPOIHelper processLocalizedNames:amenity->localizedNames nativeName:amenity->nativeName region:amenity->regionName names:names];
     if (nameLocalized.length > 0)
         poi.nameLocalized = nameLocalized;
     
@@ -984,7 +984,7 @@ static std::shared_ptr<const OsmAnd::Amenity> OAGetAmenityFromSearchResult(const
     for (NSString *key in sharedNames)
         localizedNames.insert(QString::fromNSString(key), QString::fromNSString(sharedNames[key]));
     NSMutableDictionary *names = [NSMutableDictionary dictionary];
-    NSString *nameLocalized = [OAPOIHelper processLocalizedNames:localizedNames nativeName:QString::fromNSString(poi.name) names:names];
+    NSString *nameLocalized = [OAPOIHelper processLocalizedNames:localizedNames nativeName:QString::fromNSString(poi.name) region:QString::fromNSString([amenity getRegionName]) names:names];
     if (nameLocalized.length > 0)
         poi.nameLocalized = nameLocalized;
 

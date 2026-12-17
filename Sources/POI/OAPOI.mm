@@ -110,6 +110,11 @@ static NSArray<NSString *> *const HIDING_EXTENSIONS_AMENITY_TAGS = @[
     NSDictionary<NSString *, NSString *> *_sharedDisplayNames;
 }
 
+- (nullable NSString *)getTransliterationRegion
+{
+    return self.regionName;
+}
+
 - (void)setSharedAmenity:(OASAmenity *)sharedAmenity
 {
     _sharedAmenity = sharedAmenity;

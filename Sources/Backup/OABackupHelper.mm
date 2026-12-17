@@ -39,6 +39,8 @@
 
 #define kUpdateIdOperation @"Update order id"
 
+static NSString * const kRegistrationDeviceId = @"osmandCloudRegistrationDeviceId";
+
 static NSString *INFO_EXT = @"info";
 
 static NSString *SERVER_URL = @"https://osmand.net";
@@ -158,9 +160,19 @@ static const NSUInteger EMPTY_TRASH_CHUNK_SIZE = 50;
     return !_executor.isSuspended;
 }
 
-- (NSString *) getIosId
+- (NSString *)registrationDeviceId
 {
-    return _app.getUserIosId;
+    @synchronized (self)
+    {
+        NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+        NSString *deviceId = [defaults stringForKey:kRegistrationDeviceId];
+        if (deviceId.length == 0)
+        {
+            deviceId = NSUUID.UUID.UUIDString;
+            [defaults setObject:deviceId forKey:kRegistrationDeviceId];
+        }
+        return deviceId;
+    }
 }
 
 - (NSString *) getDeviceId
@@ -312,9 +324,7 @@ static const NSUInteger EMPTY_TRASH_CHUNK_SIZE = 50;
     NSMutableDictionary<NSString *, NSString *> *params = [NSMutableDictionary dictionary];
     params[@"email"] = [self getEmail];
     params[@"orderid"] = orderId;
-    NSString *iosId = [self getIosId];
-    if (iosId.length > 0)
-        params[@"deviceid"] = iosId;
+    params[@"deviceid"] = self.registrationDeviceId;
     OAOperationLog *operationLog = [[OAOperationLog alloc] initWithOperationName:@"updateOrderId" debug:BACKUP_DEBUG_LOGS];
     [OANetworkUtilities sendRequestWithUrl:UPDATE_ORDER_ID_URL params:params post:YES onComplete:^(NSData * _Nullable data, NSURLResponse * _Nullable response, NSError * _Nullable error) {
         int status;

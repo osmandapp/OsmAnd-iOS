@@ -47,9 +47,7 @@
     NSString *orderId = backupHelper.getOrderId;
     if (orderId)
         params[@"orderid"] = orderId;
-    NSString *deviceId = backupHelper.getIosId;
-    if (deviceId.length > 0)
-        params[@"deviceid"] = deviceId;
+    params[@"deviceid"] = backupHelper.registrationDeviceId;
     params[@"token"] = _token;
     params[@"lang"] = [OAUtilities currentLang];
     params[@"brand"] = @"Apple";

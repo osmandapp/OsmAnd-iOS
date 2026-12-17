@@ -7397,7 +7397,7 @@ static NSString *kOfflineKey = @"OFFLINE";
         _useSharedRouting = [[[OACommonBoolean withKey:useSharedRoutingKey defValue:NO] makeGlobal] makeShared];
         [_globalPreferences setObject:_useSharedRouting forKey:@"use_shared_routing"];
 
-        _useSharedSearch = [[[OACommonBoolean withKey:useSharedSearchKey defValue:NO] makeGlobal] makeShared];
+        _useSharedSearch = [[[OACommonBoolean withKey:useSharedSearchKey defValue:YES] makeGlobal] makeShared];
         [_globalPreferences setObject:_useSharedSearch forKey:@"use_shared_search"];
 
         _simulateOBDData = [[[OACommonBoolean withKey:simulateOBDDataKey defValue:NO] makeGlobal] makeShared];

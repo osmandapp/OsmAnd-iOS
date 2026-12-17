@@ -146,6 +146,7 @@ namespace
     QHash< QString, QList<OsmAnd::FColorARGB> > _cachedColors;
     QHash< QString, QList<OsmAnd::FColorARGB> > _cachedWallColors;
     NSMutableDictionary<NSString *, NSNumber *> *_cachedTrackWidth;
+    NSArray<OAGPXTrackWidth *> *_cachedTrackWidthPresets;
 
     NSOperationQueue *_splitLabelsQueue;
     NSObject* _splitLock;
@@ -182,6 +183,7 @@ namespace
     _gpxFiles = [NSMutableDictionary dictionary];
     _cachedTracks = [NSMutableDictionary dictionary];
     _cachedTrackWidth = [NSMutableDictionary dictionary];
+    self.appearanceCollection = [OAGPXAppearanceCollection sharedInstance];
 
     _plugin = (OASRTMPlugin *) [OAPluginsHelper getPlugin:OASRTMPlugin.class];
 
@@ -224,10 +226,6 @@ namespace
             [self refreshStartFinishPoints];
         });
     }
-
-    dispatch_async(dispatch_get_main_queue(), ^{
-        self.appearanceCollection = [OAGPXAppearanceCollection sharedInstance];
-    });
 
     return YES;
 }
@@ -827,17 +825,7 @@ colorizationScheme:(int)colorizationScheme
     if (points.size() > 1)
     {
         
-        CGFloat lineWidth;
-        if (_cachedTrackWidth[gpx.width])
-        {
-            lineWidth = _cachedTrackWidth[gpx.width].floatValue;
-        }
-        else
-        {
-            lineWidth = [self getLineWidth:gpx.width];
-            if (gpx)
-                _cachedTrackWidth[gpx.width] = @(lineWidth);
-        }
+        CGFloat lineWidth = [self cachedLineWidth:gpx.width];
 
         OsmAnd::FColorARGB colorARGB;
         if (gpx.color != 0)
@@ -921,16 +909,7 @@ colorizationScheme:(int)colorizationScheme
     if (points.size() > 1)
     {
         
-        CGFloat lineWidth;
-        if (_cachedTrackWidth[[gpx getWidthDefaultWidth:nil]])
-        {
-            lineWidth = _cachedTrackWidth[[gpx getWidthDefaultWidth:nil]].floatValue;
-        }
-        else
-        {
-            lineWidth = [self getLineWidth:[gpx getWidthDefaultWidth:nil]];
-            _cachedTrackWidth[[gpx getWidthDefaultWidth:nil]] = @(lineWidth);
-        }
+        CGFloat lineWidth = [self cachedLineWidth:[gpx getWidthDefaultWidth:nil]];
 
         OsmAnd::FColorARGB colorARGB;
         if ([gpx getColorDefColor:nil].intValue != 0)
@@ -1747,6 +1726,25 @@ colorizationScheme:(int)colorizationScheme
         _displayedPointsModifiedTimes = [self collectPointsModifiedTimes];
         _waypointsNightMode = self.nightMode;
     }
+}
+
+- (CGFloat)cachedLineWidth:(NSString *)gpxWidth
+{
+    NSArray<OAGPXTrackWidth *> *presets = [self.appearanceCollection getAvailableWidth];
+    if (presets != _cachedTrackWidthPresets)
+    {
+        [_cachedTrackWidth removeAllObjects];
+        _cachedTrackWidthPresets = presets;
+    }
+
+    NSNumber *cachedWidth = gpxWidth ? _cachedTrackWidth[gpxWidth] : nil;
+    if (cachedWidth)
+        return cachedWidth.floatValue;
+
+    CGFloat lineWidth = [self getLineWidth:gpxWidth];
+    if (gpxWidth)
+        _cachedTrackWidth[gpxWidth] = @(lineWidth);
+    return lineWidth;
 }
 
 - (CGFloat)getLineWidth:(NSString *)gpxWidth

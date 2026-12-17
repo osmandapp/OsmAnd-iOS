@@ -8,13 +8,14 @@ struct ActivityView: View {
         static let contentSpacing: CGFloat = 6
         static let contentPadding: CGFloat = 10
         static let dynamicIslandPadding: CGFloat = 0
-        static let dynamicIslandHorizontalPadding: CGFloat = 16
         static let detailsItemSpacing: CGFloat = 12
+        static let expandedStatusItemSpacing: CGFloat = 6
         static let detailsSpacerMinLength: CGFloat = 0
         static let descriptionTextSpacing: CGFloat = 2
         static let metricLabelSpacing: CGFloat = 2
         static let metricsSpacerMinLength: CGFloat = 8
         static let symbolSize: CGFloat = 42
+        static let expandedStatusSymbolSize: CGFloat = 28
         static let progressBarHeight: CGFloat = 4
         static let progressBarBackgroundOpacity = 0.12
         static let progressPercentageDecimalPlaces = 0
@@ -22,17 +23,37 @@ struct ActivityView: View {
         static let metricValueMinimumScaleFactor: CGFloat = 0.7
     }
 
+    static let expandedHorizontalPadding: CGFloat = 16
+
     let attributes: LiveActivityAttributes
     let state: LiveActivityContent
     var isDynamicIsland = false
     var isDataOutdated = false
 
     var body: some View {
-        contentView
-            // Keep the single-row recording layout within the Live Activity height limit.
-            .dynamicTypeSize(...(attributes.kind == .recording ? DynamicTypeSize.xxLarge : .accessibility5))
-            .foregroundStyle(.primary)
-            .accessibilityElement(children: .contain)
+        applyLiveActivityStyle(to: contentView)
+    }
+
+    var expandedRecordingHeaderView: some View {
+        applyLiveActivityStyle(
+            to: ViewThatFits(in: .horizontal) {
+                activityDetailsView()
+                activityDetailsView(isProminentSpeed: false)
+                    .dynamicTypeSize(...DynamicTypeSize.large)
+                activityDetailsView(isProminentSpeed: false)
+                    .dynamicTypeSize(...DynamicTypeSize.small)
+            }
+            .minimumScaleFactor(Constants.metricValueMinimumScaleFactor)
+            .padding(.horizontal, Self.expandedHorizontalPadding)
+        )
+    }
+
+    private var isExpandedRecording: Bool {
+        isDynamicIsland && attributes.kind == .recording
+    }
+
+    private var showsRecordingSpeed: Bool {
+        attributes.kind == .recording && !isDataOutdated && !state.isLocationUnavailable && !state.speedText.isEmpty
     }
 
     private var contentView: some View {
@@ -40,49 +61,39 @@ struct ActivityView: View {
             if !isDynamicIsland {
                 headerView
             }
-            activityDetailsView
+            if !isExpandedRecording {
+                activityDetailsView()
+                    .padding(.leading, isDynamicIsland && state.phase == .paused ? Self.expandedHorizontalPadding : Constants.dynamicIslandPadding)
+            }
             if !state.isLocationUnavailable, let progress = state.progress {
                 routeProgressView(progress)
             }
             if !state.isLocationUnavailable || attributes.kind == .recording {
                 tripMetricsView
-                    .padding(.horizontal, isDynamicIsland && attributes.kind == .navigation ? Constants.dynamicIslandHorizontalPadding : Constants.dynamicIslandPadding)
+                    .padding(.horizontal, isDynamicIsland && attributes.kind == .navigation ? Self.expandedHorizontalPadding : Constants.dynamicIslandPadding)
             }
         }
         .padding(isDynamicIsland ? Constants.dynamicIslandPadding : Constants.contentPadding)
-        .padding(.horizontal, isDynamicIsland && attributes.kind == .recording ? Constants.dynamicIslandHorizontalPadding : Constants.dynamicIslandPadding)
+        .padding(.horizontal, isExpandedRecording ? Self.expandedHorizontalPadding : Constants.dynamicIslandPadding)
     }
 
     private var activityDescriptionAccessibilityLabel: String {
         let title = attributes.kind == .recording ? state.accessibilityTitle(for: .recording) : ""
         let distance = !state.isLocationUnavailable && attributes.kind == .navigation && state.phase != .paused ? state.turnDistanceText : ""
-        let distanceDescription = distance.isEmpty ? "" : "\(localizedString("shared_string_distance")): \(distance)"
+        let distanceDescription = distance.isEmpty ? "" : "\(state.localizedString("shared_string_distance")): \(distance)"
         return [title, distanceDescription, state.displayedSubtitle].filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
     private var recordingElevationAccessibilityLabel: String {
-        let uphill = String(format: localizedString("ltr_or_rtl_combine_via_colon"), localizedString("map_widget_trip_recording_uphill"), state.uphillText)
-        let downhill = String(format: localizedString("ltr_or_rtl_combine_via_colon"), localizedString("map_widget_trip_recording_downhill"), state.downhillText)
-        return String(format: localizedString("ltr_or_rtl_combine_via_comma"), uphill, downhill)
+        let uphill = String(format: state.localizedString("ltr_or_rtl_combine_via_colon"), state.localizedString("map_widget_trip_recording_uphill"), state.uphillText)
+        let downhill = String(format: state.localizedString("ltr_or_rtl_combine_via_colon"), state.localizedString("map_widget_trip_recording_downhill"), state.downhillText)
+        return String(format: state.localizedString("ltr_or_rtl_combine_via_comma"), uphill, downhill)
     }
 
     private var appNameView: some View {
         Text(attributes.appName)
             .font(.subheadline.bold())
-            .foregroundStyle(Color.iconColorSelected)
-    }
-
-    private var activityDetailsView: some View {
-        HStack(spacing: Constants.detailsItemSpacing) {
-            if !isDynamicIsland || attributes.kind == .recording {
-                activitySymbolView
-            }
-            activityDescriptionView
-            Spacer(minLength: Constants.detailsSpacerMinLength)
-            if !isDataOutdated, !state.isLocationUnavailable, attributes.kind == .recording, !state.speedText.isEmpty {
-                recordingSpeedView
-            }
-        }
+            .foregroundStyle(LiveActivityColors.accent)
     }
 
     private var activityDescriptionView: some View {
@@ -102,7 +113,7 @@ struct ActivityView: View {
     }
 
     private var activityTitleView: some View {
-        Text(state.isLocationUnavailable ? localizedString("shared_string_location_unknown") : state.title)
+        Text(state.isLocationUnavailable ? state.localizedString("shared_string_location_unknown") : state.title)
             .font(.subheadline.weight(.semibold))
             .lineLimit(Constants.singleLineLimit)
     }
@@ -123,18 +134,18 @@ struct ActivityView: View {
     }
 
     private var distanceView: some View {
-        metricView(state.distanceText, label: localizedString("shared_string_distance"))
-            .accessibilityLabel(localizedString(attributes.kind == .navigation ? "map_widget_distance_to_destination" : "shared_string_distance"))
+        metricView(state.distanceText, label: state.localizedString("shared_string_distance"))
+            .accessibilityLabel(state.localizedString(attributes.kind == .navigation ? "map_widget_distance_to_destination" : "shared_string_distance"))
     }
 
     private var durationView: some View {
-        metricView(state.durationText, label: localizedString(attributes.kind == .navigation ? "shared_string_time" : "map_widget_trip_recording_duration"))
-            .accessibilityLabel(localizedString(attributes.kind == .navigation ? "map_widget_time_to_destination" : "map_widget_trip_recording_duration"))
+        metricView(state.durationText, label: state.localizedString(attributes.kind == .navigation ? "shared_string_time" : "map_widget_trip_recording_duration"))
+            .accessibilityLabel(state.localizedString(attributes.kind == .navigation ? "map_widget_time_to_destination" : "map_widget_trip_recording_duration"))
     }
 
     private var recordingElevationView: some View {
-        metricView(String(format: localizedString("ltr_or_rtl_combine_via_slash"), state.uphillText, state.downhillText),
-                   label: String(format: localizedString("ltr_or_rtl_combine_via_slash"), localizedString("map_widget_trip_recording_uphill"), localizedString("map_widget_trip_recording_downhill")))
+        metricView(String(format: state.localizedString("ltr_or_rtl_combine_via_slash"), state.uphillText, state.downhillText),
+                   label: String(format: state.localizedString("ltr_or_rtl_combine_via_slash"), state.localizedString("map_widget_trip_recording_uphill"), state.localizedString("map_widget_trip_recording_downhill")))
             .accessibilityLabel(recordingElevationAccessibilityLabel)
             .accessibilityValue("")
     }
@@ -150,16 +161,17 @@ struct ActivityView: View {
     }
 
     private var navigationSummaryView: some View {
-        Text(!isDataOutdated && !state.isLocationUnavailable && !state.speedText.isEmpty ? state.speedText : localizedString("shared_string_navigation"))
+        Text(!isDataOutdated && !state.isLocationUnavailable && !state.speedText.isEmpty ? state.speedText : state.localizedString("shared_string_navigation"))
             .font(.caption).foregroundStyle(.secondary).lineLimit(Constants.singleLineLimit)
-            .accessibilityLabel(localizedString("shared_string_speed"))
+            .accessibilityLabel(state.localizedString("shared_string_speed"))
             .accessibilityValue(state.speedText)
             .accessibilityHidden(isDataOutdated || state.isLocationUnavailable || state.speedText.isEmpty)
     }
 
     private var activitySymbolView: some View {
-        ActivitySymbolView(kind: attributes.kind, state: state, isDataOutdated: isDataOutdated)
-            .frame(width: Constants.symbolSize, height: Constants.symbolSize)
+        let symbolSize = isExpandedRecording ? Constants.expandedStatusSymbolSize : Constants.symbolSize
+        return ActivitySymbolView(kind: attributes.kind, state: state, isDataOutdated: isDataOutdated)
+            .frame(width: symbolSize, height: symbolSize)
             // The adjacent description and metrics already include these details.
             .accessibilityValue("")
     }
@@ -174,10 +186,6 @@ struct ActivityView: View {
             .lineLimit(state.phase == .calculating ? nil : Constants.singleLineLimit)
     }
 
-    private var recordingSpeedView: some View {
-        metricView(state.speedText, label: localizedString("shared_string_speed"), isProminent: true, alignment: .trailing)
-    }
-
     @ViewBuilder private var tripMetricsView: some View {
         if attributes.kind == .recording {
             ViewThatFits(in: .horizontal) {
@@ -189,16 +197,43 @@ struct ActivityView: View {
         }
     }
 
+    private func activityDetailsView(isProminentSpeed: Bool = true) -> some View {
+        HStack(spacing: isExpandedRecording ? Constants.expandedStatusItemSpacing : Constants.detailsItemSpacing) {
+            if !isDynamicIsland || isExpandedRecording {
+                activitySymbolView
+            }
+            activityDescriptionView
+            Spacer(minLength: Constants.detailsSpacerMinLength)
+            if showsRecordingSpeed {
+                recordingSpeedView(isProminent: isProminentSpeed)
+            }
+        }
+    }
+
+    private func recordingSpeedView(isProminent: Bool) -> some View {
+        metricView(state.speedText, label: state.localizedString("shared_string_speed"), isProminent: isProminent, alignment: .trailing)
+    }
+
+    private func applyLiveActivityStyle<Content: View>(to content: Content) -> some View {
+        let layoutDirection = state.localizedLayoutDirection
+        return content
+            // Keep recording content within the Live Activity height limit.
+            .dynamicTypeSize(...(attributes.kind == .recording ? DynamicTypeSize.xxLarge : .accessibility5))
+            .foregroundStyle(.primary)
+            .accessibilityElement(children: .contain)
+            .transformEnvironment(\.layoutDirection) { $0 = layoutDirection ?? $0 }
+    }
+
     private func routeProgressView(_ progress: Double) -> some View {
         GeometryReader { geometry in
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.primary.opacity(Constants.progressBarBackgroundOpacity))
-                Capsule().fill(Color.iconColorSelected).frame(width: geometry.size.width * progress)
+                Capsule().fill(LiveActivityColors.accent).frame(width: geometry.size.width * progress)
             }
         }
         .frame(height: Constants.progressBarHeight)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(localizedString("shared_string_progress"))
+        .accessibilityLabel(state.localizedString("shared_string_progress"))
         .accessibilityValue(Text(progress, format: .percent.precision(.fractionLength(Constants.progressPercentageDecimalPlaces))))
     }
 
@@ -207,10 +242,10 @@ struct ActivityView: View {
             Text(arrivalTime, style: .time)
                 .font(.subheadline.bold()).monospacedDigit()
                 .lineLimit(Constants.singleLineLimit).minimumScaleFactor(Constants.metricValueMinimumScaleFactor)
-            Text(localizedString("access_arrival_time")).font(.caption2).foregroundStyle(.secondary).lineLimit(Constants.singleLineLimit)
+            Text(state.localizedString("access_arrival_time")).font(.caption2).foregroundStyle(.secondary).lineLimit(Constants.singleLineLimit)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(localizedString("access_arrival_time"))
+        .accessibilityLabel(state.localizedString("access_arrival_time"))
         .accessibilityValue(Text(arrivalTime, style: .time))
     }
 
@@ -257,7 +292,6 @@ struct ActivityView_Previews: PreviewProvider {
             preview(navigation, width: Constants.wideWidth).previewDisplayName("Large text · 430 pt")
                 .dynamicTypeSize(.accessibility3)
             preview(rtlNavigation, width: Constants.narrowWidth).previewDisplayName("RTL · 320 pt")
-                .environment(\.layoutDirection, .rightToLeft)
         }
     }
 
@@ -352,6 +386,7 @@ struct ActivityView_Previews: PreviewProvider {
 
     static var rtlNavigation: LiveActivityContent {
         var state = navigation
+        state.languageCode = "ar"
         state.title = "انعطف يمينًا ثم تابع السير"
         state.subtitle = "شارع الشيخ محمد بن راشد آل مكتوم"
         return state
@@ -367,7 +402,7 @@ struct ActivityView_Previews: PreviewProvider {
                                 width: CGFloat = Constants.previewWidth) -> some View {
         ActivityView(attributes: attributes(kind), state: state, isDataOutdated: isDataOutdated)
             .frame(width: width)
-            .background(Color.groupBg)
+            .background(LiveActivityColors.lockScreenBackground)
             .environment(\.colorScheme, .dark)
             .previewLayout(.sizeThatFits)
     }

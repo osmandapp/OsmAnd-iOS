@@ -302,6 +302,8 @@ class BaseLiveActivity {
 
     private func makeActivityContent(_ content: LiveActivityContent) -> ActivityKit.ActivityContent<LiveActivityContent> {
         var content = content
+        // The app's preferred language can differ from the widget process's language.
+        content.languageCode = Bundle.main.preferredLocalizations.first
         content.speedText = ""
         content.isLocationUnavailable = false
         // Paused activities show historical totals, which do not depend on live location updates.

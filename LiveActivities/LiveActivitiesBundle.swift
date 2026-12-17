@@ -1,6 +1,7 @@
 // Copyright © 2026 OsmAnd. All rights reserved.
 
 import ActivityKit
+import CoreFoundation
 import SwiftUI
 import WidgetKit
 
@@ -16,6 +17,7 @@ struct LiveActivityWidget: Widget {
         static let expandedSymbolSize: CGFloat = 36
         static let compactSymbolSize: CGFloat = 22
         static let compactDistanceMaxWidth: CGFloat = 64
+        static let compactHorizontalMargin: Double = 8
         static let expandedTextMinimumScaleFactor: CGFloat = 0.7
         static let compactDistanceMinimumScaleFactor: CGFloat = 0.6
         static let singleLineLimit = 1
@@ -33,64 +35,79 @@ struct LiveActivityWidget: Widget {
         }
     }
 
-    private var lockScreenBackgroundColor: Color {
-        // Keep the tint dark even when the Lock Screen initially provides a light appearance.
-        Color(uiColor: UIColor.groupBg.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark)))
+    private var systemLayoutDirection: LayoutDirection? {
+        // Compact slots follow the system preference even when the app has its own language.
+        let systemLanguages = CFPreferencesCopyValue("AppleLanguages" as CFString, kCFPreferencesAnyApplication,
+                                                     kCFPreferencesCurrentUser, kCFPreferencesCurrentHost) as? [String]
+        return systemLanguages?.first.flatMap(LayoutDirection.init(languageCode:))
     }
 
     private func lockScreenView(_ context: ActivityViewContext<LiveActivityAttributes>) -> some View {
         ActivityView(attributes: context.attributes, state: context.state, isDataOutdated: context.isStale)
             .widgetURL(deepLinkURL(for: context.attributes.kind))
-            .background(lockScreenBackgroundColor)
-            .activityBackgroundTint(lockScreenBackgroundColor)
+            .background(LiveActivityColors.lockScreenBackground)
+            .activityBackgroundTint(LiveActivityColors.lockScreenBackground)
             .activitySystemActionForegroundColor(.white)
             .environment(\.colorScheme, .dark)
     }
 
     private func dynamicIsland(_ context: ActivityViewContext<LiveActivityAttributes>) -> DynamicIsland {
-        DynamicIsland {
-            DynamicIslandExpandedRegion(.leading) {
-                expandedLeadingView(context)
+        let activityLayoutDirection = context.state.localizedLayoutDirection
+        let systemLayoutDirection = self.systemLayoutDirection
+        let swapsCompactRegions = activityLayoutDirection != nil && systemLayoutDirection != nil && activityLayoutDirection != systemLayoutDirection
+        // The expanded leading and trailing regions stay on the same physical sides in RTL.
+        let mirrorsExpandedRegions = activityLayoutDirection == .rightToLeft
+        let isNavigation = context.attributes.kind == .navigation
+        let maneuverPosition: DynamicIslandExpandedRegionPosition = mirrorsExpandedRegions ? .trailing : .leading
+        let expandedView = ActivityView(attributes: context.attributes, state: context.state, isDynamicIsland: true, isDataOutdated: context.isStale)
+        let island = DynamicIsland {
+            DynamicIslandExpandedRegion(isNavigation ? maneuverPosition : .center) {
+                if isNavigation {
+                    expandedManeuverView(context)
+                } else {
+                    expandedView.expandedRecordingHeaderView
+                }
             }
-            DynamicIslandExpandedRegion(.trailing) {
-                if context.attributes.kind == .navigation {
-                    expandedTrailingView(context)
+            DynamicIslandExpandedRegion(mirrorsExpandedRegions ? .leading : .trailing) {
+                if isNavigation {
+                    expandedTurnDistanceView(context)
                 }
             }
             DynamicIslandExpandedRegion(.bottom) {
-                expandedBottomView(context)
+                expandedView
             }
         } compactLeading: {
-            compactLeadingView(context)
+            compactRegion(context, showsSymbol: !swapsCompactRegions)
         } compactTrailing: {
-            compactTrailingView(context)
+            compactRegion(context, showsSymbol: swapsCompactRegions)
         } minimal: {
             minimalView(context)
         }
         .widgetURL(deepLinkURL(for: context.attributes.kind))
-        .keylineTint(Color.iconColorSelected)
+        .keylineTint(LiveActivityColors.accent)
+
+        guard systemLayoutDirection == .rightToLeft else { return island }
+        // Symmetric margins keep the mirrored compact content away from the island edges.
+        return island
+            .contentMargins(.horizontal, Constants.compactHorizontalMargin, for: .compactLeading)
+            .contentMargins(.horizontal, Constants.compactHorizontalMargin, for: .compactTrailing)
     }
 
     private func deepLinkURL(for kind: LiveActivityKind) -> URL? {
         kind == .recording ? DeepLinkAppRoute.tripRecording.url : nil
     }
 
-    @ViewBuilder
-    private func expandedLeadingView(_ context: ActivityViewContext<LiveActivityAttributes>) -> some View {
-        if context.attributes.kind == .recording {
-            Text(context.attributes.appName)
-                .font(.subheadline.bold())
-                .foregroundStyle(Color.iconColorSelected)
-                .lineLimit(Constants.singleLineLimit).minimumScaleFactor(Constants.expandedTextMinimumScaleFactor)
-                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-        } else {
-            activitySymbolView(context).frame(width: Constants.expandedSymbolSize, height: Constants.expandedSymbolSize)
-                // The bottom region reads distance and street details separately.
-                .accessibilityValue("")
-        }
+    private func expandedManeuverView(_ context: ActivityViewContext<LiveActivityAttributes>) -> some View {
+        let isPaused = context.state.phase == .paused
+        return activitySymbolView(context)
+            .frame(width: Constants.expandedSymbolSize, height: Constants.expandedSymbolSize, alignment: isPaused ? .leading : .center)
+            .padding(.leading, isPaused ? ActivityView.expandedHorizontalPadding : .zero)
+            .environment(\.layoutDirection, context.state.localizedLayoutDirection ?? .leftToRight)
+            // The bottom region reads distance and street details separately.
+            .accessibilityValue("")
     }
 
-    private func expandedTrailingView(_ context: ActivityViewContext<LiveActivityAttributes>) -> some View {
+    private func expandedTurnDistanceView(_ context: ActivityViewContext<LiveActivityAttributes>) -> some View {
         Text(displayedDistanceText(context))
             .font(.title3.bold()).monospacedDigit()
             .lineLimit(Constants.singleLineLimit).minimumScaleFactor(Constants.expandedTextMinimumScaleFactor)
@@ -98,20 +115,25 @@ struct LiveActivityWidget: Widget {
             .accessibilityHidden(true)
     }
 
-    private func expandedBottomView(_ context: ActivityViewContext<LiveActivityAttributes>) -> some View {
-        ActivityView(attributes: context.attributes, state: context.state, isDynamicIsland: true, isDataOutdated: context.isStale)
+    @ViewBuilder
+    private func compactRegion(_ context: ActivityViewContext<LiveActivityAttributes>, showsSymbol: Bool) -> some View {
+        if showsSymbol {
+            compactSymbolView(context)
+        } else {
+            compactDistanceView(context)
+        }
     }
 
-    private func compactLeadingView(_ context: ActivityViewContext<LiveActivityAttributes>) -> some View {
+    private func compactSymbolView(_ context: ActivityViewContext<LiveActivityAttributes>) -> some View {
         activitySymbolView(context).frame(width: Constants.compactSymbolSize, height: Constants.compactSymbolSize)
     }
 
-    private func compactTrailingView(_ context: ActivityViewContext<LiveActivityAttributes>) -> some View {
+    private func compactDistanceView(_ context: ActivityViewContext<LiveActivityAttributes>) -> some View {
         Text(displayedDistanceText(context))
             .font(.caption.bold()).monospacedDigit()
             .lineLimit(Constants.singleLineLimit).minimumScaleFactor(Constants.compactDistanceMinimumScaleFactor)
             .frame(maxWidth: Constants.compactDistanceMaxWidth)
-            // The leading symbol includes this distance in its VoiceOver description.
+            // The activity symbol includes this distance in its VoiceOver description.
             .accessibilityHidden(true)
     }
 

@@ -53,8 +53,10 @@ static const int kForecastStepsPerHour = 60.0 / kForecastStepDuration; // 24 ste
     NSMutableArray<NSNumber *> *markIndices = [NSMutableArray array];
     NSMutableArray<NSString *> *markTitles = [NSMutableArray array];
     NSInteger lastTitledHour = -1;
+    // A 24-hour day has 577 positions including both midnights. Use the actual day length when clocks change.
     for (NSInteger step = 0; ; step++)
     {
+        // Round the 2.5-minute offsets to whole minutes (0, 3, 5, 8, 10, 13, ...).
         NSTimeInterval offset = MIN(round(step * kForecastStepDuration) * 60, duration);
         NSDate *time = [startOfDay dateByAddingTimeInterval:offset];
         [timeValues addObject:time];
@@ -140,9 +142,10 @@ static const int kForecastStepsPerHour = 60.0 / kForecastStepDuration; // 24 ste
         return @"00:00";
     }
 
+    // Format the stored timestamp in local time. When clocks go back, 01:58 can be followed by 01:00.
     NSDateComponents *timeComponents = [NSCalendar.autoupdatingCurrentCalendar components:NSCalendarUnitHour | NSCalendarUnitMinute fromDate:_timeValues[index]];
     NSInteger hours = timeComponents.hour;
-    NSInteger minutes = timeComponents.minute; // 0, 3, 5, 8, 10, 13, 15 ...
+    NSInteger minutes = timeComponents.minute;
     NSString *hourString = [NSString stringWithFormat:@"%02ld", (long)hours];
     NSString *minuteString = [NSString stringWithFormat:@"%02ld", minutes];
     return [NSString stringWithFormat:@"%@:%@", hourString, minuteString];

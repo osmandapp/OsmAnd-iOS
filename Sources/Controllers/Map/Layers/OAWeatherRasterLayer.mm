@@ -207,6 +207,7 @@
         _timePeriodStart = [[NSDate now] timeIntervalSince1970] * 1000;
     
     int64_t dayStart = [OAOsmAndFormatter getStartOfDayForTime:_timePeriodStart / 1000] * 1000;
+    // A point 36 hours after dayStart is in the next local day, even across a clock change.
     int64_t dayEnd = [OAOsmAndFormatter getStartOfDayForTime:(dayStart + DAY_IN_MILLISECONDS * 3 / 2) / 1000] * 1000;
     if (dateTime < dayStart || dateTime > dayEnd)
     {

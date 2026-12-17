@@ -206,7 +206,7 @@ typedef NS_ENUM(NSInteger, EOAPluginScreenType) {
     [super viewWillAppear:animated];
 
     if (_screenType == EOAPluginScreenTypeProduct)
-    	[[OARootViewController instance] requestProductsWithProgress:YES reload:NO];
+        [[OARootViewController instance] requestProductsWithProgress:NO reload:NO];
 }
 
 - (void) viewWillLayoutSubviews

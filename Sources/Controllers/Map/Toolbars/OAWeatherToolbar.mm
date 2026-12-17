@@ -285,6 +285,23 @@ typedef NS_ENUM(NSInteger, EOAWeatherToolbarAnimationState) {
     return NO;
 }
 
+- (void)setHidden:(BOOL)hidden
+{
+    if (self.hidden == hidden)
+        return;
+
+    [super setHidden:hidden];
+    if (hidden)
+    {
+        [self stopAnimation];
+        [self.superview removeSpinner];
+    }
+    else
+    {
+        [self updateProgressBar];
+    }
+}
+
 + (CGFloat)bottomOffset
 {
     CGFloat bottomMargin = [OAUtilities getBottomMargin];
@@ -528,13 +545,16 @@ typedef NS_ENUM(NSInteger, EOAWeatherToolbarAnimationState) {
 
 - (void) updateProgressBar
 {
+    if (self.hidden)
+        return;
+
     if (_isDownloading || (_animationState != EOAWeatherToolbarAnimationStateIdle && [OAWeatherHelper.sharedInstance isProcessingTiles]))
     {
-        [[OARootViewController instance].view addSpinnerInCenterOfCurrentView:YES];
+        [self.superview addSpinnerInCenterOfCurrentView:YES];
     }
     else
     {
-        [[OARootViewController instance].view removeSpinner];
+        [self.superview removeSpinner];
     }
 }
 

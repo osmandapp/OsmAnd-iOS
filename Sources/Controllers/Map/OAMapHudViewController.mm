@@ -1498,6 +1498,9 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
 
 - (void)setWeatherToolbarMapWidget:(OAWeatherToolbar *)widget navBar:(WeatherNavigationBarView *)navBar
 {
+    if (_weatherToolbar != widget)
+        _weatherToolbar.hidden = YES;
+
     if (_weatherToolbar.superview)
         [_weatherToolbar removeFromSuperview];
     

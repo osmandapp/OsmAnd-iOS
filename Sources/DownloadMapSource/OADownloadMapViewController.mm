@@ -80,6 +80,8 @@ typedef OsmAnd::ResourcesManager::ResourceType OsmAndResourceType;
     OAResourceItem *_currentItem;
     NSUInteger _previewRequestGeneration;
     OAAutoObserverProxy* _framePreparedObserver;
+    CGRect _selectionRect;
+    __weak UIView *_selectionHostView;
 }
 
 - (UIView *) getMiddleView
@@ -159,7 +161,11 @@ typedef OsmAnd::ResourcesManager::ResourceType OsmAndResourceType;
 
 - (CGFloat) mapHeightKoef
 {
-    return 0.7;
+    if ([self isLandscape])
+        return 0.7;
+    // Portrait: the settings panel takes what is left under a square selection frame (like Android)
+    CGFloat koef = (DeviceScreenHeight - [self safeTopInset] - [self getNavBarHeight] - DeviceScreenWidth - 10.) / DeviceScreenHeight;
+    return MAX(koef, 0.4);
 }
 
 - (void) applyLocalization
@@ -208,6 +214,10 @@ typedef OsmAnd::ResourcesManager::ResourceType OsmAndResourceType;
     [self updateToolBar];
     _cancelButton.layer.cornerRadius = 9.0;
     _downloadButton.layer.cornerRadius = 9.0;
+    _downloadButton.titleLabel.adjustsFontSizeToFitWidth = YES;
+    _downloadButton.titleLabel.minimumScaleFactor = 0.6;
+    _downloadButton.titleLabel.lineBreakMode = NSLineBreakByClipping;
+    _downloadButton.contentEdgeInsets = UIEdgeInsetsMake(0., 8., 0., 8.);
     _mapView = [OARootViewController instance].mapPanel.mapViewController.mapView;
     _currentZoom = _mapView.zoom;
     _minZoomPickerIsShown = NO;
@@ -398,7 +408,10 @@ typedef OsmAnd::ResourcesManager::ResourceType OsmAndResourceType;
         return;
     }
     _currentItem = item;
-    OAMapTileDownloader *tileDownloader = [[OAMapTileDownloader alloc] initWithItem:[self getCurrentItem] minZoom:_minZoom maxZoom:_maxZoom];
+    // Take the area now: the map may move while the progress screen opens
+    [self calculateDownloadInfo];
+    const auto area = [self selectedArea31];
+    OAMapTileDownloader *tileDownloader = [[OAMapTileDownloader alloc] initWithItem:[self getCurrentItem] minZoom:_minZoom maxZoom:_maxZoom left31:area.left() top31:area.top() right31:area.right() bottom31:area.bottom()];
     DownloadMapProgressViewController *downloadMapProgressVC = [[DownloadMapProgressViewController alloc] initWithDownloader:tileDownloader numberOfTiles:_numberOfTiles];
     [[OARootViewController instance].navigationController pushViewController:downloadMapProgressVC animated:YES];
 }
@@ -408,14 +421,55 @@ typedef OsmAnd::ResourcesManager::ResourceType OsmAndResourceType;
     _numberOfTiles = 0;
     _downloadSize = 0;
     if (!_currentItem)
+    {
+        [self updateDownloadButtonTitle];
         return;
-    const auto visibleArea = _mapView.renderer->getMapState().visibleBBoxShifted;
+    }
+    const auto visibleArea = [self selectedArea31];
     for (int zoom = _minZoom; zoom <= _maxZoom; zoom++)
     {
         for (const auto& area : [OAResourcesUIHelper tileAreasFor:_currentItem visibleArea:visibleArea zoom:static_cast<OsmAnd::ZoomLevel>(zoom)])
             _numberOfTiles += (NSInteger(area.right()) - area.left() + 1) * (NSInteger(area.bottom()) - area.top() + 1);
     }
     _downloadSize = _numberOfTiles * 12000;
+    [self updateDownloadButtonTitle];
+}
+
+- (void)updateDownloadButtonTitle
+{
+    NSString *title = OALocalizedString(@"shared_string_download");
+    if (_numberOfTiles > 0)
+        title = [NSString stringWithFormat:@"%@ · %@", title, [NSByteCountFormatter stringFromByteCount:_downloadSize countStyle:NSByteCountFormatterCountStyleFile]];
+    [self.downloadButton setTitle:title forState:UIControlStateNormal];
+}
+
+// The 31-bit bounding box of the orange selection frame (not of the whole screen)
+- (OsmAnd::AreaI)selectedArea31
+{
+    const auto visibleArea = _mapView.renderer->getMapState().visibleBBoxShifted;
+    UIView *hostView = _selectionHostView;
+    if (!hostView || CGRectIsEmpty(_selectionRect))
+        return visibleArea;
+    CGRect rect = [hostView convertRect:_selectionRect toView:_mapView];
+    CGFloat scale = _mapView.contentScaleFactor;
+    CGPoint corners[] = {
+        CGPointMake(CGRectGetMinX(rect) * scale, CGRectGetMinY(rect) * scale),
+        CGPointMake(CGRectGetMaxX(rect) * scale, CGRectGetMinY(rect) * scale),
+        CGPointMake(CGRectGetMinX(rect) * scale, CGRectGetMaxY(rect) * scale),
+        CGPointMake(CGRectGetMaxX(rect) * scale, CGRectGetMaxY(rect) * scale)
+    };
+    int left = INT_MAX, top = INT_MAX, right = INT_MIN, bottom = INT_MIN;
+    for (const auto& corner : corners)
+    {
+        OsmAnd::PointI location;
+        if (![_mapView convert:corner toLocation:&location])
+            return visibleArea;
+        left = MIN(left, location.x);
+        right = MAX(right, location.x);
+        top = MIN(top, location.y);
+        bottom = MAX(bottom, location.y);
+    }
+    return OsmAnd::AreaI(top, left, bottom, right);
 }
 
 - (void) onMapRendererFramePrepared
@@ -772,12 +826,27 @@ typedef OsmAnd::ResourcesManager::ResourceType OsmAndResourceType;
 
 #pragma mark - Map Frame
 
+- (CGFloat)safeTopInset
+{
+    UIWindow *window = [OARootViewController instance].view.window;
+    return MAX(window.safeAreaInsets.top, window.windowScene.statusBarManager.statusBarFrame.size.height);
+}
+
 - (void) addMapFrameLayer:(CGRect)mapFrame view:(UIView *)view
 {
+    // Called on every layout: drop the layers of the previous layout, or stale dimming stays on screen
+    [self removeMapFrameLayer:view];
+    BOOL landscape = [self isLandscape];
+    CGFloat bottomSafeArea = (landscape ? OAUtilities.getBottomMargin : 0.0);
+    CGFloat statusBarHeight = (landscape ? OAUtilities.getStatusBarHeight : 0.0);
+    CGRect selectionRect = CGRectMake(mapFrame.origin.x + 8, mapFrame.origin.y + 8 + statusBarHeight, mapFrame.size.width - 16 - OAUtilities.getLeftMargin, mapFrame.size.height - 26 - bottomSafeArea - statusBarHeight);
+    BOOL selectionChanged = !CGRectEqualToRect(selectionRect, _selectionRect) || _selectionHostView != view;
+    _selectionRect = selectionRect;
+    _selectionHostView = view;
+    if (selectionChanged)
+        [self calculateDownloadInfo];
     UIBezierPath *backgroundViewPath = [UIBezierPath bezierPathWithRect: mapFrame];
-    CGFloat bottomSafeArea = ([self isLandscape] ? OAUtilities.getBottomMargin : 0.0);
-    CGFloat statusBarHeight = ([self isLandscape] ? OAUtilities.getStatusBarHeight : 0.0);
-    UIBezierPath *mapBorderPath = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(mapFrame.origin.x + 8, mapFrame.origin.y + 8 + statusBarHeight, mapFrame.size.width - 16 - OAUtilities.getLeftMargin, mapFrame.size.height - 26 - bottomSafeArea - statusBarHeight) cornerRadius: 4];
+    UIBezierPath *mapBorderPath = [UIBezierPath bezierPathWithRoundedRect:selectionRect cornerRadius: 4];
     
     [backgroundViewPath appendPath:mapBorderPath];
     [backgroundViewPath setUsesEvenOddFillRule:YES];

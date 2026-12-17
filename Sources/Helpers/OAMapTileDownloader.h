@@ -31,6 +31,8 @@ typedef NS_ENUM (NSInteger, EOATileRequestType)
 @property (nonatomic, weak) id<OATileDownloadDelegate> delegate;
 
 - (instancetype) initWithItem:(OAResourceItem *)item minZoom:(int)minZoom maxZoom:(int)maxZoom;
+// Downloads only the tiles of the given 31-bit area (left, top, right, bottom), e.g. the selection frame
+- (instancetype) initWithItem:(OAResourceItem *)item minZoom:(int)minZoom maxZoom:(int)maxZoom left31:(int)left31 top31:(int)top31 right31:(int)right31 bottom31:(int)bottom31;
 
 - (OAMapTileDownloader *)downloaderForRetry;
 - (void)startDownload;

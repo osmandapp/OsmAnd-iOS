@@ -58,6 +58,17 @@ static BOOL OACanFullyDecodeTile(const void *bytes, size_t length)
 
 - (instancetype) initWithItem:(OAResourceItem *)item minZoom:(int)minZoom maxZoom:(int)maxZoom
 {
+    const auto visibleArea = OARootViewController.instance.mapPanel.mapViewController.mapView.renderer->getMapState().visibleBBoxShifted;
+    return [self initWithItem:item minZoom:minZoom maxZoom:maxZoom area:visibleArea];
+}
+
+- (instancetype) initWithItem:(OAResourceItem *)item minZoom:(int)minZoom maxZoom:(int)maxZoom left31:(int)left31 top31:(int)top31 right31:(int)right31 bottom31:(int)bottom31
+{
+    return [self initWithItem:item minZoom:minZoom maxZoom:maxZoom area:OsmAnd::AreaI(top31, left31, bottom31, right31)];
+}
+
+- (instancetype) initWithItem:(OAResourceItem *)item minZoom:(int)minZoom maxZoom:(int)maxZoom area:(OsmAnd::AreaI)area
+{
     self = [super init];
     if (self) {
         _cancelled = false;
@@ -98,7 +109,7 @@ static BOOL OACanFullyDecodeTile(const void *bytes, size_t length)
             _onlineSource = onlineItem.onlineTileSource;
             _downloadPath = [OsmAndApp.instance.cachePath stringByAppendingPathComponent:_onlineSource->name.toNSString()];
         }
-        _tileAreas = [self tileAreasForZooms];
+        _tileAreas = [self tileAreasForZooms:area];
     }
     return self;
 }
@@ -146,11 +157,9 @@ static BOOL OACanFullyDecodeTile(const void *bytes, size_t length)
     return OsmAnd::TileId::fromXY(_currX, _currY);
 }
 
-- (QVector<QPair<OsmAnd::ZoomLevel, OsmAnd::AreaI>>)tileAreasForZooms
+- (QVector<QPair<OsmAnd::ZoomLevel, OsmAnd::AreaI>>)tileAreasForZooms:(OsmAnd::AreaI)visibleArea
 {
     QVector<QPair<OsmAnd::ZoomLevel, OsmAnd::AreaI>> result;
-    OAMapRendererView *mapView = OARootViewController.instance.mapPanel.mapViewController.mapView;
-    const auto visibleArea = mapView.renderer->getMapState().visibleBBoxShifted;
     for (int zoom = _minZoom; zoom <= _maxZoom; zoom++)
     {
         const auto tileZoom = static_cast<OsmAnd::ZoomLevel>(zoom);

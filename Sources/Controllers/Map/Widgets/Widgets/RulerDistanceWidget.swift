@@ -74,17 +74,14 @@ final class RulerDistanceWidget: OASimpleWidget {
         settingRow.descr = localizedString("ruler_circles")
         settingRow.setObj(pref, forKey: "pref")
         settingRow.setObj(getModeTitle(mode), forKey: "value")
-        settingRow.setObj(pref.toStringValue(appMode), forKey: "initial_value")
         settingRow.setObj(getPossibleValues(), forKey: "possible_values")
         
-        let compassPref = settings.showCompassControlRuler
         let compassRow = section.createNewRow()
         compassRow.cellType = OASwitchTableViewCell.getIdentifier()
         compassRow.title = localizedString("compass_on_circles")
         compassRow.iconName = "ic_custom_compass_widget"
         compassRow.setObj("ic_custom_compass_widget_hide", forKey: "hide_icon")
-        compassRow.setObj(compassPref, forKey: "pref")
-        compassRow.setObj(compassPref.get(appMode), forKey: "initial_value")
+        compassRow.setObj(settings.showCompassControlRuler, forKey: "pref")
         
         return data
     }

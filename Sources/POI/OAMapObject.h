@@ -48,6 +48,8 @@ NS_ASSUME_NONNULL_BEGIN
                 object:(OAMapObject *)object;
 - (nullable NSString *)getName:(nullable NSString *)lang transliterate:(BOOL)transliterate;
 - (NSString *)getEnName:(BOOL)transliterate;
+// OBF section or map file the object was read from, for the transliteration rules of its country
+- (nullable NSString *)getTransliterationRegion;
 
 @end
 

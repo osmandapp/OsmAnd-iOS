@@ -241,12 +241,17 @@
     return self.name;
 }
 
+- (nullable NSString *)getTransliterationRegion
+{
+    return nil;
+}
+
 - (NSString *)getEnName:(BOOL)transliterate
 {
     if (!NSStringIsEmpty(self.enName))
         return self.enName;
     else if (!NSStringIsEmpty(self.name) && transliterate)
-        return OsmAnd::ICU::transliterateToLatin(QString::fromNSString(self.name)).toNSString();
+        return OsmAnd::ICU::transliterateToLatinForRegion(QString::fromNSString(self.name), QString::fromNSString([self getTransliterationRegion])).toNSString();
     return @"";
 }
 

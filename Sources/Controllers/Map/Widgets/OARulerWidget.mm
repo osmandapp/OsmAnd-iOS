@@ -264,7 +264,7 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
     if (_isPlanRoutePreview)
     {
         _imageView.image = [UIImage imageNamed:@"map_ruler_center"];
-        _imageView.tintColor = [UIColor colorNamed:@"iconColorBlack"].appMapThemeColor;
+        _imageView.tintColor = UIColor.labelColor.appMapThemeColor;
         return;
     }
 

@@ -134,7 +134,7 @@ final class FavoritesChangeAppearanceViewController: OABaseNavbarViewController 
             cell.useMultyLines = false
             cell.forceScrollOnStart = true
             cell.hostVC = self
-            cell.topLabel.textColor = .textColorPrimary
+            cell.topLabel.textColor = .label
             cell.topLabel.text = row.title
             cell.topLabel.accessibilityTraits.insert(.header)
             cell.descriptionLabel.text = row.descr
@@ -198,7 +198,7 @@ final class FavoritesChangeAppearanceViewController: OABaseNavbarViewController 
         iconHandler.delegate = self
         iconHandler.hostVC = self
         iconHandler.customTitle = localizedString("profile_icon")
-        iconHandler.regularIconColor = .iconColorSecondary
+        iconHandler.regularIconColor = .secondaryLabel
         iconHandler.setSpacing(spacing: 9)
         iconHandler.setIconName(appearance.iconName ?? "")
         shapeHandler.delegate = self

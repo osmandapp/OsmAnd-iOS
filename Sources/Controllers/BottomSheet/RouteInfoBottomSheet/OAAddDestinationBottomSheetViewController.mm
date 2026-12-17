@@ -643,8 +643,8 @@
     [super additionalSetup];
     if (@available(iOS 26.0, *))
         self.tableView.topEdgeEffect.hidden = YES;
-    self.tableBackgroundView.backgroundColor = [UIColor colorNamed:ACColorNameViewBg];
-    self.buttonsView.subviews.firstObject.backgroundColor = [UIColor colorNamed:ACColorNameViewBg];
+    self.tableBackgroundView.backgroundColor = UIColor.systemGroupedBackgroundColor;
+    self.buttonsView.subviews.firstObject.backgroundColor = UIColor.systemGroupedBackgroundColor;
     [self hideDoneButton];
 }
 

@@ -217,7 +217,7 @@ final class AmenityCardRowsTests: XCTestCase {
         XCTAssertEqual(rows[CHECK_DATE_TAG]?.textPrefix, "Check date")
         XCTAssertEqual(text.attribute(.font, at: 0, effectiveRange: nil) as? UIFont, .preferredFont(forTextStyle: .subheadline))
         XCTAssertEqual(text.attribute(.font, at: text.length - 1, effectiveRange: nil) as? UIFont, .preferredFont(forTextStyle: .footnote))
-        XCTAssertEqual(text.attribute(.foregroundColor, at: text.length - 1, effectiveRange: nil) as? UIColor, .textColorSecondary)
+        XCTAssertEqual(text.attribute(.foregroundColor, at: text.length - 1, effectiveRange: nil) as? UIColor, .secondaryLabel)
         for width in [CGFloat(240), 390, 700] {
             view.adjustHeight(forWidth: width)
             let bounds = text.boundingRect(with: CGSize(width: view.label.bounds.width, height: 10000),

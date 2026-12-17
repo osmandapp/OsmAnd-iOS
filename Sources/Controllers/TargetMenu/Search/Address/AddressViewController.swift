@@ -63,7 +63,7 @@ final class AddressViewController: UIViewController {
     private static func selectStreetTitle(cityName: String) -> NSAttributedString {
         let inCityName = String(format: localizedString("shared_string_in_name"), cityName)
         let title = "\(localizedString("select_street")) \(inCityName)"
-        let attributedTitle = NSMutableAttributedString(string: title, attributes: [.font: UIFont.preferredFont(forTextStyle: .body), .foregroundColor: UIColor.textColorPrimary])
+        let attributedTitle = NSMutableAttributedString(string: title, attributes: [.font: UIFont.preferredFont(forTextStyle: .body), .foregroundColor: UIColor.label])
         attributedTitle.addAttribute(.foregroundColor, value: UIColor.textColorActive, range: (title as NSString).range(of: cityName, options: .backwards))
         return attributedTitle
     }
@@ -101,8 +101,8 @@ final class AddressViewController: UIViewController {
     }
     
     private func setupTableView() {
-        view.backgroundColor = .viewBg
-        tableView.backgroundColor = .viewBg
+        view.backgroundColor = .systemGroupedBackground
+        tableView.backgroundColor = .systemGroupedBackground
         tableView.separatorColor = SeparatorAppearance.color
         tableView.dataSource = self
         tableView.delegate = self
@@ -157,7 +157,7 @@ final class AddressViewController: UIViewController {
             content.text = localizedString("coords_search")
         }
 
-        content.textProperties.color = .textColorPrimary
+        content.textProperties.color = .label
         content.image = Self.icon(for: action).withRenderingMode(.alwaysTemplate).imageFlippedForRightToLeftLayoutDirection()
         content.imageProperties.tintColor = .iconColorActive
         content.imageProperties.maximumSize = Self.iconSize
@@ -166,7 +166,7 @@ final class AddressViewController: UIViewController {
     }
     
     private func cityConfiguration(for city: OASearchResult) -> PoiContentConfiguration {
-        var configuration = PoiContentConfiguration(style: .compact, title: OAQuickSearchTableController.addressTitle(for: city) ?? OAQuickSearchListItem.getName(city) ?? "", icon: OAQuickSearchTableController.icon(for: city), secondaryContent: citySecondaryContent(for: city), address: OAQuickSearchTableController.distanceToCity(for: city), alternateTitle: city.alternateName, iconTintColor: .iconColorSecondary)
+        var configuration = PoiContentConfiguration(style: .compact, title: OAQuickSearchTableController.addressTitle(for: city) ?? OAQuickSearchListItem.getName(city) ?? "", icon: OAQuickSearchTableController.icon(for: city), secondaryContent: citySecondaryContent(for: city), address: OAQuickSearchTableController.distanceToCity(for: city), alternateTitle: city.alternateName, iconTintColor: .secondaryLabel)
         configuration.secondaryNumberOfLines = 1
         return configuration
     }
@@ -212,7 +212,7 @@ extension AddressViewController: UITableViewDataSource, UITableViewDelegate {
         var content = UIListContentConfiguration.groupedHeader()
         content.text = localizedString("nearest_cities")
         content.textProperties.font = .preferredFont(forTextStyle: .headline)
-        content.textProperties.color = .textColorSecondary
+        content.textProperties.color = .secondaryLabel
         content.textProperties.transform = .none
         header.contentConfiguration = content
         return header

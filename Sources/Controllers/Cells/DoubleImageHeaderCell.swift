@@ -51,10 +51,10 @@ final class DoubleImageHeaderCell: UITableViewCell {
         rightBackgroundImageView.isHidden = !isSingleView
         secondBackgroundView.isHidden = isSingleView
 
-        contentView.backgroundColor = showsCaptions ? .groupBg : .clear
+        contentView.backgroundColor = showsCaptions ? .secondarySystemGroupedBackground : .clear
         contentView.layer.cornerRadius = showsCaptions ? cornerRadius : .zero
-        firstBackgroundView.backgroundColor = showsCaptions ? .clear : .groupBg
-        secondBackgroundView.backgroundColor = showsCaptions ? .clear : .groupBg
+        firstBackgroundView.backgroundColor = showsCaptions ? .clear : .secondarySystemGroupedBackground
+        secondBackgroundView.backgroundColor = showsCaptions ? .clear : .secondarySystemGroupedBackground
         firstBackgroundView.layer.cornerRadius = cornerRadius
         firstBackgroundView.clipsToBounds = true
         secondBackgroundView.layer.cornerRadius = cornerRadius
@@ -67,6 +67,6 @@ final class DoubleImageHeaderCell: UITableViewCell {
         badgeLabel.text = badgeTitle
         badgeView.isHidden = badgeTitle == nil
         badgeView.backgroundColor = .buttonBgColorSecondary
-        badgeLabel.textColor = .textColorPrimary
+        badgeLabel.textColor = .label
     }
 }

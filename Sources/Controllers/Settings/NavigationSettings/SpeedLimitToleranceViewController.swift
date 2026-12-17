@@ -100,11 +100,11 @@ final class SpeedLimitToleranceViewController: OABaseSettingsViewController {
         cell.sliderValuesVisibility(true)
         cell.topLeftLabel.text = item.title
         cell.topRightLabel.text = formatValue(convertedSelectedValue)
-        cell.topRightLabel.textColor = .textColorSecondary
+        cell.topRightLabel.textColor = .secondaryLabel
         cell.bottomLeftLabel.text = formatValue(convertedLimitFrom)
-        cell.bottomLeftLabel.textColor = .textColorSecondary
+        cell.bottomLeftLabel.textColor = .secondaryLabel
         cell.bottomRightLabel.text = formatValue(convertedLimitTo)
-        cell.bottomRightLabel.textColor = .textColorSecondary
+        cell.bottomRightLabel.textColor = .secondaryLabel
 
         cell.slider.minimumValue = convertedLimitFrom
         cell.slider.maximumValue = convertedLimitTo

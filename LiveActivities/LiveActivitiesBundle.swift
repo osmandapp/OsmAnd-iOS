@@ -35,7 +35,7 @@ struct LiveActivityWidget: Widget {
 
     private var lockScreenBackgroundColor: Color {
         // Keep the tint dark even when the Lock Screen initially provides a light appearance.
-        Color(uiColor: UIColor.groupBg.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark)))
+        Color(uiColor: UIColor.secondarySystemGroupedBackground.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark)))
     }
 
     private func lockScreenView(_ context: ActivityViewContext<LiveActivityAttributes>) -> some View {

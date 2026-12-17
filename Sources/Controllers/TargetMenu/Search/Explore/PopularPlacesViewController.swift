@@ -169,7 +169,7 @@ final class PopularPlacesViewController: OABaseNavbarViewController {
             cell.configure(title: localizedString("nothing_found"),
                            description: "",
                            icon: .icCustomSearch,
-                           iconTint: .iconColorDefault)
+                           iconTint: .secondaryLabel)
             return cell
         }
 

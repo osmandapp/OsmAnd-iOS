@@ -29,7 +29,7 @@ final class DownloadingCell: OARightIconTableViewCell {
         let size = show ? Self.rightIconPlateSize : Self.rightIconSize
         rightIconWidthConstraint.constant = size
         rightIconHeightConstraint.constant = size
-        rightIconView.backgroundColor = show ? .imagePlaceholderBg : nil
+        rightIconView.backgroundColor = show ? .quaternarySystemFill : nil
         rightIconView.layer.cornerRadius = show ? Self.rightIconPlateCornerRadius : 0
         rightIconView.layer.cornerCurve = .continuous
     }

@@ -116,7 +116,7 @@ private final class StarMapSearchSortFilterChipButton: UIButton {
         config.title = title
         config.titleLineBreakMode = .byTruncatingTail
         let textColor: UIColor = if !isEnabled {
-            .textColorTertiary
+            .tertiaryLabel
         } else if style == .toggleOn {
             .filterChipTextActive
         } else {
@@ -147,11 +147,11 @@ private final class StarMapSearchSortFilterChipButton: UIButton {
             config.contentInsets.leading = config.contentInsets.trailing
         }
         if !isEnabled {
-            config.baseForegroundColor = .iconColorDisabled
+            config.baseForegroundColor = .tertiaryLabel
         }
         configuration = config
         self.isEnabled = isEnabled
-        chevronView.tintColor = isEnabled ? .iconColorActive : .iconColorDisabled
+        chevronView.tintColor = isEnabled ? .iconColorActive : .tertiaryLabel
     }
     
     private func setup() {

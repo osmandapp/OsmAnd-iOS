@@ -76,7 +76,7 @@ final class QuickSearchEmptyStateCell: UITableViewCell {
         selectionStyle = .none
         backgroundConfiguration = PointContentConfiguration.backgroundConfiguration()
 
-        iconView.tintColor = .iconColorSecondary
+        iconView.tintColor = .secondaryLabel
         iconView.contentMode = .scaleAspectFit
 
         titleLabel.textAlignment = .center
@@ -138,7 +138,7 @@ final class QuickSearchEmptyStateCell: UITableViewCell {
         let text = String(format: localizedString("search_no_results_for"), query)
         let attributedText = NSMutableAttributedString(string: text, attributes: [
             .font: UIFont.scaledSystemFont(ofSize: titleFontSize),
-            .foregroundColor: UIColor.textColorPrimary
+            .foregroundColor: UIColor.label
         ])
         let queryRange = (text as NSString).range(of: query, options: .backwards)
         if queryRange.location != NSNotFound, !query.isEmpty {
@@ -155,7 +155,7 @@ final class QuickSearchEmptyStateCell: UITableViewCell {
         paragraphStyle.maximumLineHeight = font.lineHeight + descriptionLineSpacing
         return NSAttributedString(string: text, attributes: [
             .font: font,
-            .foregroundColor: UIColor.textColorSecondary,
+            .foregroundColor: UIColor.secondaryLabel,
             .paragraphStyle: paragraphStyle
         ])
     }

@@ -20,7 +20,7 @@ final class FreeRegionBottomSheet: OABaseButtonsViewController {
     private let spinner = UIActivityIndicatorView(style: .medium)
     private let headerLabel: UILabel = {
         let label = UILabel()
-        label.textColor = .textColorPrimary
+        label.textColor = .label
         label.adjustsFontForContentSizeCategory = true
         label.numberOfLines = 0
         label.lineBreakMode = .byWordWrapping
@@ -42,7 +42,7 @@ final class FreeRegionBottomSheet: OABaseButtonsViewController {
 
     private lazy var headerView: UIView = {
         let header = UIView()
-        header.backgroundColor = .viewBg
+        header.backgroundColor = .systemGroupedBackground
         header.addSubview(headerLabel)
         return header
     }()
@@ -78,7 +78,7 @@ final class FreeRegionBottomSheet: OABaseButtonsViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         guard let titleLabel = bottomButton.titleLabel else { return }
-        spinner.color = .textColorSecondary
+        spinner.color = .secondaryLabel
         spinner.translatesAutoresizingMaskIntoConstraints = false
         bottomButton.addSubview(spinner)
         NSLayoutConstraint.activate([spinner.centerYAnchor.constraint(equalTo: bottomButton.centerYAnchor), spinner.trailingAnchor.constraint(equalTo: titleLabel.leadingAnchor, constant: -8)])
@@ -220,7 +220,7 @@ final class FreeRegionBottomSheet: OABaseButtonsViewController {
         cell.titleLabel.text = item.title
         cell.descriptionLabel.text = item.descr
         cell.leftIconView.image = .icCustomMapOutline
-        cell.leftIconView.tintColor = .iconColorDefault
+        cell.leftIconView.tintColor = .secondaryLabel
         return cell
     }
     
@@ -307,7 +307,7 @@ final class FreeRegionBottomSheet: OABaseButtonsViewController {
         tableView.beginUpdates()
         let footer = tableView.footerView(forSection: 0)
         footer?.textLabel?.text = emailFooterText
-        footer?.textLabel?.textColor = isShown ? .textColorDisruptive : .textColorSecondary
+        footer?.textLabel?.textColor = isShown ? .textColorDisruptive : .secondaryLabel
         footer?.sizeToFit()
         tableView.endUpdates()
         

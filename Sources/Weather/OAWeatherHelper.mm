@@ -53,7 +53,6 @@
     OsmAndAppInstance _app;
     std::shared_ptr<OsmAnd::WeatherTileResourcesManager> _weatherResourcesManager;
     OAAutoObserverProxy* _downloadTaskProgressObserver;
-    OAAutoObserverProxy* _weatherSourceChangeObserver;
 }
 
 @synthesize weatherSizeCalculatedObserver = _weatherSizeCalculatedObserver;
@@ -88,10 +87,6 @@
 
         _weatherSizeCalculatedObserver = [[OAObservable alloc] init];
         _weatherForecastDownloadingObserver = [[OAObservable alloc] init];
-        
-        _weatherSourceChangeObserver = [[OAAutoObserverProxy alloc] initWith:self
-                                                withHandler:@selector(onWeatherSourceChanged:withKey:andValue:)
-                                                 andObserve:_app.data.weatherSourceChangeObservable];
     }
     return self;
 }
@@ -893,11 +888,6 @@
     }
     
     _weatherResourcesManager->setWeatherSource(weatherSource);
-}
-
-- (void)onWeatherSourceChanged:(id)observer withKey:(id)key andValue:(id)value
-{
-    [self updateWeatherSource];
 }
 
 @end

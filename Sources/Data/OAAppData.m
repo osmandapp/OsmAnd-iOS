@@ -1015,6 +1015,7 @@
     @synchronized(_lock)
     {
         [_weatherSourceProfile set:weatherSource];
+        [OAWeatherHelperBridge updateWeatherSource];
         [_weatherSourceChangeObservable notifyEventWithKey:@(WEATHER_BAND_WIND_ANIMATION) andValue:self.weatherSource];
     }
 }

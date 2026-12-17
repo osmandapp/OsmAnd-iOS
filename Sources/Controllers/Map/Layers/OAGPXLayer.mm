@@ -33,6 +33,7 @@
 #import "OAAtomicInteger.h"
 #import "OACompoundIconUtils.h"
 #import "OAObservable.h"
+#import "OAAutoObserverProxy.h"
 #import "OAColoringType.h"
 #import "OAPointDescription.h"
 #import "OASymbolMapLayer+cpp.h"
@@ -147,6 +148,7 @@ namespace
     QHash< QString, QList<OsmAnd::FColorARGB> > _cachedWallColors;
     NSMutableDictionary<NSString *, NSNumber *> *_cachedTrackWidth;
     NSArray<OAGPXTrackWidth *> *_cachedTrackWidthPresets;
+    OAAutoObserverProxy *_mapSourceUpdatedObserver;
 
     NSOperationQueue *_splitLabelsQueue;
     NSObject* _splitLock;
@@ -188,11 +190,24 @@ namespace
     _plugin = (OASRTMPlugin *) [OAPluginsHelper getPlugin:OASRTMPlugin.class];
 
     [self.app.paletteRepository addListenerListener:self];
+    _mapSourceUpdatedObserver = [[OAAutoObserverProxy alloc] initWith:self
+                                                          withHandler:@selector(onMapSourceUpdated)
+                                                           andObserve:self.mapViewController.mapSourceUpdatedObservable];
 }
 
 - (void)deinitLayer
 {
     [self.app.paletteRepository removeListenerListener:self];
+    [_mapSourceUpdatedObserver detach];
+    _mapSourceUpdatedObserver = nil;
+}
+
+- (void)onMapSourceUpdated
+{
+    [self.mapViewController runWithRenderSync:^{
+        if (_gpxFiles.count > 0 && [self.appearanceCollection getAvailableWidth] != _cachedTrackWidthPresets)
+            [self refreshGpxTracks:[_gpxFiles copy] reset:YES];
+    }];
 }
 
 - (void) resetLayer

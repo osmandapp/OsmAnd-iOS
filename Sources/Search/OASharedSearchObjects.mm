@@ -344,6 +344,7 @@ static NSDictionary<NSString *, NSNumber *> *appObjectTypesBySharedName()
             @"UNKNOWN_NAME_FILTER" : @(EOAObjectTypeUnknownNameFilter),
             @"INDEX_ITEM" : @(EOAObjectTypeIndexItem),
             @"SUGGESTION" : @(EOAObjectTypeSuggestion),
+            @"ONLINE_SEARCH" : @(EOAObjectTypeOnlineSearch),
         };
     });
     return types;

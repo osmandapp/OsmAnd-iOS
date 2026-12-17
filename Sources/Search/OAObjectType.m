@@ -152,6 +152,8 @@
             return @"INDEX_ITEM";
         case EOAObjectTypeSuggestion:
             return @"SUGGESTION";
+        case EOAObjectTypeOnlineSearch:
+            return @"ONLINE_SEARCH";
         default:
             return [NSString stringWithFormat:@"%d", (int)objecType];
     }
@@ -233,6 +235,8 @@
         return [OAObjectType withType:EOAObjectTypeSearchApiRegionFinished];
     if ([type isEqualToString:@"UNKNOWN_NAME_FILTER"])
         return [OAObjectType withType:EOAObjectTypeUnknownNameFilter];
+    if ([type isEqualToString:@"ONLINE_SEARCH"])
+        return [OAObjectType withType:EOAObjectTypeOnlineSearch];
     
     return [OAObjectType withType:EOAObjectTypeCity];
 }

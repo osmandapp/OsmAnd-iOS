@@ -115,11 +115,9 @@ final class WidgetConfigurationViewController: OABaseButtonsViewController, Widg
                 if !createNew {
                     selected = pref.get(selectedAppMode)
                 } else {
-                    if let value = widgetConfigurationParams?[pref.key] as? Bool {
-                        selected = value
-                    } else {
-                        selected = pref.defValue
-                    }
+                    selected = (widgetConfigurationParams?[pref.key] as? Bool)
+                        ?? (item.obj(forKey: "initial_value") as? Bool)
+                        ?? pref.defValue
                 }
                 
                 if createNew, !WidgetType.isComplexWidget(widgetInfo.widget.widgetType?.id ?? ""), pref.key.hasPrefix("simple_widget_show_icon") {
@@ -364,10 +362,13 @@ final class WidgetConfigurationViewController: OABaseButtonsViewController, Widg
                 vc.appMode = selectedAppMode
                 vc.screenTitle = item.descr ?? item.title
                 vc.pref = item.obj(forKey: "pref") as? OACommonPreference
-                if let widgetConfigurationParams, let pref = vc.pref, let value = widgetConfigurationParams[pref.key] {
+                if let pref = vc.pref, let value = widgetConfigurationParams?[pref.key] {
                     vc.widgetConfigurationParams = [pref.key: value]
                 } else {
                     vc.widgetConfigurationParams = [:]
+                    if createNew {
+                        vc.widgetConfigurationSelectedValue = item.obj(forKey: "initial_value") as? String
+                    }
                 }
                 vc.onWidgetChangeParamsAction = { [weak self] params in
                     guard let self,
@@ -408,8 +409,8 @@ final class WidgetConfigurationViewController: OABaseButtonsViewController, Widg
         isFirstGenerateData = false
         if widgetInfo.key == WidgetType.markersTopBar.id || widgetInfo.key.hasPrefix(WidgetType.markersTopBar.id + MapWidgetInfo.DELIMITER) {
             OsmAndApp.swiftInstance().data.destinationsChangeObservable.notifyEvent()
-        } else if widgetInfo.key == WidgetType.radiusRuler.id || widgetInfo.key.hasPrefix(WidgetType.radiusRuler.id + MapWidgetInfo.DELIMITER) {
-            (widgetInfo.widget as? RulerDistanceWidget)?.updateRulerObservable.notifyEvent()
+        } else if !createNew, let rulerWidget = widgetInfo.widget as? RulerDistanceWidget {
+            rulerWidget.onRulerUpdate()
         } else if let textWidget = self.widgetInfo.widget as? OBDTextWidget {
             textWidget.updatePrefs(prefsChanged: true)
         }

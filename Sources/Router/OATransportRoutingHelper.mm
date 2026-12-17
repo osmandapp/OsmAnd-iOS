@@ -19,6 +19,10 @@
 #import "QuadRect.h"
 #import "OARouteProvider.h"
 #import "OARootViewController.h"
+#import "OAMapPanelViewController.h"
+#import "OAMapViewController.h"
+#import "OAMapLayers.h"
+#import "OARouteLayer.h"
 
 #include <OsmAndCore/Utilities.h>
 #include <transportRoutingObjects.h>
@@ -85,6 +89,91 @@
         _startTransportStop = true;
     }
     return self;
+}
+
+@end
+
+static NSArray<OAWalkingRouteSegment *> *collectWalkingSegments(const SHARED_PTR<TransportRouteResult>& route, CLLocation *start, CLLocation *end)
+{
+    NSMutableArray<OAWalkingRouteSegment *> *segments = [NSMutableArray array];
+    SHARED_PTR<TransportRouteResultSegment> prevSegment = nullptr;
+    for (const SHARED_PTR<TransportRouteResultSegment>& segment : route->segments)
+    {
+        CLLocation *segmentStart = prevSegment != nullptr ? [[CLLocation alloc] initWithLatitude:prevSegment->getEnd().lat longitude:prevSegment->getEnd().lon] : start;
+        CLLocation *segmentEnd = [[CLLocation alloc] initWithLatitude:segment->getStart().lat longitude:segment->getStart().lon];
+        if (segmentStart != nil && segmentEnd != nil)
+        {
+            if (prevSegment == nullptr || OsmAnd::Utilities::distance(OsmAnd::LatLon(segmentStart.coordinate.latitude, segmentStart.coordinate.longitude), OsmAnd::LatLon(segmentEnd.coordinate.latitude, segmentEnd.coordinate.longitude)) > 50)
+            {
+                if (prevSegment == nullptr)
+                    [segments addObject:[[OAWalkingRouteSegment alloc] initWithStartLocation:segmentStart segment:segment]];
+                else
+                    [segments addObject:[[OAWalkingRouteSegment alloc] initWithTransportRouteResultSegment:prevSegment s2:segment]];
+            }
+        }
+        prevSegment = segment;
+    }
+    if (prevSegment != nullptr)
+        [segments addObject:[[OAWalkingRouteSegment alloc] initWithRouteResultSegment:prevSegment end:end]];
+    return segments;
+}
+
+static OARouteCalculationParams *createWalkingRouteParams(OAWalkingRouteSegment *ws)
+{
+    OAApplicationMode *walkingMode = OAApplicationMode.PEDESTRIAN;
+    OARouteCalculationParams *params = [[OARouteCalculationParams alloc] init];
+    params.inPublicTransportMode = YES;
+    params.start = [[CLLocation alloc] initWithLatitude:ws.start.coordinate.latitude longitude:ws.start.coordinate.longitude];
+    params.end = [[CLLocation alloc] initWithLatitude:ws.end.coordinate.latitude longitude:ws.end.coordinate.longitude];
+    params.startTransportStop = ws.startTransportStop;
+    params.targetTransportStop = ws.endTransportStop;
+    [OARoutingHelper applyApplicationSettings:params appMode:walkingMode];
+    params.mode = walkingMode;
+    params.calculationProgress = [[OASRouteCalculationProgress alloc] init];
+    params.walkingRouteSegment = ws;
+    return params;
+}
+
+// Takes the result of a walking segment calculated on route selection and keeps it out of the main route progress
+@interface OAMissingWalkingSegmentListener : NSObject <OARouteCalculationProgressCallback, OARouteCalculationResultListener>
+
+- (instancetype) initWithBlock:(void (^)(OARouteCalculationResult *route))onCalculated;
+
+@end
+
+@implementation OAMissingWalkingSegmentListener
+{
+    void (^_onCalculated)(OARouteCalculationResult *route);
+}
+
+- (instancetype) initWithBlock:(void (^)(OARouteCalculationResult *route))onCalculated
+{
+    self = [super init];
+    if (self)
+        _onCalculated = onCalculated;
+    return self;
+}
+
+- (void) startProgress
+{
+}
+
+- (void) updateProgress:(int)progress
+{
+}
+
+- (void) requestPrivateAccessRouting
+{
+}
+
+- (void) finish
+{
+}
+
+- (void) onRouteCalculated:(OARouteCalculationResult *)route segment:(OAWalkingRouteSegment *)segment start:(CLLocation *)start end:(CLLocation *)end
+{
+    if (_onCalculated)
+        _onCalculated(route);
 }
 
 @end
@@ -277,7 +366,6 @@
 
 - (OARouteCalculationParams *) getOrProcessWalkingRouteParams
 {
-    OAApplicationMode *walkingMode = OAApplicationMode.PEDESTRIAN;
     __block OARouteCalculationResult *cachedRoute;
     __block OAWalkingRouteSegment *walkingRouteSegment = nil;
     
@@ -307,20 +395,9 @@
         return nil;
     
     _currentDistanceFromBegin = _params.calculationProgress->distanceFromBegin + (walkingRouteSegment.s1 != nullptr ? walkingRouteSegment.s1->getTravelDist() : 0);
-    OARouteCalculationParams *params = [[OARouteCalculationParams alloc] init];
-    params.inPublicTransportMode = YES;
-    CLLocation *start = [[CLLocation alloc] initWithLatitude:walkingRouteSegment.start.coordinate.latitude longitude:walkingRouteSegment.start.coordinate.longitude];
-    CLLocation *end = [[CLLocation alloc] initWithLatitude:walkingRouteSegment.end.coordinate.latitude longitude:walkingRouteSegment.end.coordinate.longitude];
-    params.start = start;
-    params.end = end;
-    params.startTransportStop = walkingRouteSegment.startTransportStop;
-    params.targetTransportStop = walkingRouteSegment.endTransportStop;
-    [OARoutingHelper applyApplicationSettings:params appMode:walkingMode];
-    params.mode = walkingMode;
-    params.calculationProgress = [[OASRouteCalculationProgress alloc] init];
+    OARouteCalculationParams *params = createWalkingRouteParams(walkingRouteSegment);
     params.calculationProgressCallback = self;
     params.resultListener = self;
-    params.walkingRouteSegment = walkingRouteSegment;
     return params;
 }
 
@@ -367,44 +444,14 @@
     {
         for (int i = 0; i < routes.size(); i++)
         {
-            SHARED_PTR<TransportRouteResult>& r = routes[i];
-            SHARED_PTR<TransportRouteResultSegment> prevSegment = nullptr;
             BOOL cacheOnly = i >= MAX_WALKING_CNT;
-            for (SHARED_PTR<TransportRouteResultSegment>& segment : r->segments)
-            {
-                CLLocation *start = prevSegment != nullptr ? [[CLLocation alloc] initWithLatitude:prevSegment->getEnd().lat longitude:prevSegment->getEnd().lon] : _params.start;
-                CLLocation *end = [[CLLocation alloc] initWithLatitude:segment->getStart().lat longitude:segment->getStart().lon];
-
-                if (start != nil && end != nil)
-                {
-                    if (prevSegment == nullptr || OsmAnd::Utilities::distance(OsmAnd::LatLon(start.coordinate.latitude, start.coordinate.longitude), OsmAnd::LatLon(end.coordinate.latitude, end.coordinate.longitude)) > 50)
-                    {
-                        OAWalkingRouteSegment *ws;
-                        if (prevSegment == nullptr)
-                            ws = [[OAWalkingRouteSegment alloc] initWithStartLocation:start segment:segment];
-                        else
-                            ws = [[OAWalkingRouteSegment alloc] initWithTransportRouteResultSegment:prevSegment s2:segment];
-                        
-                        dispatch_sync(_queue, ^{
-                            if (cacheOnly)
-                                [_walkingSegmentsFromCacheOnly addObject:ws];
-                            else
-                                [_walkingSegmentsToCalculate addObject:ws];
-                        });
-                    }
-                }
-                prevSegment = segment;
-            }
-            if (prevSegment != nullptr)
-            {
-                dispatch_sync(_queue, ^{
-                    OAWalkingRouteSegment *ws = [[OAWalkingRouteSegment alloc] initWithRouteResultSegment:prevSegment end:_params.end];
-                    if (cacheOnly)
-                        [_walkingSegmentsFromCacheOnly addObject:ws];
-                    else
-                        [_walkingSegmentsToCalculate addObject:ws];
-                });
-            }
+            NSArray<OAWalkingRouteSegment *> *segments = collectWalkingSegments(routes[i], _params.start, _params.end);
+            dispatch_sync(_queue, ^{
+                if (cacheOnly)
+                    [_walkingSegmentsFromCacheOnly addObjectsFromArray:segments];
+                else
+                    [_walkingSegmentsToCalculate addObjectsFromArray:segments];
+            });
         }
         OARouteCalculationParams *walkingRouteParams = [self getOrProcessWalkingRouteParams];
         if (walkingRouteParams != nil)
@@ -525,6 +572,10 @@
     OATransportRouteRecalculationTask *_lastTask;
 
     NSMutableArray<id<OATransportRouteCalculationProgressCallback>> *_calculationProgressCallbacks;
+
+    // walking segments calculated on route selection, see calculateMissingWalkingSegments
+    NSMutableSet<NSArray<OATransportRouteResultSegment *> *> *_requestedWalkingSegments;
+    NSMutableArray<OASRouteCalculationProgress *> *_walkingSegmentsProgress;
 }
 
 - (instancetype)init
@@ -542,7 +593,9 @@
         _listeners = [NSMutableArray array];
         _applicationMode = OAApplicationMode.PUBLIC_TRANSPORT;
         _calculationProgressCallbacks = [NSMutableArray new];
-        
+        _requestedWalkingSegments = [NSMutableSet set];
+        _walkingSegmentsProgress = [NSMutableArray array];
+
         _currentRoute = -1;
     }
     return self;
@@ -643,6 +696,59 @@
 - (void) setCurrentRoute:(NSInteger)currentRoute
 {
     _currentRoute = currentRoute;
+    [self calculateMissingWalkingSegments];
+}
+
+// Walking segments are calculated with the routes only for the first MAX_WALKING_CNT of them,
+// the segments of the other routes are calculated when such a route is selected.
+- (void) calculateMissingWalkingSegments
+{
+    NSMutableArray<OARouteCalculationParams *> *toCalculate = [NSMutableArray array];
+    @synchronized (self)
+    {
+        auto route = [self getCurrentRouteResult];
+        NSMapTable<NSArray<OATransportRouteResultSegment *> *, OARouteCalculationResult *> *calculated = _walkingRouteSegments;
+        if (!route || !calculated || !_startLocation || !_endLocation)
+            return;
+
+        __weak OATransportRoutingHelper *weakSelf = self;
+        for (OAWalkingRouteSegment *ws in collectWalkingSegments(route, _startLocation, _endLocation))
+        {
+            NSArray<OATransportRouteResultSegment *> *key = @[[[OATransportRouteResultSegment alloc] initWithSegment:ws.s1], [[OATransportRouteResultSegment alloc] initWithSegment:ws.s2]];
+            if ([calculated objectForKey:key] || [_requestedWalkingSegments containsObject:key])
+                continue;
+
+            [_requestedWalkingSegments addObject:key];
+            OARouteCalculationParams *params = createWalkingRouteParams(ws);
+            OAMissingWalkingSegmentListener *listener = [[OAMissingWalkingSegmentListener alloc] initWithBlock:^(OARouteCalculationResult *res) {
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    [weakSelf addWalkingRouteSegment:res key:key];
+                });
+            }];
+            params.calculationProgressCallback = listener;
+            params.resultListener = listener;
+            [_walkingSegmentsProgress addObject:params.calculationProgress];
+            [toCalculate addObject:params];
+        }
+    }
+    // outside of the lock: the routing helpers call this helper while holding their own locks
+    for (OARouteCalculationParams *params in toCalculate)
+        [OARoutingHelper.sharedInstance startRouteCalculationThread:params paramsChanged:YES updateProgress:YES];
+}
+
+- (void) addWalkingRouteSegment:(OARouteCalculationResult *)route key:(NSArray<OATransportRouteResultSegment *> *)key
+{
+    @synchronized (self)
+    {
+        // the key is forgotten when the routes are recalculated
+        if (!_walkingRouteSegments || ![_requestedWalkingSegments containsObject:key])
+            return;
+
+        NSMapTable<NSArray<OATransportRouteResultSegment *> *, OARouteCalculationResult *> *segments = [_walkingRouteSegments copy];
+        [segments setObject:route forKey:key];
+        _walkingRouteSegments = segments;
+    }
+    [OARootViewController.instance.mapPanel.mapViewController.mapLayers.routeMapLayer refreshRoute];
 }
 
 - (NSString *) getLastRouteCalcError
@@ -787,6 +893,10 @@
     @synchronized (self) {
         for (OATransportRouteRecalculationTask *task in _tasks)
             [task cancel];
+        for (OASRouteCalculationProgress *progress in _walkingSegmentsProgress)
+            progress.isCancelled = YES;
+        [_walkingSegmentsProgress removeAllObjects];
+        [_requestedWalkingSegments removeAllObjects];
     }
 }
 

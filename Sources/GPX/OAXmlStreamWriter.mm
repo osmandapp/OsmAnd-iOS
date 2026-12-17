@@ -34,6 +34,7 @@ NSString * const OAXmlStreamWriterErrorDomain = @"OAXmlStreamWriterError";
     if (self)
     {
         _writer.setAutoFormatting(true);
+        _writer.setAutoFormattingIndent(2);
         _tags = [NSMutableArray array];
     }
     return self;

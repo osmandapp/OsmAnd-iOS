@@ -914,6 +914,15 @@ static NSString * const kOsmandPhrasePrefix = @"poi_osmand_";
         }
     }
     
+    for (const auto& fallbackLang : OsmAnd::ICU::getFallbackLanguages(lang))
+    {
+        if (!nameLocalized.isNull())
+            break;
+        NSString *fallbackName = names[fallbackLang.toNSString()];
+        if (fallbackName.length > 0)
+            nameLocalized = QString::fromNSString(fallbackName);
+    }
+
     if (!hasEnName && !nativeName.isEmpty())
         [names setObject:OsmAnd::ICU::transliterateToLatinForRegion(nativeName, region).toNSString() forKey:@"en"];
     

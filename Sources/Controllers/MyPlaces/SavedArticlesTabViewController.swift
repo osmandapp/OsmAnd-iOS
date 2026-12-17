@@ -60,6 +60,7 @@ final class SavedArticlesTabViewController: UITableViewController, GpxReadDelega
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        AnalyticsScreen.opened(self)
         tableView.keyboardDismissMode = .onDrag
         startAsyncInit()
         sortMode = savedSortMode()

@@ -354,6 +354,7 @@ static NSString * const onlineRoutingEnginesKey = @"onlineRoutingEngines";
 static NSString * const doNotShowStartupMessagesKey = @"doNotShowStartupMessages";
 static NSString * const showDownloadMapDialogKey = @"showDownloadMapDialog";
 
+static NSString * const analyticsConsentMigratedKey = @"analyticsConsentMigrated";
 static NSString * const sendAnonymousMapDownloadsDataKey = @"sendAnonymousMapDownloadsData";
 static NSString * const sendAnonymousAppUsageDataKey = @"sendAnonymousAppUsageData";
 static NSString * const sendAnonymousDataRequestProcessedKey = @"sendAnonymousDataRequestProcessed";
@@ -7130,9 +7131,22 @@ static NSString *kOfflineKey = @"OFFLINE";
         [_globalPreferences setObject:_doNotShowStartupMessages forKey:@"do_not_show_startup_messages"];
         [_globalPreferences setObject:_showDownloadMapDialog forKey:@"show_download_map_dialog"];
 
+        NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+        if (![defaults boolForKey:analyticsConsentMigratedKey])
+        {
+            NSNumber *legacyValue = [defaults objectForKey:sendAnonymousAppUsageDataKey];
+            if (legacyValue || [defaults integerForKey:kAppExecCounter] > 1)
+            {
+                [defaults setBool:legacyValue ? legacyValue.boolValue : YES forKey:sendAnonymousMapDownloadsDataKey];
+                [defaults setBool:NO forKey:sendAnonymousAppUsageDataKey];
+                [defaults setBool:NO forKey:sendAnonymousDataRequestProcessedKey];
+            }
+            [defaults setBool:YES forKey:analyticsConsentMigratedKey];
+        }
+
         _sendAnonymousMapDownloadsData = [[[OACommonBoolean withKey:sendAnonymousMapDownloadsDataKey defValue:NO] makeGlobal] makeShared];
-        _sendAnonymousAppUsageData = [[[OACommonBoolean withKey:sendAnonymousAppUsageDataKey defValue:YES] makeGlobal] makeShared];
-        _sendAnonymousDataRequestProcessed = [[[OACommonBoolean withKey:sendAnonymousDataRequestProcessedKey defValue:NO] makeGlobal] makeShared];
+        _sendAnonymousAppUsageData = [[[OACommonBoolean withKey:sendAnonymousAppUsageDataKey defValue:NO] makeGlobal] makeShared];
+        _sendAnonymousDataRequestProcessed = [[OACommonBoolean withKey:sendAnonymousDataRequestProcessedKey defValue:NO] makeGlobal];
         _sendAnonymousDataRequestCount = [[OACommonInteger withKey:sendAnonymousDataRequestCountKey defValue:0] makeGlobal];
         _sendAnonymousDataLastRequestNs = [[OACommonInteger withKey:sendAnonymousDataLastRequestNsKey defValue:-1] makeGlobal];
 
@@ -8589,6 +8603,11 @@ static NSString *kOfflineKey = @"OFFLINE";
 - (long) getLastGloblalSettingsModifiedTime
 {
     return [[[NSUserDefaults standardUserDefaults] objectForKey:lastGlobalSettingsModifiedTimeKey] longValue];
+}
+
+- (BOOL)isAnonymousDataEnabled
+{
+    return self.sendAnonymousMapDownloadsData.get || self.sendAnonymousAppUsageData.get;
 }
 
 - (void) setLastGlobalModifiedTime:(long)timestamp

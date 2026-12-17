@@ -7,6 +7,7 @@
 //
 
 #import "OAEditPointViewController.h"
+#import "OAAnalyticsHelper.h"
 #import "OsmAndApp.h"
 #import "OAColors.h"
 #import "OAUtilities.h"
@@ -342,6 +343,7 @@
 - (void)viewDidLoad
 {
     [super viewDidLoad];
+    [OAAnalyticsHelper logEvent:_editPointType == EOAEditPointTypeFavorite ? @"screen_open: favorite_point_editor" : @"screen_open: wpt_pt_editor"];
     self.tableView.keyboardDismissMode = UIScrollViewKeyboardDismissModeOnDrag;
 
     self.navigationController.presentationController.delegate = self;

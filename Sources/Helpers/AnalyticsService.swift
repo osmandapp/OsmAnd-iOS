@@ -1,0 +1,139 @@
+import Foundation
+
+final class AnalyticsService: NSObject {
+    @objc static let shared = AnalyticsService()
+
+    private static let lastAttemptKey = "analyticsLastAttempt"
+    private static let databaseURL = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("analytics.sqlite")
+
+    private let queue = DispatchQueue(label: "net.osmand.analytics", qos: .utility)
+    private let session = URLSession(configuration: .ephemeral)
+    private var store: AnalyticsEventStore?
+    private var upload: URLSessionDataTask?
+
+    private var allowed: Set<AnalyticsEventType> {
+        let settings = OAAppSettings.sharedManager()
+        var types = Set<AnalyticsEventType>()
+        if settings.sendAnonymousAppUsageData.get() {
+            types.insert(.usage)
+        }
+        if settings.sendAnonymousMapDownloadsData.get() {
+            types.insert(.download)
+        }
+        return types
+    }
+
+    private override init() {
+        super.init()
+        NotificationCenter.default.addObserver(self, selector: #selector(settingsChanged(_:)), name: NSNotification.Name(kNotificationSetProfileSetting), object: nil)
+    }
+
+    static func downloadResult(status: Int?, error: NSError?) -> String? {
+        if let error, error.domain == NSURLErrorDomain, error.code == NSURLErrorCancelled {
+            return nil
+        }
+        if let status, !(200...299).contains(status) {
+            return "map_download_failed: reason=\(status)"
+        }
+        if let error {
+            return "map_download_failed: reason=\(error.domain):\(error.code)"
+        }
+        return "map_download_done"
+    }
+
+    @objc func start(withProfile profile: OAApplicationMode) {
+        updateConsent()
+        let key: String
+        if profile.isCustomProfile() {
+            if let parent = profile.parent, !parent.isCustomProfile() {
+                key = "custom_" + parent.stringKey
+            } else {
+                key = "custom_"
+            }
+        } else {
+            key = profile.stringKey
+        }
+        record("app_start: \(key)", type: .usage)
+    }
+
+    @objc func logEvent(_ event: String) {
+        record(event, type: .usage)
+    }
+
+    @objc func downloadStarted() {
+        record("map_download_start", type: .download)
+    }
+
+    @objc func downloadFinished(withResponse response: URLResponse?, error: NSError?) {
+        guard let event = Self.downloadResult(status: (response as? HTTPURLResponse)?.statusCode, error: error) else { return }
+        record(event, type: .download)
+    }
+
+    private func openStore() -> AnalyticsEventStore? {
+        guard let url = Self.databaseURL else { return nil }
+        if store == nil {
+            store = AnalyticsEventStore(url: url)
+        }
+        return store
+    }
+
+    private func updateConsent() {
+        let types = allowed
+        queue.async {
+            self.upload?.cancel()
+            self.upload = nil
+            if let url = Self.databaseURL, FileManager.default.fileExists(atPath: url.path) {
+                self.openStore()?.removeDisallowed(types)
+            }
+            self.submitIfNeeded()
+        }
+    }
+
+    private func record(_ event: String, type: AnalyticsEventType) {
+        guard allowed.contains(type) else { return }
+        let date = Int64(Date().timeIntervalSince1970 * 1000)
+        queue.async {
+            guard self.allowed.contains(type), let store = self.openStore() else { return }
+            store.insert(event, type: type, date: date)
+            self.submitIfNeeded()
+        }
+    }
+
+    private func submitIfNeeded() {
+        let now = Date().timeIntervalSince1970
+        let key = Self.lastAttemptKey
+        let lastAttempt = UserDefaults.standard.double(forKey: key)
+        let types = allowed
+        guard upload == nil, !types.isEmpty, now - lastAttempt >= AnalyticsParcel.interval,
+              let store else { return }
+        let events = store.pending(allowed: types, now: Int64(now * 1000))
+        guard !events.isEmpty, let app = OsmAndApp.swiftInstance(),
+              let aid = app.getUserIosId(),
+              let request = AnalyticsParcel.request(events: events,
+                                                    version: OAAppVersion.getFullVersionWithAppName(),
+                                                    language: app.getLanguageCode(),
+                                                    days: app.getAppInstalledDays(),
+                                                    starts: app.getAppExecCount(),
+                                                    aid: aid),
+              allowed == types else { return }
+        let task = session.dataTask(with: request) { [weak self] _, response, error in
+            guard let self else { return }
+            self.queue.async {
+                if error == nil, (response as? HTTPURLResponse)?.statusCode == 200 {
+                    store.remove(events)
+                }
+                self.upload = nil
+            }
+        }
+        upload = task
+        UserDefaults.standard.set(now, forKey: key)
+        task.resume()
+    }
+
+    @objc private func settingsChanged(_ notification: Notification) {
+        let settings = OAAppSettings.sharedManager()
+        guard let keys = notification.userInfo?[kPreferenceKeysUserInfoKey] as? Set<String>,
+              keys.contains(settings.sendAnonymousMapDownloadsData.key) || keys.contains(settings.sendAnonymousAppUsageData.key) else { return }
+        updateConsent()
+    }
+}

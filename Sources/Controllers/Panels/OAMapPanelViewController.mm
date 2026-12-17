@@ -1204,7 +1204,9 @@ typedef enum
     [self.routeInfoView.layer removeAllAnimations];
     if ([self.view.subviews containsObject:self.routeInfoView])
         [self.routeInfoView removeFromSuperview];
-    
+    else
+        [OAAnalyticsHelper logEvent:@"screen_open: map_route_info_menu"];
+
     [self.view addSubview:self.routeInfoView];
     
     self.sidePanelController.recognizesPanGesture = NO;

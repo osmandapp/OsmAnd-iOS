@@ -1712,7 +1712,7 @@ static OASBoolean *boxedMatch(OsmAnd::ICU::MatchResult result)
 
 - (NSString *)getUserIosId {
     OAAppSettings *settings = [OAAppSettings sharedManager];
-    if (![settings.sendAnonymousAppUsageData get])
+    if (!settings.isAnonymousDataEnabled)
         return @"";
     NSString *userIosId = settings.userIosId.get;
     

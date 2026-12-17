@@ -64,6 +64,7 @@
 - (void)viewDidLoad
 {
     [super viewDidLoad];
+    [AnalyticsScreen opened:self];
     _tableView.separatorColor = [SeparatorAppearance color];
     // drop shadow
     [_scrollableView.layer setShadowColor:[UIColor blackColor].CGColor];

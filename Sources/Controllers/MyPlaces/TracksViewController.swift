@@ -405,6 +405,7 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        AnalyticsScreen.opened(self)
         tableView.keyboardDismissMode = .onDrag
         tableView.tintColor = .iconColorActive
         tableView.allowsMultipleSelectionDuringEditing = true

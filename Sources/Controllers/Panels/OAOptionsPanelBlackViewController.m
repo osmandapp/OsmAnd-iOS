@@ -478,7 +478,7 @@
 
 - (IBAction) myDataButtonClicked:(id)sender
 {
-    [OAAnalyticsHelper logEvent:@"my_places_open"];
+    [OAAnalyticsHelper logEvent:@"drawer_myplaces_open"];
     [[OARootViewController instance].navigationController pushViewController:[[MyPlacesContainerViewController alloc] init] animated:YES];
 }
 
@@ -522,7 +522,7 @@
 
 - (IBAction) settingsButtonClicked:(id)sender
 {
-    [OAAnalyticsHelper logEvent:@"settings_open"];
+    [OAAnalyticsHelper logEvent:@"drawer_settings_new_open"];
 
     OAMainSettingsViewController* settingsViewController = [[OAMainSettingsViewController alloc] init];
     [self.navigationController pushViewController:settingsViewController animated:YES];
@@ -530,7 +530,7 @@
 
 - (IBAction) mapsAndResourcesButtonClicked:(id)sender
 {
-    [OAAnalyticsHelper logEvent:@"download_maps_open"];
+    [OAAnalyticsHelper logEvent:@"drawer_download_maps_open"];
 
     OASuperViewController* resourcesViewController = [[UIStoryboard storyboardWithName:@"Resources" bundle:nil] instantiateInitialViewController];
     [self.navigationController pushViewController:resourcesViewController animated:YES];
@@ -544,7 +544,7 @@
 
 - (IBAction) helpButtonClicked:(id)sender
 {
-    [OAAnalyticsHelper logEvent:@"help_open"];
+    [OAAnalyticsHelper logEvent:@"drawer_help_open"];
     OAHelpViewController *helpViewController = [[OAHelpViewController alloc] init];
     [self.navigationController pushViewController:helpViewController animated:YES];
 }

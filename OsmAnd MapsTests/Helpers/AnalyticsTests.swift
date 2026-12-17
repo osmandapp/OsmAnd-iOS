@@ -1,0 +1,83 @@
+import XCTest
+@testable import OsmAnd_Maps
+
+final class AnalyticsTests: XCTestCase {
+    func testPromptWindowAndStartSpacing() {
+        for days: Int32 in [4, 5, 30, 31] {
+            XCTAssertEqual(AnalyticsConsent.shouldPrompt(days: days, starts: 1, processed: false, count: 0, lastStart: -1), days == 5 || days == 30)
+        }
+        XCTAssertFalse(AnalyticsConsent.shouldPrompt(days: 6, starts: 12, processed: false, count: 1, lastStart: 10))
+        XCTAssertTrue(AnalyticsConsent.shouldPrompt(days: 6, starts: 13, processed: false, count: 2, lastStart: 10))
+        XCTAssertFalse(AnalyticsConsent.shouldPrompt(days: 6, starts: 13, processed: false, count: 3, lastStart: 10))
+        XCTAssertFalse(AnalyticsConsent.shouldPrompt(days: 6, starts: 13, processed: true, count: 1, lastStart: 10))
+    }
+
+    func testConsentSheetDistinguishesUnsetFromDeclined() {
+        let key = UUID().uuidString
+        defer { UserDefaults.standard.removeObject(forKey: key) }
+        let preference = OACommonBoolean.withKey(key, defValue: false).makeGlobal()
+        XCTAssertTrue(AnalyticsConsent.initialSelection(for: preference))
+        XCTAssertFalse(preference.get())
+        preference.set(false)
+        XCTAssertFalse(AnalyticsConsent.initialSelection(for: preference))
+        preference.set(true)
+        XCTAssertTrue(AnalyticsConsent.initialSelection(for: preference))
+    }
+
+    func testFailureDetailsExcludePrivateData() {
+        let error = NSError(domain: NSURLErrorDomain, code: NSURLErrorTimedOut, userInfo: [
+            NSLocalizedDescriptionKey: "sensitive message",
+            NSFilePathErrorKey: "/private/map.obf"
+        ])
+        XCTAssertEqual(AnalyticsService.downloadResult(status: 200, error: nil), "map_download_done")
+        XCTAssertEqual(AnalyticsService.downloadResult(status: 403, error: error), "map_download_failed: reason=403")
+        XCTAssertEqual(AnalyticsService.downloadResult(status: nil, error: error), "map_download_failed: reason=NSURLErrorDomain:-1001")
+        XCTAssertNil(AnalyticsService.downloadResult(status: nil, error: NSError(domain: NSURLErrorDomain, code: NSURLErrorCancelled)))
+    }
+
+    func testParcelThresholds() {
+        let week: Int64 = 7 * 24 * 60 * 60 * 1000
+        XCTAssertFalse(AnalyticsParcel.isReady(count: 500, oldest: 0, now: week))
+        XCTAssertTrue(AnalyticsParcel.isReady(count: 501, oldest: 0, now: 1))
+        XCTAssertFalse(AnalyticsParcel.isReady(count: 19, oldest: 0, now: week + 1))
+        XCTAssertTrue(AnalyticsParcel.isReady(count: 20, oldest: 0, now: week + 1))
+    }
+
+    func testOnlyAllowedRowsAreCountedAndRemoved() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let store = try XCTUnwrap(AnalyticsEventStore(url: url))
+        for _ in 0..<20 {
+            store.insert("screen_open: quick_search", type: .usage, date: 1)
+            store.insert("map_download_start", type: .download, date: 2)
+        }
+        let now: Int64 = 700_000_000
+        XCTAssertTrue(store.pending(allowed: [], now: now).isEmpty)
+        let downloads = store.pending(allowed: [.download], now: now)
+        XCTAssertEqual(downloads.count, 20)
+        XCTAssertTrue(downloads.allSatisfy { $0.type == .download })
+        store.insert("map_download_done", type: .download, date: 2)
+        store.remove(downloads)
+        let remaining = store.pending(allowed: [.download, .usage], now: now)
+        XCTAssertEqual(remaining.count, 21)
+        XCTAssertEqual(remaining.last?.text, "map_download_done")
+        store.removeDisallowed([.download])
+        XCTAssertTrue(store.pending(allowed: [.usage], now: now).isEmpty)
+    }
+
+    func testMultipartRequest() throws {
+        let events = [AnalyticsEvent(identifier: 7, date: 1_000, type: .usage, text: "screen_open: main_settings")]
+        let request = try XCTUnwrap(AnalyticsParcel.request(events: events, version: "OsmAnd Maps 5.5", language: "en", days: 7, starts: 12, aid: "test"))
+        XCTAssertEqual(request.httpMethod, "POST")
+        XCTAssertEqual(request.url?.host, "osmand.net")
+        XCTAssertEqual(request.url?.path, "/api/submit_analytics")
+        let components = try XCTUnwrap(URLComponents(url: XCTUnwrap(request.url), resolvingAgainstBaseURL: false))
+        let parameters = Dictionary(uniqueKeysWithValues: (components.queryItems ?? []).map { ($0.name, $0.value ?? "") })
+        XCTAssertEqual(parameters, ["os": "ios", "startDate": "1000", "finishDate": "1000", "version": "OsmAnd Maps 5.5",
+                                    "lang": "en", "nd": "7", "ns": "12", "aid": "test"])
+        let body = try XCTUnwrap(request.httpBody)
+        XCTAssertNotNil(body.range(of: Data("name=\"file\"; filename=\"analytics.json.gz\"".utf8)))
+        let start = try XCTUnwrap(body.range(of: Data("\r\n\r\n".utf8))).upperBound
+        XCTAssertEqual(Array(body[start...].prefix(3)), [0x1f, 0x8b, 0x08])
+    }
+}

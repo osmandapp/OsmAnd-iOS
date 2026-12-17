@@ -168,6 +168,7 @@ NSNotificationName const OALaunchUpdateStateNotification = @"OALaunchUpdateState
                 [OAApplicationMode valueOfStringKey:[appSettings.lastUsedApplicationMode get] def:OAApplicationMode.DEFAULT] :
                 appSettings.defaultApplicationMode.get;
             [[ThemeManager shared] configureWithAppMode:initialAppMode];
+            [AnalyticsService.shared startWithProfile:initialAppMode];
             LogStartup(@"initialize: theme configured");
 
             [OAOsmOAuthHelper logOutIfNeeded];

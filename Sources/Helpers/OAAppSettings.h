@@ -1504,6 +1504,7 @@ typedef NS_ENUM(NSInteger, EOAWikiDataSourceType)
 @property (nonatomic) OACommonBoolean *doNotShowStartupMessages;
 @property (nonatomic) OACommonBoolean *showDownloadMapDialog;
 @property (nonatomic) OACommonBoolean *preciseDistanceNumbers;
+@property (nonatomic, readonly) BOOL isAnonymousDataEnabled;
 @property (nonatomic) OACommonBoolean *sendAnonymousMapDownloadsData;
 @property (nonatomic) OACommonBoolean *sendAnonymousAppUsageData;
 @property (nonatomic) OACommonBoolean *sendAnonymousDataRequestProcessed;

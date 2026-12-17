@@ -57,7 +57,12 @@ final class AnalyticsService: NSObject {
     }
 
     @objc func logEvent(_ event: String) {
+        guard AnalyticsEvent.allowedActions.contains(event) else { return }
         record(event, type: .usage)
+    }
+
+    func logScreen(_ name: String) {
+        record("screen_open: \(name)", type: .usage)
     }
 
     @objc func downloadStarted() {
@@ -94,7 +99,7 @@ final class AnalyticsService: NSObject {
         let date = Int64(Date().timeIntervalSince1970 * 1000)
         queue.async {
             guard self.allowed.contains(type), let store = self.openStore() else { return }
-            store.insert(event, type: type, date: date)
+            guard store.insert(event, type: type, date: date) else { return }
             self.submitIfNeeded()
         }
     }

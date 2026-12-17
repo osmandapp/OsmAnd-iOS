@@ -106,6 +106,10 @@
                                        [self onCompletedWith:response andStoredAt:filePath withError:error];
                                    }];
         }
+        else
+        {
+            _resourceDownloadStarted = [_key hasPrefix:@"resource:"];
+        }
 
         _task = task;
 

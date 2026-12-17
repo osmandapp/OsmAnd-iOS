@@ -24,6 +24,32 @@ final class AnalyticsTests: XCTestCase {
         XCTAssertTrue(AnalyticsConsent.initialSelection(for: preference))
     }
 
+    func testScreenControllerNamesResolve() {
+        let module = String(reflecting: AnalyticsScreen.self).components(separatedBy: ".").first ?? ""
+        for name in AnalyticsScreen.names.keys {
+            XCTAssertNotNil(NSClassFromString(name) ?? NSClassFromString("\(module).\(name)"), name)
+        }
+    }
+
+    func testUnapprovedActionsAreExcludedFromExistingQueue() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let rejected = ["buy_test_sku", "failed_test_sku", "subscription_pressed", "configure_map_open", "route_info_open"]
+        let accepted = ["search_open", "drawer_config_map_open", "screen_open: configure_map", "app_start: car"]
+        XCTAssertTrue(AnalyticsEvent.allowedActions.isDisjoint(with: rejected))
+        do {
+            let store = try XCTUnwrap(AnalyticsEventStore(url: url))
+            for _ in 0..<5 {
+                for action in accepted + rejected {
+                    XCTAssertTrue(store.insert(action, type: .usage, date: 1))
+                }
+            }
+        }
+        let store = try XCTUnwrap(AnalyticsEventStore(url: url))
+        let events = store.pending(allowed: [.usage], now: 700_000_000)
+        XCTAssertEqual(events.map(\.text), Array(repeating: accepted, count: 5).flatMap { $0 })
+    }
+
     func testFailureDetailsExcludePrivateData() {
         let error = NSError(domain: NSURLErrorDomain, code: NSURLErrorTimedOut, userInfo: [
             NSLocalizedDescriptionKey: "sensitive message",

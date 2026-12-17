@@ -14,7 +14,6 @@
 #import "OAFeatureCardView.h"
 #import "OASubscriptionCardView.h"
 #import "OsmAnd_Maps-Swift.h"
-#import "OAAnalyticsHelper.h"
 #import "OADonationSettingsViewController.h"
 #import "OARootViewController.h"
 #import "OAFeatureCardRow.h"
@@ -819,7 +818,6 @@ static const CGFloat kDefaultBarButtonHeight = 30.0;
     }
     else if (_type == EOAChooseSubscription)
     {
-        [OAAnalyticsHelper logEvent:@"in_app_purchase_redirect_from_choose_plan"];
         [[OARootViewController instance] buyProduct:subscription showProgress:YES];
     }
 }

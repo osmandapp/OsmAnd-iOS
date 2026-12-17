@@ -7138,7 +7138,7 @@ static NSString *kOfflineKey = @"OFFLINE";
             if (legacyValue || [defaults integerForKey:kAppExecCounter] > 1)
             {
                 [defaults setBool:legacyValue ? legacyValue.boolValue : YES forKey:sendAnonymousMapDownloadsDataKey];
-                [defaults setBool:NO forKey:sendAnonymousAppUsageDataKey];
+                [defaults removeObjectForKey:sendAnonymousAppUsageDataKey];
                 [defaults setBool:NO forKey:sendAnonymousDataRequestProcessedKey];
             }
             [defaults setBool:YES forKey:analyticsConsentMigratedKey];

@@ -135,7 +135,7 @@
 
             OATableSectionData *privacyDataSection = [_data createNewSection];
             [privacyDataSection setHeaderText:OALocalizedString(@"privacy_and_security")];
-            [privacyDataSection setFooterText:OALocalizedString(@"send_anonymous_data_desc")];
+            [privacyDataSection setFooterText:OALocalizedString(@"do_not_send_anonymous_data_desc")];
             [privacyDataSection addRowFromDictionary:@{
                 kCellKeyKey : @"do_not_send_anonymous_data",
                 kCellTitleKey : OALocalizedString(@"send_anonymous_data"),

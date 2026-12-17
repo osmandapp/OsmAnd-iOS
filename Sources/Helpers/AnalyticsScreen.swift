@@ -1,7 +1,7 @@
 import UIKit
 
 final class AnalyticsScreen: NSObject {
-    private static let names = [
+    static let names = [
         "QuickSearchViewController": "quick_search",
         "OAQuickSearchCoordinatesViewController": "quick_search_coordinates",
         "OACustomPOIViewController": "quick_search_custom_poi",
@@ -122,7 +122,7 @@ final class AnalyticsScreen: NSObject {
     @objc static func opened(_ controller: UIViewController) {
         guard OAAppSettings.sharedManager().sendAnonymousAppUsageData.get(),
               let name = name(for: controller) else { return }
-        AnalyticsService.shared.logEvent("screen_open: \(name)")
+        AnalyticsService.shared.logScreen(name)
     }
 
     static func name(for controller: UIViewController) -> String? {

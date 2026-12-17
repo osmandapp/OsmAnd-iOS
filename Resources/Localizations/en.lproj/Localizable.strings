@@ -228,7 +228,8 @@
 "coordinates" = "Coordinates";
 "coords_format_descr" = "Format for geographical coordinates.";
 "do_not_show_discount_desc" = "Suppresses displaying app discounts & special local event messages.";
-"send_anonymous_data_desc" = "Anonymous statistics of downloaded maps and opened screens. No location, search text or personal data are collected.";
+"send_anonymous_data_desc" = "Send to OsmAnd map download statistics, we are not collecting location data, or any personal info.";
+"do_not_send_anonymous_data_desc" = "Anonymous statistics of downloaded maps and opened screens. No location, search text or personal data are collected.";
 "settings_privacy_and_security_desc" = "Anonymous data";
 "later" = "Not now";
 "help_us_make_osmand_better" = "Help us make OsmAnd better";

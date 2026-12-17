@@ -125,6 +125,7 @@ final class OACrashReportPromptCoordinator: NSObject {
             guard let root = presenter as? OARootViewController,
                   let panel = root.mapPanel, root.visiblePanel === panel, panel.viewIfLoaded?.window === window,
                   panel.presentedViewController == nil,
+                  !OARoutingHelper.sharedInstance().isFollowingMode(),
                   !panel.isDashboardVisible(), !panel.isRouteInfoVisible(), !panel.isContextMenuVisible() else { return }
             didPromptInThisProcess = true
             AnalyticsConsentViewController.present(from: presenter)

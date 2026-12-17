@@ -7,6 +7,13 @@ enum AnalyticsEventType: Int32, CaseIterable {
 }
 
 struct AnalyticsEvent {
+    static let allowedActions: Set<String> = [
+        "search_open", "drawer_config_map_open", "drawer_markers_open", "drawer_directions_open",
+        "drawer_config_screen_open", "drawer_plugins_open", "drawer_myplaces_open", "drawer_settings_new_open",
+        "drawer_download_maps_open", "drawer_help_open", "screen_open: map_route_info_menu",
+        "screen_open: favorite_point_editor", "screen_open: wpt_pt_editor"
+    ]
+
     let identifier: Int64
     let date: Int64
     let type: AnalyticsEventType
@@ -23,19 +30,23 @@ final class AnalyticsEventStore {
             return nil
         }
         database = handle
-        guard sqlite3_exec(handle, "CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, date INTEGER NOT NULL, type INTEGER NOT NULL, event TEXT NOT NULL)", nil, nil, nil) == SQLITE_OK else {
-            return nil
-        }
+        sqlite3_busy_timeout(handle, 1_000)
+        let actions = AnalyticsEvent.allowedActions.map { "'\($0)'" }.joined(separator: ",")
+        guard execute("CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, date INTEGER NOT NULL, type INTEGER NOT NULL, event TEXT NOT NULL)"),
+              execute("""
+                DELETE FROM events WHERE type = \(AnalyticsEventType.usage.rawValue)
+                AND event NOT GLOB 'screen_open: *' AND event NOT GLOB 'app_start: *'
+                AND event NOT IN (\(actions))
+                """) else { return nil }
     }
 
-    func insert(_ event: String, type: AnalyticsEventType, date: Int64) {
-        guard let statement = prepare("INSERT INTO events (date, type, event) VALUES (?, ?, ?)") else { return }
+    @discardableResult func insert(_ event: String, type: AnalyticsEventType, date: Int64) -> Bool {
+        guard let statement = prepare("INSERT INTO events (date, type, event) VALUES (?, ?, ?)") else { return false }
         defer { sqlite3_finalize(statement) }
         sqlite3_bind_int64(statement, 1, date)
         sqlite3_bind_int(statement, 2, type.rawValue)
-        event.withCString { text in
-            sqlite3_bind_text(statement, 3, text, -1, nil)
-            sqlite3_step(statement)
+        return event.withCString { text in
+            sqlite3_bind_text(statement, 3, text, -1, nil) == SQLITE_OK && sqlite3_step(statement) == SQLITE_DONE
         }
     }
 
@@ -66,13 +77,21 @@ final class AnalyticsEventStore {
     func remove(_ events: [AnalyticsEvent]) {
         guard !events.isEmpty else { return }
         let identifiers = events.map { String($0.identifier) }.joined(separator: ",")
-        sqlite3_exec(database, "DELETE FROM events WHERE id IN (\(identifiers))", nil, nil, nil)
+        execute("DELETE FROM events WHERE id IN (\(identifiers))")
     }
 
     func removeDisallowed(_ allowed: Set<AnalyticsEventType>) {
         for type in AnalyticsEventType.allCases where !allowed.contains(type) {
-            sqlite3_exec(database, "DELETE FROM events WHERE type = \(type.rawValue)", nil, nil, nil)
+            execute("DELETE FROM events WHERE type = \(type.rawValue)")
         }
+    }
+
+    @discardableResult private func execute(_ sql: String) -> Bool {
+        let result = sqlite3_exec(database, sql, nil, nil, nil)
+        if result != SQLITE_OK {
+            NSLog("Analytics database error: %d", result)
+        }
+        return result == SQLITE_OK
     }
 
     private func prepare(_ sql: String) -> OpaquePointer? {

@@ -1013,8 +1013,6 @@ typedef enum
 
 - (void) mapSettingsButtonClick:(nullable id)sender mode:(nullable OAApplicationMode *)targetMode
 {
-    [OAAnalyticsHelper logEvent:@"configure_map_open"];
-    
     _targetAppMode = targetMode;
     _reopenSettings = _targetAppMode != nil;
     
@@ -1042,42 +1040,39 @@ typedef enum
 
 - (void) showMapStylesScreen
 {
-    [self showMapSettingsScreen:EMapSettingsScreenMapType logEvent:@"configure_map_styles_open"];
+    [self showMapSettingsScreen:EMapSettingsScreenMapType];
 }
 
 - (void) showWeatherLayersScreen
 {
-    [self showMapSettingsScreen:EMapSettingsScreenMain logEvent:nil];
+    [self showMapSettingsScreen:EMapSettingsScreenMain];
     OAMapSettingsViewController *mapSettingsViewController = [[OAMapSettingsViewController alloc] initWithSettingsScreen:EMapSettingsScreenWeather];
     [mapSettingsViewController show:_dashboard.parentViewController parentViewController:_dashboard animated:YES];
 }
 
 - (void) showTerrainScreen
 {
-    [self showMapSettingsScreen:EMapSettingsScreenMain logEvent:nil];
+    [self showMapSettingsScreen:EMapSettingsScreenMain];
     OAMapSettingsViewController *mapSettingsViewController = [[OAMapSettingsViewController alloc] initWithSettingsScreen:EMapSettingsScreenTerrain];
     [mapSettingsViewController show:_dashboard.parentViewController parentViewController:_dashboard animated:YES];
 }
 
 - (void) showCoordinatesGridScreen
 {
-    [self showMapSettingsScreen:EMapSettingsScreenMain logEvent:nil];
+    [self showMapSettingsScreen:EMapSettingsScreenMain];
     OAMapSettingsViewController *mapSettingsViewController = [[OAMapSettingsViewController alloc] initWithSettingsScreen:EMapSettingsScreenCoordinatesGrid];
     [mapSettingsViewController show:_dashboard.parentViewController parentViewController:_dashboard animated:YES];
 }
 
 - (void)showBuildings3DScreen
 {
-    [self showMapSettingsScreen:EMapSettingsScreenMain logEvent:nil];
+    [self showMapSettingsScreen:EMapSettingsScreenMain];
     OAMapSettingsViewController *mapSettingsViewController = [[OAMapSettingsViewController alloc] initWithSettingsScreen:EMapSettingsScreenBuildings3DVisibility];
     [mapSettingsViewController show:_dashboard.parentViewController parentViewController:_dashboard animated:YES];
 }
 
-- (void)showMapSettingsScreen:(EMapSettingsScreen)screen logEvent:(nullable NSString *)event
+- (void)showMapSettingsScreen:(EMapSettingsScreen)screen
 {
-    if (event)
-        [OAAnalyticsHelper logEvent:event];
-    
     _targetAppMode = nil;
     _reopenSettings = _targetAppMode != nil;
     
@@ -1100,8 +1095,6 @@ typedef enum
 
 - (void) showConfigureScreen:(OAApplicationMode *)targetMode
 {
-    [OAAnalyticsHelper logEvent:@"configure_screen_open"];
-    
 //    _targetAppMode = targetMode;
 //    _reopenSettings = _targetAppMode != nil;
 //
@@ -1122,8 +1115,6 @@ typedef enum
 
 - (void) showWaypoints:(BOOL)isShowAlong
 {
-    [OAAnalyticsHelper logEvent:@"waypoints_open"];
-    
     [self removeGestureRecognizers];
     
     _dashboard = [[OAWaypointsViewController alloc] initWithShowAlongType:isShowAlong];
@@ -1146,8 +1137,6 @@ typedef enum
 
 - (void) showRoutePreferences
 {
-    [OAAnalyticsHelper logEvent:@"route_preferences_open"];
-    
 //    [self removeGestureRecognizers];
 //
 //    _dashboard = [[OARoutePreferencesViewController alloc] init];
@@ -1176,8 +1165,6 @@ typedef enum
 
 - (void)showRouteInfo:(BOOL)fullScreen
 {
-    [OAAnalyticsHelper logEvent:@"route_info_open"];
-
     [self removeGestureRecognizers];
 
     [self.hudViewController hideWeatherToolbarIfNeeded];
@@ -4445,8 +4432,6 @@ typedef enum
 
 - (void) showDestinations
 {
-    [OAAnalyticsHelper logEvent:@"destinations_open"];
-
     [self openDestinationViewController];
 }
 

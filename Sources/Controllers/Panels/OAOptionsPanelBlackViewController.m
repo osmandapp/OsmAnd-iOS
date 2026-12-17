@@ -472,6 +472,7 @@
 
 - (IBAction) mapsButtonClicked:(id)sender
 {
+    [OAAnalyticsHelper logEvent:@"drawer_config_map_open"];
     [self.sidePanelController toggleLeftPanel:self];
     [[OARootViewController instance].mapPanel mapSettingsButtonClick:sender];
 }
@@ -484,12 +485,14 @@
 
 - (IBAction) myDestinationsButtonClicked:(id)sender
 {
+    [OAAnalyticsHelper logEvent:@"drawer_markers_open"];
     [self.sidePanelController toggleLeftPanel:self];
     [[OARootViewController instance].mapPanel showDestinations];
 }
 
 - (IBAction) navigationButtonClicked:(id)sender
 {
+    [OAAnalyticsHelper logEvent:@"drawer_directions_open"];
     [self.sidePanelController toggleLeftPanel:self];
     [[OARootViewController instance].mapPanel onNavigationClick:NO];
 }
@@ -516,6 +519,7 @@
 
 - (IBAction) configureScreenButtonClicked:(id)sender
 {
+    [OAAnalyticsHelper logEvent:@"drawer_config_screen_open"];
     [self.sidePanelController toggleLeftPanel:self];
     [[OARootViewController instance].mapPanel showConfigureScreen];
 }
@@ -538,6 +542,7 @@
 
 - (IBAction)pluginsButtonClicked:(id)sender
 {
+    [OAAnalyticsHelper logEvent:@"drawer_plugins_open"];
     OAPluginsViewController *pluginsVC = [[OAPluginsViewController alloc] init];
     [self.navigationController pushViewController:pluginsVC animated:YES];
 }

@@ -23,7 +23,7 @@ final class InstallAttribution: NSObject {
     private static var pendingCompletions: [() -> Void] = []
 
     private static var isAllowed: Bool {
-        OAAppSettings.sharedManager().sendAnonymousAppUsageData.get()
+        OAAppSettings.sharedManager().isAnonymousDataEnabled
     }
 
     private static var storedParams: [String: String] {

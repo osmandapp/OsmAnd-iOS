@@ -36,7 +36,7 @@ final class AnalyticsConsent: NSObject {
         settings.sendAnonymousDataRequestProcessed.set(true)
         settings.sendAnonymousMapDownloadsData.set(downloads)
         settings.sendAnonymousAppUsageData.set(usage)
-        if usage {
+        if settings.isAnonymousDataEnabled {
             InstallAttribution.checkAndReport()
         }
     }

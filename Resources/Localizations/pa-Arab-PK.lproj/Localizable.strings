@@ -2555,11 +2555,11 @@
 "cloud_all_changes_downloaded" = "All changes downloaded";
 "cloud_all_changes_uploaded_descr" = "All changes made on this device are synchronized with OsmAnd Cloud.";
 "cloud_no_conflicts" = "There are no conflicts";
-"backup_conflicts_descr" = "Newer version of these files is stored on the server. You need to select action";
+"backup_conflicts_descr" = "Tap an item to choose a version for it, or use Resolve all to choose one version for every item.";
 "backup_conflicts_action_descr" = "Another version of this file is stored on the server. You need to select action";
 "cloud_contains_newer_changes" = "OsmAnd Cloud version contains newer changes.";
 "upload_local_version" = "Upload local version";
-"dowload_cloud_version" = "Dowload cloud version";
+"dowload_cloud_version" = "Download cloud version";
 "copy_address" = "Copy address";
 "copy_poi_name" = "Copy POI Name";
 "copy_coordinates" = "Copy coordinates";

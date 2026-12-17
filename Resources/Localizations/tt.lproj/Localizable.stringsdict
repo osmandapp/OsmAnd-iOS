@@ -157,5 +157,53 @@
 			<string>%2$@ файлында %3$@ аерым трек бар. Импортларга теләгәннәрегезне сайлагыз.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ каршылыкны хәл итү</string>
+			<key>other</key>
+			<string>%2$@ каршылыкны хәл итү</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ элементтагы җирле үзгәрешләр OsmAnd Cloud версиясе белән алыштырылачак.</string>
+			<key>other</key>
+			<string>%2$@ элементтагы җирле үзгәрешләр OsmAnd Cloud версияләре белән алыштырылачак.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ элементның болыттагы версиясе бу җайланманың версиясе белән алыштырылачак.</string>
+			<key>other</key>
+			<string>%2$@ элементның болыттагы версияләре бу җайланманың версияләре белән алыштырылачак.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

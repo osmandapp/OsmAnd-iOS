@@ -3233,7 +3233,7 @@
 "routing_attr_motor_type_gas_name" = "Surugaas";
 "upload_all" = "Laadi kõik üles";
 "backup_delete_from_cloud" = "Kustuta pilvest";
-"backup_conflicts_descr" = "Nendest failidest on serveris olemas uuem versioon. Palun vali järgnev tegevus";
+"backup_conflicts_descr" = "Puuduta objekti, et valida selle versioon, või kasuta nuppu „Lahenda kõik“, et valida kõigi objektide jaoks üks versioon.";
 "dowload_cloud_version" = "Laadi alla pilves leiduv versioon";
 "terrain_map" = "Kolmemõõtmeline maastikukaart";
 "app_mode_ufo" = "UFO";

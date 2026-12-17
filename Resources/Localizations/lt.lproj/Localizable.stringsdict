@@ -197,5 +197,65 @@
 			<string>Faile %2$@ yra %3$@ atskirų kelių. Pasirinkite tuos, kuriuos norite importuoti.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Išspręsti %2$@ konfliktą</string>
+			<key>few</key>
+			<string>Išspręsti %2$@ konfliktus</string>
+			<key>many</key>
+			<string>Išspręsti %2$@ konflikto</string>
+			<key>other</key>
+			<string>Išspręsti %2$@ konfliktų</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Vietiniai pakeitimai %2$@ elemente bus pakeisti OsmAnd Cloud versija.</string>
+			<key>few</key>
+			<string>Vietiniai pakeitimai %2$@ elementuose bus pakeisti OsmAnd Cloud versijomis.</string>
+			<key>many</key>
+			<string>Vietiniai pakeitimai %2$@ elemento bus pakeisti OsmAnd Cloud versijomis.</string>
+			<key>other</key>
+			<string>Vietiniai pakeitimai %2$@ elementų bus pakeisti OsmAnd Cloud versijomis.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ elemento versija debesyje bus pakeista šio įrenginio versija.</string>
+			<key>few</key>
+			<string>%2$@ elementų versijos debesyje bus pakeistos šio įrenginio versijomis.</string>
+			<key>many</key>
+			<string>%2$@ elemento versijos debesyje bus pakeistos šio įrenginio versijomis.</string>
+			<key>other</key>
+			<string>%2$@ elementų versijos debesyje bus pakeistos šio įrenginio versijomis.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

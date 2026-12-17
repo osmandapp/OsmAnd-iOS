@@ -157,5 +157,53 @@
 			<string>Skedari %2$@ përmban %3$@ gjurmë të veçanta. Zgjidhni ato që doni të importoni.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Zgjidh %2$@ konflikt</string>
+			<key>other</key>
+			<string>Zgjidh %2$@ konflikte</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Ndryshimet lokale në %2$@ element do të zëvendësohen me versionin nga OsmAnd Cloud.</string>
+			<key>other</key>
+			<string>Ndryshimet lokale në %2$@ elemente do të zëvendësohen me versionet nga OsmAnd Cloud.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Versioni në re i %2$@ elementi do të zëvendësohet me versionin nga kjo pajisje.</string>
+			<key>other</key>
+			<string>Versionet në re të %2$@ elementeve do të zëvendësohen me versionet nga kjo pajisje.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -42,6 +42,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 + (NSInteger) calculateMaxProgress;
 
+- (void)requestCancellation;
+
 - (instancetype) initWithKey:(NSString *)key
              collectListener:(id<OABackupCollectListener>)collectListener
                     readData:(BOOL)readData;

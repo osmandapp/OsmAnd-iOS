@@ -30,7 +30,7 @@
 
 - (instancetype) initWithListener:(id<OANetworkImportProgressListener>)listener;
 
-@property (nonatomic, assign) BOOL cancelled;
+@property (atomic, assign) BOOL cancelled;
 
 - (void) importItems:(NSArray<OASettingsItem *> *)items
          remoteFiles:(NSArray<OARemoteFile *> *)remoteFiles
@@ -44,6 +44,8 @@
 @end
 
 @interface OAItemFileImportTask : NSOperation
+
+@property (nonatomic, readonly) OARemoteFile *skippedFile;
 
 - (instancetype) initWithRemoteFile:(OARemoteFile *)remoteFile item:(OASettingsItem *)item importer:(OABackupImporter *)importer forceReadData:(BOOL)forceReadData;
 

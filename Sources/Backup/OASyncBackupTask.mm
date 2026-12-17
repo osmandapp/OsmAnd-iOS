@@ -91,6 +91,16 @@
     if (_operation != EOABackupSyncOperationUpload)
         _maxProgress += [OAImportBackupTask calculateMaxProgress];
     
+    executeOnMainThread(^{
+        [self startTransferWithItems:settingsItems];
+    });
+}
+
+- (void)startTransferWithItems:(NSArray<OASettingsItem *> *)settingsItems
+{
+    if (_cancelled)
+        return;
+
     [NSNotificationCenter.defaultCenter postNotificationName:kBackupSyncStartedNotification object:nil];
     if (settingsItems.count > 0 && _operation != EOABackupSyncOperationUpload)
     {
@@ -123,6 +133,29 @@
     [OANetworkSettingsHelper.sharedInstance exportSettings:[BackupUtils getItemFileName:item] items:@[item] itemsToDelete:@[] localItemsToDelete:@[] listener:self];
 }
 
+- (void)uploadLocalItems:(NSArray<OASettingsItem *> *)items
+{
+    [NSNotificationCenter.defaultCenter postNotificationName:kBackupSyncStartedNotification object:nil];
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        NSMutableArray<OASettingsItem *> *oldItemsToDelete = [NSMutableArray array];
+        for (OASettingsItem *item in items)
+        {
+            OAExportSettingsType *exportType = [OAExportSettingsType findBySettingsItem:item];
+            if (exportType && ![[BackupUtils getVersionHistoryTypePref:exportType] get])
+                [oldItemsToDelete addObject:item];
+        }
+
+        NSInteger maxProgress = [OAExportBackupTask getEstimatedItemsSize:items itemsToDelete:@[] localItemsToDelete:@[] oldItemsToDelete:oldItemsToDelete] / 1024;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (_cancelled)
+                return;
+            
+            _maxProgress = maxProgress;
+            [OANetworkSettingsHelper.sharedInstance exportSettings:kBackupItemsKey items:items itemsToDelete:@[] localItemsToDelete:@[] listener:self];
+        });
+    });
+}
+
 - (void)downloadItem:(OASettingsItem *)item
                 type:(EOARemoteFilesType)filesType
        shouldReplace:(BOOL)shouldReplace
@@ -130,6 +163,19 @@
 {
     [item setShouldReplace:shouldReplace];
     [OANetworkSettingsHelper.sharedInstance importSettings:[BackupUtils getItemFileName:item] items:@[item] filesType:filesType forceReadData:YES shouldReplace:shouldReplace restoreDeleted:restoreDeleted listener:self];
+}
+
+- (void)downloadItems:(NSArray<OASettingsItem *> *)items
+{
+    NSSet<OASettingsItem *> *itemsToDownload = [NSSet setWithArray:items];
+    for (OARemoteFile *remoteFile in [_backupHelper.backup getRemoteFiles:EOARemoteFilesTypeUnique].allValues)
+    {
+        if (remoteFile.item && [itemsToDownload containsObject:remoteFile.item])
+            _maxProgress += [_backupHelper calculateFileSize:remoteFile];
+    }
+    
+    [NSNotificationCenter.defaultCenter postNotificationName:kBackupSyncStartedNotification object:nil];
+    [OANetworkSettingsHelper.sharedInstance importSettings:kRestoreItemsKey items:items filesType:EOARemoteFilesTypeUnique forceReadData:YES listener:self];
 }
 
 - (void) deleteItem:(OASettingsItem *)item
@@ -145,6 +191,15 @@
 - (void)cancel
 {
     _cancelled = YES;
+    for (OAImportBackupTask *importTask in OANetworkSettingsHelper.sharedInstance.importAsyncTasks.allValues)
+    {
+        if (importTask.importListener != self)
+            continue;
+
+        [importTask requestCancellation];
+        return;
+    }
+
     [self onSyncFinished:nil];
 }
 
@@ -203,7 +258,7 @@
 - (void)onImportFinished:(BOOL)succeed needRestart:(BOOL)needRestart items:(NSArray<OASettingsItem *> *)items
 {
     if (_cancelled)
-        return;
+        return [self onSyncFinished:nil];
     if (succeed)
         [BackupUtils updateCacheForItems:items];
     if (!_syncOperation)

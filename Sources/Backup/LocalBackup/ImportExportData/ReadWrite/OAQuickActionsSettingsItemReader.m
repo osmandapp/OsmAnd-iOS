@@ -7,8 +7,8 @@
 //
 
 #import "OAQuickActionsSettingsItemReader.h"
+#import "OAQuickActionsSettingsItem.h"
 #import "OASettingsHelper.h"
-#import "OASettingsItem.h"
 
 @implementation OAQuickActionsSettingsItemReader
 
@@ -49,8 +49,8 @@
         return NO;
     }
     
-    [self.item readItemsFromJson:json error:error];
-    if (error)
+    [((OAQuickActionsSettingsItem *) self.item) readItemsFromJson:json error:error reader:self];
+    if (error || self.isCancelled)
         return NO;
 
     self.item.read = YES;

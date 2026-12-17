@@ -98,7 +98,8 @@
     @try
     {
         __strong id<OAOnDownloadFileListener> listener = _onDownloadFileListener;
-        _error = [OABackupHelper.sharedInstance downloadFile:_filePath remoteFile:_remoteFile listener:listener];
+        if (![listener isDownloadCancelled])
+            _error = [OABackupHelper.sharedInstance downloadFile:_filePath remoteFile:_remoteFile listener:listener];
     }
     @catch (NSException *exception)
     {
@@ -115,7 +116,7 @@
 
 @interface OABackupImporter () <OAOnDownloadFileListener>
 
-- (void) importItemFile:(OARemoteFile *)remoteFile item:(OASettingsItem *)item forceReadData:(BOOL)forceReadData;
+- (BOOL) importItemFile:(OARemoteFile *)remoteFile item:(OASettingsItem *)item forceReadData:(BOOL)forceReadData;
 
 @end
 
@@ -142,7 +143,8 @@
 
 - (void)main
 {
-    [_importer importItemFile:_remoteFile item:_item forceReadData:_forceReadData];
+    if (![_importer importItemFile:_remoteFile item:_item forceReadData:_forceReadData])
+        _skippedFile = _remoteFile;
 }
 
 @end
@@ -192,6 +194,9 @@
     @try
     {
         [_backupHelper downloadFileList:^(NSInteger status, NSString * _Nonnull message, NSArray<OARemoteFile *> * _Nonnull remoteFiles) {
+            if (self.cancelled)
+                return;
+
             if (status == STATUS_SUCCESS)
             {
                 if (settingsItems)
@@ -231,6 +236,9 @@
        forceReadData:(BOOL)forceReadData
       restoreDeleted:(BOOL)restoreDeleted
 {
+    if (self.cancelled)
+        return;
+
     if (items.count == 0)
         @throw [NSException exceptionWithName:@"IllegalArgumentException" reason:@"No setting items" userInfo:nil];
 
@@ -242,6 +250,9 @@
     NSMutableDictionary<OARemoteFile *, OASettingsItem *> *remoteFileItems = [NSMutableDictionary dictionary];
     for (OARemoteFile *remoteFile in remoteFiles)
     {
+        if (self.cancelled)
+            break;
+
         OASettingsItem *item = nil;
         for (OASettingsItem *settingsItem in items)
         {
@@ -265,6 +276,14 @@
 
     if (!restoreDeleted)
     {
+        if (self.cancelled)
+        {
+            for (OAItemFileImportTask *task in tasks)
+            {
+                if (task.skippedFile)
+                    [remoteFileItems removeObjectForKey:task.skippedFile];
+            }
+        }
         [remoteFileItems enumerateKeysAndObjectsUsingBlock:^(OARemoteFile * _Nonnull key, OASettingsItem * _Nonnull obj, BOOL * _Nonnull stop) {
             obj.localModifiedTime = key.clienttimems;
             obj.lastModifiedTime = key.clienttimems;
@@ -274,47 +293,58 @@
     [operationLog finishOperation];
 }
 
-- (void) importItemFile:(OARemoteFile *)remoteFile item:(OASettingsItem *)item forceReadData:(BOOL)forceReadData
+- (BOOL) importItemFile:(OARemoteFile *)remoteFile item:(OASettingsItem *)item forceReadData:(BOOL)forceReadData
 {
     OASettingsItemReader *reader = item.getReader;
     NSString *fileName = remoteFile.getTypeNamePath;
     NSString *tempFilePath = [_tmpFilesDir stringByAppendingPathComponent:fileName];
+    if (self.cancelled)
+        return NO;
+
     @try
     {
         if (reader)
         {
             NSString *errorStr = [_backupHelper downloadFile:tempFilePath remoteFile:remoteFile listener:self];
-            BOOL error = errorStr.length > 0;
-            if (!error)
+            if (self.cancelled)
+                return NO;
+
+            if (errorStr.length == 0)
             {
+                reader.cancellationCheck = ^BOOL { return self.cancelled; };
                 [reader readFromFile:tempFilePath error:nil];
-                if (forceReadData)
-                {
-                    if ([item isKindOfClass:OACollectionSettingsItem.class])
-                        [((OACollectionSettingsItem *) item) processDuplicateItems];
-                    
+                if (forceReadData && !self.cancelled && [item isKindOfClass:OACollectionSettingsItem.class])
+                    [((OACollectionSettingsItem *) item) processDuplicateItems];
+
+                if (forceReadData && !self.cancelled && !reader.didApplyChanges)
                     [item apply];
-                }
+                else if (self.cancelled && !reader.didApplyChanges)
+                    return NO;
 
                 [self updateFileMd5Digest:remoteFile item:item];
                 [self updateFileUploadTime:remoteFile item:item];
                 [OAFavoritesBackupMerger onDownloadSuccess:item remoteFile:remoteFile];
             }
-            if ([NSFileManager.defaultManager fileExistsAtPath:tempFilePath])
-                [NSFileManager.defaultManager removeItemAtPath:tempFilePath error:nil];
-            if (error)
+            else
             {
                 @throw [NSException exceptionWithName:@"IOException" reason:[NSString stringWithFormat:@"Error reading temp item file %@: %@", fileName, errorStr] userInfo:nil];
             }
-            
         }
         [item applyAdditionalParams:tempFilePath];
+        return YES;
     }
     @catch (NSException *exception)
     {
         [item.warnings addObject:[NSString stringWithFormat:OALocalizedString(@"settings_item_read_error"), item.name]];
         NSLog(@"Error reading item data: %@ %@", item.name, exception.reason);
     }
+    @finally
+    {
+        if (reader)
+            [NSFileManager.defaultManager removeItemAtPath:tempFilePath error:nil];
+    }
+
+    return NO;
 }
 
 - (void)updateFileMd5Digest:(OARemoteFile *)remoteFile item:(OASettingsItem *)item
@@ -398,15 +428,19 @@
 
         if (readItems || remoteInfoFilesMap.count > 0)
             [self generateItemsJson:itemsJson remoteInfoFilesMap:remoteInfoFilesMap remoteInfoFiles:remoteInfoFiles];
+        if (self.cancelled)
+            return @[];
         if (!readItems)
             [self generateItemsJson:itemsJson remoteInfoFiles:remoteInfoFiles];
         [self addRemoteFilesToJson:itemsJson noInfoRemoteItemFiles:noInfoRemoteItemFiles];
         [operationLog log:@"generateItemsJson"];
 
-        OASettingsItemsFactory *itemsFactory = [[OASettingsItemsFactory alloc] initWithParsedJSON:json];
+        OASettingsItemsFactory *itemsFactory = [[OASettingsItemsFactory alloc] initWithParsedJSON:json cancellationCheck:^BOOL {
+            return self.cancelled;
+        }];
         [operationLog log:@"create setting items"];
         NSArray<OASettingsItem *> *settingsItemList = [itemsFactory getItems];
-        if (settingsItemList.count == 0)
+        if (self.cancelled || settingsItemList.count == 0)
             return @[];
         
         [self updateFilesInfo:remoteItemFilesMap settingsItemList:settingsItemList restoreDeleted:restoreDeleted];
@@ -618,6 +652,8 @@
     }];
     
     [_queue addOperations:tasks waitUntilFinished:YES];
+    if (self.cancelled)
+        return;
 
     BOOL hasDownloadErrors = [self hasDownloadErrors:tasks];
     if (!hasDownloadErrors)

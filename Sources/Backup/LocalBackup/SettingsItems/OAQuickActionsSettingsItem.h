@@ -14,10 +14,12 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface OAQuickActionsSettingsItem : OASettingsItem
 
+- (nullable instancetype)initWithJson:(id)json error:(NSError * _Nullable *)error cancellationCheck:(BOOL (^ _Nullable)(void))cancellationCheck;
 - (instancetype _Nonnull)initWithBaseItem:(OASettingsItem *)baseItem
                               buttonState:(QuickActionButtonState *)buttonState;
 
 - (QuickActionButtonState *)getButtonState;
+- (void)readItemsFromJson:(id)json error:(NSError * _Nullable *)error reader:(nullable OASettingsItemReader *)reader;
 + (void)parseParams:(NSString *)paramsString quickAction:(OAQuickAction *)quickAction;
 + (void)parseParamsWithKey:(NSString *)key params:(NSMutableDictionary *)params toString:(BOOL)toString;
 

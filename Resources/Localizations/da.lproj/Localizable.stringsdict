@@ -157,5 +157,53 @@
 			<string>Filen %2$@ indeholder %3$@ separate spor. Vælg det spor, du vil importere.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Løs %2$@ konflikt</string>
+			<key>other</key>
+			<string>Løs %2$@ konflikter</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Lokale ændringer i %2$@ element bliver erstattet af versionen fra OsmAnd Cloud.</string>
+			<key>other</key>
+			<string>Lokale ændringer i %2$@ elementer bliver erstattet af versionerne fra OsmAnd Cloud.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Cloud-versionen af %2$@ element bliver erstattet af versionen fra denne enhed.</string>
+			<key>other</key>
+			<string>Cloud-versionerne af %2$@ elementer bliver erstattet af versionerne fra denne enhed.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

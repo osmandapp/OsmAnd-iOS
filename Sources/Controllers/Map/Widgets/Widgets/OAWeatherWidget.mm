@@ -37,6 +37,7 @@
     OsmAnd::ZoomLevel _cachedZoom;
     NSDate *_cachedDate;
     NSString *_cachedWeatherSource;
+    NSUInteger _cachedWeatherSourceGeneration;
     NSUInteger _requestGeneration;
     CGSize _cachedViewFrame;
     
@@ -84,8 +85,9 @@
     CGSize viewFrame = mapCtrl.view.frame.size;
     BOOL frameChanged = !CGSizeEqualToSize(_cachedViewFrame, viewFrame);
     BOOL centerPixelChanged = _cachedCenterPixel != centerPixel;
-    NSString *currentWeatherSource = [OsmAndApp instance].data.weatherSource;
-    BOOL weatherSourceChanged = ![_cachedWeatherSource isEqualToString:currentWeatherSource];
+    NSUInteger weatherSourceGeneration = _app.data.weatherSourceGeneration;
+    NSString *currentWeatherSource = _app.data.weatherSource;
+    BOOL weatherSourceChanged = _cachedWeatherSourceGeneration != weatherSourceGeneration || ![_cachedWeatherSource isEqualToString:currentWeatherSource];
 
     if (_cachedTarget31 == target31 && _cachedFixedPixel == fixedPixel && !centerPixelChanged && _cachedZoom == zoom && !frameChanged && _cachedDate && [_cachedDate isEqualToDate:date] && !needToUpdate && !weatherSourceChanged)
         return false;
@@ -110,6 +112,7 @@
     _cachedBandUnit = bandUnit;
     _cachedViewFrame = viewFrame;
     _cachedWeatherSource = currentWeatherSource;
+    _cachedWeatherSourceGeneration = weatherSourceGeneration;
 
     OsmAnd::PointI elevated31 = [OANativeUtilities get31FromElevatedPixel:centerPixel];
 
@@ -125,7 +128,7 @@
     __weak OAWeatherWidget *selfWeak = self;
     
     OsmAnd::WeatherTileResourcesManager::ObtainValueAsyncCallback _callback =
-        [selfWeak, requestGeneration, bandUnit]
+        [selfWeak, requestGeneration, weatherSourceGeneration, bandUnit]
         (const bool succeeded,
             OsmAnd::PointI requestedPoint31,
             int64_t requestedTime,
@@ -134,7 +137,7 @@
         {
             dispatch_async(dispatch_get_main_queue(), ^{
                 OAWeatherWidget *widget = selfWeak;
-                if (!widget || widget->_requestGeneration != requestGeneration)
+                if (!widget || widget->_requestGeneration != requestGeneration || widget->_app.data.weatherSourceGeneration != weatherSourceGeneration)
                     return;
 
                 if (succeeded)

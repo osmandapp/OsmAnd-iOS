@@ -153,6 +153,7 @@
     NSMapTable<NSString *, OACommonPreference *> *_registeredPreferences;
     
     OACommonString *_weatherSourceProfile;
+    NSUInteger _weatherSourceGeneration;
     OACommonBoolean *_weatherWindAnimationProfile;
     OACommonBoolean *_weatherWindAnimationToolbarProfile;
     OACommonUnit *_weatherWindAnimationUnitProfile;
@@ -1010,13 +1011,25 @@
     }
 }
 
+- (NSUInteger)weatherSourceGeneration
+{
+    @synchronized (_lock)
+    {
+        return _weatherSourceGeneration;
+    }
+}
+
 - (void)setWeatherSource:(NSString *)weatherSource
 {
     @synchronized(_lock)
     {
+        NSString *previousSource = [_weatherSourceProfile get];
         [_weatherSourceProfile set:weatherSource];
+        NSString *currentSource = [_weatherSourceProfile get];
+        if (![previousSource isEqualToString:currentSource])
+            _weatherSourceGeneration++;
         [OAWeatherHelperBridge updateWeatherSource];
-        [_weatherSourceChangeObservable notifyEventWithKey:@(WEATHER_BAND_WIND_ANIMATION) andValue:self.weatherSource];
+        [_weatherSourceChangeObservable notifyEventWithKey:@(WEATHER_BAND_WIND_ANIMATION) andValue:currentSource];
     }
 }
 

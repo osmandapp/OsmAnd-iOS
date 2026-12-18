@@ -67,6 +67,7 @@ static const NSInteger kSlopeDefMaxZoom = 16;
 @property (nonatomic) double weatherPrecipAlpha;
 
 @property (nonatomic) NSString *weatherSource;
+@property (nonatomic, readonly) NSUInteger weatherSourceGeneration;
 @property (nonatomic) BOOL weatherWindAnimation;
 @property (nonatomic) NSUnitSpeed *weatherWindAnimationUnit;
 @property (nonatomic) double weatherWindAnimationAlpha;

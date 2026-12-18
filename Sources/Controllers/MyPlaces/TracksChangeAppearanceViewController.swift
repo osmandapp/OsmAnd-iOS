@@ -1238,13 +1238,13 @@ extension TracksChangeAppearanceViewController {
                 self.selectedRouteAttributesString = selectedString
                 self.resetColorSelectionFlags()
                 self.isRouteAttributeTypeSelected = true
+                self.updateColoringSection()
             } else {
                 if let navigationController {
                     OAChoosePlanHelper.showChoosePlanScreen(with: OAFeature.advanced_WIDGETS(), navController: navigationController)
                 }
+                self.updateSection(containingRowKey: .coloringRowKey)
             }
-            
-            self.updateColoringSection()
         }
     }
     

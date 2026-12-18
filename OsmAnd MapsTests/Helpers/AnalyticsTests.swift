@@ -24,6 +24,37 @@ final class AnalyticsTests: XCTestCase {
         XCTAssertTrue(AnalyticsConsent.initialSelection(for: preference))
     }
 
+    func testImportRespectsLocalAnalyticsChoice() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+
+        func restore(_ value: Bool) throws {
+            let preferences = ["send_anonymous_map_downloads_data": String(value), "send_anonymous_app_usage_data": String(value)]
+            try JSONEncoder().encode(preferences).write(to: file)
+            let item = OAGlobalSettingsItem()
+            try item.getReader().read(fromFile: file.path)
+        }
+
+        try withTemporaryConsentSettings { settings in
+            let downloads = settings.sendAnonymousMapDownloadsData
+            let usage = settings.sendAnonymousAppUsageData
+            try restore(true)
+            XCTAssertTrue(downloads.get())
+            XCTAssertFalse(usage.get())
+            AnalyticsConsent.disableSharing()
+            try restore(true)
+            XCTAssertFalse(downloads.get())
+            XCTAssertFalse(usage.get())
+            XCTAssertTrue(settings.sendAnonymousDataRequestProcessed.get())
+
+            downloads.set(true)
+            usage.set(true)
+            try restore(false)
+            XCTAssertFalse(downloads.get())
+            XCTAssertFalse(usage.get())
+        }
+    }
+
     func testCloudRegistrationUsesRotatingIdentifier() throws {
         let settings = OAAppSettings.sharedManager()
         let cloud = try XCTUnwrap(OABackupHelper.sharedInstance())
@@ -137,5 +168,37 @@ final class AnalyticsTests: XCTestCase {
         XCTAssertNotNil(body.range(of: Data("name=\"file\"; filename=\"analytics.json.gz\"".utf8)))
         let start = try XCTUnwrap(body.range(of: Data("\r\n\r\n".utf8))).upperBound
         XCTAssertEqual(Array(body[start...].prefix(3)), [0x1f, 0x8b, 0x08])
+    }
+
+    private func withTemporaryConsentSettings(_ test: (OAAppSettings) throws -> Void) rethrows {
+        let settings = OAAppSettings.sharedManager()
+        let preferences = settings.getGlobalPreferences()
+        let modifiedKey = "lastGlobalSettingsModifiedTime"
+        let modifiedTime = UserDefaults.standard.object(forKey: modifiedKey)
+        let downloads = settings.sendAnonymousMapDownloadsData
+        let usage = settings.sendAnonymousAppUsageData
+        let processed = settings.sendAnonymousDataRequestProcessed
+        let downloadsKey = "send_anonymous_map_downloads_data" as NSString
+        let usageKey = "send_anonymous_app_usage_data" as NSString
+        let temporaryDownloads = OACommonBoolean.withKey(UUID().uuidString, defValue: false).makeGlobal().makeShared()
+        let temporaryUsage = OACommonBoolean.withKey(UUID().uuidString, defValue: false).makeGlobal().makeShared()
+        let temporaryProcessed = OACommonBoolean.withKey(UUID().uuidString, defValue: false).makeGlobal()
+        settings.sendAnonymousMapDownloadsData = temporaryDownloads
+        settings.sendAnonymousAppUsageData = temporaryUsage
+        settings.sendAnonymousDataRequestProcessed = temporaryProcessed
+        preferences.setObject(temporaryDownloads, forKey: downloadsKey)
+        preferences.setObject(temporaryUsage, forKey: usageKey)
+        defer {
+            settings.sendAnonymousMapDownloadsData = downloads
+            settings.sendAnonymousAppUsageData = usage
+            settings.sendAnonymousDataRequestProcessed = processed
+            preferences.setObject(downloads, forKey: downloadsKey)
+            preferences.setObject(usage, forKey: usageKey)
+            UserDefaults.standard.set(modifiedTime, forKey: modifiedKey)
+            for preference in [temporaryDownloads, temporaryUsage, temporaryProcessed] {
+                UserDefaults.standard.removeObject(forKey: preference.key)
+            }
+        }
+        try test(settings)
     }
 }

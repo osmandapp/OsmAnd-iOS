@@ -9,6 +9,7 @@ final class DiscountBottomSheetViewController: UIViewController {
     private let message: String
     private let discount: String
     private let buttonTitle: String
+    private let campaignBackgroundColor: UIColor?
     private let titleColor: UIColor?
     private let descriptionColor: UIColor?
     private let buttonTitleColor: UIColor?
@@ -66,6 +67,7 @@ final class DiscountBottomSheetViewController: UIViewController {
                product: OAProduct?,
                icon: UIImage?,
                buttonTitle: String,
+               backgroundColor: UIColor?,
                titleColor: UIColor?,
                descriptionColor: UIColor?,
                buttonTitleColor: UIColor?) {
@@ -73,6 +75,7 @@ final class DiscountBottomSheetViewController: UIViewController {
         message = description
         self.discount = discount
         self.buttonTitle = buttonTitle
+        campaignBackgroundColor = backgroundColor
         self.titleColor = titleColor
         self.descriptionColor = descriptionColor
         self.buttonTitleColor = buttonTitleColor
@@ -92,7 +95,13 @@ final class DiscountBottomSheetViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .groupBg
+        if product == nil, let campaignBackgroundColor {
+            navigationController?.overrideUserInterfaceStyle = OAUtilities.isColorBright(campaignBackgroundColor) ? .light : .dark
+            view.backgroundColor = campaignBackgroundColor
+            backgroundImageView.isHidden = true
+        } else {
+            view.backgroundColor = .groupBg
+        }
         navigationItem.leftBarButtonItem = UIBarButtonItem(image: .icNavbarClose, style: .plain, target: self, action: #selector(close))
         navigationItem.leftBarButtonItem?.accessibilityLabel = localizedString("shared_string_close")
         navigationItem.rightBarButtonItem = UIBarButtonItem(title: localizedString("restore_purchase"), style: .plain, target: self, action: #selector(restore))
@@ -291,7 +300,7 @@ final class DiscountBottomSheetViewController: UIViewController {
         if isPro {
             features = [.osmand_CLOUD(), .hourly_MAP_UPDATES(), OAIAPHelper.isMapsPlusAvailable() ? .relief_3D() : .unlimited_MAP_DOWNLOADS(), .vehiclemetrics()]
         } else {
-            features = [.unlimited_MAP_DOWNLOADS(), .carplay(), .osmand_CLOUD(), .terrain()]
+            features = [.unlimited_MAP_DOWNLOADS(), .osmand_CLOUD(), .terrain()]
         }
         for (index, feature) in features.enumerated() {
             addFeature(feature, at: index)
@@ -302,8 +311,9 @@ final class DiscountBottomSheetViewController: UIViewController {
     }
 
     private func addFeature(_ feature: OAFeature, at index: Int) {
+        let isSettingsSync = !isPro && feature == .osmand_CLOUD()
         let title: String
-        if !isPro && feature == .osmand_CLOUD() {
+        if isSettingsSync {
             title = localizedString("sale_feature_settings_favorites_sync")
         } else if !isPro && feature == .terrain() {
             title = localizedString("sale_feature_hillshade_contour_lines")
@@ -327,7 +337,8 @@ final class DiscountBottomSheetViewController: UIViewController {
         chip.isAccessibilityElement = true
         chip.accessibilityTraits = .button
         chip.accessibilityLabel = title
-        chip.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(openFeature(_:))))
+        let action = isSettingsSync ? #selector(showSettingsSyncInfo) : #selector(openFeature(_:))
+        chip.addGestureRecognizer(UITapGestureRecognizer(target: self, action: action))
         featuresContainer.addSubview(chip)
         featureChips.append(chip)
         featureLabels.append(label)
@@ -479,6 +490,14 @@ final class DiscountBottomSheetViewController: UIViewController {
     @objc private func openFeature(_ recognizer: UITapGestureRecognizer) {
         guard let index = recognizer.view?.tag, features.indices.contains(index) else { return }
         presentPlan(OAChoosePlanViewController(feature: features[index]))
+    }
+
+    @objc private func showSettingsSyncInfo() {
+        let alert = UIAlertController(title: localizedString("sale_feature_settings_favorites_sync"),
+                                      message: localizedString("free_favorites_backup_description"),
+                                      preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: localizedString("shared_string_close"), style: .cancel))
+        present(alert, animated: true)
     }
 
     @objc private func openDetails() {

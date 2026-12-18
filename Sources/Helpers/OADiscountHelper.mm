@@ -215,6 +215,7 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
     NSString *_url;
     NSArray *_conditions;
     NSSet<OAProduct *> *_purchaseExclusions;
+    UIColor *_backgroundColor;
     UIColor *_titleColor;
     UIColor *_descriptionColor;
     UIColor *_buttonTitleColor;
@@ -229,6 +230,7 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
     NSUInteger _campaignGeneration;
     BOOL _shownThisSession;
     BOOL _testSaleShown;
+    BOOL _didCheckAtStartup;
     BOOL _startupRequest;
     BOOL _presentationPending;
     BOOL _presentationDeferred;
@@ -256,6 +258,8 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
 
 - (void)checkAndDisplay
 {
+    BOOL startup = !_didCheckAtStartup;
+    _didCheckAtStartup = YES;
     NSString *testURL = self.simulatedSaleRoute;
     if (_testSaleLoaded && ![_url isEqualToString:testURL])
         [self clearTestSale];
@@ -270,7 +274,7 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
     NSTimeInterval currentTime = NSDate.date.timeIntervalSince1970;
     if (currentTime - _lastCheckTime < 60 * 60 * 24 || !AFNetworkReachabilityManager.sharedManager.isReachable)
         return;
-    _startupRequest = _lastCheckTime == 0;
+    _startupRequest = startup;
     _lastCheckTime = currentTime;
     
     OsmAndAppInstance app = OsmAndApp.instance;
@@ -319,7 +323,6 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
         return;
     _testSaleLoaded = YES;
     _testSaleShown = NO;
-    _startupRequest = YES;
     NSDateFormatter *formatter = [NSDateFormatter new];
     formatter.locale = [[NSLocale alloc] initWithLocaleIdentifier:@"en_US_POSIX"];
     formatter.dateFormat = @"dd-MM-yyyy HH:mm";
@@ -420,9 +423,10 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
     _url = [map[@"url"] isKindOfClass:NSString.class] ? map[@"url"] : @"";
     _icon = [map[@"icon"] isKindOfClass:NSString.class] ? map[@"icon"] : nil;
     _textButtonTitle = [map[@"button_title"] isKindOfClass:NSString.class] ? map[@"button_title"] : @"";
-    _titleColor = [self colorForKey:@"title_color" inCampaign:map];
-    _descriptionColor = [self colorForKey:@"description_color" inCampaign:map];
-    _buttonTitleColor = [self colorForKey:@"button_title_color" inCampaign:map];
+    _backgroundColor = [self colorForKey:@"bg_color" inCampaign:map];
+    _titleColor = _backgroundColor ? [self colorForKey:@"title_color" inCampaign:map] : nil;
+    _descriptionColor = _backgroundColor ? [self colorForKey:@"description_color" inCampaign:map] : nil;
+    _buttonTitleColor = _backgroundColor ? [self colorForKey:@"button_title_color" inCampaign:map] : nil;
     _conditions = map[@"oneOfConditions"];
     _saleStart = start;
     _saleEnd = end;
@@ -462,7 +466,20 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
 - (UIColor *)colorForKey:(NSString *)key inCampaign:(NSDictionary *)campaign
 {
     NSString *value = campaign[key];
-    return [value isKindOfClass:NSString.class] && value.length > 0 ? [UIColor colorFromString:value] : nil;
+    if (![value isKindOfClass:NSString.class])
+        return nil;
+    if ([value hasPrefix:@"#"])
+        value = [value substringFromIndex:1];
+    else if ([value.lowercaseString hasPrefix:@"0x"])
+        value = [value substringFromIndex:2];
+    if (value.length != 3 && value.length != 6 && value.length != 8)
+        return nil;
+    if ([value rangeOfCharacterFromSet:[NSCharacterSet characterSetWithCharactersInString:@"0123456789abcdefABCDEF"].invertedSet].location != NSNotFound)
+        return nil;
+    if (value.length == 3)
+        value = [NSString stringWithFormat:@"%1$C%1$C%2$C%2$C%3$C%3$C", [value characterAtIndex:0], [value characterAtIndex:1], [value characterAtIndex:2]];
+    UIColor *color = [UIColor colorFromString:value];
+    return CGColorGetAlpha(color.CGColor) == 1 ? color : nil;
 }
 
 - (BOOL)hasExcludedPurchase
@@ -483,9 +500,19 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
         && ![self hasExcludedPurchase] && [self matchesOneOfConditions:_conditions];
 }
 
+- (BOOL)hasPurchases
+{
+    if (OAIAPHelper.isPaidVersion || OAAppSettings.sharedManager.depthContoursPurchased.get)
+        return YES;
+    for (OAProduct *product in OAIAPHelper.sharedInstance.inAppsPaid)
+        if (product.isPurchased)
+            return YES;
+    return NO;
+}
+
 - (BOOL)arePromotionsDisabled
 {
-    return OAAppSettings.sharedManager.settingDoNotShowPromotions.get && OAIAPHelper.isPaidVersion;
+    return OAAppSettings.sharedManager.settingDoNotShowPromotions.get && [self hasPurchases];
 }
 
 - (NSString *)currentSaleTitle
@@ -557,8 +584,17 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
 {
     self = [super init];
     if (self)
+    {
         [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(productsRequested) name:OAIAPProductsRequestSucceedNotification object:nil];
+        [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(endStartup) name:UIApplicationDidEnterBackgroundNotification object:nil];
+    }
     return self;
+}
+
+- (void)endStartup
+{
+    _didCheckAtStartup = YES;
+    _startupRequest = NO;
 }
 
 - (void)productsRequested
@@ -579,18 +615,18 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
 
 - (BOOL)shouldShowCurrentSaleInMenu
 {
-    return _url.length > 0 && [self hasActiveSale] && !OAIAPHelper.isPaidVersion;
+    return _url.length > 0 && [self hasActiveSale] && ![self hasPurchases];
 }
 
 - (BOOL)isDiscountAllowed
 {
     OAAppSettings *settings = OAAppSettings.sharedManager;
-    BOOL hasPurchases = OAIAPHelper.isPaidVersion;
+    BOOL hasPurchases = [self hasPurchases];
     BOOL canShowThisSession = _testSaleLoaded ? !_testSaleShown : (!_shownThisSession || hasPurchases);
     NSString *plan = self.currentSalePlan;
     BOOL purchased = (plan.length > 0 && OAIAPHelper.isOsmAndProAvailable)
         || ([plan isEqualToString:FEATURE_MAPS] && OAIAPHelper.isMapsPlusAvailable);
-    return (_startupRequest || hasPurchases) && [self hasActiveSale] && [self isDiscountFrequencyAllowed]
+    return (_testSaleLoaded || _startupRequest || hasPurchases) && [self hasActiveSale] && [self isDiscountFrequencyAllowed]
         && canShowThisSession
         && !_presentationPending && (!purchased || _testSaleLoaded)
         && !settings.followTheRoute.get && !OARoutingHelper.sharedInstance.isFollowingMode
@@ -709,7 +745,7 @@ static NSString * const FEATURE_NAUTICAL = @"nautical";
         icon = [UIImage imageNamed:ACImageNameIcActionGift];
     DiscountBottomSheetViewController *controller = [[DiscountBottomSheetViewController alloc]
         initWithSaleTitle:_title description:_description discount:self.currentSaleDiscount product:_product icon:icon buttonTitle:_textButtonTitle
-        titleColor:_titleColor descriptionColor:_descriptionColor buttonTitleColor:_buttonTitleColor];
+        backgroundColor:_backgroundColor titleColor:_titleColor descriptionColor:_descriptionColor buttonTitleColor:_buttonTitleColor];
     if (_url.length > 0)
     {
         __weak __typeof(self) weakSelf = self;

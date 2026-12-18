@@ -32,7 +32,7 @@ static const NSInteger kMaxZoomPickerRow = 2;
 static const NSInteger kElevationMinMeters = 0;
 static const NSInteger kElevationMaxMeters = 2000;
 
-@interface OAMapSettingsTerrainParametersViewController () <UITableViewDelegate, UITableViewDataSource, OACustomPickerTableViewCellDelegate, OACollectionCellDelegate, ColorCollectionViewControllerDelegate, UIColorPickerViewControllerDelegate>
+@interface OAMapSettingsTerrainParametersViewController () <UITableViewDelegate, UITableViewDataSource, OACustomPickerTableViewCellDelegate, OACollectionCellDelegate, ColorCollectionViewControllerDelegate, UIColorPickerViewControllerDelegate, OAColorPickerViewControllerDelegate>
 
 @property (weak, nonatomic) IBOutlet UIView *backButtonContainerView;
 @property (weak, nonatomic) IBOutlet UIButton *backButton;
@@ -98,6 +98,7 @@ static const NSInteger kElevationMaxMeters = 2000;
     UIButton *_applyButton;
 
     BOOL _isValueChange;
+    OASPaletteItemSolid *_addedColorItemOnMac;
 }
 
 #pragma mark - Initialization
@@ -618,11 +619,11 @@ static const NSInteger kElevationMaxMeters = 2000;
     if (colorCell)
     {
         OAColorCollectionHandler *handler = (OAColorCollectionHandler *)[colorCell getCollectionHandler];
-        NSInteger idx = [_appearanceCollection indexOfColorItem:_isNightCoordinatesGridColorMode ? _currentNightColorItem : _currentDayColorItem items:_sortedColorItems];
+        NSInteger idx = [_appearanceCollection indexOfColorItem:_isNightCoordinatesGridColorMode ? _currentNightColorItem : _currentDayColorItem items:[handler getData].firstObject ?: @[]];
         if (idx != NSNotFound)
         {
             NSIndexPath *path = [NSIndexPath indexPathForRow:(NSInteger)idx inSection:0];
-            [handler onItemSelected:path collectionView:colorCell.collectionView];
+            [handler onItemSelected:path collectionView:colorCell.collectionView shouldMoveAccessibilityFocus:NO];
         }
     }
 
@@ -896,11 +897,24 @@ static const NSInteger kElevationMaxMeters = 2000;
 
 - (void)onColorCellButtonPressed:(UIButton *)sender
 {
-    UIColorPickerViewController *colorViewController = [[UIColorPickerViewController alloc] init];
+    _addedColorItemOnMac = nil;
+    OAColorPickerViewController *colorViewController = [[OAColorPickerViewController alloc] init];
     colorViewController.delegate = self;
+    colorViewController.closingDelegete = self;
     OASPaletteItemSolid *activeItem = _isNightCoordinatesGridColorMode ? _currentNightColorItem : _currentDayColorItem;
     colorViewController.selectedColor = activeItem ? UIColorFromARGB(activeItem.colorInt) : UIColor.clearColor;
     [self.navigationController presentViewController:colorViewController animated:YES completion:nil];
+}
+
+- (void)moveAccessibilityFocusToColorItem:(OASPaletteItemSolid *)colorItem afterDismissingViewController:(UIViewController *)viewController
+{
+    if (!colorItem || !_colorsCollectionIndexPath)
+        return;
+
+    OACollectionSingleLineTableViewCell *colorCell = [self.tableView cellForRowAtIndexPath:_colorsCollectionIndexPath];
+    OABaseCollectionHandler *colorHandler = [colorCell getCollectionHandler];
+    if ([colorHandler isKindOfClass:OAColorCollectionHandler.class])
+        [(OAColorCollectionHandler *)colorHandler moveAccessibilityFocusToColorItem:colorItem afterDismissingViewController:viewController];
 }
 
 - (void)onPaletteCellButtonPressed:(UIButton *)sender
@@ -1263,7 +1277,11 @@ static const NSInteger kElevationMaxMeters = 2000;
 
         OASPaletteItemSolid *picked = [selectedItem isKindOfClass:OASPaletteItemSolid.class] ? (OASPaletteItemSolid *) selectedItem : _sortedColorItems[indexPath.row];
         if ([selectedItem isKindOfClass:OASPaletteItemSolid.class])
-            _sortedColorItems[indexPath.row] = picked;
+        {
+            NSInteger row = [_appearanceCollection indexOfColorItem:picked items:_sortedColorItems];
+            if (row != NSNotFound)
+                _sortedColorItems[row] = picked;
+        }
         if (_isNightCoordinatesGridColorMode)
         {
             _currentNightColorItem = picked;
@@ -1277,7 +1295,7 @@ static const NSInteger kElevationMaxMeters = 2000;
 
         OACollectionSingleLineTableViewCell *cell = (OACollectionSingleLineTableViewCell *)[self.tableView cellForRowAtIndexPath:_colorsCollectionIndexPath];
         OAColorCollectionHandler *handler = (OAColorCollectionHandler *)[cell getCollectionHandler];
-        [handler setSelectedIndexPath:indexPath];
+        [handler setSelectionItem:picked];
         _isValueChange = ![_appearanceCollection isSameColorValue:_currentDayColorItem secondItem:_baseDayColorItem] || ![_appearanceCollection isSameColorValue:_currentNightColorItem secondItem:_baseNightColorItem];
         [self updateApplyButton];
     }
@@ -1394,12 +1412,10 @@ static const NSInteger kElevationMaxMeters = 2000;
         if (row == NSNotFound || !duplicatedColorItem)
             return duplicatedColorItem;
 
-        NSIndexPath *indexPath = [NSIndexPath indexPathForRow:row inSection:0];
-        [_sortedColorItems insertObject:duplicatedColorItem atIndex:indexPath.row + 1];
+        [_sortedColorItems insertObject:duplicatedColorItem atIndex:row + 1];
         OACollectionSingleLineTableViewCell *colorCell = [self.tableView cellForRowAtIndexPath:_colorsCollectionIndexPath];
         OAColorCollectionHandler *colorHandler = (OAColorCollectionHandler *) [colorCell getCollectionHandler];
-        NSIndexPath *newIndexPath = [NSIndexPath indexPathForRow:indexPath.row + 1 inSection:indexPath.section];
-        [colorHandler addColor:newIndexPath newItem:duplicatedColorItem];
+        [colorHandler addColorItem:duplicatedColorItem afterColorItem:colorItem];
     }
 
     return duplicatedColorItem;
@@ -1411,15 +1427,11 @@ static const NSInteger kElevationMaxMeters = 2000;
     if (!_colorsCollectionIndexPath || row == NSNotFound)
         return;
 
-    NSIndexPath *indexPath = [NSIndexPath indexPathForRow:row inSection:0];
     [_appearanceCollection deleteColor:colorItem];
-    [_sortedColorItems removeObjectAtIndex:indexPath.row];
+    [_sortedColorItems removeObjectAtIndex:row];
     OACollectionSingleLineTableViewCell *colorCell = [self.tableView cellForRowAtIndexPath:_colorsCollectionIndexPath];
     OAColorCollectionHandler *colorHandler = (OAColorCollectionHandler *) [colorCell getCollectionHandler];
-    BOOL isSelectedColorDeleted = [_appearanceCollection isSameColorItem:[colorHandler getSelectedItem] secondItem:colorItem];
-    if (isSelectedColorDeleted)
-        [colorHandler setSelectedIndexPath:nil];
-    [colorHandler removeColor:indexPath];
+    [colorHandler removeColorItem:colorItem];
 }
 
 #pragma mark - UIColorPickerViewControllerDelegate
@@ -1427,12 +1439,22 @@ static const NSInteger kElevationMaxMeters = 2000;
 - (void)colorPickerViewController:(UIColorPickerViewController *)viewController didSelectColor:(UIColor *)color continuously:(BOOL)continuously
 {
     if ([OAUtilities isiOSAppOnMac])
-        [self addAndGetNewColorItem:color];
+        _addedColorItemOnMac = [self addAndGetNewColorItem:color];
 }
 
 - (void)colorPickerViewControllerDidFinish:(UIColorPickerViewController *)viewController
 {
-    [self addAndGetNewColorItem:viewController.selectedColor];
+    OASPaletteItemSolid *newColorItem = [self addAndGetNewColorItem:viewController.selectedColor];
+    [self moveAccessibilityFocusToColorItem:newColorItem afterDismissingViewController:viewController];
+}
+
+#pragma mark - OAColorPickerViewControllerDelegate
+
+- (void)onColorPickerDisappear:(OAColorPickerViewController *)colorPicker
+{
+    OASPaletteItemSolid *addedColorItem = _addedColorItemOnMac;
+    _addedColorItemOnMac = nil;
+    [self moveAccessibilityFocusToColorItem:addedColorItem afterDismissingViewController:colorPicker];
 }
 
 #pragma mark - OAIAPProductNotification

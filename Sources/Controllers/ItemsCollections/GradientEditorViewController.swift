@@ -464,7 +464,10 @@ extension GradientEditorViewController: OACollectionCellDelegate {
         guard sortedColorItems.indices.contains(indexPath.row) else { return }
         let picked = selectedItem as? PaletteItemSolid ?? sortedColorItems[indexPath.row]
         if selectedItem is PaletteItemSolid {
-            sortedColorItems[indexPath.row] = picked
+            let row = appearanceCollection.index(ofColorItem: picked, items: sortedColorItems)
+            if row != NSNotFound {
+                sortedColorItems[row] = picked
+            }
         }
         
         selectedColorItem = picked
@@ -511,7 +514,7 @@ extension GradientEditorViewController: ColorCollectionViewControllerDelegate {
         guard let colorsCollectionIndexPath, row != NSNotFound else { return duplicatedColorItem }
         sortedColorItems.insert(duplicatedColorItem, at: row + 1)
         if let cell = tableView.cellForRow(at: colorsCollectionIndexPath) as? OACollectionSingleLineTableViewCell, let handler = cell.getCollectionHandler() as? OAColorCollectionHandler {
-            handler.addColor(IndexPath(row: row + 1, section: 0), newItem: duplicatedColorItem)
+            handler.addColorItem(duplicatedColorItem, afterColorItem: colorItem)
         }
         
         return duplicatedColorItem
@@ -528,17 +531,17 @@ extension GradientEditorViewController: ColorCollectionViewControllerDelegate {
         }
         
         if let cell = tableView.cellForRow(at: colorsCollectionIndexPath) as? OACollectionSingleLineTableViewCell, let handler = cell.getCollectionHandler() as? OAColorCollectionHandler {
-            if isSelectedColorDeleted {
-                handler.setSelectedIndexPath(nil)
-            }
-            
-            handler.removeColor(IndexPath(row: row, section: 0))
+            handler.removeColorItem(colorItem)
         }
     }
 }
 
 extension GradientEditorViewController: UIColorPickerViewControllerDelegate {
     func colorPickerViewControllerDidFinish(_ viewController: UIColorPickerViewController) {
-        addAndGetNewColorItem(viewController.selectedColor)
+        let colorItem = addAndGetNewColorItem(viewController.selectedColor)
+        guard let colorsCollectionIndexPath,
+              let cell = tableView.cellForRow(at: colorsCollectionIndexPath) as? OACollectionSingleLineTableViewCell,
+              let handler = cell.getCollectionHandler() as? OAColorCollectionHandler else { return }
+        handler.moveAccessibilityFocus(to: colorItem, afterDismissing: viewController)
     }
 }

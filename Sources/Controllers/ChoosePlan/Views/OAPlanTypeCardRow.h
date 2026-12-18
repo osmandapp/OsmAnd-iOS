@@ -32,6 +32,7 @@ typedef NS_ENUM (NSUInteger, OAPlanTypeCardRowType)
 - (instancetype)initWithType:(OAPlanTypeCardRowType)type;
 
 @property (nonatomic, weak) id<OAPlanTypeCardRowDelegate> delegate;
+@property (nonatomic) BOOL compact;
 
 - (void)updateSelected:(BOOL)selected;
 - (void)updateInfo:(OAProduct *)subscription selectedFeature:(OAFeature *)selectedFeature selected:(BOOL)selected;

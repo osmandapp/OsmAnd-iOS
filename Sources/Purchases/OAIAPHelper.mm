@@ -994,16 +994,7 @@ static OASubscriptionState *EXPIRED;
 - (void) launchPurchase:(OASubscription *)subscription
 {
     NSLog(@"Launching purchase flow for live updates subscription");
-    OAPaymentDiscount *paymentDiscount = nil;
-    if (_settings.eligibleForSubscriptionOffer && subscription.discounts.count > 0)
-    {
-        for (OAProductDiscount *discount in subscription.discounts)
-            if (discount.paymentDiscount)
-            {
-                paymentDiscount = discount.paymentDiscount;
-                break;
-            }
-    }
+    OAPaymentDiscount *paymentDiscount = subscription.eligibleDiscountOffer.paymentDiscount;
     if (paymentDiscount)
     {
         SKMutablePayment *payment = [SKMutablePayment paymentWithProduct:subscription.skProduct];

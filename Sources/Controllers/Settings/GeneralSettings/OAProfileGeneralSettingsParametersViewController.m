@@ -237,6 +237,17 @@
     }
 }
 
+- (void)dismissViewController
+{
+    [self dismissViewControllerWithAnimated:YES completion:self.onCloseAction];
+}
+
+- (void)presentationControllerDidDismiss:(UIPresentationController *)presentationController
+{
+    if (self.onCloseAction)
+        self.onCloseAction();
+}
+
 - (void)onRightNavbarButtonPressed
 {
     for (InputDeviceProfile *device in _devicesToRemove)

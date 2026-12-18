@@ -16,6 +16,8 @@
 #import "OAOutdatedResourcesViewController.h"
 #import "OAOcbfHelper.h"
 #import "OASubscriptionBannerCardView.h"
+#import "OADiscountHelper.h"
+#import "OAAppSettings.h"
 #import "OAPluginPopupViewController.h"
 #import "OAMapCreatorHelper.h"
 #import "OAFreeMemoryView.h"
@@ -401,6 +403,7 @@ static NSString * const kResourceGroupsRebuiltNotification = @"OAResourceGroupsR
 
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(resourceInstallationFailed:) name:OAResourceInstallationFailedNotification object:nil];
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(productsRequested:) name:OAIAPProductsRequestSucceedNotification object:nil];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(productsRequested:) name:OADiscountInfoUpdatedNotification object:nil];
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(productPurchased:) name:OAIAPProductPurchasedNotification object:nil];
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(productRestored:) name:OAIAPProductsRestoredNotification object:nil];
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(reachabilityChanged:) name:kReachabilityChangedNotification object:nil];
@@ -541,7 +544,11 @@ static NSString * const kResourceGroupsRebuiltNotification = @"OAResourceGroupsR
 
 - (BOOL) shouldHideBanner
 {
-    return _currentScope == kLocalResourcesScope || [OAIAPHelper isPaidVersion] || (self.region == _app.worldRegion && [_iapHelper inAppMapsPurchased].count > 0) || (self.region != _app.worldRegion && [self.region isInPurchasedArea]) || [self.region.regionId isEqualToString:_otherRegionId] || [self.region.regionId isEqualToString:_travelRegionId] || [self.region isKindOfClass:OACustomRegion.class];
+    if (_currentScope == kLocalResourcesScope || [self.region.regionId isEqualToString:_otherRegionId] || [self.region.regionId isEqualToString:_travelRegionId] || [self.region isKindOfClass:OACustomRegion.class])
+        return YES;
+    if ([OAAppSettings sharedManager].shouldShowFreeVersionBanner.get)
+        return NO;
+    return [OAIAPHelper isPaidVersion] || (self.region == _app.worldRegion && [_iapHelper inAppMapsPurchased].count > 0) || (self.region != _app.worldRegion && [self.region isInPurchasedArea]);
 }
 
 - (BOOL) shouldDisplayWeatherForecast:(OAWorldRegion *)region

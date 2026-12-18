@@ -102,7 +102,6 @@
 #import "OAMapViewController.h"
 #import "OAGPXAppearanceCollection.h"
 #import "OAMapSettingsTerrainParametersViewController.h"
-#import "OADiscountToolbarViewController.h"
 #import "OAPluginsHelper.h"
 #import "OAApplicationMode.h"
 #import <MBProgressHUD.h>
@@ -4377,11 +4376,6 @@ typedef enum
 {
     OAToolbarViewController *toolbar = [self getTopToolbar];
     return toolbar && [toolbar isKindOfClass:OASearchToolbarViewController.class];
-}
-
-- (BOOL)isTopToolbarDiscountVisible
-{
-    return [[self getTopToolbar] isKindOfClass:OADiscountToolbarViewController.class];
 }
 
 - (BOOL) isTargetMapRulerNeeds

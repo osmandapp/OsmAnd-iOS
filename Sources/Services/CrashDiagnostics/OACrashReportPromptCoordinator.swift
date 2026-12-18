@@ -127,6 +127,7 @@ final class OACrashReportPromptCoordinator: NSObject {
                 self.presentedPrompt = nil
             }
             self.requestPresentation()
+            OADiscountHelper.instance().checkAndDisplay()
         }
 
         let navigationController = UINavigationController(rootViewController: prompt)

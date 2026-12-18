@@ -173,17 +173,7 @@ static const CGFloat kDefaultBarButtonHeight = 30.0;
         _subscriptionManagement.textColor = [UIColor colorNamed:ACColorNameTextColorPrimary];
         _subscriptionManagement.numberOfLines = 0;
 
-        NSMutableAttributedString *attributedSubscriptionManagement =
-                [[NSMutableAttributedString alloc] initWithString:OALocalizedString(@"osm_live_payment_subscription_management_aid")];
-        NSMutableParagraphStyle *subscriptionManagementParagraphStyle = [[NSMutableParagraphStyle alloc] init];
-        subscriptionManagementParagraphStyle.minimumLineHeight = 21.;
-        [attributedSubscriptionManagement addAttribute:NSParagraphStyleAttributeName
-                                                 value:subscriptionManagementParagraphStyle
-                                                 range:NSMakeRange(0, attributedSubscriptionManagement.length)];
-        [attributedSubscriptionManagement addAttribute:NSFontAttributeName
-                                                 value:[UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline]
-                                                 range:NSMakeRange(0, attributedSubscriptionManagement.length)];
-        _subscriptionManagement.attributedText = attributedSubscriptionManagement;
+        [self updatePaymentDescriptionForSubscription:YES];
 
         [self.scrollView insertSubview:_subscriptionManagement aboveSubview:self.buttonRestore];
 
@@ -265,7 +255,8 @@ static const CGFloat kDefaultBarButtonHeight = 30.0;
     _buttonPrivacyPolicy.labelTitle.font = [UIFont scaledSystemFontOfSize:15. weight:UIFontWeightSemibold];
 
     [self.buttonNavigationBack setTintColor:[UIColor colorNamed:ACColorNameIconColorActive]];
-    [self.buttonNavigationBack setImage:[UIImage imageNamed:ACImageNameIcNavbarChevron] forState:UIControlStateNormal];
+    [self.buttonNavigationBack setImage:[UIImage imageNamed:self.showsCloseButton ? ACImageNameIcNavbarClose : ACImageNameIcNavbarChevron] forState:UIControlStateNormal];
+    self.buttonNavigationBack.accessibilityLabel = OALocalizedString(self.showsCloseButton ? @"shared_string_close" : @"shared_string_back");
     [self.buttonNavigationRestore setTintColor:[UIColor colorNamed:ACColorNameIconColorActive]];
     UIImage *image = [UIImage templateImageNamed:_type == EOAChoosePlan ? ACImageNameIcCustomReset : ACImageNameIcNavbarHelp];
     [self.buttonNavigationRestore setImage:image
@@ -435,14 +426,14 @@ static const CGFloat kDefaultBarButtonHeight = 30.0;
 
     if (_type == EOAChooseSubscription)
     {
-        CGSize subscriptionManagementSize = [OAUtilities calculateTextBounds:_subscriptionManagement.text
-                                                                       width:contentWidth - (20. + [OAUtilities getLeftMargin]) * 2
-                                                                        font:_subscriptionManagement.font];
+        CGFloat margin = 20. + [OAUtilities getLeftMargin];
+        CGFloat textWidth = contentWidth - margin * 2;
+        CGSize subscriptionManagementSize = [_subscriptionManagement sizeThatFits:CGSizeMake(textWidth, CGFLOAT_MAX)];
         _subscriptionManagement.frame = CGRectMake(
-                20. + [OAUtilities getLeftMargin],
+                margin,
                 self.scrollViewContainerView.frame.size.height + 20.,
-                contentWidth - 20. * 2 - [OAUtilities getLeftMargin] * 2,
-                subscriptionManagementSize.height
+                textWidth,
+                ceil(subscriptionManagementSize.height)
         );
 
         [_buttonTermsOfUse updateFrame:_subscriptionManagement.frame.origin.y + _subscriptionManagement.frame.size.height
@@ -527,14 +518,15 @@ static const CGFloat kDefaultBarButtonHeight = 30.0;
 - (void)setupNavbarButtonsForIOS26
 {
     UIButton *leftButton = [[UIButton alloc] initWithFrame:CGRectMake(0., 0., kDefaultBarButtonWidth, kDefaultBarButtonHeight)];
-    leftButton.contentHorizontalAlignment = UIControlContentHorizontalAlignmentTrailing;
+    leftButton.contentHorizontalAlignment = self.showsCloseButton ? UIControlContentHorizontalAlignmentCenter : UIControlContentHorizontalAlignmentTrailing;
     [leftButton setTintColor:[UIColor colorNamed:ACColorNameIconColorActive]];
-    [leftButton setImage:[UIImage imageNamed:ACImageNameIcNavbarChevron] forState:UIControlStateNormal];
+    [leftButton setImage:[UIImage imageNamed:self.showsCloseButton ? ACImageNameIcNavbarClose : ACImageNameIcNavbarChevron] forState:UIControlStateNormal];
     [leftButton removeTarget:nil action:nil forControlEvents:UIControlEventAllEvents];
     [leftButton addTarget:self action:@selector(onLeftNavbarButtonPressed) forControlEvents:UIControlEventTouchUpInside];
     
     UIBarButtonItem *leftNavbarButton = [[UIBarButtonItem alloc] initWithCustomView:leftButton];
-    leftNavbarButton.accessibilityLabel = OALocalizedString(@"shared_string_back");
+    leftNavbarButton.accessibilityLabel = OALocalizedString(self.showsCloseButton ? @"shared_string_close" : @"shared_string_back");
+    leftButton.accessibilityLabel = leftNavbarButton.accessibilityLabel;
     [self.navigationItem setLeftBarButtonItem:leftNavbarButton animated:YES];
     
     UIImage *rightNavbarButtonCustomIcon = [UIImage templateImageNamed:_type == EOAChoosePlan ? ACImageNameIcCustomReset : ACImageNameIcNavbarHelp];
@@ -828,6 +820,22 @@ static const CGFloat kDefaultBarButtonHeight = 30.0;
 {
     [self.scrollView setContentOffset:CGPointMake(0.,_labelIncludes.frame.origin.y - self.viewNavigationBar.frame.size.height)
                              animated:YES];
+}
+
+- (void)updatePaymentDescriptionForSubscription:(BOOL)isSubscription
+{
+    NSString *text = OALocalizedString(isSubscription ? @"osm_live_payment_subscription_management_aid" : @"one_time_payment_description");
+    NSMutableParagraphStyle *style = [NSMutableParagraphStyle new];
+    style.minimumLineHeight = 21.;
+    _subscriptionManagement.attributedText = [[NSAttributedString alloc] initWithString:text
+                                                                             attributes:@{NSParagraphStyleAttributeName: style,
+                                                                                          NSFontAttributeName: _subscriptionManagement.font}];
+}
+
+- (void)onSubscriptionSelectionChanged:(OAProduct *)product
+{
+    [self updatePaymentDescriptionForSubscription:[product isKindOfClass:OASubscription.class]];
+    [self updateScrollViewContainerSize];
 }
 
 #pragma mark - OAChoosePlanDelegate

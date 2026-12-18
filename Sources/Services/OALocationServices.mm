@@ -399,7 +399,7 @@ typedef NS_ENUM(NSUInteger, OALocationSource)
     }
 }
 
-- (CLLocation *)currentLocationForNearest
+- (nullable CLLocation *)currentLocation
 {
     @synchronized(_lock)
     {

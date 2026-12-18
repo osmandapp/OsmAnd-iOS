@@ -91,9 +91,9 @@
     return [self rootSectionsWithLocationAvailable:[self locationForNearest] != nil];
 }
 
-- (CLLocation *)locationForNearest
+- (nullable CLLocation *)locationForNearest
 {
-    return OsmAndApp.instance.locationServices.currentLocationForNearest;
+    return OsmAndApp.instance.locationServices.currentLocation;
 }
 
 - (NSArray<CPListSection *> *)rootSectionsWithLocationAvailable:(BOOL)available

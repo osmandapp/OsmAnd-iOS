@@ -55,6 +55,40 @@ final class AnalyticsTests: XCTestCase {
         }
     }
 
+    func testConsentDecisionNotifiesBothCategoriesTogether() {
+        withTemporaryConsentSettings { settings in
+            let keys: Set = [settings.sendAnonymousMapDownloadsData.key, settings.sendAnonymousAppUsageData.key]
+            let notification = expectation(forNotification: Notification.Name(kNotificationSetProfileSetting), object: nil) { notification in
+                guard let changed = notification.userInfo?[kPreferenceKeysUserInfoKey] as? Set<String> else { return false }
+                return keys.isSubset(of: changed)
+            }
+            AnalyticsConsent.disableSharing()
+            wait(for: [notification], timeout: 1)
+        }
+    }
+
+    func testUploadIsCancelledOnlyWhenItsEventsLoseConsent() {
+        let download = AnalyticsEvent(identifier: 1, date: 1, type: .download, text: "map_download_done")
+        let usage = AnalyticsEvent(identifier: 2, date: 2, type: .usage, text: "search_open")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let downloadsTask = URLSession.shared.dataTask(with: url)
+        let mixedTask = URLSession.shared.dataTask(with: url)
+        defer {
+            downloadsTask.cancel()
+            mixedTask.cancel()
+        }
+
+        let downloads = AnalyticsService.Upload(task: downloadsTask, events: [download])
+        let mixed = AnalyticsService.Upload(task: mixedTask, events: [download, usage])
+        downloads.cancelIfDisallowed(by: [.download, .usage])
+        downloads.cancelIfDisallowed(by: [.download])
+        mixed.cancelIfDisallowed(by: [.download])
+        XCTAssertEqual(downloadsTask.state, .suspended)
+        XCTAssertNotEqual(mixedTask.state, .suspended)
+        downloads.cancelIfDisallowed(by: [])
+        XCTAssertNotEqual(downloadsTask.state, .suspended)
+    }
+
     func testCloudRegistrationUsesRotatingIdentifier() throws {
         let settings = OAAppSettings.sharedManager()
         let cloud = try XCTUnwrap(OABackupHelper.sharedInstance())

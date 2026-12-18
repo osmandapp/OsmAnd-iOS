@@ -1,6 +1,22 @@
 import Foundation
 
 final class AnalyticsService: NSObject {
+    struct Upload {
+        private let task: URLSessionDataTask
+        private let types: Set<AnalyticsEventType>
+
+        init(task: URLSessionDataTask, events: [AnalyticsEvent]) {
+            self.task = task
+            types = Set(events.map(\.type))
+        }
+
+        func cancelIfDisallowed(by allowed: Set<AnalyticsEventType>) {
+            if !types.isSubset(of: allowed) {
+                task.cancel()
+            }
+        }
+    }
+
     @objc static let shared = AnalyticsService()
 
     private static let lastAttemptKey = "analyticsLastAttempt"
@@ -9,7 +25,7 @@ final class AnalyticsService: NSObject {
     private let queue = DispatchQueue(label: "net.osmand.analytics", qos: .utility)
     private let session = URLSession(configuration: .ephemeral)
     private var store: AnalyticsEventStore?
-    private var upload: URLSessionDataTask?
+    private var upload: Upload?
 
     private var allowed: Set<AnalyticsEventType> {
         let settings = OAAppSettings.sharedManager()
@@ -85,8 +101,7 @@ final class AnalyticsService: NSObject {
     private func updateConsent() {
         let types = allowed
         queue.async {
-            self.upload?.cancel()
-            self.upload = nil
+            self.upload?.cancelIfDisallowed(by: types)
             if let url = Self.databaseURL, FileManager.default.fileExists(atPath: url.path) {
                 self.openStore()?.removeDisallowed(types)
             }
@@ -130,7 +145,7 @@ final class AnalyticsService: NSObject {
                 self.upload = nil
             }
         }
-        upload = task
+        upload = Upload(task: task, events: events)
         UserDefaults.standard.set(now, forKey: key)
         task.resume()
     }

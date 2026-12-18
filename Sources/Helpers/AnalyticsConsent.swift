@@ -33,9 +33,11 @@ final class AnalyticsConsent: NSObject {
 
     static func save(downloads: Bool, usage: Bool) {
         let settings = OAAppSettings.sharedManager()
-        settings.sendAnonymousDataRequestProcessed.set(true)
-        settings.sendAnonymousMapDownloadsData.set(downloads)
-        settings.sendAnonymousAppUsageData.set(usage)
+        OAAppSettings.performBatchedPreferenceNotifications {
+            settings.sendAnonymousDataRequestProcessed.set(true)
+            settings.sendAnonymousMapDownloadsData.set(downloads)
+            settings.sendAnonymousAppUsageData.set(usage)
+        }
         if settings.isAnonymousDataEnabled {
             InstallAttribution.checkAndReport()
         }

@@ -96,7 +96,6 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
     float _cachedMapElevation;
     float _cachedMapAzimuth;
     CLLocationDirection _cachedHeading;
-    BOOL _cachedCompassVisible;
     float _cachedMapZoom;
     int _cacheIntZoom;
     double _mapScale;
@@ -1058,9 +1057,7 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
         BOOL modeChanged = _cachedRulerMode != _settings.rulerMode.get;
         BOOL sphericalMap = [_settings.sphericalMap get];
         BOOL sphericalMapChanged = _cachedSphericalMap != sphericalMap;
-        BOOL compassVisible = _settings.showCompassControlRuler.get && [_mapViewController getMapZoom] > SHOW_COMPASS_MIN_ZOOM;
-        BOOL compassVisibilityChanged = _cachedCompassVisible != compassVisible;
-        if (_firstUpdate || (visible && _cachedRulerMode != RULER_MODE_NO_CIRCLES) || centerChanged || viewportChanged || modeChanged || compassVisibilityChanged)
+        if (_firstUpdate || (visible && _cachedRulerMode != RULER_MODE_NO_CIRCLES) || centerChanged || viewportChanged || modeChanged)
         {
             _cachedMapDensity = mapRendererView.currentPixelsToMetersScaleFactor;
             double fullMapScale = _cachedMapDensity * kMapRulerMaxWidth * [[UIScreen mainScreen] scale];
@@ -1084,8 +1081,7 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
             BOOL wasElevated = abs(_cachedMapElevation - _mapViewController.mapView.elevationAngle) > ELEVATION_UPDATING_THRESHOLD;
 
             double oneFrameTime = 1.0 / FRAMES_PER_SECOND;
-            BOOL wasUpdatedRecently = ([[NSDate date] timeIntervalSince1970] - _cachedTimestamp) < oneFrameTime
-                && !modeChanged && !compassVisibilityChanged;
+            BOOL wasUpdatedRecently = ([[NSDate date] timeIntervalSince1970] - _cachedTimestamp) < oneFrameTime && !modeChanged;
 
             BOOL mapMoved = (wasTargetChanged || centerChanged || viewportChanged
                              || _cachedWidth != viewSize.width
@@ -1095,13 +1091,13 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
                              || modeChanged
                              || sphericalMapChanged);
             
+            BOOL compassVisible = _settings.showCompassControlRuler.get && [_mapViewController getMapZoom] > SHOW_COMPASS_MIN_ZOOM;
             double heading = _app.locationServices.lastKnownHeading;
             BOOL headingChanged = abs(int(_cachedHeading) - int(heading)) >= ARROW_ROTATION_UPDATING_THRESHOLD;
-            BOOL shouldUpdateCompass = compassVisibilityChanged || (compassVisible && headingChanged);
+            BOOL shouldUpdateCompass = compassVisible && headingChanged;
             
             _cachedCenter2 = centerPoint;
             _cachedSphericalMap = sphericalMap;
-            _cachedCompassVisible = compassVisible;
             _cachedWidth = viewSize.width;
             _cachedHeight = viewSize.height;
             _cachedHeading = heading;

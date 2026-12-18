@@ -9,10 +9,17 @@
 @objcMembers
 final class RulerDistanceWidget: OASimpleWidget {
 
+    let updateRulerObservable = OAObservable()
+    
     private let settings = OAAppSettings.sharedManager()
+    private var updateRulerObserver: OAAutoObserverProxy?
     
     init(customId: String?, appMode: OAApplicationMode, widgetParams: ([String: Any])? = nil) {
         super.init(type: .radiusRuler)
+        updateRulerObserver = OAAutoObserverProxy(self,
+                                                  withHandler: #selector(onRulerUpdate),
+                                                  andObserve: updateRulerObservable)
+        setIconFor(.radiusRuler)
         onClickFunction = { [weak self] _ in
             guard let self else { return }
             let mode = settings.rulerMode.get()
@@ -27,19 +34,24 @@ final class RulerDistanceWidget: OASimpleWidget {
         }
         configurePrefs(withId: customId, appMode: appMode, widgetParams: widgetParams)
         applySettingsWith(params: widgetParams, appMode: appMode)
-        updateRulerIcon()
     }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
+        updateRulerObserver = OAAutoObserverProxy(self,
+                                                  withHandler: #selector(onRulerUpdate),
+                                                  andObserve: updateRulerObservable)
     }
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
 
+    deinit {
+        updateRulerObserver?.detach()
+    }
+
     override func updateInfo() -> Bool {
-        updateRulerIcon()
         if let currentLocation = OsmAndApp.swiftInstance().locationServices?.lastKnownLocation {
             let centerLocation = OARootViewController.instance().mapPanel.mapViewController.getMapLocation()
             let trackingUtilities = OAMapViewTrackingUtilities.instance()!
@@ -61,7 +73,6 @@ final class RulerDistanceWidget: OASimpleWidget {
                                   widgetConfigurationParams: [String: Any]?,
                                   isCreate: Bool) -> OATableDataModel? {
         let pref = settings.rulerMode
-        let mode = rulerMode(for: widgetConfigurationParams)
         let data = OATableDataModel()
         let section = data.createNewSection()
         section.headerText = localizedString("shared_string_settings")
@@ -70,42 +81,46 @@ final class RulerDistanceWidget: OASimpleWidget {
         settingRow.cellType = OAValueTableViewCell.getIdentifier()
         settingRow.key = "value_pref"
         settingRow.title = localizedString("distance_circles")
-        settingRow.iconName = mode == .RULER_MODE_NO_CIRCLES ? "ic_action_ruler_circle_hide" : "ic_action_ruler_circle"
+        settingRow.iconName = pref.get(appMode) == .RULER_MODE_NO_CIRCLES ? "ic_action_ruler_circle_hide" : "ic_action_ruler_circle"
         settingRow.descr = localizedString("ruler_circles")
         settingRow.setObj(pref, forKey: "pref")
-        settingRow.setObj(getModeTitle(mode), forKey: "value")
-        settingRow.setObj(pref.toStringValue(appMode), forKey: "initial_value")
+        
+        if var currentValue = EOARulerWidgetMode(rawValue: Int(pref.defValue)) {
+            if let widgetConfigurationParams,
+               let key = widgetConfigurationParams.keys.first(where: { $0.hasPrefix("rulerMode") }),
+               let value = widgetConfigurationParams[key] as? String {
+                currentValue = getModeFrom(value: value, appMode: appMode)
+            } else {
+                if !isCreate {
+                    currentValue = pref.get(appMode)
+                }
+            }
+            settingRow.setObj(getModeTitle(currentValue), forKey: "value")
+        }
         settingRow.setObj(getPossibleValues(), forKey: "possible_values")
         
-        let compassPref = settings.showCompassControlRuler
         let compassRow = section.createNewRow()
         compassRow.cellType = OASwitchTableViewCell.getIdentifier()
         compassRow.title = localizedString("compass_on_circles")
         compassRow.iconName = "ic_custom_compass_widget"
         compassRow.setObj("ic_custom_compass_widget_hide", forKey: "hide_icon")
-        compassRow.setObj(compassPref, forKey: "pref")
-        compassRow.setObj(compassPref.get(appMode), forKey: "initial_value")
+        compassRow.setObj(settings.showCompassControlRuler, forKey: "pref")
         
         return data
     }
     
-    func rulerIconName(for widgetParams: [String: Any]? = nil) -> String {
-        rulerMode(for: widgetParams) == .RULER_MODE_NO_CIRCLES ? "widget_hidden" : WidgetType.radiusRuler.iconName
-    }
-    
-    func onRulerUpdate() {
-        updateRulerIcon()
-        let mapInfoController = OARootViewController.instance().mapPanel.hudViewController?.mapInfoController
-        mapInfoController?.updateRuler()
-        mapInfoController?.updateInfo()
-    }
-    
     private func applySettingsWith(params: ([String: Any])?, appMode: OAApplicationMode) {
-        if let value = params?[settings.rulerMode.key] as? String {
-            settings.rulerMode.setValueFrom(value, appMode: appMode)
+        guard let params else { return }
+        
+        if let value = params["rulerMode"] as? String {
+            settings.rulerMode.set(getModeFrom(value: value, appMode: appMode), mode: appMode)
+        } else {
+            settings.rulerMode.resetToDefault()
         }
-        if let value = params?[settings.showCompassControlRuler.key] as? Bool {
+        if let value = params["showCompassRuler"] as? Bool {
             settings.showCompassControlRuler.set(value, mode: appMode)
+        } else {
+            settings.showCompassControlRuler.resetToDefault()
         }
     }
     
@@ -128,7 +143,7 @@ final class RulerDistanceWidget: OASimpleWidget {
         return [darkRow, lightRow, disabledRow]
     }
     
-    private func modeFrom(value: String) -> EOARulerWidgetMode {
+    private func getModeFrom(value: String, appMode: OAApplicationMode) -> EOARulerWidgetMode {
         switch value {
         case "FIRST": .RULER_MODE_DARK
         case "SECOND": .RULER_MODE_LIGHT
@@ -150,12 +165,12 @@ final class RulerDistanceWidget: OASimpleWidget {
         }
     }
     
-    private func rulerMode(for widgetParams: [String: Any]?) -> EOARulerWidgetMode {
-        let pref = settings.rulerMode
-        return (widgetParams?[pref.key] as? String).map { modeFrom(value: $0) } ?? pref.get()
-    }
-    
-    private func updateRulerIcon() {
-        setIcon(rulerIconName())
+    @objc private func onRulerUpdate() {
+        if OAAppSettings.sharedManager().rulerMode.get() == .RULER_MODE_NO_CIRCLES {
+            setIcon("widget_hidden")
+        } else {
+            setIconFor(.radiusRuler)
+        }
+        OARootViewController.instance().mapPanel.hudViewController?.mapInfoController.updateRuler()
     }
 }

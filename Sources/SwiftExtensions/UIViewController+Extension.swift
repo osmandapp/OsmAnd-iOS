@@ -95,8 +95,11 @@ extension UIViewController {
                             permittedArrowDirections: UIPopoverArrowDirection = .any,
                             completionHandler: @escaping (Bool) -> Void) {
         
-        let activityViewController = UIActivityViewController(activityItems: items, applicationActivities: applicationActivities)
-        activityViewController.excludedActivityTypes = excludedActivityTypes
+        let activityViewController = ShareActivityViewController(items: items,
+                                                                 activities: applicationActivities,
+                                                                 excludedTypes: excludedActivityTypes) { _, completed, _, _ in
+            completionHandler(completed)
+        }
         
         if let popoverPresentationController = activityViewController.popoverPresentationController {
             popoverPresentationController.sourceView = sourceView
@@ -108,11 +111,109 @@ extension UIViewController {
             }
         }
         
-        activityViewController.completionWithItemsHandler = { _, completed, _, _ in
-            completionHandler(completed)
-        }
-        
         present(activityViewController, animated: true, completion: nil)
+    }
+}
+
+private final class ShareActivityViewController: UIActivityViewController, SceneTransferRecreatable {
+    private final class Completion {
+        typealias Outcome = (activityType: UIActivity.ActivityType?, completed: Bool, returnedItems: [Any]?, error: Error?)
+
+        private var handler: UIActivityViewController.CompletionWithItemsHandler?
+        private weak var owner: UIViewController?
+        private var isSuspended = false
+        private var deferredOutcome: Outcome?
+
+        init(_ handler: @escaping UIActivityViewController.CompletionWithItemsHandler) {
+            self.handler = handler
+        }
+
+        func adopt(_ controller: UIViewController) {
+            owner = controller
+            isSuspended = false
+            deferredOutcome = nil
+        }
+
+        func prepare(from controller: UIViewController) {
+            guard controller === owner else { return }
+            isSuspended = true
+        }
+
+        func complete(from controller: UIViewController, _ outcome: Outcome) {
+            guard controller === owner else { return }
+            if isSuspended {
+                deferredOutcome = outcome
+            } else {
+                call(outcome)
+            }
+        }
+
+        func resume(from controller: UIViewController) {
+            guard controller === owner else { return }
+            isSuspended = false
+            if let outcome = deferredOutcome {
+                deferredOutcome = nil
+                call(outcome)
+            }
+        }
+
+        func discard(from controller: UIViewController) {
+            guard owner == nil || controller === owner else { return }
+            let outcome = deferredOutcome ?? (nil, false, nil, nil)
+            deferredOutcome = nil
+            call(outcome)
+        }
+
+        private func call(_ outcome: Outcome) {
+            guard let handler else { return }
+            self.handler = nil
+            handler(outcome.activityType, outcome.completed, outcome.returnedItems, outcome.error)
+        }
+    }
+
+    private let items: [Any]
+    private let activities: [UIActivity]?
+    private let excludedTypes: [UIActivity.ActivityType]?
+    private let completion: Completion
+
+    convenience init(items: [Any],
+                     activities: [UIActivity]?,
+                     excludedTypes: [UIActivity.ActivityType]?,
+                     completion: @escaping UIActivityViewController.CompletionWithItemsHandler) {
+        self.init(items: items, activities: activities, excludedTypes: excludedTypes, sharedCompletion: Completion(completion))
+    }
+
+    private init(items: [Any],
+                 activities: [UIActivity]?,
+                 excludedTypes: [UIActivity.ActivityType]?,
+                 sharedCompletion: Completion) {
+        self.items = items
+        self.activities = activities
+        self.excludedTypes = excludedTypes
+        completion = sharedCompletion
+        super.init(activityItems: items, applicationActivities: activities)
+        excludedActivityTypes = excludedTypes
+        sharedCompletion.adopt(self)
+        completionWithItemsHandler = { [weak self] activityType, completed, returnedItems, error in
+            guard let self else { return }
+            sharedCompletion.complete(from: self, (activityType, completed, returnedItems, error))
+        }
+    }
+
+    func prepareForSceneTransfer() {
+        completion.prepare(from: self)
+    }
+
+    func recreatedForSceneTransfer() -> UIViewController {
+        ShareActivityViewController(items: items, activities: activities, excludedTypes: excludedTypes, sharedCompletion: completion)
+    }
+
+    func finishSceneTransfer() {
+        if presentingViewController == nil || isBeingDismissed {
+            completion.discard(from: self)
+        } else {
+            completion.resume(from: self)
+        }
     }
 }
 

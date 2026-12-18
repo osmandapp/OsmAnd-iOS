@@ -1,5 +1,11 @@
 import UIKit
 
+protocol SceneTransferRecreatable: UIViewController {
+    func prepareForSceneTransfer()
+    func recreatedForSceneTransfer() -> UIViewController
+    func finishSceneTransfer()
+}
+
 /// Transfers the shared phone navigation hierarchy to the scene that is now visible.
 @objc final class SceneWindowStateRestorer: NSObject {
     private final class PendingTransfer {
@@ -8,7 +14,7 @@ import UIKit
         let navigationStack: [UIViewController]
         let topController: UIViewController?
         let presenter: UIViewController
-        let modals: [ModalState]
+        var modals: [ModalState]
         weak var destinationWindow: UIWindow?
         var generation = 0
         var isInstallingWindow = false
@@ -34,7 +40,7 @@ import UIKit
 
     /// Presentation controllers can lose sheet height and popover anchors when moved between windows.
     private struct ModalState {
-        let controller: UIViewController
+        var controller: UIViewController
         let hadSheet: Bool
         let detents: [UISheetPresentationController.Detent]
         let selectedDetent: UISheetPresentationController.Detent.Identifier?
@@ -135,6 +141,11 @@ import UIKit
         if let previousWindow, previousWindow !== window,
            window.windowScene?.activationState != .foregroundActive {
             return false
+        }
+        if let previousWindow, previousWindow !== window {
+            ((pending?.modals ?? []) + modals)
+                .compactMap { $0.controller as? SceneTransferRecreatable }
+                .forEach { $0.prepareForSceneTransfer() }
         }
 
         let navigationChangedWhilePending = pending.map { transfer in
@@ -268,6 +279,9 @@ import UIKit
             finish(transfer)
             return
         }
+        if let recreatable = transfer.modals[index].controller as? SceneTransferRecreatable {
+            transfer.modals[index].controller = recreatable.recreatedForSceneTransfer()
+        }
         let modal = transfer.modals[index]
         modal.restorePresentation()
         presenter.present(modal.controller, animated: false) {
@@ -282,5 +296,8 @@ import UIKit
         guard pendingTransfer === transfer else { return }
         transfer.root.movingBetweenWindowScenes = false
         pendingTransfer = nil
+        transfer.modals
+            .compactMap { $0.controller as? SceneTransferRecreatable }
+            .forEach { $0.finishSceneTransfer() }
     }
 }

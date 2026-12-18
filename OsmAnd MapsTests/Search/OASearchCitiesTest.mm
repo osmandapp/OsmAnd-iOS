@@ -18,6 +18,7 @@
 #import "OAManageResourcesViewController.h"
 #import "OAResourcesUIHelper.h"
 #import "OAWorldRegion.h"
+#import "Localization.h"
 
 #import <CoreLocation/CoreLocation.h>
 
@@ -300,7 +301,7 @@ static NSString *installedBasemap;
         NSArray<OASearchResult *> *cities = [self matchAmenities:@[munich, unrelated] text:query helper:OAQuickSearchHelper.instance];
         XCTAssertEqual(cities.count, 1u, @"%@", query);
         XCTAssertEqual(cities.firstObject.object, munich);
-        XCTAssertEqualObjects(cities.firstObject.localeName, @"München");
+        XCTAssertEqualObjects(cities.firstObject.localeName, ([NSString stringWithFormat:OALocalizedString(@"ltr_or_rtl_combine_with_brackets"), @"München", query]));
     }
 }
 
@@ -314,7 +315,7 @@ static NSString *installedBasemap;
         [settings.settingMapLanguageTranslit set:transliterate.boolValue];
         NSArray<OASearchResult *> *cities = [self matchAmenities:@[moscow] text:@"Moskva" helper:OAQuickSearchHelper.instance];
         XCTAssertEqual(cities.count, 1u);
-        XCTAssertEqualObjects(cities.firstObject.localeName, transliterate.boolValue ? @"Moskva" : @"Москва");
+        XCTAssertEqualObjects(cities.firstObject.localeName, (transliterate.boolValue ? @"Moskva" : [NSString stringWithFormat:OALocalizedString(@"ltr_or_rtl_combine_with_brackets"), @"Москва", @"Moskva"]));
     }
 }
 
@@ -459,13 +460,25 @@ static NSString *installedBasemap;
     }
     controller.rowsByRegionId = downloads;
     NSArray *rows = [controller citySearchRows:cities excludingRows:@[shownMap]];
-    XCTAssertEqualObjects(rows, (@[betaAlpha, betaZulu, city, town, region]));
+    XCTAssertEqual(rows.count, 5u);
+    if (rows.count != 5)
+        return;
+    OASearchResult *cityPlaces = rows[2];
+    XCTAssertEqualObjects(rows, (@[betaAlpha, betaZulu, cityPlaces, town, region]));
+    NSString *places = [NSString stringWithFormat:OALocalizedString(@"ltr_or_rtl_combine_via_comma"), @"Zulu City", @"Duplicate Town"];
+    XCTAssertEqualObjects(cityPlaces.localeName, places);
+    XCTAssertEqual(cityPlaces.object, city.object);
+    XCTAssertEqual(cityPlaces.relatedObject, destinations[1]);
+    XCTAssertEqualObjects(city.localeName, @"Zulu City");
     XCTAssertEqual(betaAlpha.relatedObject, destinations[4]);
-    XCTAssertEqual(city.relatedObject, destinations[1]);
 
     OAWorldRegion *shownRegion = [[OAWorldRegion alloc] initWithId:@"test-region" andLocalizedName:@"Already listed region"];
     NSArray *withoutListedRegion = [controller citySearchRows:cities excludingRows:@[shownMap, shownRegion]];
-    XCTAssertEqualObjects(withoutListedRegion, (@[betaAlpha, betaZulu, city, town]));
+    XCTAssertEqual(withoutListedRegion.count, 4u);
+    if (withoutListedRegion.count != 4)
+        return;
+    XCTAssertEqualObjects(withoutListedRegion, (@[betaAlpha, betaZulu, withoutListedRegion[2], town]));
+    XCTAssertEqualObjects(((OASearchResult *) withoutListedRegion[2]).localeName, places);
 }
 
 - (void)testWorldBasemapRepositoryBenchmark

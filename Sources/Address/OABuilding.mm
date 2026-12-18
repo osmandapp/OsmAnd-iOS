@@ -85,6 +85,13 @@
     return self.building->postcode.toNSString();
 }
 
+- (BOOL)isInterpolation
+{
+    if (_sharedBuilding)
+        return [_sharedBuilding isInterpolation];
+    return self.building && (self.building->interpolation != OsmAnd::Building::Interpolation::Disabled || self.building->interpolationInterval > 0);
+}
+
 - (NSString *) iconName
 {
     return ACImageNameIcActionBuilding;

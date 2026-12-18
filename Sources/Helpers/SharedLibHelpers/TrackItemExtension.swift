@@ -177,6 +177,15 @@ extension TrackItem {
         }
     }
 
+    var lineStyle: GpxLineStyleType {
+        get {
+            dataItem?.lineStyle ?? .solid
+        }
+        set {
+            dataItem?.lineStyle = newValue
+        }
+    }
+
     var showStartFinish: Bool {
         get {
             dataItem?.showStartFinish ?? false
@@ -315,6 +324,7 @@ extension TrackItem {
             gradientPaletteName = gpx.getGradientColorPalette()
             width = gpx.getWidth(defaultWidth: nil) ?? ""
             showArrows = gpx.isShowArrows()
+            lineStyle = gpx.getLineStyleType()
             showStartFinish = gpx.isShowStartFinish()
             verticalExaggerationScale = Double(gpx.getAdditionalExaggeration())
             elevationMeters = Double(gpx.getElevationMeters())

@@ -12,6 +12,7 @@ final class GpxAppearanceInfo: NSObject {
     static let TAG_COLOR = "color"
     static let TAG_WIDTH = "width"
     static let TAG_SHOW_ARROWS = "show_arrows"
+    static let TAG_LINE_STYLE = "line_style"
     static let TAG_START_FINISH = "show_start_finish"
     static let TAG_SPLIT_TYPE = "split_type"
     static let TAG_SPLIT_INTERVAL = "split_interval"
@@ -38,6 +39,7 @@ final class GpxAppearanceInfo: NSObject {
         TAG_COLOR,
         TAG_WIDTH,
         TAG_SHOW_ARROWS,
+        TAG_LINE_STYLE,
         TAG_START_FINISH,
         TAG_SPLIT_TYPE,
         TAG_SPLIT_INTERVAL,
@@ -68,6 +70,7 @@ final class GpxAppearanceInfo: NSObject {
     var splitType: EOAGpxSplitType = .none
     var splitInterval: Double = 0.0
     var showArrows = false
+    var lineStyle: String?
     var showStartFinish = false
     var timeSpan: Int = 0
     var wptPoints: Int = 0
@@ -94,6 +97,7 @@ final class GpxAppearanceInfo: NSObject {
         self.color = dataItem.getParameter(parameter: .color) as? Int ?? 0
         self.width = dataItem.getParameter(parameter: .width) as? String
         self.showArrows = dataItem.getParameter(parameter: .showArrows) as? Bool ?? false
+        self.lineStyle = dataItem.getParameter(parameter: .lineStyle) as? String
         self.showStartFinish = dataItem.getParameter(parameter: .showStartFinish) as? Bool ?? false
         self.splitType = EOAGpxSplitType(rawValue: dataItem.getParameter(parameter: .splitType) as? Int ?? -1) ?? .none
         self.splitInterval = dataItem.getParameter(parameter: .splitInterval) as? Double ?? 0
@@ -143,6 +147,9 @@ final class GpxAppearanceInfo: NSObject {
         
         if let value = json[TAG_SHOW_ARROWS] {
             gpxAppearanceInfo.showArrows = boolValue(from: value)
+        }
+        if let value = json[TAG_LINE_STYLE] as? String {
+            gpxAppearanceInfo.lineStyle = GpxLineStyleType.companion.getLineStyleType(typeName: value).typeName
         }
         if let value = json[TAG_START_FINISH] {
             gpxAppearanceInfo.showStartFinish = boolValue(from: value)
@@ -198,6 +205,7 @@ final class GpxAppearanceInfo: NSObject {
         Self.writeParam(&json, name: Self.TAG_COLOR, value: UIColor(argb: color).toHexARGBString())
         Self.writeParam(&json, name: Self.TAG_WIDTH, value: width)
         Self.writeParam(&json, name: Self.TAG_SHOW_ARROWS, value: showArrows)
+        Self.writeParam(&json, name: Self.TAG_LINE_STYLE, value: lineStyle)
         Self.writeParam(&json, name: Self.TAG_START_FINISH, value: showStartFinish)
         
         Self.writeParam(&json, name: Self.TAG_SPLIT_TYPE, value: OAGPXDatabase.splitTypeName(byValue: splitType))

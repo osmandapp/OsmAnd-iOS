@@ -63,6 +63,7 @@ NSNotificationName const OALaunchUpdateStateNotification = @"OALaunchUpdateState
     UIBackgroundTaskIdentifier _appInitTask;
     BOOL _appInitDone;
     BOOL _appInitializing;
+    BOOL _didShutDown;
     BOOL _didFinishLaunching;
     NSTimer *_checkUpdatesTimer;
     NSOperationQueue *_dataFetchQueue;
@@ -436,16 +437,25 @@ NSNotificationName const OALaunchUpdateStateNotification = @"OALaunchUpdateState
         _exit(0);
     });
     [LiveActivityManager.shared endNavigationActivityOnTermination];
-    [_app shutdown];
-    OAMapViewController *mapVc = OARootViewController.instance.mapPanel.mapViewController;
-    [mapVc onApplicationDestroyed];
-    // Release OsmAnd core
-    OsmAnd::ReleaseCore();
+    [self shutdownAppAndCore];
 
     // Deconfigure device
     UIDevice* device = [UIDevice currentDevice];
     device.batteryMonitoringEnabled = NO;
     [device endGeneratingDeviceOrientationNotifications];
+}
+
+- (void)shutdownAppAndCore
+{
+    // Both UIKit and the hosted test bundle can request shutdown on the main thread.
+    if (_didShutDown)
+        return;
+    _didShutDown = YES;
+
+    [_app shutdown];
+    OAMapViewController *mapVc = OARootViewController.instance.mapPanel.mapViewController;
+    [mapVc onApplicationDestroyed];
+    OsmAnd::ReleaseCore();
 }
 
 - (void)applicationDidReceiveMemoryWarning:(UIApplication *)application

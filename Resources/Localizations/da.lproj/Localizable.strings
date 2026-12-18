@@ -4555,7 +4555,6 @@
 "tracks_stats_are_being_calculated" = "Statistikker for spor beregnes i øjeblikket...";
 "tracks_stats_are_being_calculated_left" = "%1$@ %2$@ tilbage";
 "screen_elements" = "Skærmelementer";
-"screen_elements_descr" = "Landskab bruger de samme skærmelementer som portræt. Ændringer i den ene orientering gælder for begge.";
 "switch_to_independent" = "Skift til uafhængig";
 "screen_elements_mode_descr" = "Vælg, om portræt og landskab deler de samme skærmelementer eller har hver deres sæt.";
 "screen_elements_shared" = "Delt";

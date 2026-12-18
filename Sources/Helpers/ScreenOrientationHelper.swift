@@ -38,6 +38,10 @@ class ScreenOrientationHelper: NSObject {
                                                selector: #selector(onDeviceOrientationDidChange),
                                                name: UIDevice.orientationDidChangeNotification,
                                                object: nil)
+        NotificationCenter.default.addObserver(self,
+                                               selector: #selector(onSceneDidActivate),
+                                               name: UIScene.didActivateNotification,
+                                               object: nil)
 
         let app: OsmAndAppProtocol = OsmAndApp.swiftInstance()
         let applicationModeChangedSelector = #selector(onApplicationModeChanged as () -> Void)
@@ -67,13 +71,27 @@ class ScreenOrientationHelper: NSObject {
 
     func isUnfoldedScreenHeldSideways() -> Bool {
         // On iPhone Duo, device orientation and the unfolded interface can have different axes.
-        // Use the HUD's scene orientation to match the holding position shown in the previews.
+        // Use the observed window's scene orientation to match the holding position shown in the previews.
         hingeWindow?.windowScene?.interfaceOrientation.isLandscape ?? false
     }
 
     func isLandscapeForWidgetLayout() -> Bool {
         // Widget geometry follows the visible screen, not the selected Portrait/Landscape configuration.
-        isUnfoldedScreen() ? isUnfoldedScreenHeldSideways() : isLandscape()
+        if isUnfoldedScreen() {
+            return isUnfoldedScreenHeldSideways()
+        }
+        let orientationMask = getUserInterfaceOrientationMask()
+        if orientationMask == .portrait {
+            return false
+        } else if orientationMask == .landscape {
+            return true
+        }
+        // After unlocking, use the restored scene without overwriting the heading/AR orientation cache.
+        if let orientation = (UIApplication.shared.mainScene as? UIWindowScene)?.interfaceOrientation,
+           orientation.isPortrait || orientation.isLandscape {
+            return orientation.isLandscape
+        }
+        return isLandscape()
     }
     
     func getUserInterfaceOrientationMask() -> UIInterfaceOrientationMask {
@@ -143,7 +161,7 @@ class ScreenOrientationHelper: NSObject {
                 return
             }
         }
-        
+
         let deviceOrientation: UIDeviceOrientation = UIDevice.current.orientation
         switch deviceOrientation {
         case .portraitUpsideDown:
@@ -157,7 +175,7 @@ class ScreenOrientationHelper: NSObject {
         case .faceUp, .faceDown:
             return
         default:
-            cachedCurrentInterfaceOrientation = .portrait
+            return
         }
     }
     
@@ -182,6 +200,12 @@ class ScreenOrientationHelper: NSObject {
     }
 
     @objc private func onDeviceOrientationDidChange() {
+        updateDeviceOrientation()
+    }
+
+    @objc private func onSceneDidActivate(_ notification: Notification) {
+        guard let scene = notification.object as? UIWindowScene,
+              scene === UIApplication.shared.mainScene else { return }
         updateDeviceOrientation()
     }
 }

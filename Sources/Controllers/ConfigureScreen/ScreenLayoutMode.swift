@@ -42,7 +42,7 @@ enum ScreenLayoutMode: Int32, CaseIterable {
             let mode = UnfoldedScreenMode(rawValue: OAAppSettings.sharedManager().unfoldedScreenMode.get(appMode)) ?? .defaultMode
             return mode.layoutMode(isHeldSideways: orientationHelper.isUnfoldedScreenHeldSideways())
         }
-        return OAUtilities.isLandscape() ? .landscape : .portrait
+        return orientationHelper.isLandscapeForWidgetLayout() ? .landscape : .portrait
     }
 }
 

@@ -63,7 +63,8 @@ class WidgetGroupListViewController: OABaseNavbarViewController, UISearchBarDele
                                                       panels: [widgetPanel],
                                                       layoutMode: settings.useSeparateLayouts.get(appMode)
                                                                      ? NSNumber(value: screenLayoutMode.rawValue)
-                                                                     : nil)!
+                                                                     : nil,
+                                                      screenLayoutMode: screenLayoutMode.rawValue)!
         let hasAvailableWidgets = availableWidgets.count > 0
         
         if hasAvailableWidgets {
@@ -362,7 +363,8 @@ extension WidgetGroupListViewController {
                                                            panels: WidgetsPanel.values,
                                                            layoutMode: settings.useSeparateLayouts.get(appMode)
                                                                           ? NSNumber(value: screenLayoutMode.rawValue)
-                                                                          : nil).array as? [MapWidgetInfo] {
+                                                                          : nil,
+                                                           screenLayoutMode: screenLayoutMode.rawValue).array as? [MapWidgetInfo] {
                 let similarAlreadyExist = enabledWidgets.contains { $0.key == widgetInfo.key }
                 let possibleSimilarWidgetArray = [WidgetType.averageSpeed.id]
                 if similarAlreadyExist, possibleSimilarWidgetArray.contains(widgetInfo.key) {

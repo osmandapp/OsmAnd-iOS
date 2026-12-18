@@ -4554,7 +4554,6 @@
 "tracks_stats_are_being_calculated_left" = "%1$@ %2$@ restants";
 "routing_engine_shared" = "Itinéraire avec OsmAndShared";
 "screen_elements" = "Éléments d'écran";
-"screen_elements_descr" = "Le mode Paysage utilise les mêmes éléments d'écran que le mode Portrait. Les modifications apportées dans l'un des deux modes s'appliquent aux deux.";
 "switch_to_independent" = "Passer au statut d'indépendant";
 "screen_elements_mode_descr" = "Choisissez si les modes Portrait et Paysage partagent les mêmes éléments d'écran ou s'ils disposent d'ensembles indépendants.";
 "screen_elements_shared" = "Partagé";

@@ -154,6 +154,10 @@ import UIKit
             previousWindow.rootViewController = OALaunchScreenViewController()
         }
 
+        // Bind before settings screens reappear; the HUD may remain off-screen during the transfer.
+        if OAUtilities.isPhoneDuo() {
+            ScreenOrientationHelper.sharedInstance.observeUnfoldedScreen(in: window)
+        }
         window.rootViewController = navigationController
         window.makeKeyAndVisible()
         // Keep navigation changes made before this window transfer, such as a deep link.

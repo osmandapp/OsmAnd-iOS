@@ -1253,6 +1253,7 @@
 - (void)onAddFolderButtonPressed
 {
     FavoriteGroupEditorViewController *groupEditor = [[FavoriteGroupEditorViewController alloc] initWithNew];
+    groupEditor.isFavoriteFolder = _editPointType == EOAEditPointTypeFavorite;
     groupEditor.delegate = self;
     [self showModalViewController:groupEditor];
 }

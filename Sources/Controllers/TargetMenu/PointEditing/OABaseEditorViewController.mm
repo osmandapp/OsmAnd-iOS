@@ -574,6 +574,11 @@ static NSString * const kBackgroundsKey = @"kBackgroundsKey";
     return YES;
 }
 
+- (BOOL)isGroupNameValid:(NSString *)name
+{
+    return [OAFavoritesHelper isGroupNameValidWithText:name];
+}
+
 - (BOOL)isAppearanceChanged
 {
     OAFavoriteGroup *groupExist = [self existingGroupFor:self.editName];
@@ -761,7 +766,7 @@ static NSString * const kBackgroundsKey = @"kBackgroundsKey";
     {
         BOOL hasText = [textView.text trim].length > 0;
         OAFavoriteGroup *groupExist = [self existingGroupFor:textView.text];
-        BOOL isGroupNameValid = [OAFavoritesHelper isGroupNameValidWithText:textView.text];
+        BOOL isGroupNameValid = [self isGroupNameValid:textView.text];
         _isTextViewNameValid = hasText && isGroupNameValid && !groupExist;
         if (!_isTextViewNameValid && groupExist && [self allowsValidationForGroupName])
         {

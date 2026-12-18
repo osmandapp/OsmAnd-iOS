@@ -57,7 +57,7 @@
         OAPrepareBackupResult *backup = [OABackupHelper sharedInstance].backup;
         NSArray<OARemoteFile *> *remoteFiles = [backup getRemoteFiles:_filesType].allValues;
         [_importer importItems:_items remoteFiles:remoteFiles forceReadData:_foreceReadData restoreDeleted:_restoreDeleted];
-        return _importer.cancelled;
+        return !_importer.cancelled;
     }
     @catch (NSException *exception)
     {

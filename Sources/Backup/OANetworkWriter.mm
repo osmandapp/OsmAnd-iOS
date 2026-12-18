@@ -45,7 +45,7 @@
     {
         _listener = listener;
         _backupHelper = OABackupHelper.sharedInstance;
-        _tmpDir = [NSTemporaryDirectory() stringByAppendingPathComponent:@"backup_upload"];
+        _tmpDir = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"backup_upload_%@", NSUUID.UUID.UUIDString]];
         [NSFileManager.defaultManager createDirectoryAtPath:_tmpDir withIntermediateDirectories:NO attributes:nil error:nil];
     }
     return self;

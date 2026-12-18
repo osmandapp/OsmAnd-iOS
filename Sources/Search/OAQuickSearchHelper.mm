@@ -730,7 +730,9 @@ static NSString *searchRulesDir()
 - (void) setResourcesForSearchUICore
 {
     OsmAndAppInstance app = [OsmAndApp instance];
-    BOOL isCarPlayAppActive = UIApplication.sharedApplication.isCarPlayAppActive;
+    // POI import on main can be waiting for our dispatch_once. Never sync back to main here.
+    BOOL isCarPlayAppActive = NSThread.isMainThread ? UIApplication.sharedApplication.isCarPlayAppActive
+                                                   : CarPlayService.isAppSceneActive;
     if ([_core isKindOfClass:OASharedSearchUICore.class])
     {
         [(OASharedSearchUICore *) _core updateSearchResourcesIncludingTravel:!isCarPlayAppActive regions:app.worldRegion];

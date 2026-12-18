@@ -106,6 +106,20 @@
     [self waitForExpectations:@[ready] timeout:120];
 }
 
+- (void)testSearchInitializationDoesNotWaitForMainDuringPoiFilterImport
+{
+    XCTAssertTrue(NSThread.isMainThread);
+    OAQuickSearchHelper *helper = [[OAQuickSearchHelper alloc] init];
+    dispatch_semaphore_t initialized = dispatch_semaphore_create(0);
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        [helper initSearchUICore];
+        dispatch_semaphore_signal(initialized);
+    });
+
+    // Import waits for the search singleton on main. Pumping the run loop would hide the deadlock.
+    XCTAssertEqual(dispatch_semaphore_wait(initialized, dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC)), 0L);
+}
+
 - (OASearchResult *)appResult:(OASSearchResult *)result
 {
     return [OASearchResult resultOfShared:result phrase:[[OASharedSearchPhrase alloc] initWithShared:result.requiredSearchPhrase]];

@@ -16,6 +16,25 @@ final class CarPlayService: NSObject {
     }
     
     static let shared = CarPlayService()
+
+    // Search can start off main before the CarPlay service is configured.
+    private static let sceneLock = NSLock()
+    private static var activeAppScenes = Set<ObjectIdentifier>()
+
+    static var isAppSceneActive: Bool {
+        sceneLock.withLock { !activeAppScenes.isEmpty }
+    }
+
+    @nonobjc static func setAppScene(_ scene: UIScene, active: Bool) {
+        let id = ObjectIdentifier(scene)
+        sceneLock.withLock {
+            if active {
+                activeAppScenes.insert(id)
+            } else {
+                activeAppScenes.remove(id)
+            }
+        }
+    }
     
     private let navigationModeProvider = CarPlayNavigationModeProvider()
     

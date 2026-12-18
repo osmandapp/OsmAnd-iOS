@@ -157,5 +157,53 @@
 			<string>La dosiero %2$@ enhavas %3$@ apartajn spurojn. Elektu tiujn, kiujn vi volas enporti.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Solvi %2$@ konflikton</string>
+			<key>other</key>
+			<string>Solvi %2$@ konfliktojn</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Lokaj ŝanĝoj en %2$@ elemento estos anstataŭigitaj per la versio el OsmAnd-Nubo.</string>
+			<key>other</key>
+			<string>Lokaj ŝanĝoj en %2$@ elementoj estos anstataŭigitaj per la versioj el OsmAnd-Nubo.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>La nuba versio de %2$@ elemento estos anstataŭigita per la versio el ĉi tiu aparato.</string>
+			<key>other</key>
+			<string>La nubaj versioj de %2$@ elementoj estos anstataŭigitaj per la versioj el ĉi tiu aparato.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

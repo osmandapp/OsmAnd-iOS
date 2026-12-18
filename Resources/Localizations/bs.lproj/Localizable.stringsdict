@@ -177,5 +177,59 @@
 			<string>Datoteka %2$@ sadrži %3$@ zasebnih staza. Odaberite koje želite uvesti.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Riješi %2$@ sukob</string>
+			<key>few</key>
+			<string>Riješi %2$@ sukoba</string>
+			<key>other</key>
+			<string>Riješi %2$@ sukoba</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Lokalne promjene za %2$@ stavku bit će zamijenjene verzijom iz OsmAnd Clouda.</string>
+			<key>few</key>
+			<string>Lokalne promjene za %2$@ stavke bit će zamijenjene verzijama iz OsmAnd Clouda.</string>
+			<key>other</key>
+			<string>Lokalne promjene za %2$@ stavki bit će zamijenjene verzijama iz OsmAnd Clouda.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ stavka u oblaku bit će zamijenjena verzijom s ovog uređaja.</string>
+			<key>few</key>
+			<string>%2$@ stavke u oblaku bit će zamijenjene verzijama s ovog uređaja.</string>
+			<key>other</key>
+			<string>%2$@ stavki u oblaku bit će zamijenjeno verzijama s ovog uređaja.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

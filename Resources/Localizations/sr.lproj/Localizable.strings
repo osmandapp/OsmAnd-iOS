@@ -3039,7 +3039,7 @@
 "activity_type_snowmobile_name" = "Моторне санке";
 "activity_type_winter_name" = "Зима";
 "cloud_storage_used" = "%@ од %@ употребљено";
-"backup_conflicts_descr" = "Новије верзије ових фајлова се налазе на серверу. Требате да одаберете акцију";
+"backup_conflicts_descr" = "Додирните ставку да бисте одабрали верзију за њу или користите „Разреши све“ да бисте одабрали једну верзију за све ставке.";
 "cloud_contains_newer_changes" = "Верзија ОсмАнд Облака садржи новије измене.";
 "purchases_feature_relief_3d_description" = "Присвоји и посматрај модел у размери твоје околине или целог континента.";
 "quarterly_subscription" = "Квартална претплата";

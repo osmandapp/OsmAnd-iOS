@@ -157,5 +157,53 @@
 			<string>Tiedosto %2$@ sisältää %3$@ erillistä jälkeä. Valitse jäljet, jotka haluat tuoda.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Ratkaise %2$@ konflikti</string>
+			<key>other</key>
+			<string>Ratkaise %2$@ konfliktia</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Paikalliset muutokset %2$@ kohteessa korvataan OsmAnd Cloudin versiolla.</string>
+			<key>other</key>
+			<string>Paikalliset muutokset %2$@ kohteessa korvataan OsmAnd Cloudin versioilla.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Pilviversio %2$@ kohteesta korvataan tämän laitteen versiolla.</string>
+			<key>other</key>
+			<string>Pilviversiot %2$@ kohteesta korvataan tämän laitteen versioilla.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

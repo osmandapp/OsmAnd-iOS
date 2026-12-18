@@ -157,5 +157,53 @@
 			<string>فایلی %2$@ %3$@ ڕێڕەوی جیاوازی تێدایە. ئەوانە هەڵبژێرە کە دەتەوێت هاوردەیان بکەیت.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>چارەسەرکردنی %2$@ ناکۆکی</string>
+			<key>other</key>
+			<string>چارەسەرکردنی %2$@ ناکۆکی</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>گۆڕانکارییە ناوخۆییەکانی %2$@ بڕگە بە وەشانی OsmAnd Cloud دەگۆڕدرێن.</string>
+			<key>other</key>
+			<string>گۆڕانکارییە ناوخۆییەکانی %2$@ بڕگە بە وەشانەکانی OsmAnd Cloud دەگۆڕدرێن.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>وەشانی هەوری %2$@ بڕگە بە وەشانی ئەم ئامێرە دەگۆڕدرێت.</string>
+			<key>other</key>
+			<string>وەشانە هەورییەکانی %2$@ بڕگە بە وەشانەکانی ئەم ئامێرە دەگۆڕدرێن.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

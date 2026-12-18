@@ -157,5 +157,53 @@
 			<string>%2$@ فائل وچ %3$@ وکھرے ٹریک نیں۔ جیہڑے تسیں امپورٹ کرنا چاہندے او اوہ چُنو۔</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ ٹکراؤ حل کرو</string>
+			<key>other</key>
+			<string>%2$@ ٹکراؤ حل کرو</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ آئٹم وچ مقامی تبدیلیاں OsmAnd Cloud دے ورژن نال بدل دتیاں جان گیاں۔</string>
+			<key>other</key>
+			<string>%2$@ آئٹم وچ مقامی تبدیلیاں OsmAnd Cloud دے ورژن نال بدل دتیاں جان گیاں۔</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ آئٹم دا کلاؤڈ ورژن ایس ڈیوائس دے ورژن نال بدل دتا جاوے گا۔</string>
+			<key>other</key>
+			<string>%2$@ آئٹم دے کلاؤڈ ورژن ایس ڈیوائس دے ورژن نال بدل دتے جان گے۔</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -103,7 +103,15 @@ typedef NS_ENUM(NSInteger, EOAPluginScreenType) {
 - (void)registerNotifications
 {
     [self addNotification:OAIAPProductPurchasedNotification selector:@selector(productPurchased:)];
-    [self addNotification:OAIAPProductsRequestSucceedNotification selector:@selector(productsRequested:)];
+    if (_screenType == EOAPluginScreenTypeProduct)
+    {
+        [self addNotification:OAIAPProductsRequestStateChangedNotification selector:@selector(productsRequested:)];
+        [self addNotification:kReachabilityChangedNotification selector:@selector(productsRequested:)];
+    }
+    else
+    {
+        [self addNotification:OAIAPProductsRequestSucceedNotification selector:@selector(productsRequested:)];
+    }
 }
 
 #pragma mark - Base UI
@@ -206,7 +214,7 @@ typedef NS_ENUM(NSInteger, EOAPluginScreenType) {
     [super viewWillAppear:animated];
 
     if (_screenType == EOAPluginScreenTypeProduct)
-    	[[OARootViewController instance] requestProductsWithProgress:YES reload:NO];
+        [[OARootViewController instance] requestProductsWithProgress:NO reload:NO];
 }
 
 - (void) viewWillLayoutSubviews
@@ -242,6 +250,11 @@ typedef NS_ENUM(NSInteger, EOAPluginScreenType) {
     _descTextView.frame = CGRectMake(_detailsView.safeAreaInsets.left + 10.0, 105.0, contentWidth - 20.0, _detailsView.frame.size.height - 105.0);
 
     _horizontalLineDesc.frame = CGRectMake(_detailsView.safeAreaInsets.left + 15.0, 70.0, contentWidth - 30.0, [SeparatorAppearance thicknessForView:self.view]);
+}
+
+- (BOOL)isRefreshingProductsOnline
+{
+    return AFNetworkReachabilityManager.sharedManager.isReachable && [_iapHelper isProductsRequestInProgress];
 }
 
 - (void) updatePurchaseButton
@@ -280,6 +293,7 @@ typedef NS_ENUM(NSInteger, EOAPluginScreenType) {
     {
         purchased = [_product isPurchased];
         disabled = _product.disabled;
+        self.priceButton.enabled = purchased || ![self isRefreshingProductsOnline];
     }
     else if (_screenType == EOAPluginScreenTypeCustomPlugin)
     {
@@ -323,6 +337,7 @@ typedef NS_ENUM(NSInteger, EOAPluginScreenType) {
         self.priceButton.layer.borderWidth = 0.0;
         self.priceButton.backgroundColor = [UIColor colorNamed:ACColorNameIconColorSelected];
         self.priceButton.tintColor = [UIColor whiteColor];
+        [self.priceButton setImage:nil forState:UIControlStateNormal];
         [self.priceButton setTitle:price forState:UIControlStateNormal];
     }
     
@@ -414,8 +429,8 @@ typedef NS_ENUM(NSInteger, EOAPluginScreenType) {
             return;
         }
         
-    //    [[OARootViewController instance] buyProduct:_product showProgress:YES];
-        [OAChoosePlanHelper showChoosePlanScreenWithProduct:_product navController:self.navigationController];
+        if (![self isRefreshingProductsOnline])
+            [OAChoosePlanHelper showChoosePlanScreenWithProduct:_product navController:self.navigationController];
     }
     else if (_screenType == EOAPluginScreenTypeOnlinePlugin)
     {

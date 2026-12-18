@@ -44,11 +44,13 @@ class OAWeatherWebClient : public OsmAnd::IWebClient
 {
 private:
     NSURLSession *_urlSession;
-    OAAtomicInteger *_activeRequestsCounter;
+    static OAAtomicInteger *const _activeRequestsCounter;
 protected:
 public:
     OAWeatherWebClient();
     virtual ~OAWeatherWebClient();
+
+    static int getActiveRequestsCount();
 
     virtual QByteArray downloadData(
             const QString& url,

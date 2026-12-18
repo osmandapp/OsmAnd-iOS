@@ -1056,10 +1056,10 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
             [self updateCenterImage];
 
         BOOL modeChanged = _cachedRulerMode != _settings.rulerMode.get;
-        BOOL sphericalMap = [_settings.sphericalMap get];
-        BOOL sphericalMapChanged = _cachedSphericalMap != sphericalMap;
         BOOL compassVisible = _settings.showCompassControlRuler.get && [_mapViewController getMapZoom] > SHOW_COMPASS_MIN_ZOOM;
         BOOL compassVisibilityChanged = _cachedCompassVisible != compassVisible;
+        BOOL sphericalMap = [_settings.sphericalMap get];
+        BOOL sphericalMapChanged = _cachedSphericalMap != sphericalMap;
         if (_firstUpdate || (visible && _cachedRulerMode != RULER_MODE_NO_CIRCLES) || centerChanged || viewportChanged || modeChanged || compassVisibilityChanged)
         {
             _cachedMapDensity = mapRendererView.currentPixelsToMetersScaleFactor;

@@ -36,6 +36,8 @@ typedef NS_ENUM(NSUInteger, OALocationServicesStatus)
 - (void) stop;
 
 @property (readonly, null_unspecified) CLLocation *lastKnownLocation;
+/// Returns the current location only while its source and session remain valid.
+/// Unlike lastKnownLocation, returns nil if a new location fix is required.
 @property (readonly, nullable) CLLocation *currentLocation;
 @property (readonly) CLLocationDirection lastKnownHeading;
 @property (readonly) CLLocationDirection lastKnownMagneticHeading;

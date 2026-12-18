@@ -193,8 +193,6 @@ static const NSInteger kDBVersion = 1;
 - (void) removeUploadedFileInfo:(OAUploadedFileInfo *)info
 {
     dispatch_async(dbQueue, ^{
-        sqlite3_stmt *statement;
-        
         const char *dbpath = [_dbFilePath UTF8String];
         
         if (sqlite3_open(dbpath, &backupFilesDB) == SQLITE_OK)
@@ -206,14 +204,45 @@ static const NSInteger kDBVersion = 1;
             
             const char *delete_stmt = [deleteStmt UTF8String];
             
-            sqlite3_prepare_v2(backupFilesDB, delete_stmt, -1, &statement, NULL);
-            sqlite3_bind_text(statement, 1, [info.type UTF8String], -1, SQLITE_TRANSIENT);
-            sqlite3_bind_text(statement, 2, [info.name UTF8String], -1, SQLITE_TRANSIENT);
-            sqlite3_step(statement);
-            sqlite3_finalize(statement);
+            for (NSString *name in [self getStoredNames:info.type name:info.name])
+            {
+                sqlite3_stmt *statement;
+                sqlite3_prepare_v2(backupFilesDB, delete_stmt, -1, &statement, NULL);
+                sqlite3_bind_text(statement, 1, [info.type UTF8String], -1, SQLITE_TRANSIENT);
+                sqlite3_bind_text(statement, 2, [name UTF8String], -1, SQLITE_TRANSIENT);
+                sqlite3_step(statement);
+                sqlite3_finalize(statement);
+            }
             sqlite3_close(backupFilesDB);
         }
     });
+}
+
+// Every row with the same NFC name, as sync matches them
+- (NSArray<NSString *> *) getStoredNames:(NSString *)type name:(NSString *)name
+{
+    if (![OABackupDbHelper hasTwoNameForms:name])
+        return @[name];
+
+    NSString *nfcName = name.precomposedStringWithCanonicalMapping;
+    NSMutableArray<NSString *> *names = [NSMutableArray array];
+    NSString *querySQL = [NSString stringWithFormat:@"SELECT %@ FROM %@ WHERE %@ = ?",
+                          UPLOADED_FILE_COL_NAME,
+                          UPLOADED_FILES_TABLE_NAME,
+                          UPLOADED_FILE_COL_TYPE];
+    sqlite3_stmt *statement;
+    if (sqlite3_prepare_v2(backupFilesDB, [querySQL UTF8String], -1, &statement, NULL) == SQLITE_OK)
+    {
+        sqlite3_bind_text(statement, 1, [type UTF8String], -1, SQLITE_TRANSIENT);
+        while (sqlite3_step(statement) == SQLITE_ROW)
+        {
+            NSString *storedName = [[NSString alloc] initWithUTF8String:(const char *) sqlite3_column_text(statement, 0)];
+            if ([storedName.precomposedStringWithCanonicalMapping isEqualToString:nfcName])
+                [names addObject:storedName];
+        }
+        sqlite3_finalize(statement);
+    }
+    return names;
 }
 
 - (void) removeUploadedFileInfos
@@ -325,7 +354,10 @@ static const NSInteger kDBVersion = 1;
                     long uploadTime = sqlite3_column_int64(statement, 2);
                     NSString *md5Digest = [[NSString alloc] initWithUTF8String:(const char *) sqlite3_column_text(statement, 3)];
                     OAUploadedFileInfo *info = [[OAUploadedFileInfo alloc] initWithType:type name:name uploadTime:uploadTime md5Digest:md5Digest];
-                    res[[NSString stringWithFormat:@"%@___%@", info.type, info.name]] = info;
+                    NSString *key = [OABackupDbHelper getUploadedFileInfoKey:info.type name:info.name];
+                    OAUploadedFileInfo *existing = res[key];
+                    if (!existing || info.uploadTime > existing.uploadTime)
+                        res[key] = info;
                 }
                 sqlite3_finalize(statement);
             }
@@ -373,6 +405,28 @@ static const NSInteger kDBVersion = 1;
         }
     });
     return info;
+}
+
+// the newer of the NFC and NFD rows, as getUploadedFileInfoMap picks, without reading the whole table
+- (OAUploadedFileInfo *) getUploadedFileInfoOfAnyForm:(NSString *)type name:(NSString *)name
+{
+    NSString *nfcName = name.precomposedStringWithCanonicalMapping;
+    NSString *nfdName = name.decomposedStringWithCanonicalMapping;
+    OAUploadedFileInfo *info = [self getUploadedFileInfo:type name:nfcName];
+    if ([nfdName isEqualToString:nfcName])
+        return info;
+    OAUploadedFileInfo *nfdInfo = [self getUploadedFileInfo:type name:nfdName];
+    return !info || (nfdInfo && nfdInfo.uploadTime > info.uploadTime) ? nfdInfo : info;
+}
+
++ (NSString *) getUploadedFileInfoKey:(NSString *)type name:(NSString *)name
+{
+    return [NSString stringWithFormat:@"%@___%@", type, name.precomposedStringWithCanonicalMapping];
+}
+
++ (BOOL) hasTwoNameForms:(NSString *)name
+{
+    return ![name.precomposedStringWithCanonicalMapping isEqualToString:name.decomposedStringWithCanonicalMapping];
 }
 
 - (void) updateFileUploadTime:(NSString *)type name:(NSString *)name updateTime:(long)updateTime

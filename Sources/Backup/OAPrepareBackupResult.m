@@ -16,6 +16,7 @@
     NSDictionary<NSString *, OARemoteFile *> *_uniqueInfoRemoteFiles;
     NSDictionary<NSString *, OARemoteFile *> *_deletedRemoteFiles;
     NSDictionary<NSString *, OARemoteFile *> *_oldRemoteFiles;
+    NSDictionary<NSString *, OARemoteFile *> *_normalizedInfoRemoteFiles;
 }
 
 - (NSDictionary<NSString *, OARemoteFile *> *) getRemoteFiles:(EOARemoteFilesType)type
@@ -35,14 +36,49 @@
     }
 }
 
+- (NSArray<OARemoteFile *> *) getRemoteFilesList:(EOARemoteFilesType)type
+{
+    return [self getRemoteFiles:type].allValues;
+}
+
 - (OARemoteFile *) getRemoteFile:(NSString *)type fileName:(NSString *)fileName
 {
-    NSString *typeWithName;
-    if (fileName.length > 0)
-        typeWithName = [type stringByAppendingPathComponent:fileName];
-    else
-        typeWithName = type;
-    return _remoteFiles[typeWithName];
+    return _remoteFiles[[self getTypeWithName:type fileName:fileName]];
+}
+
+- (OARemoteFile *) getOldRemoteFile:(OARemoteFile *)remoteFile
+{
+    return _oldRemoteFiles[remoteFile.getTypeNamePath];
+}
+
+- (OARemoteFile *) getNormalizedRemoteFile:(NSString *)type fileName:(NSString *)fileName
+{
+    NSString *key = [self getTypeWithName:type fileName:fileName].precomposedStringWithCanonicalMapping;
+    return _normalizedRemoteFiles[key] ?: _normalizedInfoRemoteFiles[key];
+}
+
+// one live file per NFC name, the form chosen in normalizedRemoteFiles
+- (NSArray<OARemoteFile *> *) getNormalizedUniqueRemoteFiles
+{
+    NSMutableArray<OARemoteFile *> *files = [NSMutableArray arrayWithCapacity:_normalizedRemoteFiles.count];
+    for (OARemoteFile *remoteFile in _normalizedRemoteFiles.allValues)
+    {
+        if (!remoteFile.isDeleted)
+            [files addObject:remoteFile];
+    }
+    return [files copy];
+}
+
+- (NSString *) getTypeWithName:(NSString *)type fileName:(NSString *)fileName
+{
+    return fileName.length > 0 ? [type stringByAppendingPathComponent:fileName] : type;
+}
+
++ (BOOL) isRemoteFile:(OARemoteFile *)remoteFile preferredTo:(OARemoteFile *)other
+{
+    if (remoteFile.isDeleted != other.isDeleted)
+        return other.isDeleted;
+    return remoteFile.updatetimems > other.updatetimems;
 }
 
 - (void)setRemoteFilesFromArray:(NSArray<OARemoteFile *> *)remoteFiles
@@ -78,16 +114,40 @@
     _deletedRemoteFiles = deletedRemoteFiles;
     _oldRemoteFiles = oldRemoteFiles;
     _remoteFiles = remoteFilesMap;
+    _normalizedRemoteFiles = [self.class normalizeRemoteFiles:@[uniqueRemoteFiles, deletedRemoteFiles]];
+    _normalizedInfoRemoteFiles = [self.class normalizeRemoteFiles:@[uniqueInfoRemoteFiles]];
+}
+
++ (NSDictionary<NSString *, OARemoteFile *> *) normalizeRemoteFiles:(NSArray<NSDictionary<NSString *, OARemoteFile *> *> *)fileMaps
+{
+    NSMutableDictionary<NSString *, OARemoteFile *> *normalizedRemoteFiles = [NSMutableDictionary dictionary];
+    for (NSDictionary<NSString *, OARemoteFile *> *files in fileMaps)
+    {
+        for (OARemoteFile *remoteFile in files.allValues)
+        {
+            NSString *normalizedKey = [remoteFile getNormalizedTypeNamePath];
+            OARemoteFile *existing = normalizedRemoteFiles[normalizedKey];
+            if (!existing || [self isRemoteFile:remoteFile preferredTo:existing])
+                normalizedRemoteFiles[normalizedKey] = remoteFile;
+        }
+    }
+    return [normalizedRemoteFiles copy];
 }
 
 - (void)setLocalFilesFromArray:(NSArray<OALocalFile *> *)localFiles
 {
     NSMutableDictionary<NSString *, OALocalFile *> *localFileMap = [NSMutableDictionary dictionary];
+    NSMutableDictionary<NSString *, OALocalFile *> *normalizedLocalFiles = [NSMutableDictionary dictionary];
     for (OALocalFile *localFile in localFiles)
     {
         localFileMap[localFile.getTypeFileName] = localFile;
+        NSString *normalizedKey = [localFile getNormalizedTypeFileName];
+        OALocalFile *existing = normalizedLocalFiles[normalizedKey];
+        if (!existing || localFile.localModifiedTime > existing.localModifiedTime)
+            normalizedLocalFiles[normalizedKey] = localFile;
     }
     _localFiles = localFileMap;
+    _normalizedLocalFiles = normalizedLocalFiles;
 }
 
 @end

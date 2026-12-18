@@ -271,7 +271,11 @@
             case EOABackupSyncOperationDownload:
             {
                 if (remoteFile && remoteFile.item)
-                    [syncTask downloadItem:remoteFile.item type:filesType shouldReplace:shouldReplace restoreDeleted:restoreDeleted];
+                {
+                    // both Unicode forms of an old version match the item, so a Trash download imports only the chosen one
+                    NSArray<OARemoteFile *> *remoteFiles = filesType == EOARemoteFilesTypeOld ? @[remoteFile] : nil;
+                    [syncTask downloadItem:remoteFile.item type:filesType remoteFiles:remoteFiles shouldReplace:shouldReplace restoreDeleted:restoreDeleted];
+                }
                 break;
             }
             default:
@@ -307,12 +311,13 @@
           forceReadData:(BOOL)forceReadData
                listener:(id<OAImportListener>)listener
 {
-    [self importSettings:key items:items filesType:filesType forceReadData:forceReadData shouldReplace:YES restoreDeleted:NO listener:listener];
+    [self importSettings:key items:items filesType:filesType remoteFiles:nil forceReadData:forceReadData shouldReplace:YES restoreDeleted:NO listener:listener];
 }
 
 - (void) importSettings:(NSString *)key
                   items:(NSArray<OASettingsItem *> *)items
               filesType:(EOARemoteFilesType)filesType
+            remoteFiles:(NSArray<OARemoteFile *> *)remoteFiles
           forceReadData:(BOOL)forceReadData
           shouldReplace:(BOOL)shouldReplace
          restoreDeleted:(BOOL)restoreDeleted
@@ -323,6 +328,7 @@
         OAImportBackupTask *importTask = [[OAImportBackupTask alloc] initWithKey:key
                                                                            items:items
                                                                        filesType:filesType
+                                                                     remoteFiles:remoteFiles
                                                                   importListener:listener
                                                                    forceReadData:forceReadData
                                                                    shouldReplace:shouldReplace

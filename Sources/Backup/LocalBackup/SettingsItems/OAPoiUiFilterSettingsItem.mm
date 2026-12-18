@@ -83,7 +83,7 @@ static NSString * const kTopIndexValueKey = @"topIndexValue";
         for (OAPOIUIFilter *filter in self.appliedItems)
             [_filtersHelper createPoiFilter:filter];
 
-        [[OAQuickSearchHelper instance] refreshCustomPoiFilters];
+        [OAQuickSearchHelper refreshCustomPoiFiltersWhenReady];
     }
 }
 

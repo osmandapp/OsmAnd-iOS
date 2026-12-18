@@ -44,6 +44,7 @@
 @interface OAQuickSearchHelper : NSObject
 
 + (OAQuickSearchHelper *)instance;
++ (void)refreshCustomPoiFiltersWhenReady;
 
 @property (nonatomic, readonly) OAObservable *mapsWithoutSpatialSearchChangedObservable;
 

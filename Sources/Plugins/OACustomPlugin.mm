@@ -306,7 +306,7 @@
                         }
                         [poiHelper reloadAllPoiFilters];
                         [poiHelper loadSelectedPoiFilters];
-                        [OAQuickSearchHelper.instance refreshCustomPoiFilters];
+                        [OAQuickSearchHelper refreshCustomPoiFiltersWhenReady];
                     }
                     else if ([item isKindOfClass:OAAvoidRoadsSettingsItem.class])
                     {

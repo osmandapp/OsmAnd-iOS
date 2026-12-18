@@ -25,12 +25,7 @@ final class CarPlaySceneDelegate: UIResponder {
         configureScene()
     }
     
-    func sceneDidBecomeActive(_ scene: UIScene) {
-        CarPlayService.setAppScene(scene, active: true)
-    }
-
     func sceneWillResignActive(_ scene: UIScene) {
-        CarPlayService.setAppScene(scene, active: false)
         NSLog("[CarPlay] CarPlaySceneDelegate sceneWillResignActive")
         NotificationCenter.default.removeObserver(self)
         removeListeners()
@@ -170,7 +165,6 @@ extension CarPlaySceneDelegate: CPTemplateApplicationSceneDelegate {
     
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene, didDisconnect interfaceController: CPInterfaceController, from window: CPWindow) {
         NSLog("[CarPlay] CarPlaySceneDelegate didDisconnect")
-        CarPlayService.setAppScene(templateApplicationScene, active: false)
         dismissListControllers()
         interfaceController.delegate = nil
         

@@ -94,6 +94,29 @@
 }
 @end
 
+@interface OATestPoiRefreshHelper : OAQuickSearchHelper
+@property (nonatomic) BOOL appInitialized;
+@property (nonatomic) BOOL requestedOnMain;
+@property (nonatomic) BOOL refreshedOnMain;
+@property (nonatomic) XCTestExpectation *refreshed;
+@end
+
+static OATestPoiRefreshHelper *poiRefreshHelper;
+
+@implementation OATestPoiRefreshHelper
++ (BOOL)isAppInitialized { return poiRefreshHelper.appInitialized; }
++ (instancetype)instance
+{
+    poiRefreshHelper.requestedOnMain = NSThread.isMainThread;
+    return poiRefreshHelper;
+}
+- (void)refreshCustomPoiFilters
+{
+    self.refreshedOnMain = NSThread.isMainThread;
+    [self.refreshed fulfill];
+}
+@end
+
 @interface OASharedSearchAppAPIsTest : XCTestCase
 @end
 
@@ -106,18 +129,27 @@
     [self waitForExpectations:@[ready] timeout:120];
 }
 
-- (void)testSearchInitializationDoesNotWaitForMainDuringPoiFilterImport
+- (void)testPoiFilterRefreshDuringStartup
 {
     XCTAssertTrue(NSThread.isMainThread);
-    OAQuickSearchHelper *helper = [[OAQuickSearchHelper alloc] init];
-    dispatch_semaphore_t initialized = dispatch_semaphore_create(0);
-    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-        [helper initSearchUICore];
-        dispatch_semaphore_signal(initialized);
-    });
+    poiRefreshHelper = [OATestPoiRefreshHelper new];
+    poiRefreshHelper.refreshed = [self expectationWithDescription:@"POI filters refreshed"];
+    [OATestPoiRefreshHelper refreshCustomPoiFiltersWhenReady];
+    XCTAssertFalse(poiRefreshHelper.refreshedOnMain);
+    [self waitForExpectations:@[poiRefreshHelper.refreshed] timeout:5];
+    XCTAssertFalse(poiRefreshHelper.requestedOnMain);
+    XCTAssertTrue(poiRefreshHelper.refreshedOnMain);
+    poiRefreshHelper = nil;
+}
 
-    // Import waits for the search singleton on main. Pumping the run loop would hide the deadlock.
-    XCTAssertEqual(dispatch_semaphore_wait(initialized, dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC)), 0L);
+- (void)testPoiFilterRefreshAfterStartup
+{
+    poiRefreshHelper = [OATestPoiRefreshHelper new];
+    poiRefreshHelper.appInitialized = YES;
+    [OATestPoiRefreshHelper refreshCustomPoiFiltersWhenReady];
+    XCTAssertTrue(poiRefreshHelper.requestedOnMain);
+    XCTAssertTrue(poiRefreshHelper.refreshedOnMain);
+    poiRefreshHelper = nil;
 }
 
 - (OASearchResult *)appResult:(OASSearchResult *)result

@@ -521,6 +521,28 @@ static NSString *searchRulesDir()
     return sharedInstance;
 }
 
++ (BOOL)isAppInitialized
+{
+    return OsmAndApp.instance.initialized;
+}
+
++ (void)refreshCustomPoiFiltersWhenReady
+{
+    if ([self isAppInitialized])
+    {
+        [self.instance refreshCustomPoiFilters];
+        return;
+    }
+
+    // Search initialization can synchronously access the main queue.
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        OAQuickSearchHelper *helper = self.instance;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [helper refreshCustomPoiFilters];
+        });
+    });
+}
+
 - (instancetype) init
 {
     self = [super init];
@@ -730,9 +752,7 @@ static NSString *searchRulesDir()
 - (void) setResourcesForSearchUICore
 {
     OsmAndAppInstance app = [OsmAndApp instance];
-    // POI import on main can be waiting for our dispatch_once. Never sync back to main here.
-    BOOL isCarPlayAppActive = NSThread.isMainThread ? UIApplication.sharedApplication.isCarPlayAppActive
-                                                   : CarPlayService.isAppSceneActive;
+    BOOL isCarPlayAppActive = UIApplication.sharedApplication.isCarPlayAppActive;
     if ([_core isKindOfClass:OASharedSearchUICore.class])
     {
         [(OASharedSearchUICore *) _core updateSearchResourcesIncludingTravel:!isCarPlayAppActive regions:app.worldRegion];

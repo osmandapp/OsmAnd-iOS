@@ -190,8 +190,6 @@ class MapWidgetInfo: NSObject, Comparable {
         }
         
         switch widgetView.widgetType {
-        case .radiusRuler:
-            return (widgetView as? RulerDistanceWidget)?.rulerIconName(for: params) ?? widgetView.widgetType?.iconName
         case .sunPosition:
             if let sunState = storedWidgetState() as? OASunriseSunsetWidgetState {
                 return sunState.getWidgetIconName()

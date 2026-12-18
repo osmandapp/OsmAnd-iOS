@@ -40,6 +40,11 @@
 - (void)calculateSegmentsColor:(QList<OsmAnd::FColorARGB> &)colors
                       attrName:(NSString *)attrName
                  segmentResult:(NSArray<OASRouteSegmentResult *> *)segs
+                     locations:(NSArray<CLLocation *> *)locations
+              highlightedValue:(NSString *)highlightedValue;
+- (void)calculateSegmentsColor:(QList<OsmAnd::FColorARGB> &)colors
+                      attrName:(NSString *)attrName
+                 segmentResult:(NSArray<OASRouteSegmentResult *> *)segs
                      locations:(NSArray<CLLocation *> *)locations;
 
 - (void) showCurrentHighlitedLocation:(TrackChartPoints *)trackPoints;

@@ -469,6 +469,42 @@ class GpxUIHelper: NSObject {
                         nightMode: nightMode)
     }
 
+    /// Colors the area under the first line of the chart by a road attribute (road type, surface...)
+    /// of an attached track. Pass nil statistics to restore the plain fill.
+    /// Works for the distance X axis only: the attribute runs are measured in meters.
+    @discardableResult
+    static func applyRouteAttributeFill(chartView: ElevationChart, statistics: OARouteStatistics?, highlightedProperty: String?) -> Bool {
+        guard let dataSet = chartView.lineData?.dataSets.first as? OrderedLineDataSet else { return false }
+        guard let statistics,
+              let elements = statistics.elements, !elements.isEmpty,
+              dataSet.getDataSetAxisType() == .distance,
+              dataSet.entryCount > 1 else {
+            if dataSet.fill is RouteAttributeFill {
+                dataSet.fill = nil
+                dataSet.fillAlpha = 0.1
+                chartView.setNeedsDisplay()
+            }
+            return false
+        }
+        let total = elements.reduce(0.0) { $0 + Double($1.distance) }
+        let xMin = dataSet.xMin, xMax = dataSet.xMax
+        guard total > 0, xMax > xMin else { return false }
+        let scale = (xMax - xMin) / total
+        var runs = [RouteAttributeFill.Run]()
+        var position = xMin
+        for element in elements {
+            let end = position + Double(element.distance) * scale
+            let dimmed = highlightedProperty != nil && element.propertyName != highlightedProperty
+            let color = dimmed ? UIColor.systemGray4 : UIColor(argbValue: UInt32(element.color))
+            runs.append(RouteAttributeFill.Run(start: position, end: end, color: color.cgColor))
+            position = end
+        }
+        dataSet.fill = RouteAttributeFill(chart: chartView, axis: dataSet.axisDependency, runs: runs)
+        dataSet.fillAlpha = 0.75
+        chartView.setNeedsDisplay()
+        return true
+    }
+
     @nonobjc static func routeChartDistanceLayout(analysis: GpxTrackAnalysis) -> RouteChartDistanceLayout? {
         var nonGapDistance = 0.0
         var totalDistance = 0.0
@@ -1452,5 +1488,41 @@ class GpxUIHelper: NSObject {
         xAxis.granularity = 1
         xAxis.valueFormatter = TimeSpanFormatter(startTime: startTime)
         return 1
+    }
+}
+
+/// Fills the area under a chart line with one color per run of a road attribute.
+/// Runs are kept in chart X values, so the colors stay on their place when the chart is zoomed or moved.
+private final class RouteAttributeFill: NSObject, Fill {
+    struct Run {
+        let start: Double
+        let end: Double
+        let color: CGColor
+    }
+
+    private weak var chart: BarLineChartViewBase?
+    private let axis: YAxis.AxisDependency
+    private let runs: [Run]
+
+    init(chart: BarLineChartViewBase, axis: YAxis.AxisDependency, runs: [Run]) {
+        self.chart = chart
+        self.axis = axis
+        self.runs = runs
+        super.init()
+    }
+
+    func fillPath(context: CGContext, rect: CGRect) {
+        guard let chart else { return }
+        let transformer = chart.getTransformer(forAxis: axis)
+        context.saveGState()
+        defer { context.restoreGState() }
+        context.clip()
+        for run in runs {
+            let x0 = transformer.pixelForValues(x: run.start, y: 0).x
+            let x1 = transformer.pixelForValues(x: run.end, y: 0).x
+            guard x1 >= rect.minX, x0 <= rect.maxX else { continue }
+            context.setFillColor(run.color)
+            context.fill(CGRect(x: x0, y: rect.minY, width: max(x1 - x0, 0.5), height: rect.height))
+        }
     }
 }

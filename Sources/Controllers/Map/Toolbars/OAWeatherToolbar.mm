@@ -298,6 +298,7 @@ typedef NS_ENUM(NSInteger, EOAWeatherToolbarAnimationState) {
     }
     else
     {
+        _isDownloading = OAWeatherWebClient::getActiveRequestsCount() > 0;
         [self updateProgressBar];
     }
 }
@@ -532,12 +533,10 @@ typedef NS_ENUM(NSInteger, EOAWeatherToolbarAnimationState) {
 
 - (void) onDownloadStateChanged:(NSNotification *)notification
 {
-    NSNumber *requestsCount = notification.object;
-
-    if (requestsCount)
+    if (notification.object)
     {
         dispatch_async(dispatch_get_main_queue(), ^{
-            _isDownloading = requestsCount.intValue > 0;
+            _isDownloading = OAWeatherWebClient::getActiveRequestsCount() > 0;
             [self updateProgressBar];
         });
     }

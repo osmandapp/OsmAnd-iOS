@@ -39,9 +39,10 @@ unsigned int OAWeatherHttpRequestResult::getHttpStatusCode() const
     return httpStatusCode;
 }
 
+OAAtomicInteger *const OAWeatherWebClient::_activeRequestsCounter = [[OAAtomicInteger alloc] initWithInteger:0];
+
 OAWeatherWebClient::OAWeatherWebClient()
 {
-    _activeRequestsCounter = [[OAAtomicInteger alloc] initWithInteger:0];
     NSURLSessionConfiguration *sessionConfiguration = [NSURLSessionConfiguration defaultSessionConfiguration];
     sessionConfiguration.timeoutIntervalForRequest = kRequestTimeout;
     sessionConfiguration.timeoutIntervalForResource = 300.0;
@@ -54,6 +55,11 @@ OAWeatherWebClient::OAWeatherWebClient()
 
 OAWeatherWebClient::~OAWeatherWebClient()
 {
+}
+
+int OAWeatherWebClient::getActiveRequestsCount()
+{
+    return [_activeRequestsCounter get];
 }
 
 QByteArray OAWeatherWebClient::downloadData(

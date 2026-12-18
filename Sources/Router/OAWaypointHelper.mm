@@ -29,6 +29,7 @@
 #import "OAAnnounceTimeDistances.h"
 #import "OARouteDirectionInfo.h"
 #import "OsmAndSharedWrapper.h"
+#import "CLLocation+Extension.h"
 
 #include <binaryRead.h>
 
@@ -93,6 +94,11 @@
 + (double) DISTANCE_IGNORE_DOUBLE_SPEEDCAMS
 {
     return 150.0;
+}
+
++ (double) DISTANCE_IGNORE_DOUBLE_RAILWAYS
+{
+    return 50.0;
 }
    
 - (instancetype) init
@@ -701,6 +707,8 @@
         return;
 
     OAAlarmInfo *prevSpeedCam = nil;
+    OAAlarmInfo *prevRailway = nil;
+    OAAlarmInfo *prevTram = nil;
     for (OAAlarmInfo *i in route.alarmInfo)
     {
         if (i.type == AIT_SPEED_CAMERA || i.type == AIT_RED_LIGHT_CAMERA)
@@ -721,6 +729,19 @@
         {
             if ([settings.showTrafficWarnings get:mode] || [settings.speakTrafficWarnings get:mode])
             {
+                // ignore double railways and trams: one crossing often has several tracks
+                if (i.type == AIT_RAILWAY)
+                {
+                    if (prevRailway && [OAMapUtils getDistance:prevRailway.coordinate second:i.coordinate] < [self.class DISTANCE_IGNORE_DOUBLE_RAILWAYS])
+                        continue;
+                    prevRailway = i;
+                }
+                else if (i.type == AIT_TRAM)
+                {
+                    if (prevTram && [OAMapUtils getDistance:prevTram.coordinate second:i.coordinate] < [self.class DISTANCE_IGNORE_DOUBLE_RAILWAYS])
+                        continue;
+                    prevTram = i;
+                }
                 OALocationPointWrapper *lw = [[OALocationPointWrapper alloc] initWithRouteCalculationResult:route type:LPW_ALARMS point:i deviationDistance:0 routeIndex:i.locationIndex];
                 [lw setAnnounce:[settings.speakTrafficWarnings get:mode]];
                 [array addObject:lw];
@@ -933,6 +954,7 @@
         [[self getVoiceRouter] announceSpeedAlarm:speedAlarm.intValue speed:loc.speed];
         return speedAlarm;
     }
+    float speed = loc.speed >= 0 ? loc.speed : 0;
     for (int i = 0; i < ro->pointsX.size(); i++)
     {
         if (i >= ro->pointTypes.size())
@@ -942,6 +964,14 @@
         const auto& region = ro->region;
         if (!pointTypes.empty())
         {
+            // the way can be long: show only the points ahead that route mode would show at this distance
+            double distance, bearing;
+            [OALocationServices computeDistanceAndBearing:loc.coordinate.latitude lon1:loc.coordinate.longitude lat2:get31LatitudeY(ro->pointsY[i]) lon2:get31LongitudeX(ro->pointsX[i]) distance:&distance initialBearing:&bearing];
+            BOOL isBehind = [loc hasBearing] && ABS(degreesDiff(loc.course, bearing)) > 90;
+            if (isBehind)
+                continue;
+            
+            float time = speed > 0 ? distance / speed : INT_MAX;
             for (int r = 0; r < pointTypes.size(); r++)
             {
                 // The road under the user still comes from the C++ library, so its rule is handed
@@ -950,7 +980,7 @@
                 OASRouteTypeRule *rule = [[OASRouteTypeRule alloc] initWithT:[NSString stringWithUTF8String:typeRule.getTag().c_str()]
                                                                            v:[NSString stringWithUTF8String:typeRule.getValue().c_str()]];
                 OAAlarmInfo *info = [OAAlarmInfo createAlarmInfo:rule locInd:0 coordinate:loc.coordinate];
-                if (info)
+                if (info && [info updateDistanceAndGetPriority:time distance:distance] != INT_MAX)
                 {
                     if ((info.type != AIT_SPEED_CAMERA && info.type != AIT_RED_LIGHT_CAMERA) || showCameras)
                     {

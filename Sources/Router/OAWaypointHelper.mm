@@ -423,12 +423,12 @@
                             id<OALocationPoint> point = lwp.point;
                             double d1 = MAX(0.0, [_route getDistanceToPoint:lastKnownLocation locationIndex:lwp.routeIndex] - lwp.deviationDistance);
                             NSNumber *state = [_locationPointsStates objectForKey:point];
-                            if (state && state.intValue == ANNOUNCED_ONCE && [atd isTurnStateActive:atdSpeed dist:d1 turnType:kStateShortPntApproach])
+                            if (state && state.intValue == ANNOUNCED_ONCE && announcePoints.count < ANNOUNCE_POI_LIMIT && [atd isTurnStateActive:atdSpeed dist:d1 turnType:kStateShortPntApproach])
                             {
                                 [_locationPointsStates setObject:@(ANNOUNCED_DONE) forKey:point];
                                 [announcePoints addObject:lwp];
                             }
-                            else if (type != LPW_ALARMS && (!state || state.intValue == NOT_ANNOUNCED) && [atd isTurnStateActive:atdSpeed dist: d1 turnType:kStateLongPntApproach])
+                            else if (type != LPW_ALARMS && (!state || state.intValue == NOT_ANNOUNCED) && approachPoints.count < APPROACH_POI_LIMIT && [atd isTurnStateActive:atdSpeed dist: d1 turnType:kStateLongPntApproach])
                             {
                                 [_locationPointsStates setObject:@(ANNOUNCED_ONCE) forKey:point];
                                 [approachPoints addObject:lwp];
@@ -488,7 +488,7 @@
                                     }
                                     
                                 }
-                                if (proceed)
+                                if (proceed && approachPoints.count < APPROACH_POI_LIMIT)
                                 {
                                     [_locationPointsStates setObject:@(ANNOUNCED_ONCE) forKey:point];
                                     [approachPoints addObject:lwp];
@@ -499,9 +499,6 @@
                     }
                     if (announcePoints.count > 0)
                     {
-                        if (announcePoints.count > ANNOUNCE_POI_LIMIT)
-                            announcePoints = [NSMutableArray arrayWithArray:[announcePoints subarrayWithRange:NSMakeRange(0, ANNOUNCE_POI_LIMIT)]];
-                        
                         if (type == LPW_WAYPOINTS)
                             [voiceRouter announceWaypoint:announcePoints];
                         else if (type == LPW_POI)
@@ -513,9 +510,6 @@
                     }
                     if (approachPoints.count > 0)
                     {
-                        if (approachPoints.count > APPROACH_POI_LIMIT)
-                            approachPoints = [NSMutableArray arrayWithArray:[approachPoints subarrayWithRange:NSMakeRange(0, APPROACH_POI_LIMIT)]];
-                        
                         if (type == LPW_WAYPOINTS)
                         {
                             [voiceRouter approachWaypoint:lastKnownLocation points:approachPoints];

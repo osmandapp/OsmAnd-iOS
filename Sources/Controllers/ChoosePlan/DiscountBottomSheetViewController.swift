@@ -300,7 +300,7 @@ final class DiscountBottomSheetViewController: UIViewController {
         if isPro {
             features = [.osmand_CLOUD(), .hourly_MAP_UPDATES(), OAIAPHelper.isMapsPlusAvailable() ? .relief_3D() : .unlimited_MAP_DOWNLOADS(), .vehiclemetrics()]
         } else {
-            features = [.unlimited_MAP_DOWNLOADS(), .osmand_CLOUD(), .terrain()]
+            features = [.unlimited_MAP_DOWNLOADS(), .carplay(), .osmand_CLOUD(), .terrain()]
         }
         for (index, feature) in features.enumerated() {
             addFeature(feature, at: index)

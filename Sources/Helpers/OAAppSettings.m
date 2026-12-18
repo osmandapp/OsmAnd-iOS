@@ -354,6 +354,7 @@ static NSString * const onlineRoutingEnginesKey = @"onlineRoutingEngines";
 static NSString * const doNotShowStartupMessagesKey = @"doNotShowStartupMessages";
 static NSString * const showDownloadMapDialogKey = @"showDownloadMapDialog";
 
+static NSString * const analyticsConsentMigratedKey = @"analyticsConsentMigrated";
 static NSString * const sendAnonymousMapDownloadsDataKey = @"sendAnonymousMapDownloadsData";
 static NSString * const sendAnonymousAppUsageDataKey = @"sendAnonymousAppUsageData";
 static NSString * const sendAnonymousDataRequestProcessedKey = @"sendAnonymousDataRequestProcessed";
@@ -385,6 +386,7 @@ static NSString * const proSubscriptionDurationKey = @"proSubscriptionDuration";
 static NSString * const purchaseIdentifiersKey = @"purchaseIdentifiers";
 
 static NSString * const userIosIdKey = @"userIosId";
+static NSString * const obsoleteCloudRegistrationIdKey = @"osmandCloudRegistrationDeviceId";
 
 static NSString * const favoritesLastUploadedTimeKey = @"favoritesLastUploadedTime";
 static NSString * const backupLastUploadedTimeKey = @"backupLastUploadedTime";
@@ -7134,9 +7136,30 @@ static NSString *kOfflineKey = @"OFFLINE";
         [_globalPreferences setObject:_doNotShowStartupMessages forKey:@"do_not_show_startup_messages"];
         [_globalPreferences setObject:_showDownloadMapDialog forKey:@"show_download_map_dialog"];
 
+        NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+        NSString *obsoleteCloudId = [defaults stringForKey:obsoleteCloudRegistrationIdKey];
+        if (obsoleteCloudId.length > 0)
+        {
+            if ([obsoleteCloudId isEqualToString:[defaults stringForKey:backupNativeDeviceIdKey]])
+                [defaults removeObjectForKey:backupNativeDeviceIdKey];
+            [defaults removeObjectForKey:obsoleteCloudRegistrationIdKey];
+        }
+
+        if (![defaults boolForKey:analyticsConsentMigratedKey])
+        {
+            NSNumber *legacyValue = [defaults objectForKey:sendAnonymousAppUsageDataKey];
+            if (legacyValue || [defaults integerForKey:kAppExecCounter] > 1)
+            {
+                [defaults setBool:legacyValue ? legacyValue.boolValue : YES forKey:sendAnonymousMapDownloadsDataKey];
+                [defaults removeObjectForKey:sendAnonymousAppUsageDataKey];
+                [defaults setBool:NO forKey:sendAnonymousDataRequestProcessedKey];
+            }
+            [defaults setBool:YES forKey:analyticsConsentMigratedKey];
+        }
+
         _sendAnonymousMapDownloadsData = [[[OACommonBoolean withKey:sendAnonymousMapDownloadsDataKey defValue:NO] makeGlobal] makeShared];
-        _sendAnonymousAppUsageData = [[[OACommonBoolean withKey:sendAnonymousAppUsageDataKey defValue:YES] makeGlobal] makeShared];
-        _sendAnonymousDataRequestProcessed = [[[OACommonBoolean withKey:sendAnonymousDataRequestProcessedKey defValue:NO] makeGlobal] makeShared];
+        _sendAnonymousAppUsageData = [[[OACommonBoolean withKey:sendAnonymousAppUsageDataKey defValue:NO] makeGlobal] makeShared];
+        _sendAnonymousDataRequestProcessed = [[OACommonBoolean withKey:sendAnonymousDataRequestProcessedKey defValue:NO] makeGlobal];
         _sendAnonymousDataRequestCount = [[OACommonInteger withKey:sendAnonymousDataRequestCountKey defValue:0] makeGlobal];
         _sendAnonymousDataLastRequestNs = [[OACommonInteger withKey:sendAnonymousDataLastRequestNsKey defValue:-1] makeGlobal];
 
@@ -8593,6 +8616,28 @@ static NSString *kOfflineKey = @"OFFLINE";
 - (long) getLastGloblalSettingsModifiedTime
 {
     return [[[NSUserDefaults standardUserDefaults] objectForKey:lastGlobalSettingsModifiedTimeKey] longValue];
+}
+
+- (NSString *)rotatingUserId
+{
+    @synchronized (_userIosId)
+    {
+        NSString *identifier = _userIosId.get;
+        NSDate *now = NSDate.date;
+        if (identifier.length > 0 && _userIosIdExpiredTime.get > now.timeIntervalSince1970)
+            return identifier;
+
+        identifier = [NSUUID.UUID.UUIDString stringByReplacingOccurrencesOfString:@"-" withString:@""];
+        NSDate *expiration = [NSCalendar.currentCalendar dateByAddingUnit:NSCalendarUnitMonth value:3 toDate:now options:0];
+        [_userIosId set:identifier];
+        [_userIosIdExpiredTime set:(long)expiration.timeIntervalSince1970];
+        return identifier;
+    }
+}
+
+- (BOOL)isAnonymousDataEnabled
+{
+    return self.sendAnonymousMapDownloadsData.get || self.sendAnonymousAppUsageData.get;
 }
 
 - (void) setLastGlobalModifiedTime:(long)timestamp

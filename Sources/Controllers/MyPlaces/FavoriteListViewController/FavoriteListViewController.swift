@@ -133,6 +133,7 @@ final class FavoriteListViewController: UIViewController, MyPlacesScrollResettab
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        AnalyticsScreen.opened(self)
         view.backgroundColor = .viewBg
         configureCollectionView()
         definesPresentationContext = true

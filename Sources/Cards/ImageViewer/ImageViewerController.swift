@@ -72,6 +72,7 @@ final class ImageViewerController: UIViewController {
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        AnalyticsScreen.opened(self)
         configureImageView()
         addGestureRecognizers()
     }

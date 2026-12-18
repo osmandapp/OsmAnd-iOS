@@ -123,6 +123,7 @@ typedef enum
 - (void)viewDidLoad
 {
     [super viewDidLoad];
+    [AnalyticsScreen opened:self];
     LogStartup(@"viewDidLoad");
     
     _app = [OsmAndApp instance];

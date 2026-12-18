@@ -12,6 +12,7 @@
 #import "OADownloadsManager_Private.h"
 #import "OAObservable.h"
 #import "OALog.h"
+#import "OsmAnd_Maps-Swift.h"
 
 @implementation OADownloadTask_AFURLSessionManager
 {
@@ -19,6 +20,7 @@
     NSProgress* _progress;
     NSDate *_resumeTime;
     NSTimeInterval _downloadTimeCounter;
+    BOOL _resourceDownloadStarted;
 }
 
 - (instancetype)initUsingManager:(AFURLSessionManager*)manager
@@ -104,6 +106,10 @@
                                        [self onCompletedWith:response andStoredAt:filePath withError:error];
                                    }];
         }
+        else
+        {
+            _resourceDownloadStarted = [_key hasPrefix:@"resource:"];
+        }
 
         _task = task;
 
@@ -187,6 +193,11 @@
         _fileSize = -1.0;
     }
 
+    if (_resourceDownloadStarted)
+    {
+        _resourceDownloadStarted = NO;
+        [AnalyticsService.shared downloadFinishedWithResponse:response error:error];
+    }
     _error = error;
 
     _downloadTimeCounter += [NSDate.date timeIntervalSinceDate:_resumeTime];
@@ -251,6 +262,11 @@
 - (void)resume
 {
     _resumeTime = NSDate.date;
+    if (!_resourceDownloadStarted && [_key hasPrefix:@"resource:"])
+    {
+        _resourceDownloadStarted = YES;
+        [AnalyticsService.shared downloadStarted];
+    }
     [_owner notifyTaskActivated:self];
     [_task resume];
 }

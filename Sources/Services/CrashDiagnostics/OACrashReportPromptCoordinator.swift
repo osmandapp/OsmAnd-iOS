@@ -96,7 +96,8 @@ final class OACrashReportPromptCoordinator: NSObject {
         let pendingExit = OAMemoryLog.sharedInstance().uncleanExitIdentifier.flatMap {
             userDefaults.string(forKey: Self.lastPromptedExitKey) != $0 ? $0 : nil
         }
-        guard pendingReport != nil || pendingExit != nil else { return }
+        let hasPendingCrash = pendingReport != nil || pendingExit != nil
+        guard hasPendingCrash || AnalyticsConsent.shouldPrompt else { return }
 
         guard let presenter = topViewController(from: window.rootViewController) else {
             schedulePresentationRetry()
@@ -117,6 +118,17 @@ final class OACrashReportPromptCoordinator: NSObject {
               presenter.presentedViewController?.isBeingDismissed != true,
               presenter.transitionCoordinator == nil else {
             schedulePresentationRetry()
+            return
+        }
+
+        guard hasPendingCrash else {
+            guard let root = presenter as? OARootViewController,
+                  let panel = root.mapPanel, root.visiblePanel === panel, panel.viewIfLoaded?.window === window,
+                  panel.presentedViewController == nil,
+                  !OARoutingHelper.sharedInstance().isFollowingMode(),
+                  !panel.isDashboardVisible(), !panel.isRouteInfoVisible(), !panel.isContextMenuVisible() else { return }
+            didPromptInThisProcess = true
+            AnalyticsConsentViewController.present(from: presenter)
             return
         }
 

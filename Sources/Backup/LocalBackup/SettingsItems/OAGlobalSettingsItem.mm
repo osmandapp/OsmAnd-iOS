@@ -144,7 +144,13 @@ static NSDictionary<NSString *, NSString *> *_pluginIdMapping;
         return;
     }
 
-    if ([settings getGlobalPreference:key].shared)
+    OACommonPreference *preference = [settings getGlobalPreference:key];
+    if (preference == settings.sendAnonymousAppUsageData && !settings.sendAnonymousAppUsageData.get)
+        return;
+    if (preference == settings.sendAnonymousMapDownloadsData && [preference.getPrefValue isEqual:@NO])
+        return;
+
+    if (preference.shared)
         [settings setGlobalPreference:value key:key];
 }
 

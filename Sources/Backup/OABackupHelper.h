@@ -47,6 +47,7 @@ static inline BOOL backupDebugLogs()
 
 @property (nonatomic) OAPrepareBackupResult *backup;
 @property (nonatomic, readonly) OABackupListeners *backupListeners;
+@property (nonatomic, readonly) NSString *registrationDeviceId;
 
 @property (nonatomic, readonly) NSOperationQueue *executor;
 
@@ -65,7 +66,6 @@ static inline BOOL backupDebugLogs()
 + (OABackupHelper *)sharedInstance;
 
 - (NSString *) getOrderId;
-- (NSString *) getIosId;
 - (NSString *) getDeviceId;
 - (NSString *) getAccessToken;
 - (NSString *) getEmail;

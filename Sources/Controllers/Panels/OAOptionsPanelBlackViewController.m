@@ -472,24 +472,27 @@
 
 - (IBAction) mapsButtonClicked:(id)sender
 {
+    [OAAnalyticsHelper logEvent:@"drawer_config_map_open"];
     [self.sidePanelController toggleLeftPanel:self];
     [[OARootViewController instance].mapPanel mapSettingsButtonClick:sender];
 }
 
 - (IBAction) myDataButtonClicked:(id)sender
 {
-    [OAAnalyticsHelper logEvent:@"my_places_open"];
+    [OAAnalyticsHelper logEvent:@"drawer_myplaces_open"];
     [[OARootViewController instance].navigationController pushViewController:[[MyPlacesContainerViewController alloc] init] animated:YES];
 }
 
 - (IBAction) myDestinationsButtonClicked:(id)sender
 {
+    [OAAnalyticsHelper logEvent:@"drawer_markers_open"];
     [self.sidePanelController toggleLeftPanel:self];
     [[OARootViewController instance].mapPanel showDestinations];
 }
 
 - (IBAction) navigationButtonClicked:(id)sender
 {
+    [OAAnalyticsHelper logEvent:@"drawer_directions_open"];
     [self.sidePanelController toggleLeftPanel:self];
     [[OARootViewController instance].mapPanel onNavigationClick:NO];
 }
@@ -516,13 +519,14 @@
 
 - (IBAction) configureScreenButtonClicked:(id)sender
 {
+    [OAAnalyticsHelper logEvent:@"drawer_config_screen_open"];
     [self.sidePanelController toggleLeftPanel:self];
     [[OARootViewController instance].mapPanel showConfigureScreen];
 }
 
 - (IBAction) settingsButtonClicked:(id)sender
 {
-    [OAAnalyticsHelper logEvent:@"settings_open"];
+    [OAAnalyticsHelper logEvent:@"drawer_settings_new_open"];
 
     OAMainSettingsViewController* settingsViewController = [[OAMainSettingsViewController alloc] init];
     [self.navigationController pushViewController:settingsViewController animated:YES];
@@ -530,7 +534,7 @@
 
 - (IBAction) mapsAndResourcesButtonClicked:(id)sender
 {
-    [OAAnalyticsHelper logEvent:@"download_maps_open"];
+    [OAAnalyticsHelper logEvent:@"drawer_download_maps_open"];
 
     OASuperViewController* resourcesViewController = [[UIStoryboard storyboardWithName:@"Resources" bundle:nil] instantiateInitialViewController];
     [self.navigationController pushViewController:resourcesViewController animated:YES];
@@ -538,13 +542,14 @@
 
 - (IBAction)pluginsButtonClicked:(id)sender
 {
+    [OAAnalyticsHelper logEvent:@"drawer_plugins_open"];
     OAPluginsViewController *pluginsVC = [[OAPluginsViewController alloc] init];
     [self.navigationController pushViewController:pluginsVC animated:YES];
 }
 
 - (IBAction) helpButtonClicked:(id)sender
 {
-    [OAAnalyticsHelper logEvent:@"help_open"];
+    [OAAnalyticsHelper logEvent:@"drawer_help_open"];
     OAHelpViewController *helpViewController = [[OAHelpViewController alloc] init];
     [self.navigationController pushViewController:helpViewController animated:YES];
 }

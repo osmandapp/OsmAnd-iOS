@@ -135,12 +135,12 @@
 
             OATableSectionData *privacyDataSection = [_data createNewSection];
             [privacyDataSection setHeaderText:OALocalizedString(@"privacy_and_security")];
-            [privacyDataSection setFooterText:OALocalizedString(@"send_anonymous_data_desc")];
+            [privacyDataSection setFooterText:OALocalizedString(@"do_not_send_anonymous_data_desc")];
             [privacyDataSection addRowFromDictionary:@{
                 kCellKeyKey : @"do_not_send_anonymous_data",
                 kCellTitleKey : OALocalizedString(@"send_anonymous_data"),
                 kCellTypeKey : [OASwitchTableViewCell getCellIdentifier],
-                @"value" : @([_settings.sendAnonymousAppUsageData get])
+                @"value" : @(_settings.isAnonymousDataEnabled)
             }];
             [privacyDataSection addRowFromDictionary:@{
                 kCellKeyKey : @"history_settings",
@@ -276,7 +276,6 @@
                 kCellTitleKey : OALocalizedString(@"shared_string_export"),
                 kCellIconNameKey : ACImageNameIcCustomExport,
                 kCellTypeKey : [OARightIconTableViewCell getCellIdentifier],
-                @"value" : @(_settings.sendAnonymousAppUsageData.get),
             }];
             [actionsSection addRowFromDictionary:@{
                 kCellKeyKey : @"clear_history",
@@ -596,9 +595,20 @@
         }
         else if ([item.key isEqualToString:@"do_not_send_anonymous_data"])
         {
-            [_settings.sendAnonymousAppUsageData set:isChecked];
             if (isChecked)
-                [InstallAttribution checkAndReport];
+            {
+                [sw setOn:NO animated:YES];
+                __weak __typeof(self) weakSelf = self;
+                [AnalyticsConsentViewController presentFrom:self onDecision:^{
+                    [weakSelf generateData];
+                    [weakSelf.tableView reloadData];
+                }];
+            }
+            else
+            {
+                [AnalyticsConsent disableSharing];
+                [self generateData];
+            }
         }
         else if ([item.key isEqualToString:@"download_map_dialog"])
         {

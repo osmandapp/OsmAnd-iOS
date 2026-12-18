@@ -106,6 +106,7 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
     float _cachedMapElevation;
     float _cachedMapAzimuth;
     CLLocationDirection _cachedHeading;
+    BOOL _cachedCompassVisible;
     float _cachedMapZoom;
     int _cacheIntZoom;
     float _circleStepZoom;
@@ -1258,7 +1259,9 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
         BOOL modeChanged = _cachedRulerMode != _settings.rulerMode.get;
         BOOL sphericalMap = [_settings.sphericalMap get];
         BOOL sphericalMapChanged = _cachedSphericalMap != sphericalMap;
-        if (_firstUpdate || (visible && _cachedRulerMode != RULER_MODE_NO_CIRCLES) || centerChanged || viewportChanged || modeChanged)
+        BOOL compassVisible = _settings.showCompassControlRuler.get && [_mapViewController getMapZoom] > SHOW_COMPASS_MIN_ZOOM;
+        BOOL compassVisibilityChanged = _cachedCompassVisible != compassVisible;
+        if (_firstUpdate || (visible && _cachedRulerMode != RULER_MODE_NO_CIRCLES) || centerChanged || viewportChanged || modeChanged || compassVisibilityChanged)
         {
             float mapAzimuth = mapRendererView.azimuth;
             float mapZoom = mapRendererView.zoom;
@@ -1288,6 +1291,7 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
             double oneFrameTime = 1.0 / FRAMES_PER_SECOND;
             BOOL wasUpdatedRecently = ([[NSDate date] timeIntervalSince1970] - _cachedTimestamp) < oneFrameTime
                 && !modeChanged
+                && !compassVisibilityChanged
                 && !zoomingOrRotating
                 && !circleStepOutdated
                 && !azimuthAnimationFinished;
@@ -1303,13 +1307,13 @@ typedef NS_ENUM(NSInteger, EOATextSide) {
                              || circleStepOutdated
                              || azimuthAnimationFinished);
             
-            BOOL compassVisible = _settings.showCompassControlRuler.get && [_mapViewController getMapZoom] > SHOW_COMPASS_MIN_ZOOM;
             double heading = _app.locationServices.lastKnownHeading;
             BOOL headingChanged = abs(int(_cachedHeading) - int(heading)) >= ARROW_ROTATION_UPDATING_THRESHOLD;
-            BOOL shouldUpdateCompass = compassVisible && headingChanged;
+            BOOL shouldUpdateCompass = compassVisibilityChanged || (compassVisible && headingChanged);
             
             _cachedCenter2 = centerPoint;
             _cachedSphericalMap = sphericalMap;
+            _cachedCompassVisible = compassVisible;
             _cachedWidth = viewSize.width;
             _cachedHeight = viewSize.height;
             _cachedHeading = heading;

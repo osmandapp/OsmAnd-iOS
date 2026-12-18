@@ -135,6 +135,7 @@ static long BIGGEST_MEASURED_INTERVAL;
 @implementation OAAverageSpeedComputer
 {
     OAAppSettings *_settings;
+    NSObject *_historyLock;
     OASegmentsList *_segmentsList;
     NSMutableArray<CLLocation *> *_locations;
     OALocationServices *_locationServices;
@@ -172,6 +173,7 @@ static long BIGGEST_MEASURED_INTERVAL;
     self = [super init];
     if (self) {
         _settings = OAAppSettings.sharedManager;
+        _historyLock = [[NSObject alloc] init];
         _segmentsList = [[OASegmentsList alloc] init];
         _locations = [[NSMutableArray alloc] init];
         _locationServices = OsmAndApp.instance.locationServices;
@@ -181,11 +183,11 @@ static long BIGGEST_MEASURED_INTERVAL;
 
 - (void)updateLocation:(CLLocation *)location
 {
-    if (location != nil) {
-        long time = [[NSDate date] timeIntervalSince1970] * 1000;
-        BOOL save = ![_locationServices isInLocationSimulation];
-        if (save)
+    if (location != nil && ![_locationServices isInLocationSimulation])
+    {
+        @synchronized (_historyLock)
         {
+            long time = [[NSDate date] timeIntervalSince1970] * 1000;
             [self saveLocation:location time:time];
         }
     }
@@ -258,7 +260,11 @@ static long BIGGEST_MEASURED_INTERVAL;
 
 - (float)calculateUniformSpeed:(long)measuredInterval skipLowSpeed:(BOOL)skipLowSpeed
 {
-    NSMutableArray<CLLocation *> *locationsToUse = [_locations mutableCopy];
+    NSMutableArray<CLLocation *> *locationsToUse;
+    @synchronized (_historyLock)
+    {
+        locationsToUse = [_locations mutableCopy];
+    }
     [self clearExpiredLocations:locationsToUse measuredInterval:measuredInterval];
 
     if (locationsToUse.count > 0)
@@ -279,16 +285,24 @@ static long BIGGEST_MEASURED_INTERVAL;
     return NAN;
 }
 
-- (void)reset {
-    [_locations removeAllObjects]; // Clear the location data
-    _previousLocation = nil;
-    _previousTime = 0;
+- (void)reset
+{
+    @synchronized (_historyLock)
+    {
+        [_locations removeAllObjects];
+        _previousLocation = nil;
+        _previousTime = 0;
+    }
 }
 
 - (float)calculateNonUniformSpeed:(long)measuredInterval skipLowSpeed:(BOOL)skipLowSpeed
 {
     long intervalStart = [[NSDate date] timeIntervalSince1970] * 1000 - measuredInterval;
-    NSArray<OASegment *> *segments = [_segmentsList getSegments:intervalStart];
+    NSArray<OASegment *> *segments;
+    @synchronized (_historyLock)
+    {
+        segments = [_segmentsList getSegments:intervalStart];
+    }
 
     double totalDistance = 0;
     double totalTimeMillis = 0;

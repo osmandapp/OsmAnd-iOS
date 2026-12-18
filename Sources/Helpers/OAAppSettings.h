@@ -512,6 +512,7 @@ typedef NS_ENUM(NSInteger, EOADistanceByTapTextSizeConstant)
 - (void) set:(nullable NSString *)string;
 - (NSString *) get:(OAApplicationMode *)mode;
 - (void) set:(nullable NSString *)string mode:(OAApplicationMode *)mode;
+- (void)restoreProfileString:(NSString *)value mode:(OAApplicationMode *)mode;
 
 @end
 

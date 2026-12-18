@@ -114,12 +114,10 @@ final class WidgetConfigurationViewController: OABaseButtonsViewController, Widg
             if let pref = item.obj(forKey: "pref") as? OACommonBoolean {
                 if !createNew {
                     selected = pref.get(selectedAppMode)
-                } else if let value = widgetConfigurationParams?[pref.key] as? Bool {
-                    selected = value
-                } else if pref === OAAppSettings.sharedManager().showCompassControlRuler {
-                    selected = pref.get(selectedAppMode)
                 } else {
-                    selected = pref.defValue
+                    selected = (widgetConfigurationParams?[pref.key] as? Bool)
+                        ?? (item.obj(forKey: "initial_value") as? Bool)
+                        ?? pref.defValue
                 }
                 
                 if createNew, !WidgetType.isComplexWidget(widgetInfo.widget.widgetType?.id ?? ""), pref.key.hasPrefix("simple_widget_show_icon") {
@@ -368,8 +366,8 @@ final class WidgetConfigurationViewController: OABaseButtonsViewController, Widg
                     vc.widgetConfigurationParams = [pref.key: value]
                 } else {
                     vc.widgetConfigurationParams = [:]
-                    if createNew, let pref = vc.pref as? OACommonRulerWidgetMode {
-                        vc.widgetConfigurationSelectedValue = pref.toStringValue(selectedAppMode)
+                    if createNew {
+                        vc.widgetConfigurationSelectedValue = item.obj(forKey: "initial_value") as? String
                     }
                 }
                 vc.onWidgetChangeParamsAction = { [weak self] params in

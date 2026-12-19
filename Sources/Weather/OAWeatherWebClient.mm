@@ -7,6 +7,8 @@
 
 #define kTimeout 60.0 * 5.0 // 5 minutes
 
+static const NSTimeInterval kMissingTileRetryInterval = 60.0;
+
 OAWeatherRequestResult::OAWeatherRequestResult(const bool successful) : successful(successful)
 {
 }
@@ -42,6 +44,8 @@ unsigned int OAWeatherHttpRequestResult::getHttpStatusCode() const
 OAWeatherWebClient::OAWeatherWebClient()
 {
     _activeRequestsCounter = [[OAAtomicInteger alloc] initWithInteger:0];
+    _missingTileRetryTimes = [[NSCache alloc] init];
+    _missingTileRetryTimes.countLimit = 512;
     NSURLSessionConfiguration *sessionConfiguration = [NSURLSessionConfiguration defaultSessionConfiguration];
     sessionConfiguration.timeoutIntervalForRequest = 300.0;
     sessionConfiguration.timeoutIntervalForResource = 600.0;
@@ -81,9 +85,24 @@ long long OAWeatherWebClient::downloadFile(
     BOOL success = false;
     if (url != nullptr && !url.isEmpty() && fileName != nullptr && !fileName.isEmpty())
     {
+        NSString *tileURL = url.toNSString();
+        if ([_missingTileRetryTimes objectForKey:tileURL].doubleValue > NSProcessInfo.processInfo.systemUptime)
+        {
+            dataRequest.requestResult.reset(new OAWeatherHttpRequestResult(false, 404));
+            return result;
+        }
+
+        const auto failRequest = [&](unsigned int status)
+        {
+            if (status == 404)
+                [_missingTileRetryTimes setObject:@(NSProcessInfo.processInfo.systemUptime + kMissingTileRetryInterval) forKey:tileURL];
+            dataRequest.requestResult.reset(new OAWeatherHttpRequestResult(false, status));
+            return -1LL;
+        };
+
         long long lastModified = 0;
         NSMutableURLRequest *request =
-                [NSMutableURLRequest requestWithURL:[NSURL URLWithString:url.toNSString()]
+                [NSMutableURLRequest requestWithURL:[NSURL URLWithString:tileURL]
                                     cachePolicy:NSURLRequestReloadIgnoringCacheData
                                     timeoutInterval:kTimeout];
 
@@ -123,33 +142,30 @@ long long OAWeatherWebClient::downloadFile(
         else
             dispatch_semaphore_wait(semaphore, DISPATCH_TIME_FOREVER);
 
-        if (error)
-            return result;
-        else if(response && [response isKindOfClass:[NSHTTPURLResponse class]])
-        {
-            NSHTTPURLResponse *httpResponse = (NSHTTPURLResponse*) response;
-            if ([httpResponse respondsToSelector:@selector(allHeaderFields)]) {
-                NSDictionary *headerFields = [httpResponse allHeaderFields];
-                NSString *lastModification = [headerFields objectForKey:@"Last-Modified"];
+        if (error || ![response isKindOfClass:NSHTTPURLResponse.class])
+            return failRequest(0);
 
+        NSHTTPURLResponse *httpResponse = (NSHTTPURLResponse *)response;
+        responseCode = (unsigned int)httpResponse.statusCode;
+        if (responseCode >= 200 && responseCode < 300)
+        {
+            NSString *lastModification = [httpResponse valueForHTTPHeaderField:@"Last-Modified"];
+            if (lastModification.length > 0)
+            {
                 NSDateFormatter *formatter = [[NSDateFormatter alloc] init];
+                formatter.locale = [NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"];
                 [formatter setDateFormat:@"EEE, dd MMM yyyy HH:mm:ss zzz"];
-                NSLocale *locale = [[NSLocale alloc] initWithLocaleIdentifier:@"en"];
-                [formatter setLocale:locale];
                 NSDate *dateTime = [formatter dateFromString:lastModification];
-                
                 lastModified = (long long) ([dateTime timeIntervalSince1970] * 1000);
             }
-            else
-                return result;
         }
-        else
-            return result;
+        else if (responseCode != 405 && responseCode != 501)
+            return failRequest(responseCode);
        
         if (lastModified > 0 && lastModified <= lastTime)
             return 0;
 
-        request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:url.toNSString()]
+        request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:tileURL]
                                           cachePolicy:NSURLRequestReloadIgnoringCacheData
                                       timeoutInterval:kTimeout];
         
@@ -181,7 +197,7 @@ long long OAWeatherWebClient::downloadFile(
 
                     dataRequest.requestResult.reset(new OAWeatherHttpRequestResult(false, responseCode));
 
-                    return false;
+                    return result;
                 }
             }
         }
@@ -193,12 +209,8 @@ long long OAWeatherWebClient::downloadFile(
         if (response && [response isKindOfClass:[NSHTTPURLResponse class]])
             responseCode = (unsigned int) ((NSHTTPURLResponse *) response).statusCode;
 
-        if (!response || error)
-        {
-            dataRequest.requestResult.reset(new OAWeatherHttpRequestResult(false, responseCode));
-
-            return result;
-        }
+        if (error || responseCode < 200 || responseCode >= 300 || data.length == 0)
+            return failRequest(responseCode);
 
         NSString *name = fileName.toNSString();
         NSFileManager *manager = [NSFileManager defaultManager];

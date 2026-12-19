@@ -320,6 +320,7 @@ static const CGFloat kCompactPortraitPanelWidthRatio = 0.5;
 
 - (void) onDraw
 {
+    [_weatherToolbar refreshForecastIfNeeded];
     [self updateColorShadowsOfText];
     [_mapWidgetRegistry updateInfo:[_settings.applicationMode get] expanded:_expanded];
     for (OABaseWidgetView *widget in _widgetsToUpdate)
@@ -783,7 +784,7 @@ static const CGFloat kCompactPortraitPanelWidthRatio = 0.5;
     BOOL needsSettingsForToolbar = mapPanel.hudViewController.weatherToolbar.needsSettingsForToolbar;
     if (!needsSettingsForToolbar)
     {
-        mapPanel.mapViewController.mapLayers.weatherDate = [NSDate date];
+        [_weatherToolbar resetForecast];
         [mapPanel targetUpdateControlsLayout:NO customStatusBarStyle:UIStatusBarStyleDefault];
     }
     [mapPanel.weatherToolbarStateChangeObservable notifyEvent];

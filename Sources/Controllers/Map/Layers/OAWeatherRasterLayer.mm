@@ -203,16 +203,12 @@
 
 - (void) setDateTime:(int64_t)dateTime goForward:(BOOL)goForward resetPeriod:(BOOL)resetPeriod
 {
-    if (_timePeriodStart == 0)
-        _timePeriodStart = [[NSDate now] timeIntervalSince1970] * 1000;
-    
-    int64_t dayStart = [OAOsmAndFormatter getStartOfDayForTime:_timePeriodStart / 1000] * 1000;
-    int64_t dayEnd = dayStart + DAY_IN_MILLISECONDS;
-    if (dateTime < dayStart || dayStart > dayEnd)
-    {
-        dayStart = [OAOsmAndFormatter getStartOfDayForTime:dayStart];
-        dayEnd = dayStart + DAY_IN_MILLISECONDS;
-    }
+    NSCalendar *calendar = NSCalendar.currentCalendar;
+    NSDate *start = [calendar startOfDayForDate:[NSDate dateWithTimeIntervalSince1970:dateTime / 1000.0]];
+    NSDate *end = [calendar dateByAddingUnit:NSCalendarUnitDay value:1 toDate:start options:0];
+    int64_t dayStart = start.timeIntervalSince1970 * 1000;
+    int64_t dayEnd = end.timeIntervalSince1970 * 1000;
+    resetPeriod = resetPeriod || _timePeriodStart < dayStart || _timePeriodStart >= dayEnd;
     
     int64_t todayStep = HOUR_IN_MILLISECONDS;
     int64_t nextStep = todayStep * 3;

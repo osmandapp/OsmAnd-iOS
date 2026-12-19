@@ -7,7 +7,6 @@
 //
 
 #import "OAWeatherTimeSegmentedSlider.h"
-#import "OAWeatherHelper.h"
 #import "OARootViewController.h"
 #import "OAMapViewController.h"
 #import "OAMapPanelViewController.h"
@@ -42,7 +41,8 @@ static const int kForecastWholeDayMarksCount = 24 * kForecastStepsPerHour + 1; /
 - (void) updateTimeValues:(NSDate *)date
 {
     NSCalendar *calendar = NSCalendar.autoupdatingCurrentCalendar;
-    NSDate *startOfDay = [calendar startOfDayForDate:date];
+    NSDateComponents *day = [_currentTimezoneCalendar components:NSCalendarUnitYear | NSCalendarUnitMonth | NSCalendarUnitDay fromDate:date];
+    NSDate *startOfDay = [calendar startOfDayForDate:[calendar dateFromComponents:day]];
     
     NSMutableArray<NSDate *> *timeValues = [NSMutableArray array];
     
@@ -106,8 +106,7 @@ static const int kForecastWholeDayMarksCount = 24 * kForecastStepsPerHour + 1; /
 
 - (NSInteger) getSelectedTimeIndex:(NSDate *)date
 {
-    NSDate *roundedDate = [OAWeatherHelper roundForecastTimeToHour:date];
-    return [_currentTimezoneCalendar components:NSCalendarUnitHour fromDate:roundedDate].hour;
+    return lround([date timeIntervalSinceDate:[_currentTimezoneCalendar startOfDayForDate:date]] / 3600.0);
 }
 
 - (NSDate *) getSelectedGMTDate

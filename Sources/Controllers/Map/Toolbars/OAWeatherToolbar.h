@@ -17,6 +17,8 @@
 @property (nonatomic, readonly) NSInteger selectedLayerIndex;
 
 - (void)resetHandlersData;
+- (void)refreshForecastIfNeeded;
+- (void)resetForecast;
 - (void)reloadCollectionsView;
 - (void)moveOutOfScreen;
 - (void)moveToScreen;

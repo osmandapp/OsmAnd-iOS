@@ -144,7 +144,7 @@
 
     if (!_backButtonPressed && _mapPanel.hudViewController.weatherToolbar.needsSettingsForToolbar)
     {
-        _mapPanel.mapViewController.mapLayers.weatherDate = [NSDate date];
+        [_mapPanel.hudViewController.weatherToolbar resetForecast];
         _mapPanel.hudViewController.weatherToolbar.needsSettingsForToolbar = NO;
         [_app.data.weatherSettingsChangeObservable notifyEventWithKey:kWeatherSettingsReseting];
     }

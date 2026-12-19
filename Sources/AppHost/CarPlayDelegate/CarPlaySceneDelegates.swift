@@ -25,8 +25,13 @@ final class CarPlaySceneDelegate: UIResponder {
         configureScene()
     }
     
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        UIApplication.setCarPlayAppActive(true)
+    }
+
     func sceneWillResignActive(_ scene: UIScene) {
         NSLog("[CarPlay] CarPlaySceneDelegate sceneWillResignActive")
+        UIApplication.setCarPlayAppActive(false)
         NotificationCenter.default.removeObserver(self)
         removeListeners()
         isForegroundScene = false
@@ -152,6 +157,7 @@ final class CarPlaySceneDelegate: UIResponder {
 extension CarPlaySceneDelegate: CPTemplateApplicationSceneDelegate {
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene, didConnect interfaceController: CPInterfaceController, to window: CPWindow) {
         NSLog("[CarPlay] CarPlaySceneDelegate didConnect")
+        UIApplication.setCarPlayAppConnected(true)
         
         windowToAttach = window
         carPlayInterfaceController = interfaceController
@@ -169,6 +175,7 @@ extension CarPlaySceneDelegate: CPTemplateApplicationSceneDelegate {
         interfaceController.delegate = nil
         
         CarPlayService.shared.disconnectScene(.app)
+        UIApplication.setCarPlayAppConnected(false)
         guard let mapPanel = OARootViewController.instance()?.mapPanel else {
             NSLog("[CarPlay] CarPlaySceneDelegate rootViewController mapPanel is nil")
             return

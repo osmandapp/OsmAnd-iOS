@@ -730,7 +730,8 @@ static NSString *searchRulesDir()
 - (void) setResourcesForSearchUICore
 {
     OsmAndAppInstance app = [OsmAndApp instance];
-    BOOL isCarPlayAppActive = UIApplication.sharedApplication.isCarPlayAppActive;
+    // Background startup holds dispatch_once; CarPlay updates search resources on the main thread when needed.
+    BOOL isCarPlayAppActive = NSThread.isMainThread && UIApplication.sharedApplication.isCarPlayAppActive;
     if ([_core isKindOfClass:OASharedSearchUICore.class])
     {
         [(OASharedSearchUICore *) _core updateSearchResourcesIncludingTravel:!isCarPlayAppActive regions:app.worldRegion];

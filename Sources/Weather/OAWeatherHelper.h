@@ -103,6 +103,7 @@ NS_ASSUME_NONNULL_BEGIN
 + (void)removePreferences:(NSString *)regionId;
 
 + (NSDate *)roundForecastTimeToDataStep:(NSDate *)date;
++ (NSDate *)roundForecastTimeToDataStep:(NSDate *)date referenceDate:(nullable NSDate *)referenceDate;
 - (BOOL)allLayersAreDisabled;
 
 - (BOOL)isProcessingTiles;

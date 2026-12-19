@@ -17,6 +17,7 @@
 #import "OAAppData.h"
 #import "OANativeUtilities.h"
 #import "OAWeatherHelper.h"
+#import "OAWeatherToolbar.h"
 
 #include <OsmAndCore/Map/WeatherTileResourcesManager.h>
 
@@ -78,8 +79,12 @@
     OsmAnd::PointI fixedPixel = mapCtrl.mapView.fixedPixel;
     OsmAnd::PointI centerPixel = mapCtrl.mapView.getCenterPixel;
     OsmAnd::ZoomLevel zoom = mapCtrl.mapView.zoomLevel;
-    BOOL weatherToolbarVisible = [OARootViewController instance].mapPanel.hudViewController.mapInfoController.weatherToolbarVisible;
-    NSDate *date = [OAWeatherHelper roundForecastTimeToDataStep:weatherToolbarVisible ? mapCtrl.mapLayers.weatherDate : [NSDate date]];
+    OAMapHudViewController *hud = [OARootViewController instance].mapPanel.hudViewController;
+    BOOL weatherToolbarVisible = hud.mapInfoController.weatherToolbarVisible;
+    NSDate *date = weatherToolbarVisible ? hud.weatherToolbar.resolvedForecastDate : nil;
+    if (!date)
+        date = [OAWeatherHelper roundForecastTimeToDataStep:weatherToolbarVisible ? mapCtrl.mapLayers.weatherDate : [NSDate date]];
+
     NSString *bandUnit = [_formatter displayStringFromUnit:[[OAWeatherBand withWeatherBand:_band] getBandUnit]];
     BOOL needToUpdate = ![_cachedBandUnit isEqualToString:bandUnit];
     CGSize viewFrame = mapCtrl.view.frame.size;

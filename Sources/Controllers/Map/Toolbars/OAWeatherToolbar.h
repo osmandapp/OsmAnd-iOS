@@ -15,6 +15,7 @@
 @property (nonatomic) BOOL topControlsVisibleInLandscape;
 @property (nonatomic) BOOL needsSettingsForToolbar;
 @property (nonatomic, readonly) NSInteger selectedLayerIndex;
+@property (nonatomic, readonly, nullable) NSDate *resolvedForecastDate;
 
 - (void)resetHandlersData;
 - (void)reloadCollectionsView;

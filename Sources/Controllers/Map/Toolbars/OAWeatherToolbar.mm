@@ -72,6 +72,8 @@ typedef NS_ENUM(NSInteger, EOAWeatherToolbarAnimationState) {
     
     NSInteger _lastUpdatedIndex;
     NSDate *_selectedDate;
+    NSDate *_forecastReferenceDate;
+    NSDate *_resolvedForecastDate;
     
     EOAWeatherToolbarAnimationState _animationState;
     NSInteger _animationStartStep;
@@ -192,6 +194,8 @@ typedef NS_ENUM(NSInteger, EOAWeatherToolbarAnimationState) {
 
 - (void)resetHandlersData
 {
+    _forecastReferenceDate = [NSDate date];
+    _resolvedForecastDate = nil;
     dispatch_async(dispatch_get_main_queue(), ^{
         [self.dateCollectionView setSelectedIndex:0];
         [_layersHandler updateData];
@@ -200,6 +204,11 @@ typedef NS_ENUM(NSInteger, EOAWeatherToolbarAnimationState) {
         [self.dateCollectionView reloadData];
         [self configureWidgetControlsStackView];
     });
+}
+
+- (NSDate *)resolvedForecastDate
+{
+    return self.hidden && !self.needsSettingsForToolbar ? nil : _resolvedForecastDate;
 }
 
 - (void)updateLayersHandlerData
@@ -548,6 +557,7 @@ typedef NS_ENUM(NSInteger, EOAWeatherToolbarAnimationState) {
 
 - (void) updateSelectedDate:(NSDate *)date forAnimation:(BOOL)forAnimation resetPeriod:(BOOL)resetPeriod
 {
+    _resolvedForecastDate = [OAWeatherHelper roundForecastTimeToDataStep:date referenceDate:_forecastReferenceDate];
     [_plugin setForecastDate:date forAnimation:forAnimation resetPeriod:resetPeriod];
     [self.timeSliderView setNeedsLayout];
     
@@ -565,6 +575,9 @@ typedef NS_ENUM(NSInteger, EOAWeatherToolbarAnimationState) {
 {
     [self stopAnimation];
     NSDate *now = index == 0 ? [NSDate date] : nil;
+    if (now && ![[OAWeatherHelper roundForecastTimeToDataStep:now referenceDate:_forecastReferenceDate] isEqualToDate:[OAWeatherHelper roundForecastTimeToDataStep:now referenceDate:now]])
+        _forecastReferenceDate = now;
+
     [self.timeSliderView updateTimeValues:data[index][@"value"] currentDate:now forecastStartHour:kNextDayStartHour];
     _selectedDate = [self.timeSliderView getSelectedDate];
     [self updateSelectedDate:_selectedDate forAnimation:YES resetPeriod:NO];

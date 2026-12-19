@@ -206,7 +206,11 @@
     
     OAMapRendererEnvironment *env = self.mapViewController.mapRendererEnv;
 
-    NSDate *roundedDate = [OAWeatherHelper roundForecastTimeToDataStep:date];
+    OAMapHudViewController *hud = [OARootViewController instance].mapPanel.hudViewController;
+    NSDate *roundedDate = hud.needsSettingsForWeatherToolbar ? hud.weatherToolbar.resolvedForecastDate : nil;
+    if (!roundedDate)
+        roundedDate = [OAWeatherHelper roundForecastTimeToDataStep:date];
+
     int64_t dateTime = roundedDate.timeIntervalSince1970 * 1000;
     CGSize screenSize = [UIScreen mainScreen].bounds.size;
     int cacheSize = (screenSize.width * 2 / _resourcesManager->getTileSize()) * (screenSize.height * 2 / _resourcesManager->getTileSize());

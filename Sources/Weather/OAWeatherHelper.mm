@@ -844,12 +844,17 @@
 
 + (NSDate *)roundForecastTimeToDataStep:(NSDate *)date
 {
-    // Measure the 24-hour window from the current UTC hour.
+    return [self roundForecastTimeToDataStep:date referenceDate:nil];
+}
+
++ (NSDate *)roundForecastTimeToDataStep:(NSDate *)date referenceDate:(NSDate *)referenceDate
+{
+    // Measure the 24-hour window from the reference UTC hour.
     // At or beyond that limit, use the nearest three-hour UTC forecast slot.
     NSTimeInterval minUTCHoursOffset = 24 * 60 * 60;
     NSDate *roundedDate = [self roundForecastTimeToHour:date];
-    NSDate *currentDate = [self roundForecastTimeToHour:[NSDate date]];
-    if ([roundedDate timeIntervalSinceDate:currentDate] < minUTCHoursOffset)
+    NSDate *referenceHour = [self roundForecastTimeToHour:referenceDate ?: [NSDate date]];
+    if ([roundedDate timeIntervalSinceDate:referenceHour] < minUTCHoursOffset)
         return roundedDate;
     
     NSCalendar *utcCalendar = [NSCalendar calendarWithIdentifier:NSCalendarIdentifierGregorian];

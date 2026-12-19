@@ -80,36 +80,21 @@ extension UIApplication {
     ///
     /// Does **not** require the scene to be active on screen — only connected.
     @objc var isCarPlayConnected: Bool {
-        safelyCheckConnectedScenes {
-            connectedScenes.contains { scene in
-                let name = scene.session.configuration.name
-                return name == Constants.carPlayConfiguration || name == Constants.carPlayDashboardConfiguration
-            }
-        }
+        carPlaySceneState().isConnected
     }
     
     /// Returns `true` if the main CarPlay application scene is currently active (`foregroundActive`).
     ///
     /// This means the app is visible and interactable on the CarPlay display.
     @objc var isCarPlayAppActive: Bool {
-        safelyCheckConnectedScenes {
-            connectedScenes.contains {
-                $0.session.configuration.name == Constants.carPlayConfiguration &&
-                $0.activationState == .foregroundActive
-            }
-        }
+        carPlaySceneState().isAppActive
     }
     
     /// Returns `true` if the CarPlay Dashboard scene is currently active (`foregroundActive`).
     ///
     /// This indicates that the Dashboard UI is being shown on the CarPlay display.
     @objc var isCarPlayDashboardActive: Bool {
-        safelyCheckConnectedScenes {
-            connectedScenes.contains {
-                $0.session.configuration.name == Constants.carPlayDashboardConfiguration &&
-                $0.activationState == .foregroundActive
-            }
-        }
+        carPlaySceneState().isDashboardActive
     }
     
     /// Returns `true` if **any** CarPlay scene (App or Dashboard) is currently active.
@@ -118,7 +103,7 @@ extension UIApplication {
     /// and can be used to check whether the app is currently displayed on CarPlay
     /// in any form.
     @objc var isAnyCarPlaySceneActive: Bool {
-        isCarPlayAppActive || isCarPlayDashboardActive
+        carPlaySceneState().isAnySceneActive
     }
     
     @objc var carPlaySceneDelegate: CarPlaySceneDelegate? {
@@ -127,15 +112,107 @@ extension UIApplication {
         }
         return scene.delegate as? CarPlaySceneDelegate
     }
-    
-    private func safelyCheckConnectedScenes(_ block: () -> Bool) -> Bool {
-        if Thread.isMainThread {
-            block()
-        } else {
-            DispatchQueue.main.sync { block() }
+
+    static func setCarPlayAppConnected(_ connected: Bool) {
+        updateCarPlaySceneState { state in
+            state.isAppConnected = connected
+            if !connected {
+                state.isAppActive = false
+            }
+        }
+        if !connected {
+            refreshCarPlaySceneStateAsync()
         }
     }
+
+    static func setCarPlayAppActive(_ active: Bool) {
+        updateCarPlaySceneState { state in
+            state.isAppActive = active
+            if active {
+                state.isAppConnected = true
+            }
+        }
+        if !active {
+            refreshCarPlaySceneStateAsync()
+        }
+    }
+
+    static func setCarPlayDashboardConnected(_ connected: Bool) {
+        updateCarPlaySceneState { state in
+            state.isDashboardConnected = connected
+            if !connected {
+                state.isDashboardActive = false
+            }
+        }
+        if !connected {
+            refreshCarPlaySceneStateAsync()
+        }
+    }
+
+    static func setCarPlayDashboardActive(_ active: Bool) {
+        updateCarPlaySceneState { state in
+            state.isDashboardActive = active
+            if active {
+                state.isDashboardConnected = true
+            }
+        }
+        if !active {
+            refreshCarPlaySceneStateAsync()
+        }
+    }
+
+    private static func updateCarPlaySceneState(_ update: (inout CarPlaySceneState) -> Void) {
+        carPlaySceneStateLock.lock()
+        update(&cachedCarPlaySceneState)
+        carPlaySceneStateLock.unlock()
+    }
+
+    private static func refreshCarPlaySceneStateAsync() {
+        DispatchQueue.main.async {
+            _ = UIApplication.shared.carPlaySceneState()
+        }
+    }
+
+    private func carPlaySceneState() -> CarPlaySceneState {
+        if Thread.isMainThread {
+            var state = CarPlaySceneState()
+            for scene in connectedScenes {
+                let name = scene.session.configuration.name
+                if name == Constants.carPlayConfiguration {
+                    state.isAppConnected = true
+                    if scene.activationState == .foregroundActive {
+                        state.isAppActive = true
+                    }
+                } else if name == Constants.carPlayDashboardConfiguration {
+                    state.isDashboardConnected = true
+                    if scene.activationState == .foregroundActive {
+                        state.isDashboardActive = true
+                    }
+                }
+            }
+            carPlaySceneStateLock.lock()
+            cachedCarPlaySceneState = state
+            carPlaySceneStateLock.unlock()
+            return state
+        }
+        carPlaySceneStateLock.lock()
+        defer { carPlaySceneStateLock.unlock() }
+        return cachedCarPlaySceneState
+    }
 }
+
+private struct CarPlaySceneState {
+    var isAppConnected = false
+    var isDashboardConnected = false
+    var isAppActive = false
+    var isDashboardActive = false
+
+    var isConnected: Bool { isAppConnected || isDashboardConnected }
+    var isAnySceneActive: Bool { isAppActive || isDashboardActive }
+}
+
+private let carPlaySceneStateLock = NSLock()
+private var cachedCarPlaySceneState = CarPlaySceneState()
 
 // MARK: - Scheme URL
 extension UIApplication {

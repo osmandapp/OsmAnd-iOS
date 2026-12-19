@@ -181,7 +181,7 @@ open class HorizontalBarChartRenderer: BarChartRenderer
     
     open override func drawDataSet(context: CGContext, dataSet: BarChartDataSetProtocol, index: Int)
     {
-        guard let dataProvider = dataProvider else { return }
+        guard let dataProvider = dataProvider, !dataSet.colors.isEmpty else { return }
         
         let trans = dataProvider.getTransformer(forAxis: dataSet.axisDependency)
         

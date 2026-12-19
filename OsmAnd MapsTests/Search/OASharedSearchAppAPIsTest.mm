@@ -94,29 +94,6 @@
 }
 @end
 
-@interface OATestPoiRefreshHelper : OAQuickSearchHelper
-@property (nonatomic) BOOL appInitialized;
-@property (nonatomic) BOOL requestedOnMain;
-@property (nonatomic) BOOL refreshedOnMain;
-@property (nonatomic) XCTestExpectation *refreshed;
-@end
-
-static OATestPoiRefreshHelper *poiRefreshHelper;
-
-@implementation OATestPoiRefreshHelper
-+ (BOOL)isAppInitialized { return poiRefreshHelper.appInitialized; }
-+ (instancetype)instance
-{
-    poiRefreshHelper.requestedOnMain = NSThread.isMainThread;
-    return poiRefreshHelper;
-}
-- (void)refreshCustomPoiFilters
-{
-    self.refreshedOnMain = NSThread.isMainThread;
-    [self.refreshed fulfill];
-}
-@end
-
 @interface OASharedSearchAppAPIsTest : XCTestCase
 @end
 
@@ -129,27 +106,42 @@ static OATestPoiRefreshHelper *poiRefreshHelper;
     [self waitForExpectations:@[ready] timeout:120];
 }
 
-- (void)testPoiFilterRefreshDuringStartup
+- (void)testPoiFilterChangesBeforeSearchRegistrationTriggerOneRefresh
 {
-    XCTAssertTrue(NSThread.isMainThread);
-    poiRefreshHelper = [OATestPoiRefreshHelper new];
-    poiRefreshHelper.refreshed = [self expectationWithDescription:@"POI filters refreshed"];
-    [OATestPoiRefreshHelper refreshCustomPoiFiltersWhenReady];
-    XCTAssertFalse(poiRefreshHelper.refreshedOnMain);
-    [self waitForExpectations:@[poiRefreshHelper.refreshed] timeout:5];
-    XCTAssertFalse(poiRefreshHelper.requestedOnMain);
-    XCTAssertTrue(poiRefreshHelper.refreshedOnMain);
-    poiRefreshHelper = nil;
+    OAPOIFiltersHelper *filters = [OAPOIFiltersHelper new];
+    [filters notifyPoiFiltersChanged];
+    [filters notifyPoiFiltersChanged];
+
+    __block NSInteger refreshes = 0;
+    filters.onPoiFiltersChanged = ^{
+        refreshes++;
+    };
+    XCTAssertEqual(refreshes, 1);
+
+    // Replacing the handler must not replay changes that were already delivered.
+    filters.onPoiFiltersChanged = ^{
+        XCTFail(@"Unexpected repeated POI filter refresh");
+    };
 }
 
-- (void)testPoiFilterRefreshAfterStartup
+- (void)testPoiFilterChangesAfterSearchRegistrationRefreshImmediately
 {
-    poiRefreshHelper = [OATestPoiRefreshHelper new];
-    poiRefreshHelper.appInitialized = YES;
-    [OATestPoiRefreshHelper refreshCustomPoiFiltersWhenReady];
-    XCTAssertTrue(poiRefreshHelper.requestedOnMain);
-    XCTAssertTrue(poiRefreshHelper.refreshedOnMain);
-    poiRefreshHelper = nil;
+    OAPOIFiltersHelper *filters = [OAPOIFiltersHelper new];
+    __block NSInteger refreshes = 0;
+    filters.onPoiFiltersChanged = ^{
+        refreshes++;
+    };
+    XCTAssertEqual(refreshes, 0);
+
+    [filters notifyPoiFiltersChanged];
+    XCTAssertEqual(refreshes, 1);
+    [filters notifyPoiFiltersChanged];
+    XCTAssertEqual(refreshes, 2);
+}
+
+- (void)testSearchRegistersForPoiFilterChangesAtStartup
+{
+    XCTAssertNotNil(OAPOIFiltersHelper.sharedInstance.onPoiFiltersChanged);
 }
 
 - (OASearchResult *)appResult:(OASSearchResult *)result

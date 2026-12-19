@@ -18,6 +18,10 @@
 
 + (NSString *) getTopWikiPoiFilterId;
 
+// Register and notify on the main thread. Changes before registration are coalesced.
+@property (nonatomic, copy) dispatch_block_t onPoiFiltersChanged;
+- (void)notifyPoiFiltersChanged;
+
 - (OAPOIUIFilter *) getSearchByNamePOIFilter;
 - (OAPOIUIFilter *) getCustomPOIFilter;
 - (OAPOIUIFilter *) getTopWikiPoiFilter;

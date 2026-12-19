@@ -517,30 +517,13 @@ static NSString *searchRulesDir()
     dispatch_once(&once, ^{
         sharedInstance = [[self alloc] init];
         [sharedInstance initSearchUICore];
-    });
-    return sharedInstance;
-}
-
-+ (BOOL)isAppInitialized
-{
-    return OsmAndApp.instance.initialized;
-}
-
-+ (void)refreshCustomPoiFiltersWhenReady
-{
-    if ([self isAppInitialized])
-    {
-        [self.instance refreshCustomPoiFilters];
-        return;
-    }
-
-    // Search initialization can synchronously access the main queue.
-    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-        OAQuickSearchHelper *helper = self.instance;
         dispatch_async(dispatch_get_main_queue(), ^{
-            [helper refreshCustomPoiFilters];
+            OAPOIFiltersHelper.sharedInstance.onPoiFiltersChanged = ^{
+                [sharedInstance refreshCustomPoiFilters];
+            };
         });
     });
+    return sharedInstance;
 }
 
 - (instancetype) init

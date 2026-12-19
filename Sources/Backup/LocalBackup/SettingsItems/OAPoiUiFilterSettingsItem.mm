@@ -11,7 +11,6 @@
 #import "OsmAndApp.h"
 #import "OAPOIHelper.h"
 #import "OAPOIFiltersHelper.h"
-#import "OAQuickSearchHelper.h"
 #import "OAPOICategory.h"
 #import "OAPOIType.h"
 #import "Localization.h"
@@ -83,7 +82,7 @@ static NSString * const kTopIndexValueKey = @"topIndexValue";
         for (OAPOIUIFilter *filter in self.appliedItems)
             [_filtersHelper createPoiFilter:filter];
 
-        [OAQuickSearchHelper refreshCustomPoiFiltersWhenReady];
+        [_filtersHelper notifyPoiFiltersChanged];
     }
 }
 

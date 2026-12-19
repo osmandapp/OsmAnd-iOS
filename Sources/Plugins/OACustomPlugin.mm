@@ -30,7 +30,6 @@
 #import "OrderedDictionary.h"
 #import "OACustomRegion.h"
 #import "OAPOIFiltersHelper.h"
-#import "OAQuickSearchHelper.h"
 #import "OASuggestedDownloadsItem.h"
 #import "OAApplicationMode.h"
 #import "OAMapSource.h"
@@ -306,7 +305,7 @@
                         }
                         [poiHelper reloadAllPoiFilters];
                         [poiHelper loadSelectedPoiFilters];
-                        [OAQuickSearchHelper refreshCustomPoiFiltersWhenReady];
+                        [poiHelper notifyPoiFiltersChanged];
                     }
                     else if ([item isKindOfClass:OAAvoidRoadsSettingsItem.class])
                     {

@@ -465,6 +465,7 @@ static NSString * const kFilterColTopIndexValue = @"top_index_value";
     NSSet<OAPOIUIFilter *> *_overwrittenPoiFilters;
     
     OAAutoObserverProxy *_applicationModeObserver;
+    BOOL _pendingPoiFiltersRefresh;
 }
 
 + (OAPOIFiltersHelper *)sharedInstance
@@ -502,6 +503,26 @@ static NSString * const kFilterColTopIndexValue = @"top_index_value";
 - (void) setLastModifiedTime:(long)lastModified
 {
     [_helper setLastModifiedTime:lastModified];
+}
+
+- (void)notifyPoiFiltersChanged
+{
+    NSAssert(NSThread.isMainThread, @"Notify POI filter changes on main");
+    if (_onPoiFiltersChanged)
+        _onPoiFiltersChanged();
+    else
+        _pendingPoiFiltersRefresh = YES;
+}
+
+- (void)setOnPoiFiltersChanged:(dispatch_block_t)callback
+{
+    NSAssert(NSThread.isMainThread, @"Register POI filter changes on main");
+    _onPoiFiltersChanged = [callback copy];
+    if (_pendingPoiFiltersRefresh && _onPoiFiltersChanged)
+    {
+        _pendingPoiFiltersRefresh = NO;
+        _onPoiFiltersChanged();
+    }
 }
 
 - (void) onApplicationModeChanged

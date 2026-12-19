@@ -53,13 +53,12 @@
     OsmAndAppInstance _app;
     std::shared_ptr<OsmAnd::WeatherTileResourcesManager> _weatherResourcesManager;
     OAAutoObserverProxy* _downloadTaskProgressObserver;
-    OAAutoObserverProxy* _weatherSourceChangeObserver;
 }
 
 @synthesize weatherSizeCalculatedObserver = _weatherSizeCalculatedObserver;
 @synthesize weatherForecastDownloadingObserver = _weatherForecastDownloadingObserver;
 
-+ (OAWeatherHelper *) sharedInstance
++ (OAWeatherHelper *)sharedInstance
 {
     static OAWeatherHelper *_sharedInstance = nil;
     static dispatch_once_t onceToken;
@@ -69,7 +68,7 @@
     return _sharedInstance;
 }
 
-- (instancetype) init
+- (instancetype)init
 {
     self = [super init];
     if (self)
@@ -88,20 +87,16 @@
 
         _weatherSizeCalculatedObserver = [[OAObservable alloc] init];
         _weatherForecastDownloadingObserver = [[OAObservable alloc] init];
-        
-        _weatherSourceChangeObserver = [[OAAutoObserverProxy alloc] initWith:self
-                                                withHandler:@selector(onWeatherSourceChanged:withKey:andValue:)
-                                                 andObserve:_app.data.weatherSourceChangeObservable];
     }
     return self;
 }
 
-- (void) updateMapPresentationEnvironment:(OAMapPresentationEnvironment *)mapPresentationEnvironment
+- (void)updateMapPresentationEnvironment:(OAMapPresentationEnvironment *)mapPresentationEnvironment
 {
     _mapPresentationEnvironment = mapPresentationEnvironment;
 }
 
-- (QList<OsmAnd::BandIndex>) getVisibleBands
+- (QList<OsmAnd::BandIndex>)getVisibleBands
 {
     QList<OsmAnd::BandIndex> res;
     for (OAWeatherBand *band in _bands)
@@ -123,7 +118,7 @@
     return nil;
 }
 
-- (QHash<OsmAnd::BandIndex, std::shared_ptr<const OsmAnd::GeoBandSettings>>) getBandSettings
+- (QHash<OsmAnd::BandIndex, std::shared_ptr<const OsmAnd::GeoBandSettings>>)getBandSettings
 {
     QHash<OsmAnd::BandIndex, std::shared_ptr<const OsmAnd::GeoBandSettings>> result;
     for (OAWeatherBand *band in _bands)
@@ -216,7 +211,7 @@
     }
 }
 
-- (id<OADownloadTask>) getDownloadTaskFor:(NSString*)resourceId
+- (id<OADownloadTask>)getDownloadTaskFor:(NSString*)resourceId
 {
     return [[_app.downloadsManager downloadTasksWithKey:[@"resource:" stringByAppendingString:resourceId]] firstObject];
 }
@@ -841,10 +836,36 @@
     }
 }
 
-+ (NSDate *) roundForecastTimeToHour:(NSDate *)date
++ (NSDate *)roundForecastTimeToHour:(NSDate *)date
 {
     NSTimeInterval hour = 3600.0;
-    return [NSDate dateWithTimeIntervalSince1970:round(date.timeIntervalSince1970 / hour) * hour];
+    return [NSDate dateWithTimeIntervalSince1970:floor(date.timeIntervalSince1970 / hour) * hour];
+}
+
++ (NSDate *)roundForecastTimeToDataStep:(NSDate *)date
+{
+    return [self roundForecastTimeToDataStep:date referenceDate:nil];
+}
+
++ (NSDate *)roundForecastTimeToDataStep:(NSDate *)date referenceDate:(NSDate *)referenceDate
+{
+    // Measure the 24-hour window from the reference UTC hour.
+    // At or beyond that limit, use the nearest three-hour UTC forecast slot.
+    NSTimeInterval minUTCHoursOffset = 24 * 60 * 60;
+    NSDate *roundedDate = [self roundForecastTimeToHour:date];
+    NSDate *referenceHour = [self roundForecastTimeToHour:referenceDate ?: [NSDate date]];
+    if ([roundedDate timeIntervalSinceDate:referenceHour] < minUTCHoursOffset)
+        return roundedDate;
+    
+    NSCalendar *utcCalendar = [NSCalendar calendarWithIdentifier:NSCalendarIdentifierGregorian];
+    utcCalendar.timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0];
+    NSInteger offset = [utcCalendar component:NSCalendarUnitHour fromDate:roundedDate] % 3;
+    if (offset == 2)
+        return [utcCalendar dateByAddingUnit:NSCalendarUnitHour value:1 toDate:roundedDate options:0];
+    else if (offset == 1)
+        return [utcCalendar dateByAddingUnit:NSCalendarUnitHour value:-1 toDate:roundedDate options:0];
+    
+    return roundedDate;
 }
 
 - (BOOL)allLayersAreDisabled
@@ -872,11 +893,6 @@
     }
     
     _weatherResourcesManager->setWeatherSource(weatherSource);
-}
-
-- (void)onWeatherSourceChanged:(id)observer withKey:(id)key andValue:(id)value
-{
-    [self updateWeatherSource];
 }
 
 @end

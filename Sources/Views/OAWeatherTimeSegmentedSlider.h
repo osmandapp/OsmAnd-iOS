@@ -19,13 +19,10 @@
 
 - (void) commonInit;
 
-- (void) updateTimeValues:(NSDate *)date;
+- (void)updateTimeValues:(NSDate *)date currentDate:(NSDate *)now forecastStartHour:(NSInteger)hour;
 
 - (NSArray<NSDate *> *) getTimeValues;
 - (NSInteger) getTimeValuesCount;
 - (NSDate *) getSelectedDate;
-
-- (NSInteger) getSelectedTimeIndex:(NSDate *)date;
-- (void) setCurrentMark:(NSInteger)index;
 
 @end

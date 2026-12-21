@@ -30,6 +30,8 @@ static const double locationChangeAccuracy = 0.0001;
     NSTimeInterval _timeToNextUpdate;
     NSTimeInterval _cachedNextTime;
     NSTimeInterval _lastUpdateTime;
+    NSArray<NSNumber *> *_cachedSettings;
+    NSString *_cachedWidgetName;
     BOOL _isForceUpdate;
     BOOL _isLocationChanged;
 }
@@ -81,12 +83,18 @@ static const double locationChangeAccuracy = 0.0001;
         NSString *next = [self formatNextTime:nextTime];
         _items = [next componentsSeparatedByString:@" "];
     }
+    NSString *widgetName = [self getWidgetName];
+    BOOL isWidgetNameChanged = ![_cachedWidgetName isEqualToString:widgetName];
+    _cachedWidgetName = widgetName;
+    [self setContentTitle:widgetName];
+    
     if (_items.count > 1)
         [self setText:_items.firstObject subtext:_items.lastObject];
     else
         [self setText:_items.firstObject ?: @"—" subtext:nil];
     
-    [self setContentTitle:[self getWidgetName]];
+    if (isWidgetNameChanged && self.isSimpleLayout && [self isEnabledTextInfoComponents])
+        [self configureSimpleLayout];
     
     if (OAWidgetType.sunPosition == self.widgetType)
     {
@@ -95,6 +103,7 @@ static const double locationChangeAccuracy = 0.0001;
     
     _isForceUpdate = NO;
     _isLocationChanged = NO;
+    _cachedSettings = [self currentSettings];
     _lastUpdateTime = [[NSDate date] timeIntervalSince1970];
     NSTimeInterval timeDifference = _cachedNextTime - _lastUpdateTime;
     if (timeDifference > updateInterval)
@@ -107,7 +116,7 @@ static const double locationChangeAccuracy = 0.0001;
 
 - (BOOL)isUpdateNeeded
 {
-    if (_isForceUpdate || _isLocationChanged)
+    if (_isForceUpdate || _isLocationChanged || ![_cachedSettings isEqualToArray:[self currentSettings]])
         return YES;
     
     NSTimeInterval currentTime = [[NSDate date] timeIntervalSince1970];
@@ -117,6 +126,16 @@ static const double locationChangeAccuracy = 0.0001;
         return (_lastUpdateTime + _timeToNextUpdate) <= currentTime;
     else
         return _cachedNextTime <= currentTime;
+}
+
+- (NSArray<NSNumber *> *)currentSettings
+{
+    return @[@([[self getPreference] get]), @([[_state getSunPositionPreference] get]), @([[_state twilightPreference] get])];
+}
+
+- (int)twilightValue
+{
+    return [[_state twilightPreference] get];
 }
 
 - (void) onWidgetClicked
@@ -154,9 +173,16 @@ static const double locationChangeAccuracy = 0.0001;
     OATableSectionData *section = [data createNewSection];
     section.headerText = OALocalizedString(@"shared_string_settings");
     
-    EOASunPositionMode currentValue = type == OAWidgetType.sunPosition
-    ? (EOASunPositionMode)[_state getSunPositionPreference].defValue
-    : (EOASunPositionMode)[[_state getSunPositionPreference] get:appMode];
+    EOASunPositionMode currentValue = (EOASunPositionMode)[self enumSettingValue:[_state getSunPositionPreference]
+                                                                          prefix:@"sun_position_widget_mode"
+                                                                         appMode:appMode
+                                                                          params:widgetConfigurationParams
+                                                                        isCreate:isCreate];
+    int twilight = [self enumSettingValue:[_state twilightPreference]
+                                   prefix:[_state twilightPrefId]
+                                  appMode:appMode
+                                   params:widgetConfigurationParams
+                                 isCreate:isCreate];
 
     if (type == OAWidgetType.sunPosition)
     {
@@ -166,21 +192,6 @@ static const double locationChangeAccuracy = 0.0001;
         row.title = OALocalizedString(@"shared_string_mode");
         row.descr = OALocalizedString(@"shared_string_mode");
         [row setObj:_state.getSunPositionPreference forKey:@"pref"];
-        
-        if (widgetConfigurationParams)
-        {
-            NSString *key = [self findKeyWithPrefixInParams:widgetConfigurationParams prefix:@"sun_position_widget_mode"];
-            if (key != nil)
-            {
-                NSNumber *widgetValue = widgetConfigurationParams[key];
-                if (widgetValue != nil)
-                    currentValue = (EOASunPositionMode)widgetValue.intValue;
-            }
-        }
-        else if (!isCreate)
-        {
-            currentValue = (EOASunPositionMode)[[_state getSunPositionPreference] get:appMode];
-        }
         [row setObj:[self getTitleForSunPositionMode:currentValue] forKey:@"value"];
         [row setObj:self.getPossibleFormatValues forKey:@"possible_values"];
     }
@@ -195,27 +206,43 @@ static const double locationChangeAccuracy = 0.0001;
 
     [row setObj:_state.getPreference forKey:@"pref"];
     
-    EOASunriseSunsetMode currentSunriseSunsetMode = (EOASunriseSunsetMode)_state.getPreference.defValue;
+    EOASunriseSunsetMode currentSunriseSunsetMode = (EOASunriseSunsetMode)[self settingValue:_state.getPreference
+                                                                                      prefix:[_state getPrefId]
+                                                                                     appMode:appMode
+                                                                                      params:widgetConfigurationParams
+                                                                                    isCreate:isCreate];
     
-    if (widgetConfigurationParams)
-    {
-        NSString *key = [self findKeyWithPrefixInParams:widgetConfigurationParams prefix:[_state getPrefId]];
-        if (key != nil)
-        {
-            NSNumber *widgetValue = widgetConfigurationParams[key];
-            if (widgetValue != nil)
-                currentSunriseSunsetMode = (EOASunriseSunsetMode)widgetValue.intValue;
-        }
-    }
-    else if (!isCreate)
-    {
-        currentSunriseSunsetMode = (EOASunriseSunsetMode)[_state.getPreference get:appMode];
-    }
-    
-    [row setObj:[self getTitle:currentSunriseSunsetMode sunPositionMode:currentValue] forKey:@"value"];
-    [row setObj:[self getPossibleValuesWithSunPositionMode:currentValue] forKey:@"possible_values"];
+    [row setObj:[self getTitle:currentSunriseSunsetMode sunPositionMode:currentValue twilight:twilight] forKey:@"value"];
+    [row setObj:[self getPossibleValuesWithSunPositionMode:currentValue twilight:twilight] forKey:@"possible_values"];
    
     return data;
+}
+
+- (int)settingValue:(OACommonInteger *)preference
+             prefix:(NSString *)prefix
+            appMode:(OAApplicationMode *)appMode
+             params:(nullable NSDictionary<NSString *, id> *)params
+           isCreate:(BOOL)isCreate
+{
+    NSString *key = [self findKeyWithPrefixInParams:params prefix:prefix];
+    id widgetValue = key ? params[key] : nil;
+    if ([widgetValue isKindOfClass:NSString.class] || [widgetValue isKindOfClass:NSNumber.class])
+        return [widgetValue intValue];
+    return isCreate ? preference.defValue : [preference get:appMode];
+}
+
+- (int)enumSettingValue:(OACommonInteger *)preference
+                 prefix:(NSString *)prefix
+                appMode:(OAApplicationMode *)appMode
+                 params:(nullable NSDictionary<NSString *, id> *)params
+               isCreate:(BOOL)isCreate
+{
+    NSString *key = [self findKeyWithPrefixInParams:params prefix:prefix];
+    id widgetValue = key ? params[key] : nil;
+    NSNumber *value = [widgetValue isKindOfClass:NSString.class] ? [preference valueFromString:widgetValue appMode:appMode] : nil;
+    if (value)
+        return value.intValue;
+    return isCreate ? preference.defValue : [preference get:appMode];
 }
 
 - (NSString *)findKeyWithPrefixInParams:(NSDictionary *)widgetConfigurationParams prefix:(NSString *)prefix
@@ -240,11 +267,12 @@ static const double locationChangeAccuracy = 0.0001;
         @(EOASunPositionModeSunriseMode):OALocalizedString(@"map_widget_sunrise")
     };
     
+    OACommonSunPositionMode *preference = [_state getSunPositionPreference];
     for (NSNumber *key in dict)
     {
         OATableRowData *row = [[OATableRowData alloc] init];
         row.cellType = OASimpleTableViewCell.getCellIdentifier;
-        [row setObj:key forKey:@"value"];
+        [row setObj:[preference toStringFromValue:key] forKey:@"value"];
         row.title = dict[key];
         [res addObject:row];
     }
@@ -252,22 +280,23 @@ static const double locationChangeAccuracy = 0.0001;
     return res;
 }
 
-- (NSArray<OATableRowData *> *) getPossibleValuesWithSunPositionMode:(EOASunPositionMode)sunPositionMode
+- (NSArray<OATableRowData *> *) getPossibleValuesWithSunPositionMode:(EOASunPositionMode)sunPositionMode twilight:(int)twilight
 {
     NSMutableArray<OATableRowData *> *res = [NSMutableArray array];
+    NSDate *nextEventDate = [self previewEventDate:sunPositionMode twilight:twilight];
     
     OATableRowData *row = [[OATableRowData alloc] init];
     row.cellType = OASimpleTableViewCell.getCellIdentifier;
     [row setObj:@(EOASunriseSunsetTimeLeft) forKey:@"value"];
-    row.title = [self getTitle:EOASunriseSunsetTimeLeft sunPositionMode:sunPositionMode];
-    row.descr = [self getDescription:EOASunriseSunsetTimeLeft];
+    row.title = [self getTitle:EOASunriseSunsetTimeLeft sunPositionMode:sunPositionMode twilight:twilight];
+    row.descr = nextEventDate ? [self formatTimeLeft:[nextEventDate timeIntervalSinceDate:[NSDate date]]] : nil;
     [res addObject:row];
 
     row = [[OATableRowData alloc] init];
     row.cellType = OASimpleTableViewCell.getCellIdentifier;
     [row setObj:@(EOASunriseSunsetNext) forKey:@"value"];
-    row.title = [self getTitle:EOASunriseSunsetNext sunPositionMode:sunPositionMode];
-    row.descr = [self getDescription:EOASunriseSunsetNext];
+    row.title = [self getTitle:EOASunriseSunsetNext sunPositionMode:sunPositionMode twilight:twilight];
+    row.descr = [self formatNextTime:nextEventDate ? nextEventDate.timeIntervalSince1970 : 0];
     [res addObject:row];
 
     return res;
@@ -276,16 +305,16 @@ static const double locationChangeAccuracy = 0.0001;
 - (NSString *)getWidgetName {
     EOASunPositionMode sunPositionMode = (EOASunPositionMode)[[_state getSunPositionPreference] get];
     
-    NSString *sunsetStringId = OALocalizedString(@"map_widget_sunset");
-    NSString *sunriseStringId = OALocalizedString(@"map_widget_sunrise");
+    NSString *duskTitle = [TwilightModeWrapper duskTitleForValue:[self twilightValue]];
+    NSString *dawnTitle = [TwilightModeWrapper dawnTitleForValue:[self twilightValue]];
     NSMutableString *result = [NSMutableString string];
     
     if (OAWidgetType.sunset == self.widgetType || (OAWidgetType.sunPosition == self.widgetType && sunPositionMode == EOASunPositionModeSunsetMode)) {
-        [result appendString:sunsetStringId];
+        [result appendString:duskTitle];
     } else if (OAWidgetType.sunPosition == self.widgetType && sunPositionMode == EOASunPositionModeSunPositionMode) {
-        [result appendString:_state.lastIsDayTime ? sunsetStringId : sunriseStringId];
+        [result appendString:_state.lastIsDayTime ? duskTitle : dawnTitle];
     } else {
-        [result appendString:sunriseStringId];
+        [result appendString:dawnTitle];
     }
     
     EOASunriseSunsetMode sunriseSunsetMode = (EOASunriseSunsetMode)[[self getPreference] get];
@@ -313,63 +342,37 @@ static const double locationChangeAccuracy = 0.0001;
     }
 }
 
-- (NSString *)getTitle:(EOASunriseSunsetMode)ssm sunPositionMode:(EOASunPositionMode)sunPositionMode
+- (NSString *)getTitle:(EOASunriseSunsetMode)ssm sunPositionMode:(EOASunPositionMode)sunPositionMode twilight:(int)twilight
 {
     switch (ssm)
     {
         case EOASunriseSunsetTimeLeft:
             return OALocalizedString(@"map_widget_sunrise_sunset_time_left");
         case EOASunriseSunsetNext:
-            return [self getNextEventString:sunPositionMode];
+            return [self getNextEventString:sunPositionMode twilight:twilight];
         default:
             return @"";
     }
 }
 
-- (NSString *)getNextEventString:(EOASunPositionMode)sunPositionMode {
+- (NSString *)getNextEventString:(EOASunPositionMode)sunPositionMode twilight:(int)twilight {
     OAWidgetType *type = [_state widgetType];
-    NSString *eventString = @"";
     
     if (OAWidgetType.sunPosition == type)
     {
         switch (sunPositionMode)
         {
             case EOASunPositionModeSunriseMode:
-                eventString = @"map_widget_next_sunrise";
-                break;
+                return [TwilightModeWrapper nextDawnTitleForValue:twilight];
             case EOASunPositionModeSunsetMode:
-                eventString = @"map_widget_next_sunset";
-                break;
+                return [TwilightModeWrapper nextDuskTitleForValue:twilight];
             default:
-                eventString = @"shared_string_next_event";
-                break;
+                return OALocalizedString(@"shared_string_next_event");
         }
     }
-    else
-    {
-        eventString = OAWidgetType.sunrise == type ? @"map_widget_next_sunrise" : @"map_widget_next_sunset";
-    }
-
-    return OALocalizedString(eventString);
-}
-
-- (NSString *)getDescription:(EOASunriseSunsetMode)ssm
-{
-    switch (ssm)
-    {
-        case EOASunriseSunsetTimeLeft:
-        {
-            NSTimeInterval leftTime = [self getTimeLeft];
-            return [self formatTimeLeft:leftTime];
-        }
-        case EOASunriseSunsetNext:
-        {
-            NSTimeInterval nextTime = [self getNextTime];
-            return [self formatNextTime:nextTime];
-        }
-        default:
-            return @"";
-    }
+    return OAWidgetType.sunrise == type
+        ? [TwilightModeWrapper nextDawnTitleForValue:twilight]
+        : [TwilightModeWrapper nextDuskTitleForValue:twilight];
 }
 
 - (NSTimeInterval)getTimeLeft
@@ -381,38 +384,49 @@ static const double locationChangeAccuracy = 0.0001;
 - (NSTimeInterval)getNextTime
 {
     NSDate *now = [NSDate date];
-    BOOL nextSunrise;
+    double zenith = [TwilightModeWrapper zenithForValue:[self twilightValue]];
     EOASunPositionMode sunPositionMode = (EOASunPositionMode)[[_state getSunPositionPreference] get];
-    OAWidgetType *type = [_state widgetType];
-    if (OAWidgetType.sunset == type || (OAWidgetType.sunPosition == type && sunPositionMode == EOASunPositionModeSunsetMode))
-    {
-        nextSunrise = NO;
-    }
-    else if (OAWidgetType.sunPosition == type && sunPositionMode == EOASunPositionModeSunPositionMode)
-    {
-        _state.lastIsDayTime = [[self createSunriseSunset:now] isDaytime];
-        nextSunrise = !_state.lastIsDayTime;
-    }
-    else
-    {
-        nextSunrise = YES;
-    }
+    BOOL nextSunrise = [self isNextEventSunrise:sunPositionMode zenith:zenith date:now];
+    if (OAWidgetType.sunPosition == [_state widgetType] && sunPositionMode == EOASunPositionModeSunPositionMode)
+        _state.lastIsDayTime = !nextSunrise;
     
-    double latitude = _cachedCenterLatLon.latitude;
-    double longitude = _cachedCenterLatLon.longitude < 0 ? 360 + _cachedCenterLatLon.longitude : _cachedCenterLatLon.longitude;
-    NSTimeZone *timeZone = [NSTimeZone localTimeZone];
-    NSDate *nextTimeDate = nextSunrise
-        ? [SunriseSunset nextSunriseAfter:now latitude:latitude longitude:longitude timeZone:timeZone zenith:OASunriseSunsetDefaultZenith]
-        : [SunriseSunset nextSunsetAfter:now latitude:latitude longitude:longitude timeZone:timeZone zenith:OASunriseSunsetDefaultZenith];
-    
+    NSDate *nextTimeDate = [self nextEventDate:nextSunrise zenith:zenith after:now];
     _cachedNextTime = nextTimeDate ? nextTimeDate.timeIntervalSince1970 : 0;
     return _cachedNextTime;
 }
 
-- (SunriseSunset *) createSunriseSunset:(NSDate *)date
+- (nullable NSDate *)previewEventDate:(EOASunPositionMode)sunPositionMode twilight:(int)twilight
+{
+    [self updateCachedLocation];
+    NSDate *now = [NSDate date];
+    double zenith = [TwilightModeWrapper zenithForValue:twilight];
+    return [self nextEventDate:[self isNextEventSunrise:sunPositionMode zenith:zenith date:now] zenith:zenith after:now];
+}
+
+- (BOOL)isNextEventSunrise:(EOASunPositionMode)sunPositionMode zenith:(double)zenith date:(NSDate *)date
+{
+    OAWidgetType *type = [_state widgetType];
+    if (OAWidgetType.sunset == type || (OAWidgetType.sunPosition == type && sunPositionMode == EOASunPositionModeSunsetMode))
+        return NO;
+    if (OAWidgetType.sunPosition == type && sunPositionMode == EOASunPositionModeSunPositionMode)
+        return ![[self createSunriseSunset:date zenith:zenith] isDaytime];
+    return YES;
+}
+
+- (nullable NSDate *)nextEventDate:(BOOL)sunrise zenith:(double)zenith after:(NSDate *)date
+{
+    double latitude = _cachedCenterLatLon.latitude;
+    double longitude = _cachedCenterLatLon.longitude < 0 ? 360 + _cachedCenterLatLon.longitude : _cachedCenterLatLon.longitude;
+    NSTimeZone *timeZone = [NSTimeZone localTimeZone];
+    return sunrise
+        ? [SunriseSunset nextSunriseAfter:date latitude:latitude longitude:longitude timeZone:timeZone zenith:zenith]
+        : [SunriseSunset nextSunsetAfter:date latitude:latitude longitude:longitude timeZone:timeZone zenith:zenith];
+}
+
+- (SunriseSunset *) createSunriseSunset:(NSDate *)date zenith:(double)zenith
 {
     double longitude = _cachedCenterLatLon.longitude;
-    SunriseSunset *sunriseSunset = [[SunriseSunset alloc] initWithLatitude:_cachedCenterLatLon.latitude longitude:longitude < 0 ? 360 + longitude : longitude dateInputIn:date tzIn:[NSTimeZone localTimeZone]];
+    SunriseSunset *sunriseSunset = [[SunriseSunset alloc] initWithLatitude:_cachedCenterLatLon.latitude longitude:longitude < 0 ? 360 + longitude : longitude dateInputIn:date tzIn:[NSTimeZone localTimeZone] zenith:zenith];
     return sunriseSunset;
 }
 

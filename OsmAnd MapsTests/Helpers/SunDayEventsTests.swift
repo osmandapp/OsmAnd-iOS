@@ -9,17 +9,23 @@ final class SunDayEventsTests: XCTestCase {
         let latitude: Double
         let longitude: Double
         let timeZone: TimeZone
+
+        init(latitude: Double, longitude: Double, timeZoneId: String) {
+            self.latitude = latitude
+            self.longitude = longitude
+            self.timeZone = TimeZone(identifier: timeZoneId) ?? .current
+        }
     }
 
-    private let kyiv = Place(latitude: 50.4501, longitude: 30.5234, timeZone: TimeZone(identifier: "Europe/Kyiv")!)
-    private let tromso = Place(latitude: 69.6492, longitude: 18.9553, timeZone: TimeZone(identifier: "Europe/Oslo")!)
-    private let newYork = Place(latitude: 40.7128, longitude: -74.0060, timeZone: TimeZone(identifier: "America/New_York")!)
-    private let sydney = Place(latitude: -33.8688, longitude: 151.2093, timeZone: TimeZone(identifier: "Australia/Sydney")!)
-    private let lulea = Place(latitude: 65.5848, longitude: 22.1547, timeZone: TimeZone(identifier: "Europe/Stockholm")!)
-    private let santiago = Place(latitude: -33.4489, longitude: -70.6693, timeZone: TimeZone(identifier: "America/Santiago")!)
-    private let tromsoGrazing = Place(latitude: 69.673823, longitude: 18.9553, timeZone: TimeZone(identifier: "Europe/Oslo")!)
-    private let equatorInNewYorkTime = Place(latitude: 0, longitude: 15, timeZone: TimeZone(identifier: "America/New_York")!)
-    private let pacificInNewYorkTime = Place(latitude: 0, longitude: -165, timeZone: TimeZone(identifier: "America/New_York")!)
+    private let kyiv = Place(latitude: 50.4501, longitude: 30.5234, timeZoneId: "Europe/Kyiv")
+    private let tromso = Place(latitude: 69.6492, longitude: 18.9553, timeZoneId: "Europe/Oslo")
+    private let newYork = Place(latitude: 40.7128, longitude: -74.0060, timeZoneId: "America/New_York")
+    private let sydney = Place(latitude: -33.8688, longitude: 151.2093, timeZoneId: "Australia/Sydney")
+    private let lulea = Place(latitude: 65.5848, longitude: 22.1547, timeZoneId: "Europe/Stockholm")
+    private let santiago = Place(latitude: -33.4489, longitude: -70.6693, timeZoneId: "America/Santiago")
+    private let tromsoGrazing = Place(latitude: 69.673823, longitude: 18.9553, timeZoneId: "Europe/Oslo")
+    private let equatorInNewYorkTime = Place(latitude: 0, longitude: 15, timeZoneId: "America/New_York")
+    private let pacificInNewYorkTime = Place(latitude: 0, longitude: -165, timeZoneId: "America/New_York")
 
     func testKyivTimesMatchReference() throws {
         let events = try makeEvents(kyiv, day: "2026-10-09")
@@ -185,15 +191,45 @@ final class SunDayEventsTests: XCTestCase {
         XCTAssertNil(try nextSunrise(after: "2026-12-21 12:00", tromso))
     }
 
-    private func nextSunrise(after dateString: String, _ place: Place) throws -> String? {
+    func testNextEventsUseTwilightZenith() throws {
+        XCTAssertEqual(try nextSunrise(after: "2026-10-09 05:00", kyiv, .civil), "2026-10-09 06:37")
+        XCTAssertEqual(try nextSunset(after: "2026-10-09 12:00", kyiv, .nautical), "2026-10-09 19:29")
+        XCTAssertEqual(try nextSunrise(after: "2026-10-09 05:00", kyiv, .astronomical), "2026-10-09 05:21")
+        XCTAssertEqual(try nextSunset(after: "2026-10-09 18:20", kyiv, .civil), "2026-10-09 18:51")
+    }
+
+    func testDaytimeFollowsTwilightZenith() throws {
+        let date = try XCTUnwrap(formatter("yyyy-MM-dd HH:mm", kyiv).date(from: "2026-10-09 06:50"))
+        let sunrise = SunriseSunset(latitude: kyiv.latitude, longitude: kyiv.longitude, dateInputIn: date, tzIn: kyiv.timeZone, zenith: TwilightMode.sunriseSunset.zenith)
+        let civil = SunriseSunset(latitude: kyiv.latitude, longitude: kyiv.longitude, dateInputIn: date, tzIn: kyiv.timeZone, zenith: TwilightMode.civil.zenith)
+
+        XCTAssertFalse(sunrise.isDaytime())
+        XCTAssertTrue(civil.isDaytime())
+    }
+
+    func testPolarNightHasNextCivilDawnButNoSunrise() throws {
+        XCTAssertNil(try nextSunrise(after: "2026-12-21 06:00", tromso))
+        let civilDawn = try XCTUnwrap(try nextSunrise(after: "2026-12-21 06:00", tromso, .civil))
+        XCTAssertTrue(civilDawn.hasPrefix("2026-12-21 "))
+    }
+
+    func testTwilightWrapperFallsBackToSunriseForUnknownValue() {
+        XCTAssertEqual(TwilightModeWrapper.zenith(forValue: TwilightMode.nautical.rawValue), 102)
+        XCTAssertEqual(TwilightModeWrapper.zenith(forValue: 99), OASunriseSunsetDefaultZenith)
+        XCTAssertEqual(TwilightModeWrapper.dawnTitle(forValue: 99), TwilightMode.sunriseSunset.dawnTitle)
+        XCTAssertEqual(TwilightModeWrapper.duskTitle(forValue: -1), TwilightMode.sunriseSunset.duskTitle)
+        XCTAssertEqual(TwilightModeWrapper.duskTitle(forValue: TwilightMode.astronomical.rawValue), TwilightMode.astronomical.duskTitle)
+    }
+
+    private func nextSunrise(after dateString: String, _ place: Place, _ mode: TwilightMode = .sunriseSunset) throws -> String? {
         let date = try XCTUnwrap(formatter("yyyy-MM-dd HH:mm", place).date(from: dateString))
-        let next = SunriseSunset.nextSunrise(after: date, latitude: place.latitude, longitude: normalizedLongitude(place), timeZone: place.timeZone, zenith: OASunriseSunsetDefaultZenith)
+        let next = SunriseSunset.nextSunrise(after: date, latitude: place.latitude, longitude: normalizedLongitude(place), timeZone: place.timeZone, zenith: mode.zenith)
         return next.map { dateTime($0, place) }
     }
 
-    private func nextSunset(after dateString: String, _ place: Place) throws -> String? {
+    private func nextSunset(after dateString: String, _ place: Place, _ mode: TwilightMode = .sunriseSunset) throws -> String? {
         let date = try XCTUnwrap(formatter("yyyy-MM-dd HH:mm", place).date(from: dateString))
-        let next = SunriseSunset.nextSunset(after: date, latitude: place.latitude, longitude: normalizedLongitude(place), timeZone: place.timeZone, zenith: OASunriseSunsetDefaultZenith)
+        let next = SunriseSunset.nextSunset(after: date, latitude: place.latitude, longitude: normalizedLongitude(place), timeZone: place.timeZone, zenith: mode.zenith)
         return next.map { dateTime($0, place) }
     }
 

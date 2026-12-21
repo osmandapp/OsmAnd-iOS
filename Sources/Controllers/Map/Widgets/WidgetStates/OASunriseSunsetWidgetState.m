@@ -234,12 +234,9 @@
     }
     OACommonSunPositionMode *preference = [[[OAAppSettings sharedManager] registerSunPositionModePreference:prefId defValue:(int)sunPositionMode] makeProfile];
       
-    if (widgetParams)
-    {
-        NSNumber *widgetValue = widgetParams[@"sun_position_widget_mode"];
-        if (widgetValue)
-            [preference set:(EOASunPositionMode)widgetValue.intValue mode:[self appModeForWidgetParams:widgetParams]];
-    }
+    id widgetValue = widgetParams[@"sun_position_widget_mode"];
+    if ([widgetValue isKindOfClass:NSString.class])
+        [preference setValueFromString:widgetValue appMode:[self appModeForWidgetParams:widgetParams]];
     return preference;
 }
 

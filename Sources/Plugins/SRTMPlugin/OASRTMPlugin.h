@@ -49,6 +49,7 @@ extern NSInteger const defaultTrasparency;
 - (BOOL)isHeightmapEnabled;
 - (BOOL)isHeightmapAllowed;
 - (BOOL)is3DMapsEnabled;
+- (void)set3DMapsEnabled:(BOOL)enabled;
 - (BOOL)isHillshadeMode;
 - (BOOL)isTerrainShadowsMode;
 - (int)terrainShadowsOpacity;

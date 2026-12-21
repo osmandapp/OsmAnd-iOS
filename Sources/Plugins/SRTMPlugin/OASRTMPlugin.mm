@@ -243,6 +243,12 @@ double const buildings3DAlphaDefValue = 0.5;
     return ([self isHeightmapEnabled] && [_enable3dMapsPref get]) || [[TerrainMode byKey:[_terrainModeTypePref get]] isTerrainShadows];
 }
 
+- (void)set3DMapsEnabled:(BOOL)enabled
+{
+    [_enable3dMapsPref set:enabled];
+    [[[OsmAndApp instance] updateGpxTracksOnMapObservable] notifyEvent];
+}
+
 - (BOOL)isHillshadeMode
 {
     return [[TerrainMode byKey:[_terrainModeTypePref get]] isHillshade];

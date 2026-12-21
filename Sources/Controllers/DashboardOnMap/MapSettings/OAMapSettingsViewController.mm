@@ -186,6 +186,10 @@
             if (!self.screenObj)
                 self.screenObj = [[MapSettingsBuildings3DScreen alloc] initWithTable:self.tableView viewController:self];
             break;
+        case EMapSettingsScreenRelief3D:
+            if (!self.screenObj)
+                self.screenObj = [[MapSettingsRelief3DScreen alloc] initWithTable:self.tableView viewController:self];
+            break;
         default:
             break;
     }

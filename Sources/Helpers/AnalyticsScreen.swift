@@ -12,7 +12,8 @@ final class AnalyticsScreen: NSObject {
         "MyPlacesContainerViewController": "my_places",
         "FavoriteListViewController": "favorites_tree",
         "FavoriteGroupEditorViewController": "favourite_group_editor",
-        "TracksViewController": "available_tracks",
+        "TracksFiltersViewController": "tracks_filter",
+        "OrganizeTracksByViewController": "organize_tracks_by",
         "ImportTracksViewController": "import_tracks",
         "SelectPointsViewController": "select_points",
         "OASelectTrackFolderViewController": "select_track_folder",
@@ -108,6 +109,10 @@ final class AnalyticsScreen: NSObject {
         "OAAddQuickActionViewController": "add_quick_action",
         "OAActionConfigurationViewController": "create_edit_action",
         "OAActionAddCategoryViewController": "add_category_quick_action",
+        "StarMapViewController": "star_map",
+        "StarMapSearchViewController": "star_map_search",
+        "AstroContextMenuViewController": "astro_context_menu",
+        "GalleryGridViewController": "gallery_grid",
         "ImageCarouselViewController": "gallery_photo_pager",
         "ImageViewerController": "gallery_photo_viewer",
         "GalleryGridDetailViewController": "gallery_details",
@@ -126,6 +131,10 @@ final class AnalyticsScreen: NSObject {
     }
 
     static func name(for controller: UIViewController) -> String? {
+        if let tracks = controller as? TracksViewController {
+            if tracks.isRootFolder { return "available_tracks" }
+            return tracks.isSmartFolder ? "smart_folder" : "track_folder"
+        }
         if let settings = controller as? OAGlobalSettingsViewController {
             switch settings.settingsType {
             case EOAGlobalSettingsMain: return "global_settings"

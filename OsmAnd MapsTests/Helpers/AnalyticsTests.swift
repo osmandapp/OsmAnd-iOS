@@ -1,3 +1,5 @@
+import AFNetworking
+import SQLite3
 import XCTest
 @testable import OsmAnd_Maps
 
@@ -128,6 +130,26 @@ final class AnalyticsTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testTrackAndGalleryScreenNames() {
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in OARootViewController.instance() != nil }, object: nil)
+        guard XCTWaiter.wait(for: [ready], timeout: 60) == .completed else {
+            return XCTFail("Tracks requires an initialized root view controller")
+        }
+        XCTAssertEqual(AnalyticsScreen.name(for: TracksViewController(isRootFolder: true)), "available_tracks")
+        XCTAssertEqual(AnalyticsScreen.name(for: TracksViewController(isRootFolder: false)), "track_folder")
+        XCTAssertEqual(AnalyticsScreen.name(for: TracksViewController(isRootFolder: false, isSmartFolder: true)), "smart_folder")
+        XCTAssertEqual(AnalyticsScreen.name(for: GalleryGridViewController()), "gallery_grid")
+        XCTAssertEqual(AnalyticsScreen.names[String(describing: TracksFiltersViewController.self)], "tracks_filter")
+        XCTAssertEqual(AnalyticsScreen.names[String(describing: OrganizeTracksByViewController.self)], "organize_tracks_by")
+    }
+
+    func testAstronomyScreenNames() {
+        XCTAssertEqual(AnalyticsScreen.names[String(describing: StarMapViewController.self)], "star_map")
+        XCTAssertEqual(AnalyticsScreen.names[String(describing: StarMapSearchViewController.self)], "star_map_search")
+        XCTAssertEqual(AnalyticsScreen.names[String(describing: AstroContextMenuViewController.self)], "astro_context_menu")
+    }
+
     func testUnapprovedActionsAreExcludedFromExistingQueue() throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: url) }
@@ -158,6 +180,31 @@ final class AnalyticsTests: XCTestCase {
         XCTAssertNil(AnalyticsService.downloadResult(status: nil, error: NSError(domain: NSURLErrorDomain, code: NSURLErrorCancelled)))
     }
 
+    func testDownloadMoveFailureIsReportedWithoutFileDetails() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let source = directory.appendingPathComponent("source")
+        let target = directory.appendingPathComponent("existing.obf")
+        try Data([1]).write(to: source)
+        try Data([2]).write(to: target)
+        let manager = AFURLSessionManager(sessionConfiguration: .ephemeral)
+        defer { manager.session.invalidateAndCancel() }
+        let completed = expectation(description: "Failed to move download")
+        let task = manager.downloadTask(with: URLRequest(url: source), progress: nil, destination: { _, _ in
+            target
+        }, completionHandler: { _, file, error in
+            XCTAssertNil(file)
+            XCTAssertEqual(AnalyticsService.downloadResult(status: 200, error: error as NSError?),
+                           "map_download_failed: reason=\(NSCocoaErrorDomain):\(NSFileWriteFileExistsError)")
+            completed.fulfill()
+        })
+        manager.urlSession(manager.session, downloadTask: task, didFinishDownloadingTo: source)
+        manager.urlSession(manager.session, task: task, didCompleteWithError: nil)
+        wait(for: [completed], timeout: 2)
+        XCTAssertEqual(try Data(contentsOf: target), Data([2]))
+    }
+
     func testParcelThresholds() {
         let week: Int64 = 7 * 24 * 60 * 60 * 1000
         XCTAssertFalse(AnalyticsParcel.isReady(count: 500, oldest: 0, now: week))
@@ -186,6 +233,34 @@ final class AnalyticsTests: XCTestCase {
         XCTAssertEqual(remaining.last?.text, "map_download_done")
         store.removeDisallowed([.download])
         XCTAssertTrue(store.pending(allowed: [.usage], now: now).isEmpty)
+    }
+
+    func testRevokedEventsStayExcludedAfterFailedRemovalAndReopening() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let now: Int64 = 700_000_000
+        do {
+            let store = try XCTUnwrap(AnalyticsEventStore(url: url))
+            for _ in 0..<20 {
+                XCTAssertTrue(store.insert("search_open", type: .usage, date: 1))
+                XCTAssertTrue(store.insert("map_download_start", type: .download, date: 1))
+            }
+            var handle: OpaquePointer?
+            XCTAssertEqual(sqlite3_open(url.path, &handle), SQLITE_OK)
+            let lock = try XCTUnwrap(handle)
+            defer { sqlite3_close(lock) }
+            XCTAssertEqual(sqlite3_exec(lock, "BEGIN IMMEDIATE", nil, nil, nil), SQLITE_OK)
+            store.removeDisallowed([.download])
+            let events = store.pending(allowed: [.usage, .download], now: now)
+            XCTAssertEqual(events.count, 20)
+            XCTAssertTrue(events.allSatisfy { $0.type == .download })
+            XCTAssertEqual(sqlite3_exec(lock, "ROLLBACK", nil, nil, nil), SQLITE_OK)
+        }
+        let reopened = try XCTUnwrap(AnalyticsEventStore(url: url))
+        XCTAssertTrue(reopened.insert("screen_open: quick_search", type: .usage, date: 2))
+        let events = reopened.pending(allowed: [.usage, .download], now: now)
+        XCTAssertEqual(events.filter { $0.type == .usage }.map(\.text), ["screen_open: quick_search"])
+        XCTAssertEqual(events.filter { $0.type == .download }.count, 20)
     }
 
     func testMultipartRequest() throws {

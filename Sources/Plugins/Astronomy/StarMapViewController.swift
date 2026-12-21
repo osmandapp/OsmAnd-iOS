@@ -132,6 +132,7 @@ final class StarMapViewController: UIViewController, StarViewDelegate {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        AnalyticsScreen.opened(self)
         view.backgroundColor = .clear
         reloadProfileSettings()
         setupLayout()

@@ -102,8 +102,12 @@ final class AnalyticsService: NSObject {
         let types = allowed
         queue.async {
             self.upload?.cancelIfDisallowed(by: types)
-            if let url = Self.databaseURL, FileManager.default.fileExists(atPath: url.path) {
-                self.openStore()?.removeDisallowed(types)
+            if let url = Self.databaseURL, self.store != nil || FileManager.default.fileExists(atPath: url.path) {
+                if let store = self.openStore() {
+                    store.removeDisallowed(types)
+                } else {
+                    AnalyticsEventStore.markDisallowed(types, at: url)
+                }
             }
             self.submitIfNeeded()
         }

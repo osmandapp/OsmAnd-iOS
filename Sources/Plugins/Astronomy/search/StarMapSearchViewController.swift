@@ -221,6 +221,7 @@ final class StarMapSearchViewController: UIViewController {
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        AnalyticsScreen.opened(self)
         view.backgroundColor = .viewBg
         definesPresentationContext = true
         

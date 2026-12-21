@@ -4,6 +4,10 @@ import SQLite3
 enum AnalyticsEventType: Int32, CaseIterable {
     case usage = 1
     case download
+
+    fileprivate func removalKey(for url: URL) -> String {
+        "analyticsPendingRemoval.\(url.lastPathComponent).\(rawValue)"
+    }
 }
 
 struct AnalyticsEvent {
@@ -22,6 +26,7 @@ struct AnalyticsEvent {
 
 final class AnalyticsEventStore {
     private let database: OpaquePointer
+    private let url: URL
 
     init?(url: URL) {
         var handle: OpaquePointer?
@@ -30,6 +35,7 @@ final class AnalyticsEventStore {
             return nil
         }
         database = handle
+        self.url = url
         sqlite3_busy_timeout(handle, 1_000)
         let actions = AnalyticsEvent.allowedActions.map { "'\($0)'" }.joined(separator: ",")
         guard execute("CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, date INTEGER NOT NULL, type INTEGER NOT NULL, event TEXT NOT NULL)"),
@@ -40,8 +46,15 @@ final class AnalyticsEventStore {
                 """) else { return nil }
     }
 
+    static func markDisallowed(_ allowed: Set<AnalyticsEventType>, at url: URL) {
+        for type in AnalyticsEventType.allCases where !allowed.contains(type) {
+            UserDefaults.standard.set(true, forKey: type.removalKey(for: url))
+        }
+    }
+
     @discardableResult func insert(_ event: String, type: AnalyticsEventType, date: Int64) -> Bool {
-        guard let statement = prepare("INSERT INTO events (date, type, event) VALUES (?, ?, ?)") else { return false }
+        guard removeIfNeeded(type),
+              let statement = prepare("INSERT INTO events (date, type, event) VALUES (?, ?, ?)") else { return false }
         defer { sqlite3_finalize(statement) }
         sqlite3_bind_int64(statement, 1, date)
         sqlite3_bind_int(statement, 2, type.rawValue)
@@ -51,8 +64,8 @@ final class AnalyticsEventStore {
     }
 
     func pending(allowed: Set<AnalyticsEventType>, now: Int64) -> [AnalyticsEvent] {
-        guard !allowed.isEmpty else { return [] }
-        let types = allowed.map { String($0.rawValue) }.joined(separator: ",")
+        let types = allowed.filter(removeIfNeeded).map { String($0.rawValue) }.joined(separator: ",")
+        guard !types.isEmpty else { return [] }
         let predicate = "type IN (\(types))"
         guard let summary = prepare("SELECT COUNT(*), MIN(date) FROM events WHERE \(predicate)") else { return [] }
         defer { sqlite3_finalize(summary) }
@@ -81,9 +94,18 @@ final class AnalyticsEventStore {
     }
 
     func removeDisallowed(_ allowed: Set<AnalyticsEventType>) {
-        for type in AnalyticsEventType.allCases where !allowed.contains(type) {
-            execute("DELETE FROM events WHERE type = \(type.rawValue)")
+        Self.markDisallowed(allowed, at: url)
+        for type in AnalyticsEventType.allCases {
+            removeIfNeeded(type)
         }
+    }
+
+    @discardableResult private func removeIfNeeded(_ type: AnalyticsEventType) -> Bool {
+        let key = type.removalKey(for: url)
+        guard UserDefaults.standard.bool(forKey: key) else { return true }
+        guard execute("DELETE FROM events WHERE type = \(type.rawValue)") else { return false }
+        UserDefaults.standard.removeObject(forKey: key)
+        return true
     }
 
     @discardableResult private func execute(_ sql: String) -> Bool {

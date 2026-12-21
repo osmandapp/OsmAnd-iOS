@@ -194,6 +194,11 @@
     return _value2;
 }
 
+- (NSArray<NSString *> *) iconTags
+{
+    return self.reference ? _referenceType.iconTags : _iconTags;
+}
+
 -(NSString *) getRawOsmTag
 {
     if(self.reference) {

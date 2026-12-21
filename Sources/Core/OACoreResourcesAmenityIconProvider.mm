@@ -103,7 +103,7 @@ sk_sp<SkImage> OACoreResourcesAmenityIconProvider::getIcon(
             if (!type)
                 continue;
 
-            NSString *iconName = [[OAPOIHelper sharedInstance] getKindIconName:type hasValue:^BOOL(NSString *key) {
+            NSString *iconName = [[OAPOIHelper sharedInstance] getIconTagIconName:type hasValue:^BOOL(NSString *key) {
                 return !amenity->getDecodedValue(QString::fromNSString(key)).isEmpty();
             }];
             if (!iconName || ![OAUtilities hasMapImage:iconName])

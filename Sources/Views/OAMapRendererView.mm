@@ -51,6 +51,9 @@
 #include <OsmAndCore/Map/AtlasMapRendererConfiguration.h>
 #include <OsmAndCore/Map/AtlasMapRenderer_Metrics.h>
 
+#include <utility>
+#include <vector>
+
 #if defined(DEBUG)
 #   define validateGL() [self validateOpenGLES]
 #else
@@ -59,6 +62,13 @@
 
 static const float kLimitedFrameRate = 20.0f;
 static const float kFrameRateTolerance = 0.01f;
+
+static thread_local std::vector<std::weak_ptr<std::atomic_bool>> pendingUploads;
+
+void OAMarkUploadedAfterFrameRequest(std::weak_ptr<std::atomic_bool> ready)
+{
+    pendingUploads.push_back(std::move(ready));
+}
 
 #define _(name) OAMapRendererView__##name
 #define commonInit _(commonInit)
@@ -1032,6 +1042,21 @@ static void OAMapRendererView_installGLDebugCallback(const char* which)
 #define OSMAND_GPU_WORKER_THREAD 1
     rendererSetup.gpuWorkerThreadEnabled = OSMAND_GPU_WORKER_THREAD ? true : false;
     rendererSetup.displayDensityFactor = _displayDensityFactor;
+    __weak OAMapRendererView *weakRendererView = self;
+    rendererSetup.frameUpdateRequestCallback = [weakRendererView](const OsmAnd::IMapRenderer *) {
+        if (pendingUploads.empty())
+            return;
+
+        // Core has finished uploading the batch. Publish readiness before requesting another frame.
+        const auto uploads = std::exchange(pendingUploads, {});
+        __weak OAMapRendererView *view = weakRendererView;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            for (const auto &upload : uploads)
+                if (const auto ready = upload.lock())
+                    ready->store(true);
+            [view invalidateFrame];
+        });
+    };
 #if OSMAND_SERIALIZE_WORKER_WITH_FRAME
     // Each frame suspends the worker before encoding, so the worker must be interruptible between
     // resources rather than only between whole queues. Costs an extra pass over the resource
@@ -1520,6 +1545,10 @@ static void OAMapRendererView_installGLDebugCallback(const char* which)
     shouldRenderFrame = shouldRenderFrame || _renderer->isFrameInvalidated();
     if (shouldRenderFrame && _renderer->prepareFrame())
     {
+        id<OAMapRendererDelegate> delegate = self.rendererDelegate;
+        if ([delegate respondsToSelector:@selector(applyPreparedFrameUpdates)])
+            [delegate applyPreparedFrameUpdates];
+
 #if OSMAND_SERIALIZE_WORKER_WITH_FRAME
         const bool workerWasSuspendedForFrame = _renderer->suspendGpuWorker();
 #endif

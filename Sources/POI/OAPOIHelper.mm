@@ -60,6 +60,8 @@ NSString * const ROUTE_ARTICLE_POINT = @"route_article_point";
 
 static NSString * const kOsmandPhrasePrefix = @"poi_osmand_";
 
+static NSString * const kKindTagSuffix = @":type";
+
 @implementation OAPOIHelper {
 
     OsmAndAppInstance _app;
@@ -68,6 +70,7 @@ static NSString * const kOsmandPhrasePrefix = @"poi_osmand_";
     NSArray<OAPOIType *> *_textPoiAdditionals;
     NSDictionary<NSString *, NSString *> *_poiTypeOptionalIcons;
     NSDictionary<NSString *, NSString *> *_poiAdditionalCategoryIcons;
+    NSDictionary<NSString *, NSArray<OAPOIType *> *> *_kindTypes;
     NSMapTable<NSString *, NSString *> *_deprecatedTags;
     NSMutableArray<NSString *> *_publicTransportTypes;
 
@@ -90,6 +93,7 @@ static NSString * const kOsmandPhrasePrefix = @"poi_osmand_";
         [self readPOI];
         [self findDefaultOtherCategory];
         [self updateReferences];
+        [self initKindTypes];
         [self updatePhrases];
         [self sortPoiCategories];
         [self readKPoiTypes];
@@ -738,6 +742,73 @@ static NSString * const kOsmandPhrasePrefix = @"poi_osmand_";
         return lastCategory;
     }
     return self.otherPoiCategory;
+}
+
+// tag -> values of "<tag>:type", kept only for tags where some value has its own icon
+- (void) initKindTypes
+{
+    NSMutableDictionary<NSString *, OAPOIType *> *additionals = [NSMutableDictionary dictionary];
+    void (^collect)(OAPOIBaseType *) = ^(OAPOIBaseType *type) {
+        for (OAPOIType *additional in type.poiAdditionals)
+            if (!additionals[additional.name])
+                additionals[additional.name] = additional;
+    };
+    for (OAPOICategory *category in _poiCategories)
+    {
+        collect(category);
+        for (OAPOIFilter *filter in category.poiFilters)
+            collect(filter);
+        for (OAPOIType *type in category.poiTypes)
+            collect(type);
+    }
+    NSMutableDictionary<NSString *, NSMutableArray<OAPOIType *> *> *kindTypes = [NSMutableDictionary dictionary];
+    for (OAPOIType *additional in additionals.allValues)
+    {
+        NSString *osmTag = [additional getOsmTag];
+        if ([osmTag hasSuffix:kKindTagSuffix])
+        {
+            NSString *tag = [osmTag substringToIndex:osmTag.length - kKindTagSuffix.length];
+            if (!kindTypes[tag])
+                kindTypes[tag] = [NSMutableArray array];
+            [kindTypes[tag] addObject:additional];
+        }
+    }
+    NSMutableDictionary<NSString *, NSArray<OAPOIType *> *> *result = [NSMutableDictionary dictionary];
+    for (NSString *tag in kindTypes)
+    {
+        for (OAPOIType *kind in kindTypes[tag])
+        {
+            if (_poiTypeOptionalIcons[kind.name])
+            {
+                result[tag] = kindTypes[tag];
+                break;
+            }
+        }
+    }
+    _kindTypes = result;
+}
+
+- (NSString *) getKindIconName:(OAPOIType *)type hasValue:(BOOL (^)(NSString *key))hasValue
+{
+    NSString *iconName = [self kindIconNameForTag:[type getOsmTag] hasValue:hasValue];
+    return iconName ?: [self kindIconNameForTag:[type getOsmValue] hasValue:hasValue];
+}
+
+- (NSString *) kindIconNameForTag:(NSString *)tag hasValue:(BOOL (^)(NSString *key))hasValue
+{
+    NSArray<OAPOIType *> *kinds = tag ? _kindTypes[tag] : nil;
+    OAPOIType *found = nil;
+    for (OAPOIType *kind in kinds)
+    {
+        if (hasValue(kind.name))
+        {
+            if (found)
+                return nil;
+            found = kind;
+        }
+    }
+    NSString *icon = found ? _poiTypeOptionalIcons[found.name] : nil;
+    return icon ? [NSString stringWithFormat:@"mx_%@", icon] : nil;
 }
 
 - (NSString *) getPoiTypeOptionalIcon:(NSString *)type

@@ -59,6 +59,9 @@ const static int kSearchRadiusKm[] = {1, 2, 5, 10, 20, 50, 100};
 - (OAPOIType *) getTextPoiAdditionalByKey:(NSString *)name;
 - (nullable OAPOIType *) getPoiAdditionalType:(nullable OAPOICategory *)category name:(NSString *)name;
 - (NSString *) getPoiTypeOptionalIcon:(NSString *)type;
+/** Icon of the POI's kind from its `<tag>:type` sub-tag (internet_access:type=wired gives mx_internet_access_wired).
+    `hasValue` tells whether the POI has an additional type by its name. Nil when the POI has no such kind or several. */
+- (nullable NSString *) getKindIconName:(OAPOIType *)type hasValue:(BOOL (^)(NSString *key))hasValue;
 - (nullable NSString *) getPoiAdditionalCategoryIcon:(nullable NSString *)category;
 - (NSString *) replaceDeprecatedSubtype:(NSString *)subtype;
 

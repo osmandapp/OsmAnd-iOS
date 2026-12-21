@@ -103,8 +103,12 @@ sk_sp<SkImage> OACoreResourcesAmenityIconProvider::getIcon(
             if (!type)
                 continue;
 
-            const auto iconId = isSmallIcon ? QStringLiteral("small_ic") : QString::fromNSString(type.name) + QString("_%1").arg(textScaleFactor, 0, 'f', 2);
-            NSString *iconName = type.iconName;
+            NSString *iconName = [[OAPOIHelper sharedInstance] getKindIconName:type hasValue:^BOOL(NSString *key) {
+                return !amenity->getDecodedValue(QString::fromNSString(key)).isEmpty();
+            }];
+            if (!iconName || ![OAUtilities hasMapImage:iconName])
+                iconName = type.iconName;
+            const auto iconId = isSmallIcon ? QStringLiteral("small_ic") : QString::fromNSString(iconName) + QString("_%1").arg(textScaleFactor, 0, 'f', 2);
             return getCachedIcon(iconId, [this, iconName, isSmallIcon]() {
                 return [OACompoundIconUtils createCompositeIconWithcolor:UIColorFromARGB(color_poi_orange) shapeName:@"circle" iconName:iconName isFullSize:!isSmallIcon icon:nil scale:textScaleFactor];
             });

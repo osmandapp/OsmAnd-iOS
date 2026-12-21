@@ -1537,6 +1537,15 @@ static int MIN_METERS_BETWEEN_INTERMEDIATES = 100;
     return YES;
 }
 
+- (OASWptPt *)getPairPointAt:(OAWptPtPair *)pair point:(OASWptPt *)pt first:(BOOL)first last:(BOOL)last
+{
+    if (first && [OAMapUtils areLatLonEqual:pt.getLatitude lon1:pt.getLongitude lat2:pair.first.getLatitude lon2:pair.first.getLongitude])
+        return pair.first;
+    if (last && [OAMapUtils areLatLonEqual:pt.getLatitude lon1:pt.getLongitude lat2:pair.second.getLatitude lon2:pair.second.getLongitude])
+        return pair.second;
+    return nil;
+}
+
 - (OASTrkSegment *)getRouteSegment:(NSInteger)startPointIndex endPointIndex:(NSInteger)endPointIndex
 {
     BOOL hasCachedGeometry = NO;
@@ -1601,11 +1610,15 @@ static int MIN_METERS_BETWEEN_INTERMEDIATES = 100;
             [route addObject:[OASRoutePlannerFrontEnd.companion generateStraightLineSegmentAverageSpeed:[DEFAULT_APP_MODE defaultSpeed]
                                                                                               points:[self waypointsToLatLons:unmatchedPoints]]];
         }
-        for (OASWptPt *pt in dataPoints)
+        for (NSInteger j = 0; j < dataPoints.count; j++)
         {
-            NSDate *timestamp = [NSDate dateWithTimeIntervalSince1970:pt.time / 1000.0];
+            OASWptPt *pt = dataPoints[j];
+            OASWptPt *original = [self getPairPointAt:pair point:pt first:j == 0 last:j == dataPoints.count - 1];
+            double ele = original && !isnan(original.ele) ? original.ele : pt.ele;
+            int64_t time = original && original.time > 0 ? original.time : pt.time;
+            NSDate *timestamp = [NSDate dateWithTimeIntervalSince1970:time / 1000.0];
             CLLocation *location = [[CLLocation alloc] initWithCoordinate:CLLocationCoordinate2DMake(pt.getLatitude, pt.getLongitude)
-                                                                 altitude:pt.ele
+                                                                 altitude:ele
                                                        horizontalAccuracy:0
                                                          verticalAccuracy:0
                                                                    course:0

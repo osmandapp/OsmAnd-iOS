@@ -1033,10 +1033,16 @@ static OASBoolean *boxedMatch(OsmAnd::ICU::MatchResult result)
 {
     if (!_defaultRenderer)
     {
-        auto defSourceResource = _resourcesManager->getResource(QString::fromNSString([OAAppData defaultMapSource].resourceId));
-        const auto name = std::static_pointer_cast<const OsmAnd::ResourcesManager::MapStyleMetadata>(defSourceResource->metadata)->mapStyle->name;
-        
-        const auto& resolvedMapStyle = _resourcesManager->mapStylesCollection->getResolvedStyleByName(name);
+        if (!_resourcesManager)
+            return nullptr;
+
+        NSString *defaultResourceId = [OAAppData defaultMapSource].resourceId;
+        const auto resolvedMapStyle = _resourcesManager->mapStylesCollection->getResolvedStyleByName(QString::fromNSString(defaultResourceId));
+        if (!resolvedMapStyle)
+        {
+            OALog(@"Failed to resolve default renderer style from '%@' resource", defaultResourceId);
+            return nullptr;
+        }
         _defaultRenderer = std::make_shared<OsmAnd::MapPresentationEnvironment>(resolvedMapStyle);
     }
     return _defaultRenderer;

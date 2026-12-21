@@ -2645,9 +2645,24 @@ static char kMapSourceUpdateQueueKey;
     NSDictionary<NSString *, NSString *> *buildings3DRenderSettings = [[OAMapStyleSettings sharedInstance] get3DBuildingsRendererSettings];
     if (resourceType == OsmAndResourceType::MapStyle)
     {
-        const auto& unresolvedMapStyle = std::static_pointer_cast<const OsmAnd::ResourcesManager::MapStyleMetadata>(mapSourceResource->metadata)->mapStyle;
-
-        const auto& resolvedMapStyle = _app.resourcesManager->mapStylesCollection->getResolvedStyleByName(unresolvedMapStyle->name);
+        const auto mapStyleMetadata = std::dynamic_pointer_cast<const OsmAnd::ResourcesManager::MapStyleMetadata>(mapSourceResource->metadata);
+        std::shared_ptr<const OsmAnd::UnresolvedMapStyle> unresolvedMapStyle;
+        std::shared_ptr<const OsmAnd::ResolvedMapStyle> resolvedMapStyle;
+        if (mapStyleMetadata && mapStyleMetadata->mapStyle)
+        {
+            unresolvedMapStyle = mapStyleMetadata->mapStyle;
+            resolvedMapStyle = _app.resourcesManager->mapStylesCollection->getResolvedStyleByName(unresolvedMapStyle->name);
+        }
+        if (!resolvedMapStyle)
+        {
+            OALog(@"Failed to resolve '%@' style from '%@' resource",
+                  unresolvedMapStyle ? unresolvedMapStyle->name.toNSString() : @"(null)",
+                  mapSourceResource->id.toNSString());
+            OAMapSource *defaultSource = [OAAppData defaultMapSource];
+            if (!lastMapSource.resourceId || [lastMapSource.resourceId caseInsensitiveCompare:defaultSource.resourceId] != NSOrderedSame)
+                _app.data.lastMapSource = defaultSource;
+            return;
+        }
         OALog(@"Using '%@' style from '%@' resource", unresolvedMapStyle->name.toNSString(), mapSourceResource->id.toNSString());
 
         obfMapObjectsProvider.reset(new OsmAnd::ObfMapObjectsProvider(_app.resourcesManager->obfsCollection, OsmAnd::ObfMapObjectsProvider::Mode::BinaryMapObjectsAndRoads, 2));
@@ -2771,11 +2786,15 @@ static char kMapSourceUpdateQueueKey;
 
         lastMapSource = [OAAppData defaultMapSource];
         const auto defaultResourceId = QString::fromNSString(lastMapSource.resourceId);
-        const auto defaultMapSourceResource = _app.resourcesManager->getResource(defaultResourceId);
-        const auto& unresolvedMapStyle = std::static_pointer_cast<const OsmAnd::ResourcesManager::MapStyleMetadata>(defaultMapSourceResource->metadata)->mapStyle;
-
-        const auto& resolvedMapStyle = _app.resourcesManager->mapStylesCollection->getResolvedStyleByName(unresolvedMapStyle->name);
-        OALog(@"Using '%@' style from '%@' resource", unresolvedMapStyle->name.toNSString(), defaultMapSourceResource->id.toNSString());
+        const auto resolvedMapStyle = _app.resourcesManager->mapStylesCollection->getResolvedStyleByName(defaultResourceId);
+        if (!resolvedMapStyle)
+        {
+            OALog(@"Failed to resolve default '%@' style for '%@' raster source",
+                  lastMapSource.resourceId,
+                  mapSourceResource ? mapSourceResource->id.toNSString() : mapCreatorFilePath);
+            return;
+        }
+        OALog(@"Using default style from '%@' resource", lastMapSource.resourceId);
 
         obfMapObjectsProvider.reset(new OsmAnd::ObfMapObjectsProvider(_app.resourcesManager->obfsCollection));
 
@@ -2972,7 +2991,7 @@ static char kMapSourceUpdateQueueKey;
 - (void)recreate3dObjectsProvider
 {
     OASRTMPlugin *plugin = (OASRTMPlugin *) [OAPluginsHelper getPlugin:OASRTMPlugin.class];
-    if (!plugin || ![plugin is3dMapObjectsEnabled] || !_mapPrimitivesProvider)
+    if (!plugin || ![plugin is3dMapObjectsEnabled] || !_mapPrimitivesProvider || !_mapPresentationEnvironment)
     {
         [_mapView resetMap3DObjectsProvider:YES];
         return;
@@ -4427,7 +4446,11 @@ static char kMapSourceUpdateQueueKey;
     [self runWithRenderSync:^{
         auto gpxWidthMap = _mapPresentationEnvironment ? _mapPresentationEnvironment->getGpxWidth() : QHash<QString, QList<int>>();
         if (gpxWidthMap.isEmpty())
-            gpxWidthMap = _app.defaultRenderer->getGpxWidth();
+        {
+            const auto defaultRenderer = _app.defaultRenderer;
+            if (defaultRenderer)
+                gpxWidthMap = defaultRenderer->getGpxWidth();
+        }
         NSMutableDictionary<NSString *, NSArray<NSNumber *> *> *result = [NSMutableDictionary dictionary];
         QHashIterator<QString, QList<int>> it(gpxWidthMap);
         while (it.hasNext()) {

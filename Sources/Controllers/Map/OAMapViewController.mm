@@ -2645,11 +2645,14 @@ static char kMapSourceUpdateQueueKey;
     NSDictionary<NSString *, NSString *> *buildings3DRenderSettings = [[OAMapStyleSettings sharedInstance] get3DBuildingsRendererSettings];
     if (resourceType == OsmAndResourceType::MapStyle)
     {
-        const auto mapStyleMetadata = std::static_pointer_cast<const OsmAnd::ResourcesManager::MapStyleMetadata>(mapSourceResource->metadata);
-        const auto unresolvedMapStyle = mapStyleMetadata ? mapStyleMetadata->mapStyle : nullptr;
-        const auto resolvedMapStyle = unresolvedMapStyle
-            ? _app.resourcesManager->mapStylesCollection->getResolvedStyleByName(unresolvedMapStyle->name)
-            : nullptr;
+        const auto mapStyleMetadata = std::dynamic_pointer_cast<const OsmAnd::ResourcesManager::MapStyleMetadata>(mapSourceResource->metadata);
+        std::shared_ptr<const OsmAnd::UnresolvedMapStyle> unresolvedMapStyle;
+        std::shared_ptr<const OsmAnd::ResolvedMapStyle> resolvedMapStyle;
+        if (mapStyleMetadata && mapStyleMetadata->mapStyle)
+        {
+            unresolvedMapStyle = mapStyleMetadata->mapStyle;
+            resolvedMapStyle = _app.resourcesManager->mapStylesCollection->getResolvedStyleByName(unresolvedMapStyle->name);
+        }
         if (!resolvedMapStyle)
         {
             OALog(@"Failed to resolve '%@' style from '%@' resource",
@@ -2783,22 +2786,15 @@ static char kMapSourceUpdateQueueKey;
 
         lastMapSource = [OAAppData defaultMapSource];
         const auto defaultResourceId = QString::fromNSString(lastMapSource.resourceId);
-        const auto defaultMapSourceResource = _app.resourcesManager->getResource(defaultResourceId);
-        const auto defaultMapStyleMetadata = (defaultMapSourceResource && defaultMapSourceResource->type == OsmAndResourceType::MapStyle)
-            ? std::static_pointer_cast<const OsmAnd::ResourcesManager::MapStyleMetadata>(defaultMapSourceResource->metadata)
-            : nullptr;
-        const auto unresolvedMapStyle = defaultMapStyleMetadata ? defaultMapStyleMetadata->mapStyle : nullptr;
-        const auto resolvedMapStyle = unresolvedMapStyle
-            ? _app.resourcesManager->mapStylesCollection->getResolvedStyleByName(unresolvedMapStyle->name)
-            : nullptr;
+        const auto resolvedMapStyle = _app.resourcesManager->mapStylesCollection->getResolvedStyleByName(defaultResourceId);
         if (!resolvedMapStyle)
         {
             OALog(@"Failed to resolve default '%@' style for '%@' raster source",
-                  unresolvedMapStyle ? unresolvedMapStyle->name.toNSString() : lastMapSource.resourceId,
+                  lastMapSource.resourceId,
                   mapSourceResource ? mapSourceResource->id.toNSString() : mapCreatorFilePath);
             return;
         }
-        OALog(@"Using '%@' style from '%@' resource", unresolvedMapStyle->name.toNSString(), defaultMapSourceResource->id.toNSString());
+        OALog(@"Using default style from '%@' resource", lastMapSource.resourceId);
 
         obfMapObjectsProvider.reset(new OsmAnd::ObfMapObjectsProvider(_app.resourcesManager->obfsCollection));
 

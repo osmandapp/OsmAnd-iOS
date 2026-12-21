@@ -836,10 +836,10 @@
     QString attr = QString::fromNSString(_routeInfoAttribute);
     if (mapSourceResource->type == OsmAnd::ResourcesManager::ResourceType::MapStyle)
     {
-        const auto mapStyleMetadata = std::static_pointer_cast<const OsmAnd::ResourcesManager::MapStyleMetadata>(mapSourceResource->metadata);
-        const auto unresolvedMapStyle = mapStyleMetadata ? mapStyleMetadata->mapStyle : nullptr;
-        if (unresolvedMapStyle == nullptr)
+        const auto mapStyleMetadata = std::dynamic_pointer_cast<const OsmAnd::ResourcesManager::MapStyleMetadata>(mapSourceResource->metadata);
+        if (!mapStyleMetadata || !mapStyleMetadata->mapStyle)
             return res;
+        const auto& unresolvedMapStyle = mapStyleMetadata->mapStyle;
         
         for (const auto& param : unresolvedMapStyle->attributes)
         {
@@ -852,7 +852,9 @@
         }
     }
     OAMapPresentationEnvironment *env = self.mapViewController.mapPresentationEnv;
-    const auto& mapEnv = env.mapPresentationEnvironment;
+    std::shared_ptr<OsmAnd::MapPresentationEnvironment> mapEnv;
+    if (env)
+        mapEnv = env.mapPresentationEnvironment;
     const auto defaultEnv = app.defaultRenderer;
     if (!mapEnv && !defaultEnv)
         return res;

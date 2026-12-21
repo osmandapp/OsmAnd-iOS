@@ -1033,10 +1033,23 @@ static OASBoolean *boxedMatch(OsmAnd::ICU::MatchResult result)
 {
     if (!_defaultRenderer)
     {
-        auto defSourceResource = _resourcesManager->getResource(QString::fromNSString([OAAppData defaultMapSource].resourceId));
-        const auto name = std::static_pointer_cast<const OsmAnd::ResourcesManager::MapStyleMetadata>(defSourceResource->metadata)->mapStyle->name;
-        
-        const auto& resolvedMapStyle = _resourcesManager->mapStylesCollection->getResolvedStyleByName(name);
+        if (!_resourcesManager)
+            return nullptr;
+
+        OAMapSource *defaultSource = [OAAppData defaultMapSource];
+        auto defSourceResource = _resourcesManager->getResource(QString::fromNSString(defaultSource.resourceId));
+        const auto mapStyleMetadata = (defSourceResource && defSourceResource->type == OsmAnd::ResourcesManager::ResourceType::MapStyle)
+            ? std::static_pointer_cast<const OsmAnd::ResourcesManager::MapStyleMetadata>(defSourceResource->metadata)
+            : nullptr;
+        const auto unresolvedMapStyle = mapStyleMetadata ? mapStyleMetadata->mapStyle : nullptr;
+        const auto resolvedMapStyle = unresolvedMapStyle
+            ? _resourcesManager->mapStylesCollection->getResolvedStyleByName(unresolvedMapStyle->name)
+            : nullptr;
+        if (!resolvedMapStyle)
+        {
+            OALog(@"Failed to resolve default renderer style from '%@' resource", defaultSource.resourceId);
+            return nullptr;
+        }
         _defaultRenderer = std::make_shared<OsmAnd::MapPresentationEnvironment>(resolvedMapStyle);
     }
     return _defaultRenderer;

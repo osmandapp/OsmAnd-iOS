@@ -405,11 +405,6 @@ typedef enum : NSUInteger {
     }
 }
 
-- (void)importAsGPX:(NSURL *)url
-{
-    [self importAsGPX:url showAlerts:YES openGpxView:YES];
-}
-
 - (void)importAsGPX:(NSURL *)url showAlerts:(BOOL)showAlerts openGpxView:(BOOL)openGpxView
 {
     OAGPXImportUIHelper *importHelper = [[OAGPXImportUIHelper alloc] initWithHostViewController:self];
@@ -442,7 +437,8 @@ typedef enum : NSUInteger {
     NSString *path = url.path;
     NSString *fileName = [url.path lastPathComponent];
 
-    if ([fileName hasSuffix:@".wpt.chart"] || [fileName hasSuffix:@".3d.chart"])
+    BOOL isWaypointChart = [fileName hasSuffix:@".wpt.chart"];
+    if (isWaypointChart || [fileName hasSuffix:@".3d.chart"])
     {
         NSString *newFileName = [fileName stringByReplacingOccurrencesOfString:@".wpt.chart" withString:@".gpx"];
         newFileName = [newFileName stringByReplacingOccurrencesOfString:@".3d.chart" withString:@".sqlitedb"];
@@ -551,16 +547,15 @@ typedef enum : NSUInteger {
         OAXmlImportHandler *xmlHandler = [[OAXmlImportHandler alloc] initWithUrl:url];
         [xmlHandler handleImport];
     }
-    else if ([ext caseInsensitiveCompare:@"gpx"] == NSOrderedSame)
+    else if ([ext isEqualToString:@"gpx"] && !isWaypointChart)
     {
-        if (([fileName.lowerCase hasPrefix:@"favourites"] || [fileName.lowerCase hasPrefix:@"favorites"]) && [fileName.pathExtension.lowerCase isEqualToString:@"gpx"])
-            [self importAsFavorites:url];
-        else
-            [self importAsGPX:url];
+        OAGPXImportUIHelper *importHelper = [[OAGPXImportUIHelper alloc] initWithHostViewController:self];
+        [importHelper importIncomingGpxAtURL:url];
+        [self closeMenuAndPanelsAnimated:NO];
     }
-    else if ([ext caseInsensitiveCompare:@"kml"] == NSOrderedSame || [ext caseInsensitiveCompare:@"kmz"] == NSOrderedSame)
+    else if (isWaypointChart || [ext isEqualToString:@"kml"] || [ext isEqualToString:@"kmz"])
     {
-        [self importAsGPX:url];
+        [self importAsGPX:url showAlerts:YES openGpxView:YES];
     }
     else if ([ext caseInsensitiveCompare:@"osf"] == NSOrderedSame)
     {

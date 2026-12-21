@@ -34,11 +34,17 @@ NSNotificationName const OAFavoriteImportViewControllerDidDismissNotification = 
 
 - (instancetype)initFor:(NSURL *)url
 {
+    return [self initWithURL:url gpxFile:url.isFileURL ? [OAFavoritesHelper loadGpxFile:url.path] : nil];
+}
+
+- (instancetype)initWithURL:(NSURL *)url gpxFile:(OASGpxFile *)gpxFile
+{
     self = [super init];
     if (self)
     {
         _url = url;
-        [self postInit];
+        _gpxFile = gpxFile;
+        _handled = url.isFileURL;
     }
     return self;
 }
@@ -46,15 +52,6 @@ NSNotificationName const OAFavoriteImportViewControllerDidDismissNotification = 
 - (void)commonInit
 {
     _ignoredNames = [NSMutableSet set];
-}
-
-- (void)postInit
-{
-    if ([_url isFileURL])
-    {
-        _gpxFile = [OAFavoritesHelper loadGpxFile:_url.path];
-        _handled = YES;
-    }
 }
 
 #pragma mark - Base UI

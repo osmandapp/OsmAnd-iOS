@@ -19,6 +19,7 @@ FOUNDATION_EXPORT NSNotificationName const OAGPXImportUIHelperDidFinishImportNot
 
 - (void)onImportClicked;
 - (void)onImportClickedWithDestinationFolderPath:(NSString *_Nullable)destPath;
+- (void)importIncomingGpxAtURL:(NSURL *)url;
 - (void)prepareProcessUrl:(NSURL *)url
                showAlerts:(BOOL)showAlerts
               openGpxView:(BOOL)openGpxView

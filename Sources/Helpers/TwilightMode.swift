@@ -23,6 +23,15 @@ import Foundation
         }
     }
 
+    var title: String {
+        switch self {
+        case .sunriseSunset: localizedString("map_widget_twilight_sunrise_sunset")
+        case .civil: localizedString("map_widget_twilight_civil")
+        case .nautical: localizedString("map_widget_twilight_nautical")
+        case .astronomical: localizedString("map_widget_twilight_astronomical")
+        }
+    }
+
     var dawnTitle: String {
         switch self {
         case .sunriseSunset: localizedString("map_widget_sunrise")
@@ -62,6 +71,14 @@ import Foundation
 
 @objcMembers
 final class TwilightModeWrapper: NSObject {
+
+    static func allValues() -> [NSNumber] {
+        TwilightMode.allCases.map { NSNumber(value: $0.rawValue) }
+    }
+
+    static func title(forValue value: Int32) -> String {
+        mode(forValue: value).title
+    }
 
     static func zenith(forValue value: Int32) -> Double {
         mode(forValue: value).zenith

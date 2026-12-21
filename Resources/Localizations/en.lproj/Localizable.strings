@@ -428,6 +428,11 @@
 "map_widget_next_civil_dusk" = "Next civil dusk";
 "map_widget_next_nautical_dusk" = "Next nautical dusk";
 "map_widget_next_astro_dusk" = "Next astro dusk";
+"map_widget_twilight" = "Twilight";
+"map_widget_twilight_sunrise_sunset" = "Sunrise and sunset";
+"map_widget_twilight_civil" = "Civil twilight";
+"map_widget_twilight_nautical" = "Nautical twilight";
+"map_widget_twilight_astronomical" = "Astronomical twilight";
 "map_widget_trip_recording_downhill" = "Downhill";
 "map_widget_trip_recording_uphill" = "Uphill";
 "map_widget_trip_recording_duration" = "Duration";

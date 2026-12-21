@@ -141,10 +141,11 @@ final class SunriseSunsetTwilightPreferenceTests: XCTestCase {
         let state = makeState(.sunrise, customId: uniqueCustomId(), appMode: mode, cleaning: [mode])
         let widget = OASunriseSunsetWidget(state: state, appMode: mode, widgetParams: nil)
 
-        let showRow = try settingsRows(widget, mode: mode, params: ["selectedAppMode": mode, "sunrise_widget_twilight": "CIVIL"], isCreate: true).last
-        let titles = (showRow?.obj(forKey: "possible_values") as? [OATableRowData])?.map(\.title)
+        let rows = try settingsRows(widget, mode: mode, params: ["selectedAppMode": mode, "sunrise_widget_twilight": "CIVIL"], isCreate: true)
+        let titles = (row(rows, state.getPreference())?.obj(forKey: "possible_values") as? [OATableRowData])?.map(\.title)
 
         XCTAssertEqual(titles, [localizedString("map_widget_sunrise_sunset_time_left"), TwilightMode.civil.nextDawnTitle])
+        XCTAssertEqual(row(rows, state.twilightPreference())?.obj(forKey: "value") as? String, TwilightMode.civil.title)
     }
 
     func testShowPreviewUsesEditedProfileSettings() throws {
@@ -157,15 +158,16 @@ final class SunriseSunsetTwilightPreferenceTests: XCTestCase {
 
         let rows = try settingsRows(widget, mode: mode, params: [:], isCreate: false)
 
-        XCTAssertEqual(rows.first?.obj(forKey: "value") as? String, localizedString("map_widget_sunset"))
-        XCTAssertEqual(rows.last?.obj(forKey: "value") as? String, TwilightMode.nautical.nextDuskTitle)
+        XCTAssertEqual(row(rows, state.getSunPositionPreference())?.obj(forKey: "value") as? String, localizedString("map_widget_sunset"))
+        XCTAssertEqual(row(rows, state.getPreference())?.obj(forKey: "value") as? String, TwilightMode.nautical.nextDuskTitle)
+        XCTAssertEqual(row(rows, state.twilightPreference())?.obj(forKey: "value") as? String, TwilightMode.nautical.title)
     }
 
     func testModeSelectionIsSavedForEditedWidget() throws {
         let mode = makeProfile()
         let state = makeState(.sunPosition, customId: uniqueCustomId(), appMode: mode, cleaning: [mode])
         let widget = OASunriseSunsetWidget(state: state, appMode: mode, widgetParams: nil)
-        let modeRow = try XCTUnwrap(try settingsRows(widget, mode: mode, params: [:], isCreate: false).first)
+        let modeRow = try XCTUnwrap(row(try settingsRows(widget, mode: mode, params: [:], isCreate: false), state.getSunPositionPreference()))
         let options = try XCTUnwrap(modeRow.obj(forKey: "possible_values") as? [OATableRowData])
         let sunset = try XCTUnwrap(options.first { $0.title == localizedString("map_widget_sunset") })
         let sunsetValue = try XCTUnwrap(sunset.obj(forKey: "value") as? String)
@@ -174,7 +176,7 @@ final class SunriseSunsetTwilightPreferenceTests: XCTestCase {
 
         XCTAssertEqual(Set(options.compactMap { $0.obj(forKey: "value") as? String }), ["SUN_POSITION_MODE", "SUNSET_MODE", "SUNRISE_MODE"])
         XCTAssertEqual(state.getSunPositionPreference().toStringValue(mode), "SUNSET_MODE")
-        XCTAssertEqual(try settingsRows(widget, mode: mode, params: [:], isCreate: false).first?.obj(forKey: "value") as? String,
+        XCTAssertEqual(row(try settingsRows(widget, mode: mode, params: [:], isCreate: false), state.getSunPositionPreference())?.obj(forKey: "value") as? String,
                        localizedString("map_widget_sunset"))
     }
 
@@ -189,10 +191,49 @@ final class SunriseSunsetTwilightPreferenceTests: XCTestCase {
                                              "sun_position_widget_mode": "SUNSET_MODE",
                                              "sun_position_widget_twilight": "ASTRONOMICAL"],
                                     isCreate: true)
-        let showTitles = (rows.last?.obj(forKey: "possible_values") as? [OATableRowData])?.map(\.title)
+        let showTitles = (row(rows, state.getPreference())?.obj(forKey: "possible_values") as? [OATableRowData])?.map(\.title)
 
-        XCTAssertEqual(rows.first?.obj(forKey: "value") as? String, localizedString("map_widget_sunset"))
+        XCTAssertEqual(row(rows, state.getSunPositionPreference())?.obj(forKey: "value") as? String, localizedString("map_widget_sunset"))
         XCTAssertEqual(showTitles?.last, TwilightMode.astronomical.nextDuskTitle)
+    }
+
+    func testTwilightRowListsOptionsWithTodayTimes() throws {
+        let mode = makeProfile()
+        let state = makeState(.sunrise, customId: uniqueCustomId(), appMode: mode, cleaning: [mode])
+        state.twilightPreference().set(TwilightMode.civil.rawValue, mode: mode)
+        let widget = OASunriseSunsetWidget(state: state, appMode: mode, widgetParams: nil)
+
+        let rows = try settingsRows(widget, mode: mode, params: [:], isCreate: false)
+        let twilightRow = try XCTUnwrap(row(rows, state.twilightPreference()))
+        let options = try XCTUnwrap(twilightRow.obj(forKey: "possible_values") as? [OATableRowData])
+        let timesPattern = try NSRegularExpression(pattern: "^((\\d\\d:\\d\\d|—) – (\\d\\d:\\d\\d|—)|—)$")
+
+        XCTAssertTrue(rows.last === twilightRow)
+        XCTAssertEqual(twilightRow.title, localizedString("map_widget_twilight"))
+        XCTAssertEqual(twilightRow.obj(forKey: "value") as? String, TwilightMode.civil.title)
+        XCTAssertEqual(options.compactMap { $0.obj(forKey: "value") as? String }, ["SUNRISE_SUNSET", "CIVIL", "NAUTICAL", "ASTRONOMICAL"])
+        XCTAssertEqual(options.map(\.title), TwilightMode.allCases.map(\.title))
+        for option in options {
+            let descr = try XCTUnwrap(option.descr)
+            XCTAssertEqual(timesPattern.numberOfMatches(in: descr, range: NSRange(descr.startIndex..., in: descr)), 1, descr)
+        }
+    }
+
+    func testTwilightSelectionIsSavedAndRenamesShowPreview() throws {
+        let mode = makeProfile()
+        let state = makeState(.sunrise, customId: uniqueCustomId(), appMode: mode, cleaning: [mode])
+        let widget = OASunriseSunsetWidget(state: state, appMode: mode, widgetParams: nil)
+        let twilightRow = try XCTUnwrap(row(try settingsRows(widget, mode: mode, params: [:], isCreate: false), state.twilightPreference()))
+        let options = try XCTUnwrap(twilightRow.obj(forKey: "possible_values") as? [OATableRowData])
+        let nautical = try XCTUnwrap(options.first { $0.title == TwilightMode.nautical.title }?.obj(forKey: "value") as? String)
+
+        state.twilightPreference().setValueFrom(nautical, appMode: mode)
+
+        let rows = try settingsRows(widget, mode: mode, params: [:], isCreate: false)
+        let showTitles = (row(rows, state.getPreference())?.obj(forKey: "possible_values") as? [OATableRowData])?.map(\.title)
+        XCTAssertEqual(state.twilightPreference().get(mode), TwilightMode.nautical.rawValue)
+        XCTAssertEqual(row(rows, state.twilightPreference())?.obj(forKey: "value") as? String, TwilightMode.nautical.title)
+        XCTAssertEqual(showTitles?.last, TwilightMode.nautical.nextDawnTitle)
     }
 
     private func settingsRows(_ widget: OASunriseSunsetWidget,
@@ -202,6 +243,10 @@ final class SunriseSunsetTwilightPreferenceTests: XCTestCase {
         let data = try XCTUnwrap(widget.getSettingsData(mode, widgetConfigurationParams: params, isCreate: isCreate))
         let section = data.sectionData(for: 0)
         return (0..<section.rowCount()).map { section.getRow($0) }
+    }
+
+    private func row(_ rows: [OATableRowData], _ preference: OACommonPreference) -> OATableRowData? {
+        rows.first { ($0.obj(forKey: "pref") as? OACommonPreference)?.key == preference.key }
     }
 
     private func makeState(_ type: WidgetType,

@@ -214,8 +214,45 @@ static const double locationChangeAccuracy = 0.0001;
     
     [row setObj:[self getTitle:currentSunriseSunsetMode sunPositionMode:currentValue twilight:twilight] forKey:@"value"];
     [row setObj:[self getPossibleValuesWithSunPositionMode:currentValue twilight:twilight] forKey:@"possible_values"];
+    
+    OATableRowData *twilightRow = section.createNewRow;
+    twilightRow.cellType = OAValueTableViewCell.getCellIdentifier;
+    twilightRow.key = @"value_pref";
+    twilightRow.title = OALocalizedString(@"map_widget_twilight");
+    twilightRow.descr = twilightRow.title;
+    [twilightRow setObj:[_state twilightPreference] forKey:@"pref"];
+    [twilightRow setObj:[TwilightModeWrapper titleForValue:twilight] forKey:@"value"];
+    [twilightRow setObj:[self twilightPossibleValues] forKey:@"possible_values"];
    
     return data;
+}
+
+- (NSArray<OATableRowData *> *)twilightPossibleValues
+{
+    [self updateCachedLocation];
+    SunDayEvents *events = [[SunDayEvents alloc] initWithLatitude:_cachedCenterLatLon.latitude
+                                                        longitude:_cachedCenterLatLon.longitude
+                                                             date:[NSDate date]
+                                                         timeZone:[NSTimeZone localTimeZone]];
+    NSDateFormatter *formatter = [[NSDateFormatter alloc] init];
+    formatter.dateFormat = @"HH:mm";
+    OACommonTwilightMode *preference = [_state twilightPreference];
+    NSMutableArray<OATableRowData *> *res = [NSMutableArray array];
+    for (NSNumber *value in [TwilightModeWrapper allValues])
+    {
+        TwilightMode mode = (TwilightMode)value.intValue;
+        NSDate *dawn = [events dawn:mode];
+        NSDate *dusk = [events dusk:mode];
+        OATableRowData *row = [[OATableRowData alloc] init];
+        row.cellType = OASimpleTableViewCell.getCellIdentifier;
+        [row setObj:[preference toStringFromValue:value] forKey:@"value"];
+        row.title = [TwilightModeWrapper titleForValue:mode];
+        row.descr = dawn || dusk
+            ? [NSString stringWithFormat:@"%@ – %@", dawn ? [formatter stringFromDate:dawn] : @"—", dusk ? [formatter stringFromDate:dusk] : @"—"]
+            : @"—";
+        [res addObject:row];
+    }
+    return res;
 }
 
 - (int)settingValue:(OACommonInteger *)preference

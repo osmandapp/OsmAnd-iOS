@@ -21,6 +21,7 @@
 /* End PBXAggregateTarget section */
 
 /* Begin PBXBuildFile section */
+		91524CC881A7482FB2673447 /* SunriseSunsetTwilightPreferenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC794A58BFDCF671199C3C9A /* SunriseSunsetTwilightPreferenceTests.swift */; };
 		94049F223D2D73BB4064B973 /* SunDayEventsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05DFE57F49894406D60CEBD2 /* SunDayEventsTests.swift */; };
 		B0E4512573BC2312CE49A485 /* SunDayEvents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AB1E5D313110FEE17906D61 /* SunDayEvents.swift */; };
 		DED5C657EC9677D3DB808B9C /* TwilightMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBDE184AB33A59D1165911D6 /* TwilightMode.swift */; };
@@ -2377,6 +2378,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		EC794A58BFDCF671199C3C9A /* SunriseSunsetTwilightPreferenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SunriseSunsetTwilightPreferenceTests.swift; sourceTree = "<group>"; };
 		05DFE57F49894406D60CEBD2 /* SunDayEventsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Helpers/SunDayEventsTests.swift; sourceTree = "<group>"; };
 		2AB1E5D313110FEE17906D61 /* SunDayEvents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SunDayEvents.swift; sourceTree = "<group>"; };
 		DBDE184AB33A59D1165911D6 /* TwilightMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TwilightMode.swift; sourceTree = "<group>"; };
@@ -10618,6 +10620,7 @@
 			isa = PBXGroup;
 			children = (
 				D1370C450000000000000002 /* OAWidgetVisibilitySettingsTests.swift */,
+				EC794A58BFDCF671199C3C9A /* SunriseSunsetTwilightPreferenceTests.swift */,
 				D1C584800000000000000002 /* OALocationIconTests.m */,
 				D1C5848A0000000000000002 /* Model3dHelperTests.swift */,
 				D1C586500000000000000002 /* UtilitiesUrlQueryTests.swift */,
@@ -14249,6 +14252,7 @@
 				D1C564400000000000000002 /* OAWaypointGroupSelectionTest.mm in Sources */,
 				D1C609900000000000000001 /* OAFavoriteIconTests.mm in Sources */,
 				D1370C450000000000000001 /* OAWidgetVisibilitySettingsTests.swift in Sources */,
+				91524CC881A7482FB2673447 /* SunriseSunsetTwilightPreferenceTests.swift in Sources */,
 				D1C564400000000000000001 /* OAGpxWptEditingHandlerTest.mm in Sources */,
 				D1C578200000000000000001 /* OAPlanRouteHistoryTests.mm in Sources */,
 				D1C573520000000000000002 /* PlanRoutePresentationContext.swift in Sources */,

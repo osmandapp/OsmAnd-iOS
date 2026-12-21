@@ -18,13 +18,16 @@
 @implementation OASunriseSunsetWidgetState
 {
     OAWidgetType *_widgetType;
+    OAApplicationMode *_appMode;
     OAAppSettings *_settings;
     OACommonInteger *_preference;
     OACommonSunPositionMode *_sunPositionPreference;
+    OACommonTwilightMode *_twilightPreference;
 }
 
 - (instancetype)initWithWidgetType:(OAWidgetType *)widgetType
                           customId:(NSString *)customId
+                           appMode:(OAApplicationMode *)appMode
                       widgetParams:(NSDictionary *)widgetParams;
 {
     self = [super init];
@@ -32,9 +35,11 @@
     {
         self.customId = customId;
         _widgetType = widgetType;
+        _appMode = appMode;
         _settings = [OAAppSettings sharedManager];
         _preference = [self registerPreference:customId widgetParams:widgetParams];
         _sunPositionPreference = [self registerSunPositionPreference:customId widgetParams:widgetParams];
+        _twilightPreference = [self registerTwilightPreference:customId widgetParams:widgetParams];
     }
     return self;
 }
@@ -46,6 +51,11 @@
 
 - (OACommonSunPositionMode *)getSunPositionPreference {
     return _sunPositionPreference;
+}
+
+- (OACommonTwilightMode *)twilightPreference
+{
+    return _twilightPreference;
 }
 
 - (BOOL) isSunriseMode
@@ -137,7 +147,7 @@
 
 - (void) copyPrefs:(OAApplicationMode *)appMode customId:(NSString *)customId
 {
-    [[self registerPreference:customId widgetParams:nil] set:[_preference get:appMode] mode:appMode];
+    [self copyPrefsFromMode:appMode appMode:appMode customId:customId];
 }
 
 - (void)copyPrefsFromMode:(OAApplicationMode *)fromAppMode
@@ -146,6 +156,7 @@
 {
     [[self registerPreference:customId widgetParams:nil] set:[_preference get:fromAppMode] mode:appMode];
     [[self registerSunPositionPreference:customId widgetParams:nil] set:[_sunPositionPreference get:fromAppMode] mode:appMode];
+    [[self registerTwilightPreference:customId widgetParams:nil] set:[_twilightPreference get:fromAppMode] mode:appMode];
 }
 
 - (NSString *)getPrefId {
@@ -175,8 +186,31 @@
     {
         NSNumber *widgetValue = widgetParams[[self getPrefId]];
         if (widgetValue)
-            [preference set:widgetValue.intValue];
+            [preference set:widgetValue.intValue mode:[self appModeForWidgetParams:widgetParams]];
     }
+    return preference;
+}
+
+- (NSString *)twilightPrefId
+{
+    if (_widgetType == OAWidgetType.sunset)
+        return @"sunset_widget_twilight";
+    if (_widgetType == OAWidgetType.sunPosition)
+        return @"sun_position_widget_twilight";
+    return @"sunrise_widget_twilight";
+}
+
+- (OACommonTwilightMode *)registerTwilightPreference:(NSString *)customId widgetParams:(nullable NSDictionary *)widgetParams
+{
+    NSString *prefId = [self twilightPrefId];
+    if (customId.length > 0)
+        prefId = [prefId stringByAppendingString:customId];
+    
+    OACommonTwilightMode *preference = [[_settings registerTwilightModePreference:prefId defValue:TwilightModeSunriseSunset] makeProfile];
+    
+    id widgetValue = widgetParams[[self twilightPrefId]];
+    if ([widgetValue isKindOfClass:NSString.class])
+        [preference setValueFromString:widgetValue appMode:[self appModeForWidgetParams:widgetParams]];
     return preference;
 }
 
@@ -204,9 +238,15 @@
     {
         NSNumber *widgetValue = widgetParams[@"sun_position_widget_mode"];
         if (widgetValue)
-            [preference set:widgetValue.intValue];
+            [preference set:(EOASunPositionMode)widgetValue.intValue mode:[self appModeForWidgetParams:widgetParams]];
     }
     return preference;
+}
+
+- (OAApplicationMode *)appModeForWidgetParams:(NSDictionary *)widgetParams
+{
+    id selectedAppMode = widgetParams[@"selectedAppMode"];
+    return [selectedAppMode isKindOfClass:OAApplicationMode.class] ? selectedAppMode : _appMode;
 }
 
 @end

@@ -5848,6 +5848,78 @@ static NSString *kDestinationFirstKey = @"DESTINATION_FIRST";
 
 @end
 
+@implementation OACommonTwilightMode
+
+@dynamic defValue;
+
++ (instancetype)withKey:(NSString *)key defValue:(int)defValue
+{
+    OACommonTwilightMode *obj = [[OACommonTwilightMode alloc] init];
+    if (obj)
+    {
+        obj.key = key;
+        obj.defValue = defValue;
+    }
+    return obj;
+}
+
+- (void)setValueFromString:(NSString *)strValue appMode:(OAApplicationMode *)mode
+{
+    NSNumber *value = [self valueFromString:strValue appMode:mode];
+    if (value)
+        [super set:value.intValue mode:mode];
+}
+
+- (NSNumber *)valueFromString:(NSString *)string appMode:(OAApplicationMode *)mode
+{
+    static NSDictionary<NSString *, NSNumber *> *map;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        map = @{
+            @"SUNRISE_SUNSET": @(TwilightModeSunriseSunset),
+            @"CIVIL": @(TwilightModeCivil),
+            @"NAUTICAL": @(TwilightModeNautical),
+            @"ASTRONOMICAL": @(TwilightModeAstronomical)
+        };
+    });
+    return map[string];
+}
+
+- (NSString *)toStringValue:(OAApplicationMode *)mode
+{
+    return [self toStringFromValue:@([self get:mode])];
+}
+
+- (NSString *)toStringFromValue:(id)value
+{
+    if (![value isKindOfClass:NSNumber.class])
+        return @"SUNRISE_SUNSET";
+
+    switch ((TwilightMode) ((NSNumber *) value).intValue)
+    {
+        case TwilightModeCivil:
+            return @"CIVIL";
+        case TwilightModeNautical:
+            return @"NAUTICAL";
+        case TwilightModeAstronomical:
+            return @"ASTRONOMICAL";
+        default:
+            return @"SUNRISE_SUNSET";
+    }
+}
+
+- (void)resetToDefault
+{
+    int defaultValue = self.defValue;
+    NSObject *pDefault = [self profileDefaultValue:self.appMode];
+    if (pDefault)
+        defaultValue = ((NSNumber *) pDefault).intValue;
+
+    [self set:defaultValue];
+}
+
+@end
+
 @implementation OACommonGridFormat
 
 + (instancetype)withKey:(NSString *)key defValue:(NSString *)defValue
@@ -7688,6 +7760,18 @@ static NSString *kOfflineKey = @"OFFLINE";
             return (OACommonSunPositionMode *) [_registeredPreferences objectForKey:key];
         
         OACommonSunPositionMode *p = [OACommonSunPositionMode withKey:key defValue:defValue];
+        [self registerPreference:p forKey:key];
+        return p;
+    }
+}
+
+- (OACommonTwilightMode *)registerTwilightModePreference:(NSString *)key defValue:(int)defValue
+{
+    @synchronized(_registeredPreferences) {
+        if ([_registeredPreferences objectForKey:key])
+            return (OACommonTwilightMode *) [_registeredPreferences objectForKey:key];
+
+        OACommonTwilightMode *p = [OACommonTwilightMode withKey:key defValue:defValue];
         [self registerPreference:p forKey:key];
         return p;
     }

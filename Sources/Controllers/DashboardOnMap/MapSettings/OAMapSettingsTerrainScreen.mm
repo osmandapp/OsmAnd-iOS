@@ -32,8 +32,6 @@
 #import "OAAutoObserverProxy.h"
 #import "OALinks.h"
 #import "OASizes.h"
-#import "OAAppData.h"
-#import "OAObservable.h"
 #import <SafariServices/SafariServices.h>
 #import "GeneratedAssetSymbols.h"
 #import "OAPluginsHelper.h"
@@ -43,7 +41,7 @@
 static NSString *kCellTypeMap = @"MapCell";
 static NSString *kCellItemKey = @"kCellItemKey";
 
-static const CGFloat kRelief3DCellRowHeight = 48.3;
+static const CGFloat kModifyPaletteCellRowHeight = 48.3;
 
 typedef OsmAnd::ResourcesManager::ResourceType OsmAndResourceType;
 
@@ -57,7 +55,6 @@ typedef OsmAnd::ResourcesManager::ResourceType OsmAndResourceType;
 
 @implementation OAMapSettingsTerrainScreen
 {
-    OsmAndAppInstance _app;
     OAIAPHelper *_iapHelper;
     OATableDataModel *_data;
 
@@ -79,7 +76,6 @@ typedef OsmAnd::ResourcesManager::ResourceType OsmAndResourceType;
     if (self)
     {
         _data = [OATableDataModel model];
-        _app = [OsmAndApp instance];
         _iapHelper = [OAIAPHelper sharedInstance];
         _plugin = (OASRTMPlugin *) [OAPluginsHelper getPlugin:OASRTMPlugin.class];
         settingsScreen = EMapSettingsScreenTerrain;
@@ -106,11 +102,10 @@ typedef OsmAnd::ResourcesManager::ResourceType OsmAndResourceType;
     _minZoom = [_plugin getTerrainMinZoom];
     _maxZoom = [_plugin getTerrainMaxZoom];
 
-    BOOL isRelief3D = [OAIAPHelper isOsmAndProAvailable];
+    BOOL isOsmAndProAvailable = [OAIAPHelper isOsmAndProAvailable];
     BOOL isTerrainEbabled = [_plugin isTerrainLayerEnabled];
     BOOL isHillshade = [_terrainMode isHillshade];
     BOOL isSlope = [_terrainMode isSlope];
-    BOOL isTerrainShadows = [_terrainMode isTerrainShadows];
 
     OATableSectionData *switchSection = [_data createNewSection];
     [switchSection addRowFromDictionary:@{
@@ -153,8 +148,6 @@ typedef OsmAnd::ResourcesManager::ResourceType OsmAndResourceType;
             terrainTypeDesc = OALocalizedString(@"map_settings_hillshade_description");
         else if (isSlope)
             terrainTypeDesc = OALocalizedString(@"map_settings_slopes_description");
-        else if (isTerrainShadows)
-            terrainTypeDesc = OALocalizedString(@"terrain_shadows_descr");
         else
             terrainTypeDesc = OALocalizedString(@"height_legend_description");
         [titleSection addRowFromDictionary:@{
@@ -163,22 +156,19 @@ typedef OsmAnd::ResourcesManager::ResourceType OsmAndResourceType;
             kCellDescrKey : terrainTypeDesc,
         }];
 
-        if (!isTerrainShadows)
-        {
-            [titleSection addRowFromDictionary:@{
-                kCellKeyKey: @"gradientLegend",
-                kCellTypeKey : GradientChartCell.reuseIdentifier
-            }];
-            _paletteLegendIndexPath = [NSIndexPath indexPathForRow:[titleSection rowCount] - 1 inSection:[_data sectionCount] - 1];
+        [titleSection addRowFromDictionary:@{
+            kCellKeyKey: @"gradientLegend",
+            kCellTypeKey : GradientChartCell.reuseIdentifier
+        }];
+        _paletteLegendIndexPath = [NSIndexPath indexPathForRow:[titleSection rowCount] - 1 inSection:[_data sectionCount] - 1];
 
-            [titleSection addRowFromDictionary:@{
-                kCellKeyKey : @"modifyPalette",
-                kCellTypeKey : isRelief3D ? [OAValueTableViewCell getCellIdentifier] : [OAButtonTableViewCell getCellIdentifier],
-                kCellTitleKey : OALocalizedString(@"shared_string_modify"),
-                kCellSecondaryIconName : ACImageNameIcPaymentLabelPro,
-                @"purchased" : @(isRelief3D)
-            }];
-        }
+        [titleSection addRowFromDictionary:@{
+            kCellKeyKey : @"modifyPalette",
+            kCellTypeKey : isOsmAndProAvailable ? [OAValueTableViewCell getCellIdentifier] : [OAButtonTableViewCell getCellIdentifier],
+            kCellTitleKey : OALocalizedString(@"shared_string_modify"),
+            kCellSecondaryIconName : ACImageNameIcPaymentLabelPro,
+            @"purchased" : @(isOsmAndProAvailable)
+        }];
 
         OATableSectionData *appearanceSection = [_data createNewSection];
         appearanceSection.headerText = OALocalizedString(@"shared_string_appearance");
@@ -191,55 +181,15 @@ typedef OsmAnd::ResourcesManager::ResourceType OsmAndResourceType;
             kCellIconTintColor : [UIColor colorNamed:ACColorNameIconColorDefault],
             @"value" : [NSString stringWithFormat:@"%d%%", _terrainMode.transparencyPercent]
         }];
-        if (!isTerrainShadows)
-        {
-            [appearanceSection addRowFromDictionary:@{
-                kCellKeyKey : @"zoomLevels",
-                kCellTypeKey : [OAValueTableViewCell getCellIdentifier],
-                kCellTitleKey : OALocalizedString(@"shared_string_zoom_levels"),
-                kCellIconNameKey : ACImageNameIcCustomOverlayMap,
-                kCellIconTintColor : [UIColor colorNamed:ACColorNameIconColorDefault],
-                @"value" : [NSString stringWithFormat:@"%ld-%ld", _minZoom, _maxZoom]
-            }];
-        }
-
-        OATableSectionData *relief3DSection = [_data createNewSection];
-        NSString *typeKey;
-        if (isTerrainShadows)
-            typeKey = [OAValueTableViewCell reuseIdentifier];
-        else if (isRelief3D)
-            typeKey = [OASwitchTableViewCell reuseIdentifier];
-        else
-            typeKey = [OAButtonTableViewCell reuseIdentifier];
-        [relief3DSection addRowFromDictionary:@{
-            kCellKeyKey : @"relief3D",
-            kCellTypeKey : typeKey,
-            kCellTitleKey : OALocalizedString(@"shared_string_relief_3d"),
-            kCellIconNameKey : ACImageNameIcCustom3DRelief,
-            kCellIconTintColor : !isTerrainShadows && (![_plugin.enable3dMapsPref get] || !isRelief3D) ? [UIColor colorNamed:ACColorNameIconColorDisabled] : [UIColor colorNamed:ACColorNameIconColorSelected],
-            kCellSecondaryIconName : ACImageNameIcPaymentLabelPro,
-            @"value" : isTerrainShadows ? OALocalizedString(@"shared_string_on") : @([_plugin.enable3dMapsPref get]),
-            @"purchased" : @(isTerrainShadows || isRelief3D)
+        [appearanceSection addRowFromDictionary:@{
+            kCellKeyKey : @"zoomLevels",
+            kCellTypeKey : [OAValueTableViewCell getCellIdentifier],
+            kCellTitleKey : OALocalizedString(@"shared_string_zoom_levels"),
+            kCellIconNameKey : ACImageNameIcCustomOverlayMap,
+            kCellIconTintColor : [UIColor colorNamed:ACColorNameIconColorDefault],
+            @"value" : [NSString stringWithFormat:@"%ld-%ld", _minZoom, _maxZoom]
         }];
-        if ((isRelief3D && [_plugin.enable3dMapsPref get]) || isTerrainShadows)
-        {
-            double scaleValue = _app.data.verticalExaggerationScale;
-            NSString *alphaValueString = scaleValue <= kExaggerationDefScale ? OALocalizedString(@"shared_string_none") : (scaleValue < 1.0 ? [NSString stringWithFormat:@"x%.2f", scaleValue] : [NSString stringWithFormat:@"x%.1f", scaleValue]);
-            if (scaleValue > 1)
-                alphaValueString = [NSString stringWithFormat:@"x%.1f", scaleValue];
-            if (isTerrainShadows)
-                relief3DSection.footerText = OALocalizedString(@"terrain_shadows_footer_descr");
-            [relief3DSection addRowFromDictionary:@{
-                kCellKeyKey : @"vertical_exaggeration",
-                kCellTypeKey : isTerrainShadows && !isRelief3D ? [OAButtonTableViewCell reuseIdentifier] : [OAValueTableViewCell reuseIdentifier],
-                kCellTitleKey : OALocalizedString(@"vertical_exaggeration"),
-                kCellIconNameKey : ACImageNameIcCustomTerrainScale,
-                kCellIconTintColor : [UIColor colorNamed:scaleValue > 1 && isRelief3D ? ACColorNameIconColorSelected : ACColorNameIconColorDefault],
-                kCellSecondaryIconName : ACImageNameIcPaymentLabelPro,
-                @"value" : alphaValueString,
-                @"purchased" : @(isRelief3D)
-            }];
-        }
+
         if (_mapItems.count > 0)
         {
             OATableSectionData *availableMapsSection = [_data createNewSection];
@@ -310,7 +260,6 @@ typedef OsmAnd::ResourcesManager::ResourceType OsmAndResourceType;
 - (UIMenu *)createTerrainTypeMenuForCellButton:(UIButton *)button
 {
     NSMutableArray<UIMenuElement *> *menuElements = [NSMutableArray array];
-    UIMenuElement *terrainShadowsElement;
     NSMutableAttributedString *attributedString;
 
     __weak __typeof(self) weakSelf = self;
@@ -345,15 +294,12 @@ typedef OsmAnd::ResourcesManager::ResourceType OsmAndResourceType;
             [attributedString appendAttributedString:attachmentString];
         }
 
-        if (mode.type == TerrainTypeTerrainShadows)
-            terrainShadowsElement = action;
-        else
-            [menuElements addObject:action];
+        [menuElements addObject:action];
     }
 
     if (attributedString)
         [button setAttributedTitle:attributedString forState:UIControlStateNormal];
-    return [UIMenu composedMenuFrom:@[menuElements, @[terrainShadowsElement]]];
+    return [UIMenu menuWithChildren:menuElements];
 }
 
 - (void)setupDownloadingCellHelper
@@ -391,9 +337,8 @@ typedef OsmAnd::ResourcesManager::ResourceType OsmAndResourceType;
 - (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath
 {
     OATableRowData *item =  [_data itemForIndexPath:indexPath];
-    if (([item.key isEqualToString:@"relief3D"] || [item.key isEqualToString:@"modifyPalette"])
-        && ![item.cellType isEqualToString:[OAValueTableViewCell getCellIdentifier]])
-        return kRelief3DCellRowHeight;
+    if ([item.key isEqualToString:@"modifyPalette"] && ![item.cellType isEqualToString:[OAValueTableViewCell getCellIdentifier]])
+        return kModifyPaletteCellRowHeight;
     return UITableViewAutomaticDimension;
 }
 
@@ -432,7 +377,7 @@ typedef OsmAnd::ResourcesManager::ResourceType OsmAndResourceType;
         }
         if (cell)
         {
-            cell.accessoryType = [item.key isEqualToString:@"relief3D"] ? UITableViewCellAccessoryNone : UITableViewCellAccessoryDisclosureIndicator;
+            cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
             cell.titleLabel.text = item.title;
             cell.valueLabel.text = [item stringForKey:@"value"];
             [cell leftIconVisibility:item.iconName.length > 0];
@@ -590,8 +535,6 @@ typedef OsmAnd::ResourcesManager::ResourceType OsmAndResourceType;
         terrainParametersScreen = [[OAMapSettingsTerrainParametersViewController alloc] initWithSettingsType:EOATerrainSettingsTypeVisibility];
     else if ([item.key isEqualToString:@"zoomLevels"])
         terrainParametersScreen = [[OAMapSettingsTerrainParametersViewController alloc] initWithSettingsType:EOATerrainSettingsTypeZoomLevels];
-    else if ([item.key isEqualToString:@"vertical_exaggeration"])
-        terrainParametersScreen = [[OAMapSettingsTerrainParametersViewController alloc] initWithSettingsType:EOATerrainSettingsTypeVerticalExaggeration];
     else if ([item.key isEqualToString:@"modifyPalette"] && [item boolForKey:@"purchased"])
         terrainParametersScreen = [[OAMapSettingsTerrainParametersViewController alloc] initWithSettingsType:EOATerrainSettingsTypePalette];
     if (terrainParametersScreen)
@@ -640,13 +583,8 @@ typedef OsmAnd::ResourcesManager::ResourceType OsmAndResourceType;
         if (!isOn)
             _availableMapsSection = -1;
     }
-    else if ([item.key isEqualToString:@"relief3D"])
-    {
-        [_plugin.enable3dMapsPref set:isOn];
-    }
 
     [self updateAvailableMaps];
-    [[_app updateGpxTracksOnMapObservable] notifyEvent];
 }
 
 - (void)showChoosePlanScreen

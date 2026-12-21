@@ -4038,9 +4038,7 @@
 "obd_alt_battery_voltage_desc" = "顯示 OBD 適配器上的電壓水平";
 "visualization" = "視覺化";
 "terrain_shadows" = "地形陰影";
-"terrain_shadows_footer_descr" = "3D地形功能已自動啟用，因為它是渲染地形陰影所需的";
 "download_roads_only_maps" = "只有道路的地圖";
-"terrain_shadows_descr" = "套用到 3D 地形的即時動態陰影，在最小的效能影響下突顯地景地理形狀。";
 "shared_string_ratio" = "比例";
 "add_palette" = "新增色盤";
 "dismiss_changes_descr" = "所有變動都會被放棄。";

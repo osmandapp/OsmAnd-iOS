@@ -4073,9 +4073,7 @@
 "show_expand_button" = "Schaltfläche „Erweitern“ anzeigen";
 "bicycle_width_limit_description" = "Fahrradbreite angeben, um schmale Radwege zu vermeiden.";
 "pause_spoken_audio" = "Sprachausgabe pausieren";
-"terrain_shadows_footer_descr" = "3D-Relief wird automatisch aktiviert, da es erforderlich ist, um Geländeschattierungen darzustellen";
 "obd_alt_battery_voltage_desc" = "Zeigt den Spannungspegel am OBD-Adapter an";
-"terrain_shadows_descr" = "Dynamische Schattierung in Echtzeit für 3D-Gelände. Hebt den Geländeverlauf hervor bei minimaler Beeinträchtigung der Leistung.";
 "download_roads_only_maps" = "Reine Straßenkarte";
 "shared_string_allow" = "Zulassen";
 "add_palette" = "Palette hinzufügen";

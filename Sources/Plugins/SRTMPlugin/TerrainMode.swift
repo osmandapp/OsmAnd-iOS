@@ -160,8 +160,7 @@ final class TerrainMode: NSObject {
 
         var newTerrainModes = [
             TerrainMode(defaultKey, type: .hillshade, translateName: localizedString("shared_string_hillshade")),
-            TerrainMode(defaultKey, type: .slope, translateName: localizedString("shared_string_slope")),
-            TerrainMode(defaultKey, type: .terrainShadows, translateName: localizedString("terrain_shadows"))
+            TerrainMode(defaultKey, type: .slope, translateName: localizedString("shared_string_slope"))
         ]
         let prefixes = [
             Pair(hillshadePrefix, TerrainType.hillshade),

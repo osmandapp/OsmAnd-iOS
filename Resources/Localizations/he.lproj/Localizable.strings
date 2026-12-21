@@ -4224,8 +4224,6 @@
 "show_debug_tile" = "הצגת פרטי אריח";
 "visualization" = "המחשה";
 "terrain_shadows" = "צללי תוואי שטח";
-"terrain_shadows_descr" = "הצללה דינמית בזמן אמת לתוואי שטח בתלת־ממד. מדגישה את הגאומטריה של הנוף עם השפעה מזערית על הביצועים.";
-"terrain_shadows_footer_descr" = "התבליט התלת־ממדי מופעל אוטומטית, כיוון שהוא נדרש לעיבוד צללי תוואי השטח";
 "pause_spoken_audio" = "השהיית שמע מדובר";
 "download_roads_only_maps" = "מפה עם דרכים בלבד";
 "private_access_routing_req_short" = "היעד שלך נמצא באזור פרטי. לאפשר שימוש בדרכים פרטיות?";

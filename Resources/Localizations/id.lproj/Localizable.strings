@@ -4324,8 +4324,6 @@
 "show_expand_button" = "Tampilkan tombol perluas";
 "visualization" = "Visualisasi";
 "terrain_shadows" = "Bayangan medan";
-"terrain_shadows_descr" = "Peneduhan dinamis waktu nyata untuk medan 3D. Menonjolkan geometri lanskap dengan dampak performa minimal.";
-"terrain_shadows_footer_descr" = "Relief 3D diaktifkan secara otomatis karena diperlukan untuk merender Bayangan medan";
 "route_members" = "Anggota";
 "route_part_of" = "Bagian dari";
 "multipoligon_related" = "Terkait";

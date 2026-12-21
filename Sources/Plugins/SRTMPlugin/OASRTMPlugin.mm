@@ -28,6 +28,7 @@ static NSString * const PLUGIN_ID = kInAppId_Addon_Srtm;
 static NSString * const kEnable3dMapsPrefName = @"enable_3d_maps";
 static NSString * const kTerrainModePrefName = @"terrain_mode";
 static NSString * const kTerrainEnabledPrefName = @"terrain_layer";
+static NSString * const kTerrainShadowsIntensityPrefName = @"terrain_shadows_intensity";
 static NSString * const kEnable3dMapObjectsName = @"enable_3d_map_objects";
 static NSString * const kBuildings3dAlphaPrefName = @"3d_buildings_alpha";
 static NSString * const kBuildings3dViewDistancePrefName = @"3d_buildings_view_distance";
@@ -42,6 +43,9 @@ NSInteger const terrainMinSupportedZoom = 4;
 NSInteger const terrainMaxSupportedZoom = 19;
 NSInteger const hillshadeDefaultTrasparency = 100;
 NSInteger const defaultTrasparency = 80;
+NSInteger const terrainShadowsMinIntensity = 10;
+NSInteger const terrainShadowsMaxIntensity = 100;
+NSInteger const terrainShadowsDefIntensity = 40;
 NSInteger const kDefaultBuildings3DColor = 0x666666;
 NSInteger const buildings3DViewDistanceDefValue = 1;
 double const buildings3DAlphaDefValue = 0.5;
@@ -69,6 +73,7 @@ double const buildings3DAlphaDefValue = 0.5;
         _terrainEnabledPref = [[self registerBooleanPreference:kTerrainEnabledPrefName defValue:YES] makeProfile];
         NSArray<TerrainMode *> *tms = TerrainMode.values;
         _terrainModeTypePref = [[self registerStringPreference:kTerrainModePrefName defValue:tms.count == 0 ? @"" : [tms.firstObject getKeyName]] makeProfile];
+        _terrainShadowsIntensityPref = [[self registerIntPreference:kTerrainShadowsIntensityPrefName defValue:terrainShadowsDefIntensity] makeProfile];
 
         [[NSNotificationCenter defaultCenter] addObserver:self
                                                  selector:@selector(onProfileSettingSet:)
@@ -133,7 +138,6 @@ double const buildings3DAlphaDefValue = 0.5;
 - (void)setTerrainLayerEnabled:(BOOL)enabled
 {
     [_terrainEnabledPref set:enabled];
-    [[[OsmAndApp instance] updateGpxTracksOnMapObservable] notifyEvent];
 }
 
 - (void)set3dMapObjectsEnabled:(BOOL)enabled
@@ -240,7 +244,7 @@ double const buildings3DAlphaDefValue = 0.5;
 
 - (BOOL)is3DMapsEnabled
 {
-    return ([self isHeightmapEnabled] && [_enable3dMapsPref get]) || [[TerrainMode byKey:[_terrainModeTypePref get]] isTerrainShadows];
+    return [self isHeightmapEnabled] && [_enable3dMapsPref get];
 }
 
 - (void)set3DMapsEnabled:(BOOL)enabled
@@ -254,23 +258,42 @@ double const buildings3DAlphaDefValue = 0.5;
     return [[TerrainMode byKey:[_terrainModeTypePref get]] isHillshade];
 }
 
-- (BOOL)isTerrainShadowsMode
+- (BOOL)isReliefShadedByHillshade
 {
-    return [[TerrainMode byKey:[_terrainModeTypePref get]] isTerrainShadows];
+    return [self isEnabled] && [self isTerrainLayerEnabled] && [self isHillshadeMode];
 }
 
-- (int)terrainShadowsOpacity
+- (BOOL)isTerrainShadowsEnabled
 {
-    return [[TerrainMode byKey:[_terrainModeTypePref get]] getTransparency];
+    return [self is3DMapsEnabled] && ![self isReliefShadedByHillshade];
+}
+
+- (NSInteger)terrainShadowsIntensity
+{
+    return MIN(terrainShadowsMaxIntensity, MAX(terrainShadowsMinIntensity, [_terrainShadowsIntensityPref get]));
+}
+
+- (NSString *)terrainShadowsDescription
+{
+    if ([self isReliefShadedByHillshade])
+        return OALocalizedString(@"shared_string_off");
+    
+    return [NSNumberFormatter.percentFormatter stringFromNumber:@([self terrainShadowsIntensity] / 100.0)];
 }
 
 - (void)onProfileSettingSet:(NSNotification *)notification
 {
     NSSet<NSString *> *preferenceKeys = notification.userInfo[kPreferenceKeysUserInfoKey];
-    if (preferenceKeys && [preferenceKeys containsObject:_enable3dMapsPref.key])
+    BOOL relief3DChanged = [preferenceKeys containsObject:_enable3dMapsPref.key];
+    if (relief3DChanged || [preferenceKeys containsObject:_terrainShadowsIntensityPref.key])
     {
         dispatch_async(dispatch_get_main_queue(), ^{
-            [OARootViewController.instance.mapPanel.mapViewController recreateHeightmapProvider];
+            OAMapViewController *mapViewController = OARootViewController.instance.mapPanel.mapViewController;
+            [mapViewController runWithRenderSync:^{
+                if (relief3DChanged)
+                    [mapViewController recreateHeightmapProvider];
+                [mapViewController updateElevationConfiguration];
+            }];
         });
     }
 }

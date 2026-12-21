@@ -12,6 +12,8 @@ extern NSInteger const terrainMinSupportedZoom;
 extern NSInteger const terrainMaxSupportedZoom;
 extern NSInteger const hillshadeDefaultTrasparency;
 extern NSInteger const defaultTrasparency;
+extern NSInteger const terrainShadowsMinIntensity;
+extern NSInteger const terrainShadowsMaxIntensity;
 
 @class OACommonBoolean, OACommonDouble, OACommonInteger, OACommonString, TerrainMode;
 
@@ -29,6 +31,7 @@ extern NSInteger const defaultTrasparency;
 @property(nonatomic, strong) OACommonString *buildings3dColorPref;
 @property (nonatomic) OACommonBoolean *terrainEnabledPref;
 @property (nonatomic) OACommonString *terrainModeTypePref;
+@property (nonatomic) OACommonInteger *terrainShadowsIntensityPref;
 
 - (TerrainMode *)getTerrainMode;
 - (void)setTerrainMode:(TerrainMode *)mode;
@@ -51,7 +54,9 @@ extern NSInteger const defaultTrasparency;
 - (BOOL)is3DMapsEnabled;
 - (void)set3DMapsEnabled:(BOOL)enabled;
 - (BOOL)isHillshadeMode;
-- (BOOL)isTerrainShadowsMode;
-- (int)terrainShadowsOpacity;
+- (BOOL)isReliefShadedByHillshade;
+- (BOOL)isTerrainShadowsEnabled;
+- (NSInteger)terrainShadowsIntensity;
+- (NSString *)terrainShadowsDescription;
 
 @end

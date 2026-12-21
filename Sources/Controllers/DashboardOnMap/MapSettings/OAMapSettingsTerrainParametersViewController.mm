@@ -85,6 +85,9 @@ static const NSInteger kElevationMaxMeters = 2000;
     double _baseVerticalExaggerationScale;
     double _currentVerticalExaggerationScale;
 
+    NSInteger _baseTerrainShadowsIntensity;
+    NSInteger _currentTerrainShadowsIntensity;
+
     double _baseGPXVerticalExaggerationScale;
     double _currentGPXVerticalExaggerationScale;
 
@@ -131,6 +134,11 @@ static const NSInteger kElevationMaxMeters = 2000;
     {
         _baseVerticalExaggerationScale = _app.data.verticalExaggerationScale;
         _currentVerticalExaggerationScale = _baseVerticalExaggerationScale;
+    }
+    else if (_terrainType == EOATerrainSettingsTypeTerrainShadows)
+    {
+        _baseTerrainShadowsIntensity = [_plugin terrainShadowsIntensity];
+        _currentTerrainShadowsIntensity = _baseTerrainShadowsIntensity;
     }
     else if (_terrainType == EOATerrainSettingsTypePalette)
     {
@@ -282,6 +290,9 @@ static const NSInteger kElevationMaxMeters = 2000;
         case EOAGPXSettingsTypeVerticalExaggeration:
             result = OALocalizedString(@"vertical_exaggeration");
             break;
+        case EOATerrainSettingsTypeTerrainShadows:
+            result = OALocalizedString(@"terrain_shadows");
+            break;
         case EOAGPXSettingsTypeWallHeight:
             result = OALocalizedString(@"wall_height");
             break;
@@ -311,6 +322,9 @@ static const NSInteger kElevationMaxMeters = 2000;
         case EOATerrainSettingsTypeVerticalExaggeration:
             result = OALocalizedString(@"vertical_exaggeration_description");
             break;
+        case EOATerrainSettingsTypeTerrainShadows:
+            result = OALocalizedString(@"terrain_shadows_description");
+            break;
         case EOAGPXSettingsTypeWallHeight:
             result = OALocalizedString(@"wall_height_description");
             break;
@@ -331,6 +345,14 @@ static const NSInteger kElevationMaxMeters = 2000;
             kCellKeyKey : @"verticalExaggerationSlider",
             kCellTypeKey : [OATitleSliderTableViewCell reuseIdentifier],
             kCellTitleKey : OALocalizedString(@"shared_string_scale")
+        }];
+    }
+    else if (_terrainType == EOATerrainSettingsTypeTerrainShadows)
+    {
+        [topSection addRowFromDictionary:@{
+            kCellKeyKey : @"terrainShadowsSlider",
+            kCellTypeKey : [OATitleSliderTableViewCell reuseIdentifier],
+            kCellTitleKey : OALocalizedString(@"terrain_shadows")
         }];
     }
     else if (_terrainType == EOAGPXSettingsTypeWallHeight)
@@ -456,7 +478,7 @@ static const NSInteger kElevationMaxMeters = 2000;
 - (CGFloat)initialMenuHeight
 {
     CGFloat divider = 2.0;
-    if (_terrainType == EOATerrainSettingsTypeVerticalExaggeration || _terrainType == EOAGPXSettingsTypeVerticalExaggeration || _terrainType == EOAGPXSettingsTypeWallHeight)
+    if (_terrainType == EOATerrainSettingsTypeVerticalExaggeration || _terrainType == EOATerrainSettingsTypeTerrainShadows || _terrainType == EOAGPXSettingsTypeVerticalExaggeration || _terrainType == EOAGPXSettingsTypeWallHeight)
     {
         divider = 2.5;
     }
@@ -514,6 +536,8 @@ static const NSInteger kElevationMaxMeters = 2000;
         [_terrainMode setZoomValuesWithMinZoom:(int32_t) _baseMinZoom maxZoom:(int32_t) _baseMaxZoom];
     else if (_terrainType == EOATerrainSettingsTypeVerticalExaggeration && _baseVerticalExaggerationScale != _currentVerticalExaggerationScale)
         _app.data.verticalExaggerationScale = _baseVerticalExaggerationScale;
+    else if (_terrainType == EOATerrainSettingsTypeTerrainShadows && _baseTerrainShadowsIntensity != _currentTerrainShadowsIntensity)
+        [_plugin.terrainShadowsIntensityPref set:(int)_baseTerrainShadowsIntensity];
     else if (_terrainType == EOATerrainSettingsTypePalette && ((_basePaletteColorItem && _currentPaletteColorItem && ![_basePaletteColorItem.id isEqualToString:_currentPaletteColorItem.id]) || _isDefaultColorRestored))
         [self setPaletteColorItem:_basePaletteColorItem];
     else if (_terrainType == EOATerrainSettingsTypeCoordinatesGridColor && (![_appearanceCollection isSameColorValue:_baseDayColorItem secondItem:_currentDayColorItem] || ![_appearanceCollection isSameColorValue:_baseNightColorItem secondItem:_currentNightColorItem]))
@@ -699,6 +723,21 @@ static const NSInteger kElevationMaxMeters = 2000;
     return NO;
 }
 
+- (BOOL)resetTerrainShadowsIntensity
+{
+    NSInteger defaultIntensity = _plugin.terrainShadowsIntensityPref.defValue;
+    if (_currentTerrainShadowsIntensity != defaultIntensity)
+    {
+        _currentTerrainShadowsIntensity = defaultIntensity;
+        _isValueChange = _baseTerrainShadowsIntensity != _currentTerrainShadowsIntensity;
+        [_plugin.terrainShadowsIntensityPref set:(int)_currentTerrainShadowsIntensity];
+        [self updateApplyButton];
+        return YES;
+    }
+
+    return NO;
+}
+
 - (void)applyCurrentVisibility
 {
     _terrainMode.alpha = _currentAlpha;
@@ -782,6 +821,8 @@ static const NSInteger kElevationMaxMeters = 2000;
         wasReset = [self resetZoomLevels];
     else if (_terrainType == EOATerrainSettingsTypeVerticalExaggeration)
         wasReset = [self resetVerticalExaggerationValues];
+    else if (_terrainType == EOATerrainSettingsTypeTerrainShadows)
+        wasReset = [self resetTerrainShadowsIntensity];
     else if (_terrainType == EOATerrainSettingsTypePalette)
         wasReset = [self resetPalette];
     else if (_terrainType == EOATerrainSettingsTypeCoordinatesGridColor)
@@ -854,6 +895,18 @@ static const NSInteger kElevationMaxMeters = 2000;
         [self updateApplyButton];
         return;
     }
+    if (_terrainType == EOATerrainSettingsTypeTerrainShadows)
+    {
+        NSInteger value = (NSInteger)slider.value;
+        if (_currentTerrainShadowsIntensity != value)
+        {
+            _currentTerrainShadowsIntensity = value;
+            _isValueChange = _baseTerrainShadowsIntensity != _currentTerrainShadowsIntensity;
+            [_plugin.terrainShadowsIntensityPref set:(int)_currentTerrainShadowsIntensity];
+            [self updateApplyButton];
+        }
+        return;
+    }
     if (_terrainType == EOAGPXSettingsTypeVerticalExaggeration)
     {
         CGFloat step = 0.1;
@@ -915,6 +968,10 @@ static const NSInteger kElevationMaxMeters = 2000;
     {
         return value <= 1 ? OALocalizedString(@"shared_string_none") : [NSString stringWithFormat:@"x%.1f", value];
     }
+    else if (_terrainType == EOATerrainSettingsTypeTerrainShadows)
+    {
+        return [NSNumberFormatter.percentFormatter stringFromNumber:@((NSInteger)value / 100.0)];
+    }
     else if (_terrainType == EOAGPXSettingsTypeVerticalExaggeration)
     {
         return value <= 0.25 ? OALocalizedString(@"shared_string_none") : (value < 1.0 ? [NSString stringWithFormat:@"x%.2f", value] : [NSString stringWithFormat:@"x%.1f", value]);
@@ -969,6 +1026,18 @@ static const NSInteger kElevationMaxMeters = 2000;
             ? _app.data.verticalExaggerationScale
             : _currentGPXVerticalExaggerationScale;
 
+            cell.valueLabel.text = [self sliderValueString:cell.sliderView.value];
+        }
+        else if (_terrainType == EOATerrainSettingsTypeTerrainShadows)
+        {
+            __weak OATitleSliderTableViewCell *weakCell = cell;
+            __weak __typeof(self) weakSelf = self;
+            cell.updateValueCallback = ^(float value) {
+                weakCell.valueLabel.text = [weakSelf sliderValueString:value];
+            };
+            cell.sliderView.minimumValue = terrainShadowsMinIntensity;
+            cell.sliderView.maximumValue = terrainShadowsMaxIntensity;
+            cell.sliderView.value = _currentTerrainShadowsIntensity;
             cell.valueLabel.text = [self sliderValueString:cell.sliderView.value];
         }
         else if (_terrainType == EOAGPXSettingsTypeWallHeight)

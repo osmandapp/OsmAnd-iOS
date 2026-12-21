@@ -753,6 +753,17 @@
     return @"";
 }
 
+- (NSString *)descriptionForKey:(NSString *)key
+{
+    OASRTMPlugin *plugin = (OASRTMPlugin *) [OAPluginsHelper getPlugin:OASRTMPlugin.class];
+    if ([key isEqualToString:@"terrain_layer"])
+        return [[plugin getTerrainMode] getDescription];
+    if ([key isEqualToString:@"3d_relief"] && [plugin.enable3dMapsPref get])
+        return [NSString stringWithFormat:OALocalizedString(@"ltr_or_rtl_combine_via_space"), OALocalizedString(@"terrain_shadows"), [plugin terrainShadowsDescription]];
+    
+    return nil;
+}
+
 - (BOOL)isEnabled:(NSString *)key index:(NSInteger)index
 {
     if ([key isEqualToString:@"favorites"])
@@ -1043,7 +1054,9 @@
     else if ([item[@"type"] isEqualToString:OASwitchTableViewCell.reuseIdentifier])
     {
         OASwitchTableViewCell *cell = (OASwitchTableViewCell *)[tableView dequeueReusableCellWithIdentifier:OASwitchTableViewCell.reuseIdentifier forIndexPath:indexPath];
-        [cell descriptionVisibility:NO];
+        NSString *description = [self descriptionForKey:item[@"key"]];
+        cell.descriptionLabel.text = description;
+        [cell descriptionVisibility:description.length > 0];
         cell.selectionStyle = hasOptions ? UITableViewCellSelectionStyleDefault : UITableViewCellSelectionStyleNone;
         cell.separatorInset = UIEdgeInsetsMake(0., [OAUtilities getLeftMargin] + (isLastGroupIndex ? kPaddingOnSideOfContent : kPaddingToLeftOfContentWithIcon), 0., 0.);
         [cell dividerVisibility:![item[@"key"] isEqualToString:@"nautical_depth"] ? hasOptions : NO];
@@ -1202,6 +1215,8 @@
         mapSettingsViewController = [[OAMapSettingsViewController alloc] initWithSettingsScreen:EMapSettingsScreenTerrain];
     else if ([item[@"key"] isEqualToString:@"3d_relief"] && !isPromoButton)
         mapSettingsViewController = [[OAMapSettingsViewController alloc] initWithSettingsScreen:EMapSettingsScreenRelief3D];
+    else if ([item[@"key"] isEqualToString:@"3d_relief"])
+        [OAChoosePlanHelper showChoosePlanScreenWithFeature:OAFeature.RELIEF_3D navController:[OARootViewController instance].navigationController];
     else if ([item[@"key"] isEqualToString:@"3d_buildings"])
         mapSettingsViewController = [[OAMapSettingsViewController alloc] initWithSettingsScreen:EMapSettingsScreenBuildings3DVisibility];
     else if ([item[@"key"] isEqualToString:@"overlay_layer"])
@@ -1329,8 +1344,15 @@
     else if ([item[@"key"] hasPrefix:@"filtered_"])
         [self filteredBooleanMapStyleParamChanged:switchView.isOn key:item[@"key"]];
 
+    NSMutableArray<NSIndexPath *> *indexPaths = [NSMutableArray arrayWithObject:indexPath];
+    if ([item[@"key"] isEqualToString:@"terrain_layer"])
+    {
+        NSInteger relief3DRow = [[tableData[indexPath.section][@"cells"] valueForKey:@"key"] indexOfObject:@"3d_relief"];
+        [indexPaths addObject:[NSIndexPath indexPathForRow:relief3DRow inSection:indexPath.section]];
+    }
+
     [tblView beginUpdates];
-    [tblView reloadRowsAtIndexPaths:@[indexPath] withRowAnimation:UITableViewRowAnimationAutomatic];
+    [tblView reloadRowsAtIndexPaths:indexPaths withRowAnimation:UITableViewRowAnimationAutomatic];
     [tblView endUpdates];
 }
 

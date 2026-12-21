@@ -106,7 +106,6 @@
         {
             [self.mapView resetProviderFor:self.layerIndex];
         }
-        [self.mapView setElevationScaleFactor:[_plugin isHeightmapEnabled] ? self.app.data.verticalExaggerationScale : kExaggerationDefScale];
         return YES;
     }
     return NO;
@@ -116,8 +115,6 @@
 {
     dispatch_async(dispatch_get_main_queue(), ^{
         [self updateTerrainLayer];
-        if ([_plugin isTerrainLayerEnabled])
-            [self onVerticalExaggerationScaleChanged];
     });
 }
 
@@ -129,7 +126,10 @@
             [self.mapView resetProviderFor:self.layerIndex];
             _layerProvider.reset();
         }
-        [self.mapViewController recreateHeightmapProvider];
+
+        if (self.mapView.heightmapSupported != [_plugin is3DMapsEnabled])
+            [self.mapViewController recreateHeightmapProvider];
+        
         [self.mapViewController updateElevationConfiguration];
     }];
 }
@@ -165,23 +165,13 @@
         if (terrainEnabledChanged || terrainModeChanged || zoomChanged)
         {
             [self updateTerrainLayer];
-            if (_plugin.terrainModeTypePref && (terrainEnabledChanged || terrainModeChanged))
-                [self onVerticalExaggerationScaleChanged];
         }
         else if (transparencyChanged)
         {
             [self.mapViewController runWithRenderSync:^{
-                if ([_terrainMode isTerrainShadows])
-                {
-                    [self.mapViewController updateElevationConfiguration];
-                    [self onVerticalExaggerationScaleChanged];
-                }
-                else
-                {
-                    OsmAnd::MapLayerConfiguration config;
-                    config.setOpacityFactor(_terrainMode.alpha);
-                    [self.mapView setMapLayerConfiguration:self.layerIndex configuration:config forcedUpdate:NO];
-                }
+                OsmAnd::MapLayerConfiguration config;
+                config.setOpacityFactor(_terrainMode.alpha);
+                [self.mapView setMapLayerConfiguration:self.layerIndex configuration:config forcedUpdate:NO];
             }];
         }
     });

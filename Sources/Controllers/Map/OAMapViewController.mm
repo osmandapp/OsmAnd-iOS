@@ -2817,15 +2817,16 @@ static char kMapSourceUpdateQueueKey;
     BOOL hasSrtmPlugin = srtmPlugin != nil;
     float buildings3DAlpha = hasSrtmPlugin ? (float) [srtmPlugin.buildings3dAlphaPref get] : 0.0f;
     int buildings3DDetalization = hasSrtmPlugin ? (int) [srtmPlugin.buildings3dViewDistancePref get] : 0;
-    BOOL heightmapSupported = enabledSrtmPlugin && [enabledSrtmPlugin is3DMapsEnabled] && [enabledSrtmPlugin isTerrainLayerEnabled];
+    BOOL heightmapSupported = enabledSrtmPlugin && [enabledSrtmPlugin is3DMapsEnabled];
     std::shared_ptr<OsmAnd::IMapElevationDataProvider> heightmapProvider;
     if (heightmapSupported)
         heightmapProvider = std::make_shared<OsmAnd::SqliteHeightmapTileProvider>(_geoTiffCollection, elevationDataTileSize);
 
     OsmAnd::ElevationConfiguration elevationConfiguration;
-    if (enabledSrtmPlugin && [enabledSrtmPlugin isTerrainLayerEnabled] && [enabledSrtmPlugin isTerrainShadowsMode])
+    elevationConfiguration.setZScaleFactor(_app.data.verticalExaggerationScale);
+    if (enabledSrtmPlugin && [enabledSrtmPlugin isTerrainShadowsEnabled])
     {
-        elevationConfiguration.setVisualizationAlpha([enabledSrtmPlugin terrainShadowsOpacity] / 255.0);
+        elevationConfiguration.setVisualizationAlpha([enabledSrtmPlugin terrainShadowsIntensity] / 100.0);
     }
     else
     {
@@ -2958,7 +2959,7 @@ static char kMapSourceUpdateQueueKey;
 - (void) recreateHeightmapProvider
 {
     OASRTMPlugin *plugin = (OASRTMPlugin *) [OAPluginsHelper getEnabledPlugin:OASRTMPlugin.class];
-    if (!plugin || ![plugin is3DMapsEnabled] || ![plugin isTerrainLayerEnabled])
+    if (!plugin || ![plugin is3DMapsEnabled])
     {
         _mapView.heightmapSupported = NO;
         [_mapView resetElevationDataProvider:YES];
@@ -3031,9 +3032,10 @@ static char kMapSourceUpdateQueueKey;
 {
     OASRTMPlugin *plugin = (OASRTMPlugin *) [OAPluginsHelper getEnabledPlugin:OASRTMPlugin.class];
     OsmAnd::ElevationConfiguration elevationConfiguration;
-    if (plugin && [plugin isTerrainLayerEnabled] && [plugin isTerrainShadowsMode])
+    elevationConfiguration.setZScaleFactor(_app.data.verticalExaggerationScale);
+    if (plugin && [plugin isTerrainShadowsEnabled])
     {
-        elevationConfiguration.setVisualizationAlpha([plugin terrainShadowsOpacity] / 255.0);
+        elevationConfiguration.setVisualizationAlpha([plugin terrainShadowsIntensity] / 100.0);
     }
     else
     {

@@ -2096,7 +2096,7 @@ colorizationScheme:(int)colorizationScheme
 
 - (BOOL)is3DMapsEnabled
 {
-    return _plugin && [_plugin is3DMapsEnabled] && [_plugin isTerrainLayerEnabled];
+    return [_plugin isEnabled] && [_plugin is3DMapsEnabled];
 }
 
 #pragma mark - OAContextMenuProvider

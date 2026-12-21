@@ -12,6 +12,8 @@ private enum RowKey: String {
     case showHideRelief3D
     case enabled
     case verticalExaggeration
+    case terrainShadows
+    case disabled
 }
 
 @objcMembers
@@ -66,6 +68,17 @@ final class MapSettingsRelief3DScreen: NSObject, OAMapSettingsScreen {
         verticalExaggerationRow.icon = .icCustomTerrainScale
         verticalExaggerationRow.iconTintColor = isExaggerated ? .iconColorSelected : .iconColorDefault
         verticalExaggerationRow.descr = isExaggerated ? String(format: "x%.1f", exaggerationScale) : localizedString("shared_string_none")
+        
+        let isShadedByHillshade = srtmPlugin?.isReliefShadedByHillshade() ?? false
+        let terrainShadowsRow = settingsSection.createNewRow()
+        terrainShadowsRow.cellType = OAValueTableViewCell.reuseIdentifier
+        terrainShadowsRow.key = RowKey.terrainShadows.rawValue
+        terrainShadowsRow.title = localizedString("terrain_shadows")
+        terrainShadowsRow.icon = .icCustomTerrain
+        terrainShadowsRow.iconTintColor = isShadedByHillshade ? .iconColorDisabled : .iconColorSelected
+        terrainShadowsRow.descr = srtmPlugin?.terrainShadowsDescription()
+        terrainShadowsRow.setObj(isShadedByHillshade, forKey: RowKey.disabled.rawValue)
+        settingsSection.footerText = localizedString(isShadedByHillshade ? "terrain_shadows_hillshade_footer" : "terrain_shadows_footer")
     }
     
     func numberOfSections(in tableView: UITableView) -> Int {
@@ -74,6 +87,10 @@ final class MapSettingsRelief3DScreen: NSObject, OAMapSettingsScreen {
     
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         Int(data.rowCount(UInt(section)))
+    }
+    
+    func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
+        data.sectionData(for: UInt(section)).footerText
     }
     
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
@@ -89,9 +106,12 @@ final class MapSettingsRelief3DScreen: NSObject, OAMapSettingsScreen {
             return cell
         }
         if item.cellType == OAValueTableViewCell.reuseIdentifier, let cell = tableView.dequeueReusableCell(withIdentifier: OAValueTableViewCell.reuseIdentifier, for: indexPath) as? OAValueTableViewCell {
-            cell.accessoryType = .disclosureIndicator
+            let isDisabled = item.bool(forKey: RowKey.disabled.rawValue)
+            cell.isUserInteractionEnabled = !isDisabled
+            cell.accessoryType = isDisabled ? .none : .disclosureIndicator
             cell.descriptionVisibility(false)
             cell.titleLabel.text = item.title
+            cell.titleLabel.textColor = isDisabled ? .textColorSecondary : .textColorPrimary
             cell.valueLabel.text = item.descr
             cell.leftIconView.image = item.icon
             cell.leftIconView.tintColor = item.iconTintColor
@@ -105,7 +125,9 @@ final class MapSettingsRelief3DScreen: NSObject, OAMapSettingsScreen {
         let item = data.item(for: indexPath)
         tableView.deselectRow(at: indexPath, animated: true)
         if item.key == RowKey.verticalExaggeration.rawValue {
-            showVerticalExaggerationScreen()
+            showParametersScreen(.EOATerrainSettingsTypeVerticalExaggeration)
+        } else if item.key == RowKey.terrainShadows.rawValue {
+            showParametersScreen(.EOATerrainSettingsTypeTerrainShadows)
         }
     }
     
@@ -119,8 +141,8 @@ final class MapSettingsRelief3DScreen: NSObject, OAMapSettingsScreen {
         tblView?.reloadData()
     }
     
-    private func showVerticalExaggerationScreen() {
-        let parametersScreen = OAMapSettingsTerrainParametersViewController(settingsType: .EOATerrainSettingsTypeVerticalExaggeration)
+    private func showParametersScreen(_ settingsType: EOATerrainSettingsType) {
+        let parametersScreen = OAMapSettingsTerrainParametersViewController(settingsType: settingsType)
         parametersScreen.delegate = self
         vwController?.hide(true, animated: true)
         OARootViewController.instance()?.mapPanel.showScrollableHudViewController(parametersScreen)

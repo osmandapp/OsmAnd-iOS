@@ -15,6 +15,7 @@ typedef NS_ENUM(NSInteger, EOATerrainSettingsType)
     EOATerrainSettingsTypeVisibility,
     EOATerrainSettingsTypeZoomLevels,
     EOATerrainSettingsTypeVerticalExaggeration,
+    EOATerrainSettingsTypeTerrainShadows,
     EOATerrainSettingsTypePalette,
     EOAGPXSettingsTypeVerticalExaggeration,
     EOAGPXSettingsTypeWallHeight,

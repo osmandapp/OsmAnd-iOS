@@ -15,14 +15,12 @@ final class TerrainMode: NSObject {
         case hillshade
         case slope
         case height
-        case terrainShadows
 
         var name: String {
             switch self {
             case .hillshade: "hillshade"
             case .slope: "slope"
             case .height: "height"
-            case .terrainShadows: "terrainShadows"
             }
         }
         
@@ -34,8 +32,6 @@ final class TerrainMode: NSObject {
                     .terrainSlope
             case .height:
                     .terrainAltitude
-            case .terrainShadows:
-                nil
             }
         }
 
@@ -102,7 +98,6 @@ final class TerrainMode: NSObject {
     static func defaultTransparency(_ type: TerrainType) -> Int {
         switch type {
         case .hillshade: hillshadeDefaultTrasparency
-        case .terrainShadows: 255
         default: defaultTrasparency
         }
     }
@@ -199,10 +194,6 @@ final class TerrainMode: NSObject {
         type == .slope
     }
     
-    func isTerrainShadows() -> Bool {
-        type == .terrainShadows
-    }
-    
     func isHeight() -> Bool {
         type == .height
     }
@@ -216,8 +207,6 @@ final class TerrainMode: NSObject {
             prefix = Self.colorSlopePrefix
         case .height:
             prefix = Self.heightPrefix
-        default:
-            return ""
         }
         return prefix + key + TXT_EXT
     }
@@ -315,8 +304,6 @@ final class TerrainMode: NSObject {
             return localizedString("shared_string_slope")
         case .height:
             return localizedString("altitude")
-        case .terrainShadows:
-            return localizedString("terrain_shadows")
         }
     }
 

@@ -243,9 +243,6 @@
 
     if (!_syncBackupTasks[fileKey])
     {
-        OASyncBackupTask *syncTask = [[OASyncBackupTask alloc] initWithKey:fileKey operation:operation];
-        _syncBackupTasks[fileKey] = syncTask;
-        
         switch (operation)
         {
             case EOABackupSyncOperationDelete:
@@ -253,25 +250,41 @@
                 if (remoteFile && ![remoteFile isDeleted])
                 {
                     if (remoteFile.item)
+                    {
+                        OASyncBackupTask *syncTask = [[OASyncBackupTask alloc] initWithKey:fileKey operation:operation];
+                        _syncBackupTasks[fileKey] = syncTask;
                         [syncTask deleteItem:remoteFile.item];
+                    }
                 }
                 else if (localFile)
                 {
                     if (localFile.item)
+                    {
+                        OASyncBackupTask *syncTask = [[OASyncBackupTask alloc] initWithKey:fileKey operation:operation];
+                        _syncBackupTasks[fileKey] = syncTask;
                         [syncTask deleteLocalItem:localFile.item];
+                    }
                 }
                 break;
             }
             case EOABackupSyncOperationUpload:
             {
                 if (localFile && localFile.item)
+                {
+                    OASyncBackupTask *syncTask = [[OASyncBackupTask alloc] initWithKey:fileKey operation:operation];
+                    _syncBackupTasks[fileKey] = syncTask;
                     [syncTask uploadLocalItem:localFile.item];
+                }
                 break;
             }
             case EOABackupSyncOperationDownload:
             {
                 if (remoteFile && remoteFile.item)
+                {
+                    OASyncBackupTask *syncTask = [[OASyncBackupTask alloc] initWithKey:fileKey operation:operation];
+                    _syncBackupTasks[fileKey] = syncTask;
                     [syncTask downloadItem:remoteFile.item type:filesType shouldReplace:shouldReplace restoreDeleted:restoreDeleted];
+                }
                 break;
             }
             default:

@@ -193,12 +193,26 @@
 
 #import <Foundation/Foundation.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+extern const double OASunriseSunsetDefaultZenith;
+
 @interface SunriseSunset : NSObject
 
 - (instancetype) initWithLatitude:(double)dfLatIn longitude:(double)dfLonIn dateInputIn:(NSDate *)dateInputIn tzIn:(NSTimeZone *)tzIn;
+- (instancetype)initWithLatitude:(double)dfLatIn longitude:(double)dfLonIn dateInputIn:(NSDate *)dateInputIn tzIn:(NSTimeZone *)tzIn zenith:(double)zenith;
 
 - (BOOL) isDaytime;
-- (NSDate *) getSunrise;
-- (NSDate *) getSunset;
+- (BOOL)isSunUpAllDay;
+- (BOOL)isSunDownAllDay;
+- (nullable NSDate *) getSunrise;
+- (nullable NSDate *) getSunset;
+- (nullable NSDate *)solarNoon;
+- (NSTimeInterval)daylightDuration;
+
++ (nullable NSDate *)nextSunriseAfter:(NSDate *)date latitude:(double)latitude longitude:(double)longitude timeZone:(NSTimeZone *)timeZone zenith:(double)zenith;
++ (nullable NSDate *)nextSunsetAfter:(NSDate *)date latitude:(double)latitude longitude:(double)longitude timeZone:(NSTimeZone *)timeZone zenith:(double)zenith;
 
 @end
+
+NS_ASSUME_NONNULL_END

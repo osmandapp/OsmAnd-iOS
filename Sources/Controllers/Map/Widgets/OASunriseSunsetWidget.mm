@@ -84,7 +84,7 @@ static const double locationChangeAccuracy = 0.0001;
     if (_items.count > 1)
         [self setText:_items.firstObject subtext:_items.lastObject];
     else
-        [self setText:_items.firstObject subtext:nil];
+        [self setText:_items.firstObject ?: @"—" subtext:nil];
     
     [self setContentTitle:[self getWidgetName]];
     
@@ -111,6 +111,8 @@ static const double locationChangeAccuracy = 0.0001;
         return YES;
     
     NSTimeInterval currentTime = [[NSDate date] timeIntervalSince1970];
+    if (_cachedNextTime <= 0)
+        return (_lastUpdateTime + updateInterval) <= currentTime;
     if ([self isShowTimeLeft])
         return (_lastUpdateTime + _timeToNextUpdate) <= currentTime;
     else
@@ -379,42 +381,32 @@ static const double locationChangeAccuracy = 0.0001;
 - (NSTimeInterval)getNextTime
 {
     NSDate *now = [NSDate date];
-    SunriseSunset *sunriseSunset = [self createSunriseSunset:now];
-    
-    NSDate *sunrise = [sunriseSunset getSunrise];
-    NSDate *sunset = [sunriseSunset getSunset];
-    NSDate *nextTimeDate;
+    BOOL nextSunrise;
     EOASunPositionMode sunPositionMode = (EOASunPositionMode)[[_state getSunPositionPreference] get];
     OAWidgetType *type = [_state widgetType];
     if (OAWidgetType.sunset == type || (OAWidgetType.sunPosition == type && sunPositionMode == EOASunPositionModeSunsetMode))
     {
-        nextTimeDate = sunset;
+        nextSunrise = NO;
     }
     else if (OAWidgetType.sunPosition == type && sunPositionMode == EOASunPositionModeSunPositionMode)
     {
-        _state.lastIsDayTime = [sunriseSunset isDaytime];
-        nextTimeDate = _state.lastIsDayTime ? sunset : sunrise;
+        _state.lastIsDayTime = [[self createSunriseSunset:now] isDaytime];
+        nextSunrise = !_state.lastIsDayTime;
     }
     else
     {
-        nextTimeDate = sunrise;
+        nextSunrise = YES;
     }
     
-    if (nextTimeDate)
-    {
-        if ([nextTimeDate compare:now] == NSOrderedAscending)
-        {
-            NSDateComponents *dayComponent = [[NSDateComponents alloc] init];
-            dayComponent.day = 1;
-            
-            NSCalendar *theCalendar = [NSCalendar currentCalendar];
-            nextTimeDate = [theCalendar dateByAddingComponents:dayComponent toDate:nextTimeDate options:0];
-        }
-        _cachedNextTime = nextTimeDate.timeIntervalSince1970;
-        return _cachedNextTime;
-    }
+    double latitude = _cachedCenterLatLon.latitude;
+    double longitude = _cachedCenterLatLon.longitude < 0 ? 360 + _cachedCenterLatLon.longitude : _cachedCenterLatLon.longitude;
+    NSTimeZone *timeZone = [NSTimeZone localTimeZone];
+    NSDate *nextTimeDate = nextSunrise
+        ? [SunriseSunset nextSunriseAfter:now latitude:latitude longitude:longitude timeZone:timeZone zenith:OASunriseSunsetDefaultZenith]
+        : [SunriseSunset nextSunsetAfter:now latitude:latitude longitude:longitude timeZone:timeZone zenith:OASunriseSunsetDefaultZenith];
     
-    return 0;
+    _cachedNextTime = nextTimeDate ? nextTimeDate.timeIntervalSince1970 : 0;
+    return _cachedNextTime;
 }
 
 - (SunriseSunset *) createSunriseSunset:(NSDate *)date
@@ -426,6 +418,8 @@ static const double locationChangeAccuracy = 0.0001;
 
 - (NSString *) formatTimeLeft:(NSTimeInterval)timeLeft
 {
+    if (timeLeft < 0)
+        return nil;
     return [self getFormattedTime:timeLeft];
 }
 
@@ -445,6 +439,8 @@ static const double locationChangeAccuracy = 0.0001;
 
 - (NSString *) formatNextTime:(NSTimeInterval)nextTime
 {
+    if (nextTime <= 0)
+        return nil;
     NSDate *nextDate = [NSDate dateWithTimeIntervalSince1970:nextTime];
     NSDateFormatter *dateFormatter = [[NSDateFormatter alloc] init];
     [dateFormatter setDateFormat:@"HH:mm EE"];

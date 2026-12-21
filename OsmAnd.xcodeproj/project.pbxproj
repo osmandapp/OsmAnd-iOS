@@ -21,6 +21,9 @@
 /* End PBXAggregateTarget section */
 
 /* Begin PBXBuildFile section */
+		94049F223D2D73BB4064B973 /* SunDayEventsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05DFE57F49894406D60CEBD2 /* SunDayEventsTests.swift */; };
+		B0E4512573BC2312CE49A485 /* SunDayEvents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AB1E5D313110FEE17906D61 /* SunDayEvents.swift */; };
+		DED5C657EC9677D3DB808B9C /* TwilightMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBDE184AB33A59D1165911D6 /* TwilightMode.swift */; };
 		04D9FE7F2088432384F6A643 /* LiveActivitySessionState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 809DAD78C2E34976B759BB62 /* LiveActivitySessionState.swift */; };
 		D58830010000000000000001 /* CheckDateRowBehaviour.swift in Sources */ = {isa = PBXBuildFile; fileRef = D58830010000000000000002 /* CheckDateRowBehaviour.swift */; };
 		05DA372E54E643D5AF16D717 /* CheckDateFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB3AAA61984F4B7C9FA437CD /* CheckDateFormatter.swift */; };
@@ -2374,6 +2377,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		05DFE57F49894406D60CEBD2 /* SunDayEventsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Helpers/SunDayEventsTests.swift; sourceTree = "<group>"; };
+		2AB1E5D313110FEE17906D61 /* SunDayEvents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SunDayEvents.swift; sourceTree = "<group>"; };
+		DBDE184AB33A59D1165911D6 /* TwilightMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TwilightMode.swift; sourceTree = "<group>"; };
 		01DE0FB6068E466395C5B8E9 /* LiveActivityKind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityKind.swift; sourceTree = "<group>"; };
 		D58830010000000000000002 /* CheckDateRowBehaviour.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckDateRowBehaviour.swift; sourceTree = "<group>"; };
 		64455469F4C74EA5BD5D1E8F /* OAOpeningHoursCheckDateTest.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = OAOpeningHoursCheckDateTest.mm; sourceTree = "<group>"; };
@@ -10337,6 +10343,8 @@
 				46DB0A622C5CEA8F001356D5 /* ConcurrentArray.swift */,
 				0590D19B2BF88AF400C62AF5 /* ConcurrentDictionary.swift */,
 				466114012C9DB6E00013095B /* DayNightMode.swift */,
+				2AB1E5D313110FEE17906D61 /* SunDayEvents.swift */,
+				DBDE184AB33A59D1165911D6 /* TwilightMode.swift */,
 				32D24D1F2BE54A5E000FA504 /* DownloadingCellHelper */,
 				32AB48672C9C50A1005EF1D4 /* DownloadingListHelper */,
 				46DC808329B8884F00C477C3 /* Enums */,
@@ -10613,6 +10621,7 @@
 				D1C584800000000000000002 /* OALocationIconTests.m */,
 				D1C5848A0000000000000002 /* Model3dHelperTests.swift */,
 				D1C586500000000000000002 /* UtilitiesUrlQueryTests.swift */,
+				05DFE57F49894406D60CEBD2 /* SunDayEventsTests.swift */,
 				D15937000000000000000012 /* OARasterTileUpdateTests.mm */,
 				D1C585900000000000000002 /* OAReverseGeocoderStopTests.mm */,
 				E1E5A1100000000000000002 /* OASharedReverseGeocoderTest.mm */,
@@ -12701,6 +12710,8 @@
 				DA0133142A20E24700920C14 /* WidgetsSettingsHelper.swift in Sources */,
 				DA849999287EBEC7002B1E11 /* OADeleteFilesCommand.m in Sources */,
 				466114022C9DB6E00013095B /* DayNightMode.swift in Sources */,
+				B0E4512573BC2312CE49A485 /* SunDayEvents.swift in Sources */,
+				DED5C657EC9677D3DB808B9C /* TwilightMode.swift in Sources */,
 				DA4ABF1E2876DA6800B996EF /* OAProfileSettingsItem.mm in Sources */,
 				C51766602E9FA90C00F2B085 /* ShowHideAirPressureAction.swift in Sources */,
 				32FF4C332C1A0A4C00246B36 /* DownloadingCellMultipleResourceHelper.swift in Sources */,
@@ -14214,6 +14225,7 @@
 				D1C584800000000000000001 /* OALocationIconTests.m in Sources */,
 				D1C5848A0000000000000001 /* Model3dHelperTests.swift in Sources */,
 				D1C586500000000000000001 /* UtilitiesUrlQueryTests.swift in Sources */,
+				94049F223D2D73BB4064B973 /* SunDayEventsTests.swift in Sources */,
 				D15937000000000000000011 /* OARasterTileUpdateTests.mm in Sources */,
 				D1C585900000000000000001 /* OAReverseGeocoderStopTests.mm in Sources */,
 				E1E5A1100000000000000001 /* OASharedReverseGeocoderTest.mm in Sources */,

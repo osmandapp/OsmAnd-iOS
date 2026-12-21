@@ -32,6 +32,15 @@ import Foundation
         }
     }
 
+    var skyPhase: SunSkyPhase {
+        switch self {
+        case .sunriseSunset: .day
+        case .civil: .civilTwilight
+        case .nautical: .nauticalTwilight
+        case .astronomical: .astronomicalTwilight
+        }
+    }
+
     var dawnTitle: String {
         switch self {
         case .sunriseSunset: localizedString("map_widget_sunrise")

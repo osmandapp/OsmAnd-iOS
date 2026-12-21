@@ -25,6 +25,7 @@ static const NSInteger OASunriseSunsetNextEventDaysLimit = 7;
     NSDate   *dateSunrise;            // date and time of sunrise
     NSDate   *dateSunset;                // date and time of sunset
     NSDate   *dateSolarNoon;
+    NSMutableArray<NSDate *> *solarNoonDates;
     BOOL      bSunriseToday;    // flag for sunrise on this date
     BOOL      bSunsetToday;    // flag for sunset on this date
     BOOL      bSunUpAllDay;    // flag for sun up all day
@@ -40,6 +41,7 @@ static const NSInteger OASunriseSunsetNextEventDaysLimit = 7;
     NSMutableArray<NSNumber *> *crossingHours;
     NSMutableArray<NSDate *> *sunriseDates;
     NSMutableArray<NSDate *> *sunsetDates;
+    NSMutableArray<NSDateInterval *> *sunUpIntervals;
     NSTimeInterval dfDaylightSeconds;
     NSDate   *dateDayStart;
     NSDate   *dateDayEnd;
@@ -370,6 +372,7 @@ static const NSInteger OASunriseSunsetNextEventDaysLimit = 7;
     dfDaylightSeconds = 0.0;
     sunriseDates = [NSMutableArray array];
     sunsetDates = [NSMutableArray array];
+    sunUpIntervals = [NSMutableArray array];
     for (NSNumber *hours in crossingHours)
     {
         NSDate *date = [self dateForHours:hours.doubleValue];
@@ -382,13 +385,21 @@ static const NSInteger OASunriseSunsetNextEventDaysLimit = 7;
     
         NSDate *clampedDate = [self clampedDateForHours:hours.doubleValue];
         if (bUp)
+        {
             dfDaylightSeconds += [clampedDate timeIntervalSinceDate:dateUpStart];
+            [self addSunUpIntervalFrom:dateUpStart to:clampedDate];
+        }
         else
+        {
             dateUpStart = clampedDate;
+        }
         bUp = !bUp;
     }
     if (bUp)
+    {
         dfDaylightSeconds += [dateDayEnd timeIntervalSinceDate:dateUpStart];
+        [self addSunUpIntervalFrom:dateUpStart to:dateDayEnd];
+    }
     
     bSunriseToday = dateSunrise != nil;
     bSunsetToday = dateSunset != nil;
@@ -404,7 +415,20 @@ static const NSInteger OASunriseSunsetNextEventDaysLimit = 7;
     double noonAngle = fmod(dfAA1 - dfT0, 2.0 * M_PI);
     if (noonAngle < 0.0)
         noonAngle += 2.0 * M_PI;
-    dateSolarNoon = [self dateForHours:noonAngle / (dfK1 - dfDA / 24.0)];
+    solarNoonDates = [NSMutableArray array];
+    for (int turn = 0; turn < 2; turn++)
+    {
+        NSDate *noon = [self dateForHours:(noonAngle + turn * 2.0 * M_PI) / (dfK1 - dfDA / 24.0)];
+        if (noon)
+            [solarNoonDates addObject:noon];
+    }
+    dateSolarNoon = solarNoonDates.firstObject;
+}
+
+- (void)addSunUpIntervalFrom:(NSDate *)start to:(NSDate *)end
+{
+    if ([end compare:start] == NSOrderedDescending)
+        [sunUpIntervals addObject:[[NSDateInterval alloc] initWithStartDate:start endDate:end]];
 }
 
 - (void)findCrossingsWithinHour:(double)hour a:(double)a b:(double)b d:(double)d
@@ -490,6 +514,26 @@ static const NSInteger OASunriseSunsetNextEventDaysLimit = 7;
 - (NSTimeInterval)daylightDuration
 {
     return dfDaylightSeconds;
+}
+
+- (NSArray<NSDateInterval *> *)daylightIntervals
+{
+    return sunUpIntervals;
+}
+
+- (NSArray<NSDate *> *)sunrises
+{
+    return sunriseDates;
+}
+
+- (NSArray<NSDate *> *)sunsets
+{
+    return sunsetDates;
+}
+
+- (NSArray<NSDate *> *)solarNoons
+{
+    return solarNoonDates;
 }
 
 - (BOOL)isSunUpAllDay

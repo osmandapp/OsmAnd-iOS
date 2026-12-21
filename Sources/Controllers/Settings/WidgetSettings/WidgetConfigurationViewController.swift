@@ -44,6 +44,10 @@ final class WidgetConfigurationViewController: OABaseButtonsViewController, Widg
             widgetConfigurationParams = [:]
         }
         configureNavigationButtons()
+        NotificationCenter.default.addObserver(self,
+                                               selector: #selector(onSignificantTimeChange),
+                                               name: UIApplication.significantTimeChangeNotification,
+                                               object: nil)
     }
     
     override func viewDidDisappear(_ animated: Bool) {
@@ -61,6 +65,8 @@ final class WidgetConfigurationViewController: OABaseButtonsViewController, Widg
         addCell(OAValueTableViewCell.reuseIdentifier)
         addCell(SegmentImagesWithRightLabelTableViewCell.reuseIdentifier)
         addCell(OAButtonTableViewCell.reuseIdentifier)
+        tableView.register(SunDayTimelineTableViewCell.self, forCellReuseIdentifier: SunDayTimelineTableViewCell.reuseIdentifier)
+        tableView.register(SunDayEventTableViewCell.self, forCellReuseIdentifier: SunDayEventTableViewCell.reuseIdentifier)
     }
     
     override func generateData() {
@@ -238,6 +244,22 @@ final class WidgetConfigurationViewController: OABaseButtonsViewController, Widg
             cell.button.changesSelectionAsPrimaryAction = true
             cell.button.setContentHuggingPriority(.required, for: .horizontal)
             cell.button.setContentCompressionResistancePriority(.required, for: .horizontal)
+            outCell = cell
+        } else if item.cellType == SunDayTimelineTableViewCell.reuseIdentifier {
+            let cell = tableView.dequeueReusableCell(withIdentifier: SunDayTimelineTableViewCell.reuseIdentifier, for: indexPath)
+            if let timelineCell = cell as? SunDayTimelineTableViewCell,
+               let events = item.obj(forKey: SunDayTodaySection.eventsKey) as? SunDayEvents {
+                let twilight = TwilightMode(rawValue: Int32(item.integer(forKey: SunDayTodaySection.twilightKey))) ?? .sunriseSunset
+                timelineCell.configure(events: events, twilight: twilight)
+            }
+            outCell = cell
+        } else if item.cellType == SunDayEventTableViewCell.reuseIdentifier {
+            let cell = tableView.dequeueReusableCell(withIdentifier: SunDayEventTableViewCell.reuseIdentifier, for: indexPath)
+            let phase = (item.obj(forKey: SunDayTodaySection.skyPhaseKey) as? NSNumber).flatMap { SunSkyPhase(rawValue: $0.intValue) }
+            (cell as? SunDayEventTableViewCell)?.configure(title: item.title,
+                                                           value: item.string(forKey: SunDayTodaySection.valueKey),
+                                                           phase: phase,
+                                                           isSelectedTwilight: item.bool(forKey: SunDayTodaySection.selectedKey))
             outCell = cell
         }
         return outCell
@@ -465,6 +487,11 @@ final class WidgetConfigurationViewController: OABaseButtonsViewController, Widg
             .forEach { $0.updateWith(style: rowStyle, appMode: selectedAppMode) }
     }
     
+    @objc private func onSignificantTimeChange() {
+        generateData()
+        tableView.reloadData()
+    }
+
     @objc private func onSwitchClick(_ sender: Any) -> Bool {
         guard let sw = sender as? UISwitch else {
             return false

@@ -209,6 +209,10 @@ extern const double OASunriseSunsetDefaultZenith;
 - (nullable NSDate *) getSunset;
 - (nullable NSDate *)solarNoon;
 - (NSTimeInterval)daylightDuration;
+- (NSArray<NSDateInterval *> *)daylightIntervals;
+- (NSArray<NSDate *> *)sunrises;
+- (NSArray<NSDate *> *)sunsets;
+- (NSArray<NSDate *> *)solarNoons;
 
 + (nullable NSDate *)nextSunriseAfter:(NSDate *)date latitude:(double)latitude longitude:(double)longitude timeZone:(NSTimeZone *)timeZone zenith:(double)zenith;
 + (nullable NSDate *)nextSunsetAfter:(NSDate *)date latitude:(double)latitude longitude:(double)longitude timeZone:(NSTimeZone *)timeZone zenith:(double)zenith;

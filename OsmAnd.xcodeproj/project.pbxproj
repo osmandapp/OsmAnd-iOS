@@ -24,6 +24,9 @@
 		91524CC881A7482FB2673447 /* SunriseSunsetTwilightPreferenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC794A58BFDCF671199C3C9A /* SunriseSunsetTwilightPreferenceTests.swift */; };
 		94049F223D2D73BB4064B973 /* SunDayEventsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05DFE57F49894406D60CEBD2 /* SunDayEventsTests.swift */; };
 		B0E4512573BC2312CE49A485 /* SunDayEvents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AB1E5D313110FEE17906D61 /* SunDayEvents.swift */; };
+		04E2164EB22EB037201786BD /* SunDayTodaySection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8551A4E86747C2CBFBF5AAC2 /* SunDayTodaySection.swift */; };
+		B53A94C9183156149591AB76 /* SunDayEventTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5C7C68B230960662D3F547A /* SunDayEventTableViewCell.swift */; };
+		CB3982423F30FE042C2D204F /* SunDayTimelineTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D5D07BCB7B0EA511DEF84AC /* SunDayTimelineTableViewCell.swift */; };
 		DED5C657EC9677D3DB808B9C /* TwilightMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBDE184AB33A59D1165911D6 /* TwilightMode.swift */; };
 		04D9FE7F2088432384F6A643 /* LiveActivitySessionState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 809DAD78C2E34976B759BB62 /* LiveActivitySessionState.swift */; };
 		D58830010000000000000001 /* CheckDateRowBehaviour.swift in Sources */ = {isa = PBXBuildFile; fileRef = D58830010000000000000002 /* CheckDateRowBehaviour.swift */; };
@@ -2381,6 +2384,9 @@
 		EC794A58BFDCF671199C3C9A /* SunriseSunsetTwilightPreferenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SunriseSunsetTwilightPreferenceTests.swift; sourceTree = "<group>"; };
 		05DFE57F49894406D60CEBD2 /* SunDayEventsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Helpers/SunDayEventsTests.swift; sourceTree = "<group>"; };
 		2AB1E5D313110FEE17906D61 /* SunDayEvents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SunDayEvents.swift; sourceTree = "<group>"; };
+		8551A4E86747C2CBFBF5AAC2 /* SunDayTodaySection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SunDayTodaySection.swift; sourceTree = "<group>"; };
+		F5C7C68B230960662D3F547A /* SunDayEventTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SunDayEventTableViewCell.swift; sourceTree = "<group>"; };
+		4D5D07BCB7B0EA511DEF84AC /* SunDayTimelineTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SunDayTimelineTableViewCell.swift; sourceTree = "<group>"; };
 		DBDE184AB33A59D1165911D6 /* TwilightMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TwilightMode.swift; sourceTree = "<group>"; };
 		01DE0FB6068E466395C5B8E9 /* LiveActivityKind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityKind.swift; sourceTree = "<group>"; };
 		D58830010000000000000002 /* CheckDateRowBehaviour.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckDateRowBehaviour.swift; sourceTree = "<group>"; };
@@ -8828,6 +8834,8 @@
 				277987B72E7AB48B00607516 /* KeyAssignmentTableViewCell.swift */,
 				27C6D5AE2E7AE36600695D5B /* KeyTableViewCell.swift */,
 				27291B5F2EE81169005D0B0A /* PreviewImageViewTableViewCell.swift */,
+				F5C7C68B230960662D3F547A /* SunDayEventTableViewCell.swift */,
+				4D5D07BCB7B0EA511DEF84AC /* SunDayTimelineTableViewCell.swift */,
 				CE7818252FC07944005CCF47 /* WikipediaContextMenuCell.swift */,
 				CEAF08162FD91C4A0048A74A /* FolderCardCollectionViewCell.swift */,
 				CEAF08172FD91C4A0048A74A /* FolderCardsCell.swift */,
@@ -9765,6 +9773,7 @@
 				464CE4262B56C8E7001F4DAE /* OASimpleWidget.m */,
 				C556C85029BA0844006794D5 /* OASunriseSunsetWidget.h */,
 				C556C85129BA0844006794D5 /* OASunriseSunsetWidget.mm */,
+				8551A4E86747C2CBFBF5AAC2 /* SunDayTodaySection.swift */,
 				C56FAB5829B227130096192F /* OATargetDistanceWidget.h */,
 				C56FAB5929B227130096192F /* OATargetDistanceWidget.mm */,
 				DA5A7F2C26C563A400F274C7 /* OATextInfoWidget.h */,
@@ -12714,6 +12723,9 @@
 				DA849999287EBEC7002B1E11 /* OADeleteFilesCommand.m in Sources */,
 				466114022C9DB6E00013095B /* DayNightMode.swift in Sources */,
 				B0E4512573BC2312CE49A485 /* SunDayEvents.swift in Sources */,
+				04E2164EB22EB037201786BD /* SunDayTodaySection.swift in Sources */,
+				B53A94C9183156149591AB76 /* SunDayEventTableViewCell.swift in Sources */,
+				CB3982423F30FE042C2D204F /* SunDayTimelineTableViewCell.swift in Sources */,
 				DED5C657EC9677D3DB808B9C /* TwilightMode.swift in Sources */,
 				DA4ABF1E2876DA6800B996EF /* OAProfileSettingsItem.mm in Sources */,
 				C51766602E9FA90C00F2B085 /* ShowHideAirPressureAction.swift in Sources */,

@@ -433,6 +433,8 @@
 "map_widget_twilight_civil" = "Civil twilight";
 "map_widget_twilight_nautical" = "Nautical twilight";
 "map_widget_twilight_astronomical" = "Astronomical twilight";
+"map_widget_solar_noon" = "Solar noon";
+"map_widget_day_length" = "Day length";
 "map_widget_trip_recording_downhill" = "Downhill";
 "map_widget_trip_recording_uphill" = "Uphill";
 "map_widget_trip_recording_duration" = "Duration";

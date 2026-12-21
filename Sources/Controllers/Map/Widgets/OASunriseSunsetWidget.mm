@@ -172,6 +172,12 @@ static const double locationChangeAccuracy = 0.0001;
     OATableDataModel *data = [[OATableDataModel alloc] init];
     OATableSectionData *section = [data createNewSection];
     section.headerText = OALocalizedString(@"shared_string_settings");
+    [self updateCachedLocation];
+    NSDate *now = [NSDate date];
+    SunDayEvents *events = [[SunDayEvents alloc] initWithLatitude:_cachedCenterLatLon.latitude
+                                                        longitude:_cachedCenterLatLon.longitude
+                                                             date:now
+                                                         timeZone:[NSTimeZone localTimeZone]];
     
     EOASunPositionMode currentValue = (EOASunPositionMode)[self enumSettingValue:[_state getSunPositionPreference]
                                                                           prefix:@"sun_position_widget_mode"
@@ -222,34 +228,24 @@ static const double locationChangeAccuracy = 0.0001;
     twilightRow.descr = twilightRow.title;
     [twilightRow setObj:[_state twilightPreference] forKey:@"pref"];
     [twilightRow setObj:[TwilightModeWrapper titleForValue:twilight] forKey:@"value"];
-    [twilightRow setObj:[self twilightPossibleValues] forKey:@"possible_values"];
-   
+    [twilightRow setObj:[self twilightPossibleValues:events] forKey:@"possible_values"];
+
+    [SunDayTodaySection addSectionTo:data events:events twilight:twilight];
     return data;
 }
 
-- (NSArray<OATableRowData *> *)twilightPossibleValues
+- (NSArray<OATableRowData *> *)twilightPossibleValues:(SunDayEvents *)events
 {
-    [self updateCachedLocation];
-    SunDayEvents *events = [[SunDayEvents alloc] initWithLatitude:_cachedCenterLatLon.latitude
-                                                        longitude:_cachedCenterLatLon.longitude
-                                                             date:[NSDate date]
-                                                         timeZone:[NSTimeZone localTimeZone]];
-    NSDateFormatter *formatter = [[NSDateFormatter alloc] init];
-    formatter.dateFormat = @"HH:mm";
     OACommonTwilightMode *preference = [_state twilightPreference];
     NSMutableArray<OATableRowData *> *res = [NSMutableArray array];
     for (NSNumber *value in [TwilightModeWrapper allValues])
     {
         TwilightMode mode = (TwilightMode)value.intValue;
-        NSDate *dawn = [events dawn:mode];
-        NSDate *dusk = [events dusk:mode];
         OATableRowData *row = [[OATableRowData alloc] init];
         row.cellType = OASimpleTableViewCell.getCellIdentifier;
         [row setObj:[preference toStringFromValue:value] forKey:@"value"];
         row.title = [TwilightModeWrapper titleForValue:mode];
-        row.descr = dawn || dusk
-            ? [NSString stringWithFormat:@"%@ – %@", dawn ? [formatter stringFromDate:dawn] : @"—", dusk ? [formatter stringFromDate:dusk] : @"—"]
-            : @"—";
+        row.descr = [SunDayTodaySection twilightTimesString:events twilight:mode];
         [res addObject:row];
     }
     return res;

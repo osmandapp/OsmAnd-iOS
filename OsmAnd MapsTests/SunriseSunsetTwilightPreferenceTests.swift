@@ -206,7 +206,7 @@ final class SunriseSunsetTwilightPreferenceTests: XCTestCase {
         let rows = try settingsRows(widget, mode: mode, params: [:], isCreate: false)
         let twilightRow = try XCTUnwrap(row(rows, state.twilightPreference()))
         let options = try XCTUnwrap(twilightRow.obj(forKey: "possible_values") as? [OATableRowData])
-        let timesPattern = try NSRegularExpression(pattern: "^((\\d\\d:\\d\\d|—) – (\\d\\d:\\d\\d|—)|—)$")
+        let timesPattern = try NSRegularExpression(pattern: "^(—|(\\d\\d:\\d\\d|—) – (\\d\\d:\\d\\d|—)(, (\\d\\d:\\d\\d|—) – (\\d\\d:\\d\\d|—))*)$")
 
         XCTAssertTrue(rows.last === twilightRow)
         XCTAssertEqual(twilightRow.title, localizedString("map_widget_twilight"))
@@ -236,12 +236,66 @@ final class SunriseSunsetTwilightPreferenceTests: XCTestCase {
         XCTAssertEqual(showTitles?.last, TwilightMode.nautical.nextDawnTitle)
     }
 
+    func testTodaySectionListsEventsAndHighlightsSelectedTwilight() throws {
+        let mode = makeProfile()
+        let state = makeState(.sunset, customId: uniqueCustomId(), appMode: mode, cleaning: [mode])
+        state.twilightPreference().set(TwilightMode.nautical.rawValue, mode: mode)
+        let widget = OASunriseSunsetWidget(state: state, appMode: mode, widgetParams: nil)
+
+        let data = try XCTUnwrap(widget.getSettingsData(mode, widgetConfigurationParams: [:], isCreate: false))
+        let section = data.sectionData(for: 1)
+        let rows = try settingsRows(widget, mode: mode, params: [:], isCreate: false, section: 1)
+        let timelineRow = try XCTUnwrap(rows.first)
+        let eventRows = Array(rows.dropFirst())
+        let timePattern = try NSRegularExpression(pattern: "^(—|\\d\\d:\\d\\d(, \\d\\d:\\d\\d)*)$")
+        let dayLength = try XCTUnwrap(eventRows.last?.string(forKey: SunDayTodaySection.valueKey))
+
+        XCTAssertEqual(data.sectionCount(), 2)
+        XCTAssertEqual(section.headerText, localizedString("today"))
+        XCTAssertEqual(timelineRow.cellType, SunDayTimelineTableViewCell.reuseIdentifier)
+        XCTAssertTrue(timelineRow.obj(forKey: SunDayTodaySection.eventsKey) is SunDayEvents)
+        XCTAssertEqual(timelineRow.integer(forKey: SunDayTodaySection.twilightKey), Int(TwilightMode.nautical.rawValue))
+        XCTAssertEqual(eventRows.map(\.title), [TwilightMode.astronomical.dawnTitle,
+                                                TwilightMode.nautical.dawnTitle,
+                                                TwilightMode.civil.dawnTitle,
+                                                TwilightMode.sunriseSunset.dawnTitle,
+                                                localizedString("map_widget_solar_noon"),
+                                                TwilightMode.sunriseSunset.duskTitle,
+                                                TwilightMode.civil.duskTitle,
+                                                TwilightMode.nautical.duskTitle,
+                                                TwilightMode.astronomical.duskTitle,
+                                                localizedString("map_widget_day_length")])
+        XCTAssertTrue(eventRows.allSatisfy { $0.cellType == SunDayEventTableViewCell.reuseIdentifier })
+        XCTAssertEqual(eventRows.filter { $0.bool(forKey: SunDayTodaySection.selectedKey) }.map(\.title),
+                       [TwilightMode.nautical.dawnTitle, TwilightMode.nautical.duskTitle])
+        XCTAssertEqual(eventRows.map { ($0.obj(forKey: SunDayTodaySection.skyPhaseKey) as? NSNumber)?.intValue },
+                       [1, 2, 3, 4, 4, 4, 3, 2, 1, nil])
+        for eventRow in eventRows.dropLast() {
+            let value = try XCTUnwrap(eventRow.string(forKey: SunDayTodaySection.valueKey))
+            XCTAssertEqual(timePattern.numberOfMatches(in: value, range: NSRange(value.startIndex..., in: value)), 1, value)
+        }
+        XCTAssertTrue(dayLength.hasSuffix(localizedString("int_hour")), dayLength)
+    }
+
+    func testTodaySectionHighlightsTwilightFromCreateParams() throws {
+        let mode = makeProfile()
+        let state = makeState(.sunrise, customId: uniqueCustomId(), appMode: mode, cleaning: [mode])
+        let widget = OASunriseSunsetWidget(state: state, appMode: mode, widgetParams: nil)
+
+        let rows = try settingsRows(widget, mode: mode, params: ["selectedAppMode": mode, "sunrise_widget_twilight": "CIVIL"], isCreate: true, section: 1)
+
+        XCTAssertEqual(rows.first?.integer(forKey: SunDayTodaySection.twilightKey), Int(TwilightMode.civil.rawValue))
+        XCTAssertEqual(rows.filter { $0.bool(forKey: SunDayTodaySection.selectedKey) }.map(\.title),
+                       [TwilightMode.civil.dawnTitle, TwilightMode.civil.duskTitle])
+    }
+
     private func settingsRows(_ widget: OASunriseSunsetWidget,
                               mode: OAApplicationMode,
                               params: [String: Any],
-                              isCreate: Bool) throws -> [OATableRowData] {
+                              isCreate: Bool,
+                              section index: Int = 0) throws -> [OATableRowData] {
         let data = try XCTUnwrap(widget.getSettingsData(mode, widgetConfigurationParams: params, isCreate: isCreate))
-        let section = data.sectionData(for: 0)
+        let section = data.sectionData(for: UInt(index))
         return (0..<section.rowCount()).map { section.getRow($0) }
     }
 

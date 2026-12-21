@@ -56,6 +56,7 @@ typedef enum : NSUInteger {
     UIViewController* __weak _lastMenuViewController;
     
     OAIAPHelper *_iapHelper;
+    __weak OAGPXImportUIHelper *_pendingGpxImport;
     MBProgressHUD *_requestProgressHUD;
     MBProgressHUD *_purchaseProgressHUD;
     MBProgressHUD *_restoreProgressHUD;
@@ -549,7 +550,9 @@ typedef enum : NSUInteger {
     }
     else if ([ext isEqualToString:@"gpx"] && !isWaypointChart)
     {
+        [_pendingGpxImport cancelPendingDestination];
         OAGPXImportUIHelper *importHelper = [[OAGPXImportUIHelper alloc] initWithHostViewController:self];
+        _pendingGpxImport = importHelper;
         [importHelper importIncomingGpxAtURL:url];
         [self closeMenuAndPanelsAnimated:NO];
     }

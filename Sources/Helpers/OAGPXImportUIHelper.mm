@@ -45,6 +45,8 @@ NSNotificationName const OAGPXImportUIHelperDidFinishImportNotification = @"OAGP
     NSString *_importGpxPath;
     OASGpxFile *_doc;
     NSString *_newGpxName;
+    __weak OAGPXImportDestinationViewController *_destinationController;
+    BOOL _destinationCancelled;
 }
 
 static UIViewController *parentController;
@@ -281,11 +283,6 @@ static UIViewController *parentController;
 
 - (void)importIncomingGpxAtURL:(NSURL *)url
 {
-    UIViewController *presented = _hostVC.navigationController.presentedViewController;
-    if ([presented isKindOfClass:UINavigationController.class]
-        && [((UINavigationController *)presented).topViewController isKindOfClass:OAGPXImportDestinationViewController.class])
-        [presented dismissViewControllerAnimated:NO completion:nil];
-
     [self prepareProcessUrl:^{
         [self loadFileAtURL:url];
         if (!_doc || _doc.error || _doc.isEmpty)
@@ -304,14 +301,27 @@ static UIViewController *parentController;
     }];
 }
 
+- (void)cancelPendingDestination
+{
+    _destinationCancelled = YES;
+    [_destinationController.navigationController dismissViewControllerAnimated:NO completion:nil];
+}
+
 - (void)showImportDestination
 {
+    if (_destinationCancelled)
+    {
+        [self handleImportDestination:EOAGPXImportDestinationCancel];
+        return;
+    }
+
     OAGPXImportDestinationViewController *controller = [[OAGPXImportDestinationViewController alloc]
         initWithFileName:_importUrl.lastPathComponent
         pointsCount:_doc.getPointsSize
         completion:^(EOAGPXImportDestination destination) {
             [self handleImportDestination:destination];
         }];
+    _destinationController = controller;
     [_hostVC showMediumToLargeSheetViewController:controller];
 }
 

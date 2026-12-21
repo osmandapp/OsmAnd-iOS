@@ -54,6 +54,13 @@ NSNotificationName const OAFavoriteImportViewControllerDidDismissNotification = 
     _ignoredNames = [NSMutableSet set];
 }
 
+- (void)viewDidDisappear:(BOOL)animated
+{
+    [super viewDidDisappear:animated];
+    if (self.isBeingDismissed || self.navigationController.isBeingDismissed)
+        [OAUtilities denyAccessToFile:_url.path removeFromInbox:YES];
+}
+
 #pragma mark - Base UI
 
 - (NSString *)getTitle
@@ -149,7 +156,6 @@ NSNotificationName const OAFavoriteImportViewControllerDidDismissNotification = 
 
 - (void)onLeftNavbarButtonPressed
 {
-    [OAUtilities denyAccessToFile:_url.path removeFromInbox:YES];
     [self dismissViewController];
 }
 
@@ -165,7 +171,6 @@ NSNotificationName const OAFavoriteImportViewControllerDidDismissNotification = 
         [_ignoredNames removeAllObjects];
         _conflictedItem = nil;
         
-        [OAUtilities denyAccessToFile:_url.path removeFromInbox:YES];
         [self dismissViewController];
     }
 }

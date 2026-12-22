@@ -1,5 +1,5 @@
 //
-//  SearchSortFilterChipsView.swift
+//  SortFilterChipsView.swift
 //  OsmAnd Maps
 //
 //  Copyright (c) 2026 OsmAnd. All rights reserved.
@@ -9,13 +9,13 @@ import UIKit
 
 // MARK: - Models
 
-enum StarMapSearchSortFilterChipSelectionMode {
+enum SortFilterChipSelectionMode {
     case single
     case multiple
     case toggle
 }
 
-struct StarMapSearchSortFilterChipOption {
+struct SortFilterChipOption {
     let id: String
     let title: String
     let image: UIImage?
@@ -25,16 +25,16 @@ struct StarMapSearchSortFilterChipOption {
     var isEnabled = true
 }
 
-struct StarMapSearchSortFilterChipSection {
-    let options: [StarMapSearchSortFilterChipOption]
+struct SortFilterChipSection {
+    let options: [SortFilterChipOption]
 }
 
-struct SearchSortFilterChipGroup {
+struct SortFilterChipGroup {
     let id: String
     let chipTitle: String
     let chipImage: UIImage?
-    let selectionMode: StarMapSearchSortFilterChipSelectionMode
-    let sections: [StarMapSearchSortFilterChipSection]
+    let selectionMode: SortFilterChipSelectionMode
+    let sections: [SortFilterChipSection]
     let isToggleOn: Bool
     let menuTitle: String
     let isEnabled: Bool
@@ -42,8 +42,8 @@ struct SearchSortFilterChipGroup {
     init(id: String,
          chipTitle: String,
          chipImage: UIImage?,
-         selectionMode: StarMapSearchSortFilterChipSelectionMode,
-         sections: [StarMapSearchSortFilterChipSection] = [],
+         selectionMode: SortFilterChipSelectionMode,
+         sections: [SortFilterChipSection] = [],
          isToggleOn: Bool = false,
          menuTitle: String = "",
          isEnabled: Bool = true) {
@@ -60,24 +60,24 @@ struct SearchSortFilterChipGroup {
 
 // MARK: - Protocols
 
-protocol StarMapSearchSortFilterChipsDataSource: AnyObject {
-    func chipGroups(for chipsView: StarMapSearchSortFilterChipsView) -> [SearchSortFilterChipGroup]
+protocol SortFilterChipsDataSource: AnyObject {
+    func chipGroups(for chipsView: SortFilterChipsView) -> [SortFilterChipGroup]
 }
 
-protocol StarMapSearchSortFilterChipsDelegate: AnyObject {
-    func chipsView(_ chipsView: StarMapSearchSortFilterChipsView, didSelectOption optionId: String, inGroup groupId: String)
-    func chipsView(_ chipsView: StarMapSearchSortFilterChipsView, didToggleGroup groupId: String, isOn: Bool)
+protocol SortFilterChipsDelegate: AnyObject {
+    func chipsView(_ chipsView: SortFilterChipsView, didSelectOption optionId: String, inGroup groupId: String)
+    func chipsView(_ chipsView: SortFilterChipsView, didToggleGroup groupId: String, isOn: Bool)
 }
 
 // MARK: - Chip button
 
-private enum StarMapSearchSortFilterChipStyle {
+private enum SortFilterChipStyle {
     case menu
     case toggleOff
     case toggleOn
 }
 
-private final class StarMapSearchSortFilterChipButton: UIButton {
+private final class SortFilterChipButton: UIButton {
 
     private let chevronView = UIImageView()
     private var showsMenuChevron = true
@@ -107,7 +107,7 @@ private final class StarMapSearchSortFilterChipButton: UIButton {
         addAction(action, for: .touchUpInside)
     }
 
-    func apply(title: String, image: UIImage?, style: StarMapSearchSortFilterChipStyle, isEnabled: Bool = true) {
+    func apply(title: String, image: UIImage?, style: SortFilterChipStyle, isEnabled: Bool = true) {
         var config = UIButton.Configuration.filled()
         config.cornerStyle = .capsule
         config.image = image
@@ -185,7 +185,7 @@ private final class StarMapSearchSortFilterChipButton: UIButton {
 
 // MARK: - Scroll view
 
-private final class StarMapSearchSortFilterChipsScrollView: UIScrollView {
+private final class SortFilterChipsScrollView: UIScrollView {
 
     private var lastMaxContentOffsetX: CGFloat = 0
 
@@ -205,7 +205,7 @@ private final class StarMapSearchSortFilterChipsScrollView: UIScrollView {
 
 // MARK: - Chips view
 
-final class StarMapSearchSortFilterChipsView: UIView {
+final class SortFilterChipsView: UIView {
 
     private enum Layout {
         static let horizontalPadding: CGFloat = 16
@@ -213,14 +213,14 @@ final class StarMapSearchSortFilterChipsView: UIView {
         static let barHeight: CGFloat = 36
     }
 
-    weak var dataSource: StarMapSearchSortFilterChipsDataSource?
-    weak var delegate: StarMapSearchSortFilterChipsDelegate?
+    weak var dataSource: SortFilterChipsDataSource?
+    weak var delegate: SortFilterChipsDelegate?
 
-    private let scrollView = StarMapSearchSortFilterChipsScrollView()
+    private let scrollView = SortFilterChipsScrollView()
     private let contentView = UIView()
     private let stackView = UIStackView()
-    private var chipButtons: [String: StarMapSearchSortFilterChipButton] = [:]
-    private var chipGroups: [SearchSortFilterChipGroup] = []
+    private var chipButtons: [String: SortFilterChipButton] = [:]
+    private var chipGroups: [SortFilterChipGroup] = []
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -298,7 +298,7 @@ final class StarMapSearchSortFilterChipsView: UIView {
         chipButtons.removeAll()
 
         for group in chipGroups {
-            let button = StarMapSearchSortFilterChipButton(type: .system)
+            let button = SortFilterChipButton(type: .system)
 
             switch group.selectionMode {
             case .single, .multiple:
@@ -350,7 +350,7 @@ final class StarMapSearchSortFilterChipsView: UIView {
         }
     }
 
-    private func makeMenu(for group: SearchSortFilterChipGroup) -> UIMenu {
+    private func makeMenu(for group: SortFilterChipGroup) -> UIMenu {
         var children: [UIMenuElement] = []
         for (index, section) in group.sections.enumerated() {
             let actions = section.options.map { option in
@@ -365,7 +365,7 @@ final class StarMapSearchSortFilterChipsView: UIView {
         return UIMenu(title: group.menuTitle, children: children)
     }
 
-    private func makeMenuAction(option: StarMapSearchSortFilterChipOption, group: SearchSortFilterChipGroup) -> UIAction {
+    private func makeMenuAction(option: SortFilterChipOption, group: SortFilterChipGroup) -> UIAction {
         let action = UIAction(
             title: option.title,
             image: option.originalSizeImage,

@@ -78,7 +78,7 @@
     _searchController.searchBar.delegate = self;
     _searchController.obscuresBackgroundDuringPresentation = NO;
     self.navigationItem.searchController = _searchController;
-    [self setupSearchControllerWithFilter:NO];
+    _searchController.searchBar.placeholder = OALocalizedString(@"shared_string_search");
     [self updateBottomButtons];
 }
 
@@ -89,14 +89,11 @@
     return _editMode ? _filter.name : OALocalizedString(@"create_custom_poi");
 }
 
-- (NSString *)getLeftNavbarButtonTitle
+- (UIBarButtonItem *)systemLeftBarButtonItem
 {
-    return OALocalizedString(@"shared_string_cancel");
-}
-
-- (EOABaseNavbarColorScheme)getNavbarColorScheme
-{
-    return EOABaseNavbarColorSchemeOrange;
+    UIBarButtonItem *closeButton = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"xmark"] style:UIBarButtonItemStylePlain target:self action:@selector(onLeftNavbarButtonPressed)];
+    closeButton.accessibilityLabel = OALocalizedString(@"shared_string_cancel");
+    return closeButton;
 }
 
 - (NSArray<UIBarButtonItem *> *)getRightNavbarButtons
@@ -105,30 +102,6 @@
                                   iconName:nil
                                     action:@selector(onRightNavbarButtonPressed)
                                       menu:nil]];
-}
-
-- (void)setupSearchControllerWithFilter:(BOOL)isFiltered
-{
-    if (@available(iOS 26.0, *))
-    {
-        _searchController.searchBar.searchTextField.placeholder = OALocalizedString(@"shared_string_search");
-    }
-    else
-    {
-        if (isFiltered)
-        {
-            _searchController.searchBar.searchTextField.attributedPlaceholder = [[NSAttributedString alloc] initWithString:OALocalizedString(@"shared_string_search") attributes:@{NSForegroundColorAttributeName:[UIColor colorWithWhite:1.0 alpha:0.5]}];
-            _searchController.searchBar.searchTextField.backgroundColor = UIColor.whiteColor;
-            _searchController.searchBar.searchTextField.leftView.tintColor = UIColor.grayColor;
-        }
-        else
-        {
-            _searchController.searchBar.searchTextField.attributedPlaceholder = [[NSAttributedString alloc] initWithString:OALocalizedString(@"shared_string_search") attributes:@{NSForegroundColorAttributeName:[UIColor colorWithWhite:1.0 alpha:0.5]}];
-            _searchController.searchBar.searchTextField.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.3];
-            _searchController.searchBar.searchTextField.leftView.tintColor = [UIColor colorWithWhite:1.0 alpha:0.5];
-            _searchController.searchBar.searchTextField.tintColor = UIColor.grayColor;
-        }
-    }
 }
 
 - (BOOL)hideFirstHeader
@@ -457,7 +430,6 @@
 - (void)searchBarCancelButtonClicked:(UISearchBar *)searchBar
 {
     _searchMode = NO;
-    [self setupSearchControllerWithFilter:NO];
     [_searchResult removeAllObjects];
     [_searchResultSelected removeAllObjects];
     [self updateBottomButtons];
@@ -473,7 +445,6 @@
     if (searchBar.text.length == 0)
     {
         _searchMode = NO;
-        [self setupSearchControllerWithFilter:NO];
         [self.tableView setEditing:NO];
         self.tableView.allowsMultipleSelectionDuringEditing = NO;
         [self resetSearchTypes];
@@ -481,7 +452,6 @@
     else
     {
         _searchMode = YES;
-        [self setupSearchControllerWithFilter:YES];
         [self.tableView setEditing:YES];
         self.tableView.allowsMultipleSelectionDuringEditing = YES;
         self.tableView.tableHeaderView = nil;

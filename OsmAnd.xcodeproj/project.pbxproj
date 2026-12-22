@@ -721,6 +721,7 @@
 		C1A55E0B77300000000000D1 /* OASharedMissingMapsTest.mm in Sources */ = {isa = PBXBuildFile; fileRef = C1A55E0B77300000000000D2 /* OASharedMissingMapsTest.mm */; };
 		C1A55E0B77300000000000E1 /* OACppRouteCalculationProgress.mm in Sources */ = {isa = PBXBuildFile; fileRef = C1A55E0B77300000000000E3 /* OACppRouteCalculationProgress.mm */; };
 		C1A55E0B77300000000000F1 /* OASharedRouteProgressTest.mm in Sources */ = {isa = PBXBuildFile; fileRef = C1A55E0B77300000000000F2 /* OASharedRouteProgressTest.mm */; };
+		D1C639000000000000000001 /* OATransportRoutingNullRouterTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = D1C639000000000000000002 /* OATransportRoutingNullRouterTests.mm */; };
 		C2E8E311482906B2954F30E1 /* OACppRouteConverterTest.mm in Sources */ = {isa = PBXBuildFile; fileRef = E02435B064BCFE1673E2AB83 /* OACppRouteConverterTest.mm */; };
 		C50364FB3078C303001B6EDE /* FavoriteGroupEditorViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C50364FA3078C303001B6EDE /* FavoriteGroupEditorViewController.swift */; };
 		C503AC6B2DC4896B00F154F0 /* ShowHideCoordinatesGridAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = C503AC6A2DC4896B00F154F0 /* ShowHideCoordinatesGridAction.swift */; };
@@ -3409,6 +3410,7 @@
 		C1A55E0B77300000000000E2 /* OACppRouteCalculationProgress.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OACppRouteCalculationProgress.h; sourceTree = "<group>"; };
 		C1A55E0B77300000000000E3 /* OACppRouteCalculationProgress.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OACppRouteCalculationProgress.mm; sourceTree = "<group>"; };
 		C1A55E0B77300000000000F2 /* OASharedRouteProgressTest.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = OASharedRouteProgressTest.mm; sourceTree = "<group>"; };
+		D1C639000000000000000002 /* OATransportRoutingNullRouterTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = OATransportRoutingNullRouterTests.mm; sourceTree = "<group>"; };
 		C1AB8471989D79CC4F5F17A1 /* my */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = my; path = my.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
 		C390E2A13B31BA32AE26F2BF /* uz-Cyrl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = "uz-Cyrl"; path = "uz-Cyrl.lproj/Localizable.stringsdict"; sourceTree = "<group>"; };
 		C50364FA3078C303001B6EDE /* FavoriteGroupEditorViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoriteGroupEditorViewController.swift; sourceTree = "<group>"; };
@@ -10675,6 +10677,7 @@
 				C1A55E0B77300000000000B2 /* OASharedGpxApproximationTest.mm */,
 				C1A55E0B77300000000000D2 /* OASharedMissingMapsTest.mm */,
 				C1A55E0B77300000000000F2 /* OASharedRouteProgressTest.mm */,
+				D1C639000000000000000002 /* OATransportRoutingNullRouterTests.mm */,
 				DA80DAA9251E0C37008E6267 /* OARouteResultPreparationTest.mm */,
 			);
 			path = Router;
@@ -14217,6 +14220,7 @@
 				C1A55E0B77300000000000B1 /* OASharedGpxApproximationTest.mm in Sources */,
 				C1A55E0B77300000000000D1 /* OASharedMissingMapsTest.mm in Sources */,
 				C1A55E0B77300000000000F1 /* OASharedRouteProgressTest.mm in Sources */,
+				D1C639000000000000000001 /* OATransportRoutingNullRouterTests.mm in Sources */,
 				D1C584800000000000000001 /* OALocationIconTests.m in Sources */,
 				D1C5848A0000000000000001 /* Model3dHelperTests.swift in Sources */,
 				D1C586500000000000000001 /* UtilitiesUrlQueryTests.swift in Sources */,

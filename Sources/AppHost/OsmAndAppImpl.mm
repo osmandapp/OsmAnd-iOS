@@ -1289,12 +1289,13 @@ static OASBoolean *boxedMatch(OsmAnd::ICU::MatchResult result)
 
 - (std::shared_ptr<GeneralRouter>) getRouter:(std::shared_ptr<RoutingConfigurationBuilder> &)builder mode:(OAApplicationMode *)am
 {
-    if (!builder)
+    if (!builder || !am)
         return nullptr;
 
-    auto router = builder->getRouter([am.getRoutingProfile UTF8String]);
-    if (!router && am.parent)
-        router = builder->getRouter([am.parent.stringKey UTF8String]);
+    NSString *routingProfile = am.getRoutingProfile;
+    std::shared_ptr<GeneralRouter> router = routingProfile.length > 0 ? builder->getRouter(routingProfile.UTF8String) : nullptr;
+    if (!router && am.parent.stringKey.length > 0)
+        router = builder->getRouter(am.parent.stringKey.UTF8String);
     return router;
 }
 

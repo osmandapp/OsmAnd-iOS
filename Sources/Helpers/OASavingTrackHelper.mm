@@ -1478,6 +1478,18 @@ static NSString * const kCurrentTrackIdentifier = @"current_recording_track_iden
     return saved;
 }
 
+- (BOOL)saveWpts:(NSArray<OASWptPt *> *)waypoints values:(NSArray<OASWptPt *> *)values
+{
+    if (waypoints.count != values.count)
+        return NO;
+
+    __block BOOL saved = NO;
+    dispatch_sync(dbQueue, ^{
+        saved = [self writeWaypoints:waypoints values:values];
+    });
+    return saved;
+}
+
 - (void)saveWpts:(NSArray<OASWptPt *> *)waypoints completion:(void (^)(BOOL saved))completion
 {
     // Keep queued edits independent of subsequent changes to the live waypoints.

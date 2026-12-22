@@ -9,6 +9,12 @@
 #import "OAColors.h"
 #import "OAUtilities.h"
 #import "OAGpxWptItem.h"
+#import "OAMapPanelViewController.h"
+#import "OAMapViewController.h"
+#import "OARootViewController.h"
+#import "OAAppSettings.h"
+#import "OASavingTrackHelper.h"
+#import "OATrackMenuHudViewController.h"
 #import "OsmAnd_Maps-Swift.h"
 
 @interface OAEditPointViewController (WaypointGroupSelectionTesting)
@@ -16,6 +22,11 @@
 - (void)onGroupSelected:(NSString *)name;
 - (void)onGroupChanged:(NSString *)name;
 - (void)setupGroups;
+@end
+
+@interface OATrackMenuHudViewController (WaypointGroupAppearanceTesting)
+- (void)updateWaypointsData;
+- (void)changeWaypointsGroup:(NSString *)groupName appearance:(WaypointsGroupAppearance *)appearance;
 @end
 
 @interface OAWaypointGroupSelectionTest : XCTestCase
@@ -211,6 +222,234 @@
         [self assertColor:key.length > 0 ? UIColor.greenColor : [OADefaultFavorite getDefaultColor] editor:editor];
         XCTAssertEqualObjects([editor valueForKey:@"selectedWaypointGroupKey"], key);
     }
+}
+
+- (OASWptPt *)pointWithName:(NSString *)name latitude:(double)latitude color:(UIColor *)color icon:(NSString *)icon shape:(NSString *)shape
+{
+    OASWptPt *point = [[OASWptPt alloc] init];
+    point.name = name;
+    point.lat = latitude;
+    point.lon = 20;
+    point.category = @"Group";
+    [point setColorColor:[[OASInt alloc] initWithInt:color.toARGBNumber]];
+    [point setIconNameIconName:icon];
+    [point setBackgroundTypeBackType:shape];
+    return point;
+}
+
+- (OASGpxFile *)fileWithMixedGroup
+{
+    OASGpxFile *file = [[OASGpxFile alloc] initWithAuthor:@"test"];
+    file.pointsGroups[@"Group"] = [[OASGpxUtilitiesPointsGroup alloc] initWithName:@"Group" iconName:@"special_star" backgroundType:@"circle" color:UIColor.redColor.toARGBNumber hidden:NO pinned:[[OASBoolean alloc] initWithBool:YES]];
+    [file addPointPoint:[self pointWithName:@"First" latitude:50 color:UIColor.redColor icon:@"special_star" shape:@"circle"]];
+    [file addPointPoint:[self pointWithName:@"Second" latitude:51 color:UIColor.greenColor icon:@"special_house" shape:@"square"]];
+    return file;
+}
+
+- (NSArray<OAGpxWptItem *> *)editedItemsInFile:(OASGpxFile *)file appearance:(WaypointsGroupAppearance *)appearance
+{
+    NSMutableArray<OAGpxWptItem *> *items = [NSMutableArray array];
+    for (OASWptPt *point in file.getPointsList)
+    {
+        OAGpxWptItem *item = [OAGpxWptItem withGpxWpt:point];
+        item.gpxFile = file;
+        [item prepareForEditing];
+        [appearance applyToPoint:item.point];
+        [items addObject:item];
+    }
+    return items;
+}
+
+- (OAMapViewController *)loadedMapViewController
+{
+    OAMapPanelViewController *mapPanel = OARootViewController.instance.mapPanel;
+    [mapPanel loadViewIfNeeded];
+    return mapPanel.mapViewController;
+}
+
+- (void)testGroupAppearanceKeepsUnchangedAttributes
+{
+    OASGpxFile *file = [self fileWithMixedGroup];
+    WaypointsGroupAppearance *appearance = [[WaypointsGroupAppearance alloc] initWithColor:nil iconName:@"mx_special_flag" backgroundIconName:nil];
+    OASGpxUtilitiesPointsGroup *group = file.pointsGroups[@"Group"];
+    XCTAssertTrue([appearance applyToGroup:group]);
+    for (OASWptPt *point in file.getPointsList)
+    {
+        XCTAssertTrue([appearance applyToPoint:point]);
+        XCTAssertFalse([appearance applyToPoint:point]);
+        XCTAssertEqualObjects(point.getIconName, @"special_flag");
+    }
+    XCTAssertEqualObjects(group.iconName, @"special_flag");
+    XCTAssertEqual(group.color, UIColor.redColor.toARGBNumber);
+    XCTAssertEqualObjects(group.backgroundType, @"circle");
+    XCTAssertEqual(file.getPointsList[0].getColor, UIColor.redColor.toARGBNumber);
+    XCTAssertEqual(file.getPointsList[1].getColor, UIColor.greenColor.toARGBNumber);
+    XCTAssertEqualObjects(file.getPointsList[1].getBackgroundType, @"square");
+}
+
+- (void)testGroupAppearanceIsSavedForPointsAndGroup
+{
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSUUID.UUID.UUIDString stringByAppendingPathExtension:@"gpx"]];
+    [self addTeardownBlock:^{
+        [NSFileManager.defaultManager removeItemAtPath:path error:nil];
+    }];
+    OASKFile *storage = [[OASKFile alloc] initWithFilePath:path];
+    XCTAssertNil([OASGpxUtilities.shared writeGpxFileFile:storage gpxFile:[self fileWithMixedGroup]]);
+
+    OASGpxFile *file = [OASGpxUtilities.shared loadGpxFileFile:storage];
+    WaypointsGroupAppearance *appearance = [[WaypointsGroupAppearance alloc] initWithColor:UIColor.blueColor iconName:@"special_flag" backgroundIconName:@"octagon"];
+    NSArray<OAGpxWptItem *> *items = [self editedItemsInFile:file appearance:appearance];
+    OAMapViewController *mapViewController = [self loadedMapViewController];
+    XCTAssertNotNil(mapViewController);
+    XCTAssertTrue([mapViewController updateWpts:items appearance:appearance docPath:path]);
+
+    OASGpxFile *reloaded = [OASGpxUtilities.shared loadGpxFileFile:storage];
+    XCTAssertEqual(reloaded.getPointsList.count, 2);
+    for (OASWptPt *point in reloaded.getPointsList)
+    {
+        XCTAssertEqual(point.getColor, UIColor.blueColor.toARGBNumber);
+        XCTAssertEqualObjects(point.getIconName, @"special_flag");
+        XCTAssertEqualObjects(point.getBackgroundType, @"octagon");
+    }
+    OASGpxUtilitiesPointsGroup *group = reloaded.pointsGroups[@"Group"];
+    XCTAssertEqual(group.color, UIColor.blueColor.toARGBNumber);
+    XCTAssertEqualObjects(group.iconName, @"special_flag");
+    XCTAssertEqualObjects(group.backgroundType, @"octagon");
+    XCTAssertTrue(group.pinned.boolValue);
+}
+
+- (void)testFailedGroupAppearanceSaveKeepsOriginalPoints
+{
+    OASGpxFile *file = [self fileWithMixedGroup];
+    WaypointsGroupAppearance *appearance = [[WaypointsGroupAppearance alloc] initWithColor:UIColor.blueColor iconName:nil backgroundIconName:nil];
+    NSArray<OAGpxWptItem *> *items = [self editedItemsInFile:file appearance:appearance];
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSUUID.UUID.UUIDString stringByAppendingPathExtension:@"gpx"]];
+    OAMapViewController *mapViewController = [self loadedMapViewController];
+    XCTAssertNotNil(mapViewController);
+    XCTAssertFalse([mapViewController updateWpts:items appearance:appearance docPath:path]);
+    XCTAssertEqual(file.getPointsList[0].getColor, UIColor.redColor.toARGBNumber);
+    XCTAssertEqual(file.getPointsList[1].getColor, UIColor.greenColor.toARGBNumber);
+    XCTAssertEqual(file.pointsGroups[@"Group"].color, UIColor.redColor.toARGBNumber);
+}
+
+- (void)testAppearanceEditorAlignsGroupWithItsPoints
+{
+    OACommonLastUsedFavoriteIcons *lastUsedIcons = OAAppSettings.sharedManager.lastUsedFavIcons;
+    NSArray<NSString *> *originalIcons = [lastUsedIcons get];
+    [self addTeardownBlock:^{
+        [lastUsedIcons set:originalIcons];
+    }];
+
+    OASWptPt *point = [self pointWithName:@"First" latitude:50 color:UIColor.blueColor icon:@"special_flag" shape:@"square"];
+    OASGpxUtilitiesPointsGroup *group = [[OASGpxUtilitiesPointsGroup alloc] initWithName:@"Group" iconName:@"special_star" backgroundType:@"circle" color:UIColor.redColor.toARGBNumber hidden:NO pinned:nil];
+    __block WaypointsGroupAppearance *appearance = nil;
+    void (^onApply)(UIColor *, NSString *, NSString *) = ^(UIColor *color, NSString *iconName, NSString *backgroundIconName) {
+        appearance = [[WaypointsGroupAppearance alloc] initWithColor:color iconName:iconName backgroundIconName:backgroundIconName];
+    };
+
+    FavoritesChangeAppearanceViewController *controller = [[FavoritesChangeAppearanceViewController alloc] initWithWaypoints:@[point] groups:@[group]];
+    controller.onApply = onApply;
+    [controller onRightNavbarButtonPressed];
+    XCTAssertFalse([appearance applyToPoint:point]);
+    XCTAssertTrue([appearance applyToGroup:group]);
+    XCTAssertEqual(group.color, UIColor.blueColor.toARGBNumber);
+    XCTAssertEqualObjects(group.iconName, @"special_flag");
+    XCTAssertEqualObjects(group.backgroundType, @"square");
+
+    controller = [[FavoritesChangeAppearanceViewController alloc] initWithWaypoints:@[point] groups:@[group]];
+    controller.onApply = onApply;
+    [controller onRightNavbarButtonPressed];
+    XCTAssertTrue(appearance.isEmpty);
+
+    OASGpxFile *mixed = [self fileWithMixedGroup];
+    controller = [[FavoritesChangeAppearanceViewController alloc] initWithWaypoints:mixed.getPointsList groups:@[mixed.pointsGroups[@"Group"]]];
+    controller.onApply = onApply;
+    [controller onRightNavbarButtonPressed];
+    XCTAssertTrue(appearance.isEmpty);
+}
+
+- (void)testGroupNamedAsDefaultDoesNotChangeUnnamedGroup
+{
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSUUID.UUID.UUIDString stringByAppendingPathExtension:@"gpx"]];
+    [self addTeardownBlock:^{
+        [NSFileManager.defaultManager removeItemAtPath:path error:nil];
+    }];
+    NSString *name = OALocalizedString(@"shared_string_gpx_points");
+    OASGpxFile *source = [[OASGpxFile alloc] initWithAuthor:@"test"];
+    for (NSString *key in @[@"", name])
+    {
+        source.pointsGroups[key] = [[OASGpxUtilitiesPointsGroup alloc] initWithName:key iconName:@"special_star" backgroundType:@"circle" color:UIColor.redColor.toARGBNumber hidden:NO pinned:nil];
+        OASWptPt *point = [self pointWithName:key latitude:50 + key.length color:UIColor.redColor icon:@"special_star" shape:@"circle"];
+        point.category = key;
+        [source addPointPoint:point];
+    }
+    OASKFile *storage = [[OASKFile alloc] initWithFilePath:path];
+    XCTAssertNil([OASGpxUtilities.shared writeGpxFileFile:storage gpxFile:source]);
+
+    OASGpxFile *file = [OASGpxUtilities.shared loadGpxFileFile:storage];
+    WaypointsGroupAppearance *appearance = [[WaypointsGroupAppearance alloc] initWithColor:UIColor.blueColor iconName:nil backgroundIconName:nil];
+    NSArray<OAGpxWptItem *> *items = [[self editedItemsInFile:file appearance:appearance] filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(OAGpxWptItem *item, NSDictionary *bindings) {
+        return [item.point.category isEqualToString:name];
+    }]];
+    XCTAssertEqual(items.count, 1);
+    OAMapViewController *mapViewController = [self loadedMapViewController];
+    XCTAssertNotNil(mapViewController);
+    XCTAssertTrue([mapViewController updateWpts:items appearance:appearance docPath:path]);
+
+    OASGpxFile *reloaded = [OASGpxUtilities.shared loadGpxFileFile:storage];
+    XCTAssertEqual(reloaded.pointsGroups[name].color, UIColor.blueColor.toARGBNumber);
+    XCTAssertEqual(reloaded.pointsGroups[@""].color, UIColor.redColor.toARGBNumber);
+    for (OASWptPt *point in reloaded.getPointsList)
+        XCTAssertEqual(point.getColor, ([point.category isEqualToString:name] ? UIColor.blueColor : UIColor.redColor).toARGBNumber);
+}
+
+- (void)testRecordingGroupAppearanceChangesOnlyAfterSuccessfulSave
+{
+    OASavingTrackHelper *helper = OASavingTrackHelper.sharedInstance;
+    OASGpxFile *recording = helper.currentTrack;
+    NSString *name = NSUUID.UUID.UUIDString;
+    OASWptPt *stored = [self pointWithName:@"Stored" latitude:50 color:UIColor.redColor icon:@"special_star" shape:@"circle"];
+    OASWptPt *unstored = [self pointWithName:@"Unstored" latitude:51 color:UIColor.redColor icon:@"special_star" shape:@"circle"];
+    stored.category = name;
+    unstored.category = name;
+    [helper addWpt:stored];
+    [recording addPointPoint:unstored];
+    __block BOOL hasUnstored = YES;
+    [self addTeardownBlock:^{
+        if (hasUnstored)
+            [recording deleteWptPtPoint:unstored];
+        XCTAssertTrue([helper deleteWpt:stored]);
+        [recording.pointsGroups removeObjectForKey:name];
+    }];
+
+    OATrackMenuHudViewController *controller = [[OATrackMenuHudViewController alloc] initWithGpx:[[OASTrackItem alloc] initWithGpxFile:recording]];
+    XCTAssertTrue(controller.isCurrentTrack);
+    [controller updateWaypointsData];
+    WaypointsGroupAppearance *appearance = [[WaypointsGroupAppearance alloc] initWithColor:UIColor.blueColor iconName:@"special_flag" backgroundIconName:@"square"];
+    [controller changeWaypointsGroup:name appearance:appearance];
+    OASGpxUtilitiesPointsGroup *group = recording.pointsGroups[name];
+    XCTAssertNotNil(group);
+    for (OASWptPt *point in @[stored, unstored])
+    {
+        XCTAssertEqual(point.getColor, UIColor.redColor.toARGBNumber);
+        XCTAssertEqualObjects(point.getIconName, @"special_star");
+        XCTAssertEqualObjects(point.getBackgroundType, @"circle");
+    }
+    XCTAssertEqual(group.color, UIColor.redColor.toARGBNumber);
+    XCTAssertEqualObjects(group.iconName, @"special_star");
+    XCTAssertEqualObjects(group.backgroundType, @"circle");
+
+    [recording deleteWptPtPoint:unstored];
+    hasUnstored = NO;
+    [controller updateWaypointsData];
+    [controller changeWaypointsGroup:name appearance:appearance];
+    XCTAssertEqual(stored.getColor, UIColor.blueColor.toARGBNumber);
+    XCTAssertEqualObjects(stored.getIconName, @"special_flag");
+    XCTAssertEqualObjects(stored.getBackgroundType, @"square");
+    group = recording.pointsGroups[name];
+    XCTAssertEqual(group.color, UIColor.blueColor.toARGBNumber);
+    XCTAssertEqualObjects(group.iconName, @"special_flag");
+    XCTAssertEqualObjects(group.backgroundType, @"square");
 }
 
 @end

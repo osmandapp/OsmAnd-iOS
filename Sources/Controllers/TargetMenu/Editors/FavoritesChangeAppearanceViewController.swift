@@ -13,6 +13,16 @@ final class FavoritesChangeAppearanceViewController: OABaseNavbarViewController 
         var color: Int32?
         var iconName: String?
         var backgroundIconName: String?
+
+        init(color: Int32?, iconName: String?, backgroundIconName: String?) {
+            self.color = color
+            self.iconName = iconName
+            self.backgroundIconName = backgroundIconName
+        }
+
+        init(colors: Set<Int32>, icons: Set<String>, shapes: Set<String>) {
+            self.init(color: colors.count == 1 ? colors.first : nil, iconName: icons.count == 1 ? icons.first : nil, backgroundIconName: shapes.count == 1 ? shapes.first : nil)
+        }
     }
 
     @objc var onApply: ((UIColor?, String?, String?) -> Void)?
@@ -21,6 +31,7 @@ final class FavoritesChangeAppearanceViewController: OABaseNavbarViewController 
     private let appearanceCollection: OAGPXAppearanceCollection = .sharedInstance()
     private let backgroundIconNames = OAFavoritesHelperBridge.shared().backgroundIconNames()
     private let initialAppearance: Appearance
+    private let savedAppearance: Appearance
     private let isPreset: Bool
 
     private var appearance: Appearance
@@ -44,15 +55,34 @@ final class FavoritesChangeAppearanceViewController: OABaseNavbarViewController 
         let colors = Set(points.map { Int32(truncatingIfNeeded: $0.color.toARGBNumber()) })
         let icons = Set(points.map(\.iconName))
         let shapes = Set(points.map(\.backgroundIconName))
-        self.init(appearance: Appearance(color: colors.count == 1 ? colors.first : nil, iconName: icons.count == 1 ? icons.first : nil, backgroundIconName: shapes.count == 1 ? shapes.first : nil), isPreset: false)
+        let appearance = Appearance(colors: colors, icons: icons, shapes: shapes)
+        self.init(appearance: appearance, savedAppearance: appearance, isPreset: false)
+    }
+
+    @objc convenience init(waypoints: [WptPt], groups: [GpxUtilities.PointsGroup]) {
+        let defaultColor = Int32(truncatingIfNeeded: OADefaultFavorite.getDefaultColor().toARGBNumber())
+        let resolveColor: (Int32) -> Int32 = { $0 == 0 ? defaultColor : $0 }
+        let resolveIcon: (String?) -> String = { ($0?.isEmpty == false ? $0 : nil)?.removePrefix("mx_") ?? DEFAULT_ICON_NAME_KEY }
+        let resolveShape: (String?) -> String = { ($0?.isEmpty == false ? $0 : nil) ?? DEFAULT_ICON_SHAPE_KEY }
+        let groupColors = Set(groups.map { resolveColor($0.color) })
+        let groupIcons = Set(groups.map { resolveIcon($0.iconName) })
+        let groupShapes = Set(groups.map { resolveShape($0.backgroundType) })
+        let colors = waypoints.isEmpty ? groupColors : Set(waypoints.map { resolveColor($0.getColor()) })
+        let icons = waypoints.isEmpty ? groupIcons : Set(waypoints.map { resolveIcon($0.getIconName()) })
+        let shapes = waypoints.isEmpty ? groupShapes : Set(waypoints.map { resolveShape($0.getBackgroundType()) })
+        self.init(appearance: Appearance(colors: colors, icons: icons, shapes: shapes),
+                  savedAppearance: Appearance(colors: colors.union(groupColors), icons: icons.union(groupIcons), shapes: shapes.union(groupShapes)),
+                  isPreset: false)
     }
 
     @objc convenience init(color: UIColor, iconName: String, backgroundIconName: String) {
-        self.init(appearance: Appearance(color: Int32(truncatingIfNeeded: color.toARGBNumber()), iconName: iconName, backgroundIconName: backgroundIconName), isPreset: true)
+        let appearance = Appearance(color: Int32(truncatingIfNeeded: color.toARGBNumber()), iconName: iconName, backgroundIconName: backgroundIconName)
+        self.init(appearance: appearance, savedAppearance: appearance, isPreset: true)
     }
 
-    private init(appearance: Appearance, isPreset: Bool) {
+    private init(appearance: Appearance, savedAppearance: Appearance, isPreset: Bool) {
         initialAppearance = appearance
+        self.savedAppearance = savedAppearance
         self.appearance = appearance
         self.isPreset = isPreset
         super.init(nibName: "OABaseNavbarViewController", bundle: nil)
@@ -166,9 +196,9 @@ final class FavoritesChangeAppearanceViewController: OABaseNavbarViewController 
     }
 
     override func onRightNavbarButtonPressed() {
-        let color = isPreset || appearance.color != initialAppearance.color ? appearance.color : nil
-        let iconName = isPreset || appearance.iconName != initialAppearance.iconName ? appearance.iconName : nil
-        let backgroundIconName = isPreset || appearance.backgroundIconName != initialAppearance.backgroundIconName ? appearance.backgroundIconName : nil
+        let color = isPreset || appearance.color != savedAppearance.color ? appearance.color : nil
+        let iconName = isPreset || appearance.iconName != savedAppearance.iconName ? appearance.iconName : nil
+        let backgroundIconName = isPreset || appearance.backgroundIconName != savedAppearance.backgroundIconName ? appearance.backgroundIconName : nil
         if color != nil, let colorItem = colorHandler.getSelectedItem() {
             appearanceCollection.selectColor(colorItem)
         }

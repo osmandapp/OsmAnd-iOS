@@ -51,6 +51,7 @@
 - (BOOL)deleteWpts:(NSArray<OASWptPt *> *)waypoints;
 - (void)deleteAllWpts;
 - (BOOL)saveWpt:(OASWptPt *)wpt;
+- (BOOL)saveWpts:(NSArray<OASWptPt *> *)waypoints values:(NSArray<OASWptPt *> *)values;
 - (void)saveWpts:(NSArray<OASWptPt *> *)waypoints completion:(void (^)(BOOL saved))completion;
 - (BOOL)updatePointCoordinates:(OASWptPt *)wpt newLocation:(CLLocationCoordinate2D)newLocation;
 - (BOOL)updatePointCoordinates:(OASWptPt *)wpt newLocation:(CLLocationCoordinate2D)newLocation removingPoint:(OASWptPt *)removedPoint;

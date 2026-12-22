@@ -131,6 +131,7 @@
             [self.mapViewController recreateHeightmapProvider];
         
         [self.mapViewController updateElevationConfiguration];
+        [self.mapViewController updateShadows];
     }];
 }
 

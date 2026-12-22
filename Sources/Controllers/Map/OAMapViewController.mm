@@ -2876,6 +2876,7 @@ static char kMapSourceUpdateQueueKey;
         else
             [_mapView resetElevationDataProvider:YES];
         [_mapView setElevationConfiguration:elevationConfiguration forcedUpdate:YES];
+        [self updateShadows];
 
         if (shouldSetVisualZoomShift)
             [_mapView setVisualZoomShift:mapDensity];
@@ -3042,6 +3043,12 @@ static char kMapSourceUpdateQueueKey;
         elevationConfiguration.setVisualizationStyle(OsmAnd::ElevationConfiguration::VisualizationStyle::None);
     }
     [_mapView setElevationConfiguration:elevationConfiguration forcedUpdate:YES];
+}
+
+- (void)updateShadows
+{
+    OASRTMPlugin *plugin = (OASRTMPlugin *) [OAPluginsHelper getPlugin:OASRTMPlugin.class];
+    [_mapView castShadows:[plugin.castShadowsPref get] && ![plugin isReliefShadedByHillshade]];
 }
 
 - (void) updateRasterLayerProviderAlpha

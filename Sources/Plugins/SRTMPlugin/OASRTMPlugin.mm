@@ -310,6 +310,13 @@ double const buildings3DAlphaDefValue = 0.5;
             }];
         });
     }
+
+    if ([preferenceKeys containsObject:_castShadowsPref.key])
+    {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [OARootViewController.instance.mapPanel.mapViewController updateShadows];
+        });
+    }
 }
 
 - (NSArray<QuickActionType *> *)getQuickActionTypes

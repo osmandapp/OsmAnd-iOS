@@ -314,6 +314,11 @@ forcedUpdate:(BOOL)forcedUpdate
     return _renderer->get3DBuildingsDetalization();
 }
 
+- (void)castShadows:(BOOL)enableShadows
+{
+    _renderer->castShadows(enableShadows);
+}
+
 - (BOOL)add3DObjectColor:(OsmAnd::PointI)location31 color:(OsmAnd::FColorRGB)color
 {
     return _renderer->add3DObjectColor(location31, color);

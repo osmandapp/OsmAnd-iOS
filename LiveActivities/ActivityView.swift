@@ -113,7 +113,8 @@ struct ActivityView: View {
     }
 
     private var activityTitleView: some View {
-        Text(state.isLocationUnavailable ? state.localizedString("shared_string_location_unknown") : state.title)
+        let title = state.isLocationUnavailable ? state.localizedText("shared_string_location_unknown") : Text(verbatim: state.title)
+        return title
             .font(.subheadline.weight(.semibold))
             .lineLimit(Constants.singleLineLimit)
     }
@@ -134,18 +135,22 @@ struct ActivityView: View {
     }
 
     private var distanceView: some View {
-        metricView(state.distanceText, label: state.localizedString("shared_string_distance"))
+        metricView(state.distanceText, label: state.localizedText("shared_string_distance"))
             .accessibilityLabel(state.localizedString(attributes.kind == .navigation ? "map_widget_distance_to_destination" : "shared_string_distance"))
     }
 
     private var durationView: some View {
-        metricView(state.durationText, label: state.localizedString(attributes.kind == .navigation ? "shared_string_time" : "map_widget_trip_recording_duration"))
+        let label = state.localizedText(attributes.kind == .navigation ? "shared_string_time" : "map_widget_trip_recording_duration")
+        return metricView(state.durationText, label: label)
             .accessibilityLabel(state.localizedString(attributes.kind == .navigation ? "map_widget_time_to_destination" : "map_widget_trip_recording_duration"))
     }
 
     private var recordingElevationView: some View {
-        metricView(String(format: state.localizedString("ltr_or_rtl_combine_via_slash"), state.uphillText, state.downhillText),
-                   label: String(format: state.localizedString("ltr_or_rtl_combine_via_slash"), state.localizedString("map_widget_trip_recording_uphill"), state.localizedString("map_widget_trip_recording_downhill")))
+        let format = state.localizedString("ltr_or_rtl_combine_via_slash")
+        let uphill = state.localizedString("map_widget_trip_recording_uphill")
+        let downhill = state.localizedString("map_widget_trip_recording_downhill")
+        return metricView(String(format: format, state.uphillText, state.downhillText),
+                          label: Text(verbatim: String(format: format, uphill, downhill)))
             .accessibilityLabel(recordingElevationAccessibilityLabel)
             .accessibilityValue("")
     }
@@ -161,11 +166,13 @@ struct ActivityView: View {
     }
 
     private var navigationSummaryView: some View {
-        Text(!isDataOutdated && !state.isLocationUnavailable && !state.speedText.isEmpty ? state.speedText : state.localizedString("shared_string_navigation"))
+        let showsSpeed = !isDataOutdated && !state.isLocationUnavailable && !state.speedText.isEmpty
+        let summary = showsSpeed ? Text(verbatim: state.speedText) : state.localizedText("shared_string_navigation")
+        return summary
             .font(.caption).foregroundStyle(.secondary).lineLimit(Constants.singleLineLimit)
             .accessibilityLabel(state.localizedString("shared_string_speed"))
             .accessibilityValue(state.speedText)
-            .accessibilityHidden(isDataOutdated || state.isLocationUnavailable || state.speedText.isEmpty)
+            .accessibilityHidden(!showsSpeed)
     }
 
     private var activitySymbolView: some View {
@@ -211,7 +218,7 @@ struct ActivityView: View {
     }
 
     private func recordingSpeedView(isProminent: Bool) -> some View {
-        metricView(state.speedText, label: state.localizedString("shared_string_speed"), isProminent: isProminent, alignment: .trailing)
+        metricView(state.speedText, label: state.localizedText("shared_string_speed"), isProminent: isProminent, alignment: .trailing)
     }
 
     private func applyLiveActivityStyle<Content: View>(to content: Content) -> some View {
@@ -238,23 +245,24 @@ struct ActivityView: View {
     }
 
     private func arrivalTimeView(_ arrivalTime: Date) -> some View {
-        VStack(alignment: .leading, spacing: Constants.metricLabelSpacing) {
+        let label = state.localizedText("access_arrival_time")
+        return VStack(alignment: .leading, spacing: Constants.metricLabelSpacing) {
             Text(arrivalTime, style: .time)
                 .font(.subheadline.bold()).monospacedDigit()
                 .lineLimit(Constants.singleLineLimit).minimumScaleFactor(Constants.metricValueMinimumScaleFactor)
-            Text(state.localizedString("access_arrival_time")).font(.caption2).foregroundStyle(.secondary).lineLimit(Constants.singleLineLimit)
+            label.font(.caption2).foregroundStyle(.secondary).lineLimit(Constants.singleLineLimit)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(state.localizedString("access_arrival_time"))
+        .accessibilityLabel(label)
         .accessibilityValue(Text(arrivalTime, style: .time))
     }
 
-    private func metricView(_ value: String, label: String, isProminent: Bool = false, alignment: HorizontalAlignment = .leading) -> some View {
+    private func metricView(_ value: String, label: Text, isProminent: Bool = false, alignment: HorizontalAlignment = .leading) -> some View {
         VStack(alignment: alignment, spacing: Constants.metricLabelSpacing) {
             Text(value.isEmpty ? "—" : value)
                 .font(isProminent ? .title2.bold() : .subheadline.bold())
                 .monospacedDigit().lineLimit(Constants.singleLineLimit).minimumScaleFactor(Constants.metricValueMinimumScaleFactor)
-            Text(label).font(.caption2).foregroundStyle(.secondary).lineLimit(Constants.singleLineLimit)
+            label.font(.caption2).foregroundStyle(.secondary).lineLimit(Constants.singleLineLimit)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)

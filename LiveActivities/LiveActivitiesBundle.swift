@@ -35,11 +35,20 @@ struct LiveActivityWidget: Widget {
         }
     }
 
-    private var systemLayoutDirection: LayoutDirection? {
-        // Compact slots follow the system preference even when the app has its own language.
-        let systemLanguages = CFPreferencesCopyValue("AppleLanguages" as CFString, kCFPreferencesAnyApplication,
-                                                     kCFPreferencesCurrentUser, kCFPreferencesCurrentHost) as? [String]
-        return systemLanguages?.first.flatMap(LayoutDirection.init(languageCode:))
+    private var compactSlotLayoutDirection: LayoutDirection {
+        // RTL mirrored the compact slots on iOS 27.2 Simulator. On iPhone with iOS 27.3, compactLeading stayed on the left.
+        if #available(iOS 27.3, *) {
+            return .leftToRight
+        }
+
+        // The extension's preferred languages can reflect OsmAnd's per-app override.
+        let systemLanguages = CFPreferencesCopyValue(
+            "AppleLanguages" as CFString,
+            kCFPreferencesAnyApplication,
+            kCFPreferencesCurrentUser,
+            kCFPreferencesCurrentHost
+        ) as? [String]
+        return systemLanguages?.first.map(Locale.Language.init(identifier:))?.layoutDirection ?? .leftToRight
     }
 
     private func lockScreenView(_ context: ActivityViewContext<LiveActivityAttributes>) -> some View {
@@ -53,14 +62,13 @@ struct LiveActivityWidget: Widget {
 
     private func dynamicIsland(_ context: ActivityViewContext<LiveActivityAttributes>) -> DynamicIsland {
         let activityLayoutDirection = context.state.localizedLayoutDirection
-        let systemLayoutDirection = self.systemLayoutDirection
-        let swapsCompactRegions = activityLayoutDirection != nil && systemLayoutDirection != nil && activityLayoutDirection != systemLayoutDirection
+        let isRightToLeft = activityLayoutDirection == .rightToLeft
+        let showsSymbolInLeadingSlot = activityLayoutDirection.map { $0 == compactSlotLayoutDirection } ?? true
         // The expanded leading and trailing regions stay on the same physical sides in RTL.
-        let mirrorsExpandedRegions = activityLayoutDirection == .rightToLeft
         let isNavigation = context.attributes.kind == .navigation
-        let maneuverPosition: DynamicIslandExpandedRegionPosition = mirrorsExpandedRegions ? .trailing : .leading
+        let maneuverPosition: DynamicIslandExpandedRegionPosition = isRightToLeft ? .trailing : .leading
         let expandedView = ActivityView(attributes: context.attributes, state: context.state, isDynamicIsland: true, isDataOutdated: context.isStale)
-        let island = DynamicIsland {
+        return DynamicIsland {
             DynamicIslandExpandedRegion(isNavigation ? maneuverPosition : .center) {
                 if isNavigation {
                     expandedManeuverView(context)
@@ -68,7 +76,7 @@ struct LiveActivityWidget: Widget {
                     expandedView.expandedRecordingHeaderView
                 }
             }
-            DynamicIslandExpandedRegion(mirrorsExpandedRegions ? .leading : .trailing) {
+            DynamicIslandExpandedRegion(isRightToLeft ? .leading : .trailing) {
                 if isNavigation {
                     expandedTurnDistanceView(context)
                 }
@@ -77,20 +85,17 @@ struct LiveActivityWidget: Widget {
                 expandedView
             }
         } compactLeading: {
-            compactRegion(context, showsSymbol: !swapsCompactRegions)
+            compactRegion(context, showsSymbol: showsSymbolInLeadingSlot)
         } compactTrailing: {
-            compactRegion(context, showsSymbol: swapsCompactRegions)
+            compactRegion(context, showsSymbol: !showsSymbolInLeadingSlot)
         } minimal: {
             minimalView(context)
         }
         .widgetURL(deepLinkURL(for: context.attributes.kind))
         .keylineTint(LiveActivityColors.accent)
-
-        guard systemLayoutDirection == .rightToLeft else { return island }
         // Symmetric margins keep the mirrored compact content away from the island edges.
-        return island
-            .contentMargins(.horizontal, Constants.compactHorizontalMargin, for: .compactLeading)
-            .contentMargins(.horizontal, Constants.compactHorizontalMargin, for: .compactTrailing)
+        .contentMargins(.horizontal, Constants.compactHorizontalMargin, for: .compactLeading)
+        .contentMargins(.horizontal, Constants.compactHorizontalMargin, for: .compactTrailing)
     }
 
     private func deepLinkURL(for kind: LiveActivityKind) -> URL? {

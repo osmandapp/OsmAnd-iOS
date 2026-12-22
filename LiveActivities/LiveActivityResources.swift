@@ -27,37 +27,44 @@ enum LiveActivityColors {
     }()
 }
 
-extension LayoutDirection {
-    init?(languageCode: String) {
-        switch Locale.Language(identifier: languageCode).characterDirection {
-        case .leftToRight:
-            self = .leftToRight
-        case .rightToLeft:
-            self = .rightToLeft
-        default:
-            return nil
+extension Locale.Language {
+    var layoutDirection: LayoutDirection? {
+        switch characterDirection {
+        case .leftToRight: .leftToRight
+        case .rightToLeft: .rightToLeft
+        default: nil
         }
     }
 }
 
 extension LiveActivityContent {
-    private static let englishBundle = localizationBundle(for: "en")
+    // Use the English string when a key has no translation in the selected language.
+    private static let englishFallbackBundle = localizationBundle(for: "en")
 
     var localizedLayoutDirection: LayoutDirection? {
-        displayLanguageCode.flatMap(LayoutDirection.init(languageCode:))
+        localizationCode.map(Locale.Language.init(identifier:))?.layoutDirection
     }
 
-    private var displayLanguageCode: String? {
-        // Older activity states have no language code. Match preferences against the app's available languages.
-        languageCode ?? Bundle.preferredLocalizations(from: Bundle.containingApp.localizations,
-                                                     forPreferences: Locale.preferredLanguages + ["en"]).first
+    private var localizationCode: String? {
+        if let languageCode { return languageCode }
+
+        // Recover the language for older activities without a saved code.
+        // Try full identifiers first because preferredLanguageCodes only contains base language codes.
+        let preferences = Locale.preferredLanguages + Locale.preferredLanguageCodes + ["en"]
+        return Bundle.preferredLocalizations(from: Bundle.containingApp.localizations, forPreferences: preferences).first
+    }
+
+    private static func localizationBundle(for languageCode: String) -> Bundle? {
+        Bundle.containingApp.url(forResource: languageCode, withExtension: "lproj").flatMap(Bundle.init(url:))
+    }
+
+    func localizedText(_ key: String) -> Text {
+        guard let bundle = localization(for: key).bundle else { return Text(verbatim: key) }
+        return Text(LocalizedStringKey(key), bundle: bundle)
     }
 
     func localizedString(_ key: String) -> String {
-        let bundle = displayLanguageCode.flatMap(Self.localizationBundle(for:)) ?? .containingApp
-        let translation = bundle.localizedString(forKey: key, value: nil, table: nil)
-        if translation != key, !translation.isEmpty { return translation }
-        return Self.englishBundle?.localizedString(forKey: key, value: nil, table: nil) ?? key
+        localization(for: key).translation
     }
 
     func accessibilityTitle(for kind: LiveActivityKind) -> String {
@@ -74,7 +81,12 @@ extension LiveActivityContent {
             .filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
-    private static func localizationBundle(for languageCode: String) -> Bundle? {
-        Bundle.containingApp.url(forResource: languageCode, withExtension: "lproj").flatMap(Bundle.init(url:))
+    private func localization(for key: String) -> (bundle: Bundle?, translation: String) {
+        let bundle = localizationCode.flatMap(Self.localizationBundle(for:)) ?? .containingApp
+        let translation = bundle.localizedString(forKey: key, value: nil, table: nil)
+        if translation != key, !translation.isEmpty { return (bundle, translation) }
+
+        let fallback = Self.englishFallbackBundle?.localizedString(forKey: key, value: nil, table: nil)
+        return (Self.englishFallbackBundle, fallback ?? key)
     }
 }

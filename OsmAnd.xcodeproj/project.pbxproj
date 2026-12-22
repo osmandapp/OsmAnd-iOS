@@ -534,6 +534,7 @@
 		64B0053DFA8640C281A8569D /* LiveActivityPhase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D3A7E332733470882F0A760 /* LiveActivityPhase.swift */; };
 		682F705C70DF4F4A9E3F0EE9 /* LiveActivitiesBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E8148C914E8461887AE36FC /* LiveActivitiesBundle.swift */; };
 		682F705D70DF4F4A9E3F0EE9 /* LiveActivityResources.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E8148C924E8461887AE36FC /* LiveActivityResources.swift */; };
+		682F705E70DF4F4A9E3F0EE9 /* Locale+Extension.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA54CE0E2EBB938E007F1F68 /* Locale+Extension.swift */; };
 		818F239B2C04EBF100A488C9 /* marine.render.xml in Resources */ = {isa = PBXBuildFile; fileRef = 818F239A2C04EBF000A488C9 /* marine.render.xml */; };
 		81AE516126298A3600BDF947 /* libGeographicLib_STATIC.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 81AE516026298A3600BDF947 /* libGeographicLib_STATIC.a */; };
 		81E0C9432D37DE5B00BC7D85 /* bundled_assets.json in Resources */ = {isa = PBXBuildFile; fileRef = 81E0C9422D37DE5A00BC7D85 /* bundled_assets.json */; };
@@ -12379,6 +12380,7 @@
 				75D94B24D3E34D449F2B19D6 /* DeepLinkAppRoute.swift in Sources */,
 				682F705C70DF4F4A9E3F0EE9 /* LiveActivitiesBundle.swift in Sources */,
 				682F705D70DF4F4A9E3F0EE9 /* LiveActivityResources.swift in Sources */,
+				682F705E70DF4F4A9E3F0EE9 /* Locale+Extension.swift in Sources */,
 				A2788E394BBF4ABCA5EC33AE /* ActivityView.swift in Sources */,
 				A8DE7EC78CF3462385DBCDBB /* ActivitySymbolView.swift in Sources */,
 				AED698C84A9E4DFCAAAF479A /* UIBezierPath+Extension.swift in Sources */,

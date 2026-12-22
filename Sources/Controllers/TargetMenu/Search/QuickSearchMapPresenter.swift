@@ -26,6 +26,7 @@ final class QuickSearchMapPresenter: NSObject {
     private var placesListContent: (filter: OAPOIUIFilter, searchResults: [OASearchResult]?)?
     private var placesListViewController: SearchPlacesOnMapViewController?
     private var viewControllersToRestore: [UIViewController] = []
+    private var filterToKeep: OAPOIUIFilter?
 
     func takeViewControllersToRestore() -> [UIViewController] {
         let viewControllers = viewControllersToRestore
@@ -49,6 +50,8 @@ final class QuickSearchMapPresenter: NSObject {
             searchToolbarViewController = toolbar
         }
         toolbar.setFilter(filter)
+        filterToKeep = restoresSearch ? keepableFilter(filter) : nil
+        toolbar.keepButtonVisible = filterToKeep != nil
         if let filter, filter.filterId != BY_NAME_FILTER_ID {
             toolbar.toolbarTitle = filter.name
         } else {
@@ -112,6 +115,18 @@ final class QuickSearchMapPresenter: NSObject {
         }
     }
 
+    private func keepableFilter(_ filter: OAPOIUIFilter?) -> OAPOIUIFilter? {
+        guard let filter,
+              filter.filterId != CUSTOM_FILTER_ID,
+              filter.filterId != BY_NAME_FILTER_ID,
+              !filter.isWikiFilter(),
+              (filter.filterByName ?? "").isEmpty,
+              let filtersHelper = OAPOIFiltersHelper.sharedInstance(),
+              let storedFilter = filtersHelper.getFilterById(filter.filterId),
+              !filtersHelper.isPoiFilterSelected(storedFilter) else { return nil }
+        return storedFilter
+    }
+
     private func showSpatialResultsOnMap(_ results: [OASearchResult]) {
         showsSpatialResultsOnMap = true
         OARootViewController.instance().mapPanel.mapViewController.getMapPoiLayer().setCustomSearchResults(results)
@@ -170,6 +185,17 @@ extension QuickSearchMapPresenter: OASearchToolbarViewControllerProtocol {
                                                          toolbar: searchToolbarViewController)
         placesListViewController = placesList
         OARootViewController.instance().mapPanel.showScrollableHudViewController(placesList)
+    }
+
+    func searchToolbarKeepOnMap() {
+        guard let filter = filterToKeep else { return }
+        filterToKeep = nil
+        OAPOIFiltersHelper.sharedInstance().addSelectedPoiFilter(filter)
+        searchToolbarClose()
+        OAUtilities.showToast("",
+                              details: String(format: localizedString("poi_filter_kept_on_map"), filter.getName()),
+                              duration: 4,
+                              in: OARootViewController.instance().view)
     }
 
     func searchToolbarClose() {

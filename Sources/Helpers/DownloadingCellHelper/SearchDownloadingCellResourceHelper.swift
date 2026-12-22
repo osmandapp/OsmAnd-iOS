@@ -21,14 +21,7 @@ final class SearchDownloadingCellResourceHelper: DownloadingCellResourceHelper {
                 }
             }
             
-            var title = resourceItem.title() ?? ""
-            
-            if title.isEmpty {
-                title = OAResourcesUISwiftHelper.title(ofResourceType: resourceItem.resourceType(),
-                                                       in: resourceItem.worldRegion(),
-                                                       withRegionName: true,
-                                                       withResourceType: false)
-            }
+            let title = resolveTitle(for: resourceItem, resourceId: resourceId, withResourceType: false)
             let isDownloading = isDownloading(resourceId)
             
             // get cell with default settings

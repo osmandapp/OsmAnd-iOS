@@ -57,55 +57,7 @@
 - (EOAOAResourceSwiftItemType) resourceType
 {
     OAResourceItem *res = (OAResourceItem *)self.objcResourceItem;
-    switch (res.resourceType)
-    {
-        case OsmAndResourceType::Unknown:
-            return EOAOAResourceSwiftItemTypeUnknown;
-        case OsmAndResourceType::MapRegion:
-            return EOAOAResourceSwiftItemTypeMapRegion;
-        case OsmAndResourceType::DeletedMap:
-            return EOAOAResourceSwiftItemTypeDeprecatedMap;
-        case OsmAndResourceType::RoadMapRegion:
-            return EOAOAResourceSwiftItemTypeRoadMapRegion;
-        case OsmAndResourceType::SrtmMapRegion:
-            return EOAOAResourceSwiftItemTypeSrtmMapRegion;
-        case OsmAndResourceType::DepthContourRegion:
-            return EOAOAResourceSwiftItemTypeDepthContourRegion;
-        case OsmAndResourceType::DepthMapRegion:
-            return EOAOAResourceSwiftItemTypeDepthMapRegion;
-        case OsmAndResourceType::WikiMapRegion:
-            return EOAOAResourceSwiftItemTypeWikiMapRegion;
-        case OsmAndResourceType::HillshadeRegion:
-            return EOAOAResourceSwiftItemTypeHillshadeRegion;
-        case OsmAndResourceType::SlopeRegion:
-            return EOAOAResourceSwiftItemTypeSlopeRegion;
-        case OsmAndResourceType::HeightmapRegionLegacy:
-            return EOAOAResourceSwiftItemTypeHeightmapRegionLegacy;
-        case OsmAndResourceType::GeoTiffRegion:
-            return EOAOAResourceSwiftItemTypeGeoTiffRegion;
-        case OsmAndResourceType::LiveUpdateRegion:
-            return EOAOAResourceSwiftItemTypeLiveUpdateRegion;
-        case OsmAndResourceType::VoicePack:
-            return EOAOAResourceSwiftItemTypeVoicePack;
-        case OsmAndResourceType::MapStyle:
-            return EOAOAResourceSwiftItemTypeMapStyle;
-        case OsmAndResourceType::MapStylesPresets:
-            return EOAOAResourceSwiftItemTypeMapStylesPresets;
-        case OsmAndResourceType::OnlineTileSources:
-            return EOAOAResourceSwiftItemTypeOnlineTileSources;
-        case OsmAndResourceType::GpxFile:
-            return EOAOAResourceSwiftItemTypeGpxFile;
-        case OsmAndResourceType::SqliteFile:
-            return EOAOAResourceSwiftItemTypeSqliteFile;
-        case OsmAndResourceType::WeatherForecast:
-            return EOAOAResourceSwiftItemTypeWeatherForecast;
-        case OsmAndResourceType::Travel:
-            return EOAOAResourceSwiftItemTypeTravel;
-        case OsmAndResourceType::StarMap:
-            return EOAOAResourceSwiftItemTypeStarMap;
-        default:
-            return EOAOAResourceSwiftItemTypeUnknown;
-    }
+    return static_cast<EOAOAResourceSwiftItemType>(res.resourceType);
 }
 
 - (long long) sizePkg
@@ -557,10 +509,7 @@
                    withRegionName:(BOOL)includeRegionName
                  withResourceType:(BOOL)includeResourceType
 {
-    OsmAndResourceType resourceType = type == EOAOAResourceSwiftItemTypeStarMap
-        ? OsmAndResourceType::StarMap
-        : (OsmAndResourceType) type;
-    return [OAResourcesUIHelper titleOfResourceType:resourceType
+    return [OAResourcesUIHelper titleOfResourceType:static_cast<OsmAndResourceType>(type)
                                            inRegion:region
                                      withRegionName:includeRegionName
                                    withResourceType:includeResourceType];

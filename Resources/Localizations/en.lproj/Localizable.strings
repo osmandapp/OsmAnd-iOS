@@ -1,4 +1,6 @@
 "OsmAnd Maps" = "OsmAnd Maps";
+"poi_filter_keep_on_map" = "Keep on map";
+"poi_filter_kept_on_map" = "%@ added to POI overlay. Turn off in Configure map → POI overlay.";
 "send_crash_log" = "Send crash logs";
 "send_crash_log_descr" = "From previous crashes";
 "no_crashes_recorded" = "No crashes recorded";
@@ -1045,7 +1047,7 @@
 "fav_group" = "Group";
 "shared_string_groups" = "Groups";
 "favorite" = "Favorite";
-"poi_overlay" = "POI Overlay";
+"poi_overlay" = "POI overlay";
 "poi_dialog_poi_type" = "POI Type";
 "my_favorites" = "My Favorites";
 "shared_string_my_places" = "My Places";

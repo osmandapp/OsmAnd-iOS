@@ -678,21 +678,14 @@
 
 - (NSString *)getPOIDescription
 {
-    NSMutableString *descr = [[NSMutableString alloc] init];
     OAPOIFiltersHelper *filtersHelper = [OAPOIFiltersHelper sharedInstance];
-    NSMutableArray<OAPOIUIFilter *> *filtersToExclude = [NSMutableArray array];
-    OAPOIUIFilter *topWikiPoiFilter = [filtersHelper getTopWikiPoiFilter];
-    if (topWikiPoiFilter)
-        [filtersToExclude addObject:topWikiPoiFilter];
-    NSArray<OAPOIUIFilter *> *selectedFilters = [[filtersHelper getSelectedPoiFilters:filtersToExclude] allObjects];
-    NSUInteger size = [selectedFilters count];
-    if (size > 0)
+    NSMutableArray<NSString *> *names = [NSMutableArray array];
+    for (OAPOIUIFilter *filter in [filtersHelper getSortedPoiFilters:NO])
     {
-        [descr appendString:selectedFilters[0].name];
-        if (size > 1)
-            [descr appendString:@" ..."];
+        if ([filtersHelper isPoiFilterSelected:filter] && !filter.isWikiFilter)
+            [names addObject:filter.getName];
     }
-    return descr;
+    return names.count > 0 ? [names componentsJoinedByString:@", "] : OALocalizedString(@"shared_string_none");
 }
 
 - (NSString *)getNameFromConditions:(NSString *)defaultValue
@@ -1171,7 +1164,13 @@
     else if ([item[@"key"] hasPrefix:@"collapsed_"])
         [self openCloseGroup:indexPath];
     else if ([item[@"key"] isEqualToString:@"poi_layer"])
-        mapSettingsViewController = [[OAMapSettingsViewController alloc] initWithSettingsScreen:EMapSettingsScreenPOI];
+    {
+        __weak __typeof(self) weakSelf = self;
+        [PoiOverlayViewController showFrom:vwController onChange:^{
+            [weakSelf setupView];
+            [weakSelf.tblView reloadData];
+        }];
+    }
     else if ([item[@"key"] isEqualToString:@"mapillary_layer"])
         mapSettingsViewController = [[OAMapSettingsViewController alloc] initWithSettingsScreen:EMapSettingsScreenMapillaryFilter];
     else if ([item[@"key"] isEqualToString:@"wikipedia_layer"] && !isPromoButton)

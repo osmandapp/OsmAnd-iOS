@@ -38,6 +38,12 @@ static NSString * const kBuildings3dCustomDayColorPrefName = @"buildings_3d_cust
 static NSString * const kBuildings3dDetailLevelPrefName = @"show3DbuildingParts";
 static NSString * const kBuildings3dEnableColoringPrefName = @"useDefaultBuildingColor";
 static NSString * const kBuildings3dColorPrefName = @"base3DBuildingsColor";
+static NSString * const kCastShadowsPrefName = @"cast_shadows";
+static NSString * const kHillshadeSunAnglePrefName = @"hillshade_sun_angle";
+static NSString * const kHillshadeSunAzimuthPrefName = @"hillshade_sun_azimuth";
+static NSString * const kSunLightModePrefName = @"sun_light_mode";
+static NSString * const kSunLightTimePrefName = @"sun_light_time";
+static NSString * const kSunLightModeManual = @"MANUAL";
 
 NSInteger const terrainMinSupportedZoom = 4;
 NSInteger const terrainMaxSupportedZoom = 19;
@@ -46,6 +52,8 @@ NSInteger const defaultTrasparency = 80;
 NSInteger const terrainShadowsMinIntensity = 10;
 NSInteger const terrainShadowsMaxIntensity = 100;
 NSInteger const terrainShadowsDefIntensity = 40;
+NSInteger const hillshadeSunDefAngle = 45;
+NSInteger const hillshadeSunDefAzimuth = 315;
 NSInteger const kDefaultBuildings3DColor = 0x666666;
 NSInteger const buildings3DViewDistanceDefValue = 1;
 double const buildings3DAlphaDefValue = 0.5;
@@ -74,6 +82,12 @@ double const buildings3DAlphaDefValue = 0.5;
         NSArray<TerrainMode *> *tms = TerrainMode.values;
         _terrainModeTypePref = [[self registerStringPreference:kTerrainModePrefName defValue:tms.count == 0 ? @"" : [tms.firstObject getKeyName]] makeProfile];
         _terrainShadowsIntensityPref = [[self registerIntPreference:kTerrainShadowsIntensityPrefName defValue:terrainShadowsDefIntensity] makeProfile];
+
+        _castShadowsPref = [[self registerBooleanPreference:kCastShadowsPrefName defValue:NO] makeProfile];
+        _hillshadeSunAnglePref = [[self registerIntPreference:kHillshadeSunAnglePrefName defValue:hillshadeSunDefAngle] makeGlobal];
+        _hillshadeSunAzimuthPref = [[self registerIntPreference:kHillshadeSunAzimuthPrefName defValue:hillshadeSunDefAzimuth] makeGlobal];
+        _sunLightModePref = [[self registerStringPreference:kSunLightModePrefName defValue:kSunLightModeManual] makeGlobal];
+        _sunLightTimePref = [[settings registerLongPreference:kSunLightTimePrefName defValue:0] makeGlobal];
 
         [[NSNotificationCenter defaultCenter] addObserver:self
                                                  selector:@selector(onProfileSettingSet:)

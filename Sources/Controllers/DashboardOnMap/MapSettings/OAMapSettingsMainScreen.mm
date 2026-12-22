@@ -518,6 +518,13 @@
         @"type": OASwitchTableViewCell.reuseIdentifier,
         @"key": @"spherical_map"
     }];
+    [topographySectionData addObject:@{
+        @"name": OALocalizedString(@"map_widget_sun_position"),
+        @"image": ACImageNameIcCustomSun,
+        @"has_options": @YES,
+        @"type": OASwitchTableViewCell.reuseIdentifier,
+        @"key": @"sun_position"
+    }];
     BOOL useDepthContours = [_iapHelper.nautical isActive] && ([OAIAPHelper isPaidVersion] || [OAIAPHelper isDepthContoursPurchased]);
     if (useDepthContours)
     {
@@ -760,6 +767,8 @@
         return [[plugin getTerrainMode] getDescription];
     if ([key isEqualToString:@"3d_relief"] && [plugin.enable3dMapsPref get])
         return [NSString stringWithFormat:OALocalizedString(@"ltr_or_rtl_combine_via_space"), OALocalizedString(@"terrain_shadows"), [plugin terrainShadowsDescription]];
+    if ([key isEqualToString:@"sun_position"])
+        return [NSString stringWithFormat:OALocalizedString(@"ltr_or_rtl_combine_via_comma"), [NSString stringWithFormat:@"%ld°", hillshadeSunDefAzimuth], [OALocalizedString(@"north_abbreviation") stringByAppendingString:OALocalizedString(@"west_abbreviation")]];
     
     return nil;
 }
@@ -798,6 +807,8 @@
         return [((OASRTMPlugin *) [OAPluginsHelper getPlugin:OASRTMPlugin.class]) is3dMapObjectsEnabled];
     else if ([key isEqualToString:@"spherical_map"])
         return [_settings.sphericalMap get];
+    else if ([key isEqualToString:@"sun_position"])
+        return [((OASRTMPlugin *) [OAPluginsHelper getPlugin:OASRTMPlugin.class]).castShadowsPref get];
     else if ([key isEqualToString:@"overlay_layer"])
         return _app.data.overlayMapSource != nil;
     else if ([key isEqualToString:@"underlay_layer"])
@@ -1333,6 +1344,8 @@
         [self mapObjects3dChanged:switchView.isOn];
     else if ([item[@"key"] isEqualToString:@"spherical_map"])
         [self sphericalMapChanged:switchView.isOn];
+    else if ([item[@"key"] isEqualToString:@"sun_position"])
+        [self castShadowsChanged:switchView.isOn];
     else if ([item[@"key"] isEqualToString:@"overlay_layer"])
         [self overlayChanged:switchView.isOn];
     else if ([item[@"key"] isEqualToString:@"underlay_layer"])
@@ -1423,6 +1436,11 @@
 {
     [_settings.sphericalMap set:isOn];
     [[[OsmAndApp instance] mapSettingsChangeObservable] notifyEvent];
+}
+
+- (void)castShadowsChanged:(BOOL)isOn
+{
+    [((OASRTMPlugin *) [OAPluginsHelper getPlugin:OASRTMPlugin.class]).castShadowsPref set:isOn];
 }
 
 - (void)nauticalDepthChanged:(BOOL)isOn

@@ -14,8 +14,9 @@ extern NSInteger const hillshadeDefaultTrasparency;
 extern NSInteger const defaultTrasparency;
 extern NSInteger const terrainShadowsMinIntensity;
 extern NSInteger const terrainShadowsMaxIntensity;
+extern NSInteger const hillshadeSunDefAzimuth;
 
-@class OACommonBoolean, OACommonDouble, OACommonInteger, OACommonString, TerrainMode;
+@class OACommonBoolean, OACommonDouble, OACommonInteger, OACommonLong, OACommonString, TerrainMode;
 
 @interface OASRTMPlugin : OAPlugin
 
@@ -32,6 +33,11 @@ extern NSInteger const terrainShadowsMaxIntensity;
 @property (nonatomic) OACommonBoolean *terrainEnabledPref;
 @property (nonatomic) OACommonString *terrainModeTypePref;
 @property (nonatomic) OACommonInteger *terrainShadowsIntensityPref;
+@property (nonatomic) OACommonBoolean *castShadowsPref;
+@property (nonatomic) OACommonInteger *hillshadeSunAnglePref;
+@property (nonatomic) OACommonInteger *hillshadeSunAzimuthPref;
+@property (nonatomic) OACommonString *sunLightModePref;
+@property (nonatomic) OACommonLong *sunLightTimePref;
 
 - (TerrainMode *)getTerrainMode;
 - (void)setTerrainMode:(TerrainMode *)mode;

@@ -597,6 +597,10 @@
     NSFileManager *fileManager = NSFileManager.defaultManager;
     BOOL isDir = destFilePath.pathExtension.length == 0;
     BOOL exists = [fileManager fileExistsAtPath:destFilePath];
+    NSArray<NSString *> *files = isDir ? [fileManager contentsOfDirectoryAtPath:filePath error:error] : nil;
+    if (self.isCancelled)
+        return NO;
+
     if (isDir && !exists)
     {
         [fileManager createDirectoryAtPath:destFilePath withIntermediateDirectories:YES attributes:nil error:nil];
@@ -636,16 +640,19 @@
             if (error && copyError)
                 *error = copyError;
         }
+        self.didApplyChanges = res;
     }
     else
     {
-        NSArray<NSString *> *files = [fileManager contentsOfDirectoryAtPath:filePath error:error];
+        BOOL movedFiles = files.count > 0;
         for (NSString *file in files)
         {
-            [fileManager moveItemAtPath:[filePath stringByAppendingPathComponent:file]
-                                 toPath:[destFilePath stringByAppendingPathComponent:file]
-                                  error:error];
+            if (![fileManager moveItemAtPath:[filePath stringByAppendingPathComponent:file]
+                                      toPath:[destFilePath stringByAppendingPathComponent:file]
+                                       error:error])
+                movedFiles = NO;
         }
+        self.didApplyChanges = movedFiles;
     }
     
     [self.item installItem:destFilePath];

@@ -157,5 +157,53 @@
 			<string>The file %2$@ contains %3$@ separate tracks. Select the ones you want to import.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Resolve %2$@ conflict</string>
+			<key>other</key>
+			<string>Resolve %2$@ conflicts</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Local changes in %2$@ item will be replaced by the version from OsmAnd Cloud.</string>
+			<key>other</key>
+			<string>Local changes in %2$@ items will be replaced by the versions from OsmAnd Cloud.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Cloud version of %2$@ item will be replaced by the version from this device.</string>
+			<key>other</key>
+			<string>Cloud versions of %2$@ items will be replaced by the versions from this device.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

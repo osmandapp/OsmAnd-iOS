@@ -197,5 +197,65 @@
 			<string>Súbor %2$@ obsahuje %3$@ samostatných stôp. Zvoľte tie, ktoré chcete importovať.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Vyriešiť %2$@ konflikt</string>
+			<key>few</key>
+			<string>Vyriešiť %2$@ konflikty</string>
+			<key>many</key>
+			<string>Vyriešiť %2$@ konfliktu</string>
+			<key>other</key>
+			<string>Vyriešiť %2$@ konfliktov</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Lokálne zmeny v %2$@ položke budú nahradené verziou z OsmAnd Cloud.</string>
+			<key>few</key>
+			<string>Lokálne zmeny v %2$@ položkách budú nahradené verziami z OsmAnd Cloud.</string>
+			<key>many</key>
+			<string>Lokálne zmeny v %2$@ položky budú nahradené verziami z OsmAnd Cloud.</string>
+			<key>other</key>
+			<string>Lokálne zmeny v %2$@ položkách budú nahradené verziami z OsmAnd Cloud.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Verzia %2$@ položky v cloude bude nahradená verziou z tohto zariadenia.</string>
+			<key>few</key>
+			<string>Verzie %2$@ položiek v cloude budú nahradené verziami z tohto zariadenia.</string>
+			<key>many</key>
+			<string>Verzie %2$@ položky v cloude budú nahradené verziami z tohto zariadenia.</string>
+			<key>other</key>
+			<string>Verzie %2$@ položiek v cloude budú nahradené verziami z tohto zariadenia.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

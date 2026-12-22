@@ -25,9 +25,20 @@
 {
     OAMapButtonsHelper *_mapButtonsHelper;
     QuickActionButtonState *_buttonState;
+    BOOL (^_metadataCancellationCheck)(void);
 }
 
 @dynamic type, name;
+
+- (nullable instancetype)initWithJson:(id)json error:(NSError * _Nullable *)error cancellationCheck:(BOOL (^ _Nullable)(void))cancellationCheck
+{
+    _metadataCancellationCheck = [cancellationCheck copy];
+    self = [super initWithJson:json error:error];
+    if (self)
+        _metadataCancellationCheck = nil;
+
+    return self;
+}
 
 - (instancetype)initWithBaseItem:(OASettingsItem *)baseItem buttonState:(QuickActionButtonState *)buttonState
 {
@@ -137,6 +148,9 @@
         {
             NSString *id = object[@"id"];
             _buttonState = [[QuickActionButtonState alloc] initWithId:id];
+            if (_metadataCancellationCheck && _metadataCancellationCheck())
+                return;
+
             [_buttonState setName:object[@"name"]];
             [_buttonState setEnabled:[object[@"enabled"] isKindOfClass:NSNumber.class]
                 ? [object[@"enabled"] boolValue]
@@ -171,6 +185,11 @@
 }
 
 - (void)readItemsFromJson:(id)json error:(NSError * _Nullable __autoreleasing *)error
+{
+    [self readItemsFromJson:json error:error reader:nil];
+}
+
+- (void)readItemsFromJson:(id)json error:(NSError * _Nullable *)error reader:(OASettingsItemReader *)reader
 {
     NSArray *itemsJson = [json mutableArrayValueForKey:@"items"];
     if (itemsJson.count == 0)
@@ -216,6 +235,9 @@
             [self.warnings addObject:[NSString stringWithFormat:OALocalizedString(@"settings_item_read_error"), name]];
         }
     }
+    if (reader.isCancelled || (_metadataCancellationCheck && _metadataCancellationCheck()))
+        return;
+
     [_mapButtonsHelper updateQuickActions:_buttonState actions:quickActions];
     [_mapButtonsHelper updateActiveActions];
 }

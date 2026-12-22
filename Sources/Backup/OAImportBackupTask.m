@@ -159,6 +159,11 @@
     });
 }
 
+- (void)requestCancellation
+{
+    _importer.cancelled = YES;
+}
+
 - (void)fetchRemoteFileInfo:(OARemoteFile *)remoteFile itemsJson:(NSMutableArray *)itemsJson
 {
     NSString *filePath = [[NSTemporaryDirectory() stringByAppendingPathComponent:@"backupTmp"] stringByAppendingPathComponent:remoteFile.name];
@@ -186,6 +191,9 @@
 
 - (NSArray<OASettingsItem *> *) doInBackground
 {
+    if (_importer.cancelled)
+        return nil;
+
     switch (_importType)
     {
         case EOAImportTypeCollect:
@@ -232,6 +240,8 @@
             {
                 for (OASettingsItem *item in _items)
                 {
+                    if (_importer.cancelled)
+                        return nil;
                     [item apply];
                 }
             }
@@ -273,7 +283,7 @@
         case EOAImportTypeImport:
         case EOAImportTypeImportForceRead:
         {
-            if (items.count > 0)
+            if (!_importer.cancelled && items.count > 0)
             {
                 BOOL forceReadData = _importType == EOAImportTypeImportForceRead;
                 OAImportBackupItemsTask *task = [[OAImportBackupItemsTask alloc] initWithImporter:_importer
@@ -367,8 +377,6 @@
 
 - (void)updateGeneralProgress:(NSInteger)downloadedItems uploadedKb:(NSInteger)uploadedKb
 {
-    if ([self isCancelled])
-        _importer.cancelled = YES;
     _generalProgress = uploadedKb;
     [_importListener onImportProgressUpdate:_generalProgress uploadedKb:uploadedKb];
 }
@@ -378,7 +386,8 @@
 - (void)onImportFinished:(BOOL)succeed
 {
     [_helper.importAsyncTasks removeObjectForKey:_key];
-    [_helper finishImport:_importListener success:succeed items:_items];
+    BOOL cancelled = _importer.cancelled;
+    [_helper finishImport:_importListener success:succeed && !cancelled items:cancelled ? @[] : _items];
 }
 
 @end

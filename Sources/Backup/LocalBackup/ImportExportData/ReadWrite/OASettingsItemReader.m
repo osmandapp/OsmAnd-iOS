@@ -18,7 +18,7 @@
 
 @implementation OASettingsItemReader
 
-- (instancetype) initWithItem:(id)item
+- (instancetype)initWithItem:(id)item
 {
     self = [super init];
     if (self) {
@@ -27,7 +27,12 @@
     return self;
 }
 
-- (BOOL) readFromFile:(NSString *)filePath error:(NSError * _Nullable *)error
+- (BOOL)isCancelled
+{
+    return self.cancellationCheck && self.cancellationCheck();
+}
+
+- (BOOL)readFromFile:(NSString *)filePath error:(NSError * _Nullable *)error
 {
     if (self.item.read)
     {
@@ -76,7 +81,7 @@
 }
 
 // One preference writer at a time: concurrent writers starve the main thread's reads
-+ (void) performPreferenceWrites:(void (^)(void))writes
+- (BOOL)performPreferenceWrites:(void (^)(void))writes
 {
     static NSObject *lock;
     static dispatch_once_t onceToken;
@@ -85,8 +90,13 @@
     });
     @synchronized (lock)
     {
+        if (self.isCancelled)
+            return NO;
+
         writes();
     }
+    self.item.read = YES;
+    return YES;
 }
 
 @end

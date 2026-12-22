@@ -2370,7 +2370,7 @@
 "backup_complete" = "Záloha dokončena";
 "routing_attr_hazmat_category_name" = "Kategorie nebezpečného nákladu";
 "cloud_recent_changes" = "Změny";
-"backup_conflicts_descr" = "Novější verze těchto souborů je uložena na serveru. Je třeba vybrat akci";
+"backup_conflicts_descr" = "Klepněte na položku a vyberte pro ni verzi, nebo pomocí tlačítka „Vyřešit vše“ vyberte jednu verzi pro všechny položky.";
 "cloud_storage_used" = "%@ z %@ použito";
 "copy_poi_name" = "Kopírovat název bodu zájmu";
 "weather_temperature_celsius" = "Celsia";

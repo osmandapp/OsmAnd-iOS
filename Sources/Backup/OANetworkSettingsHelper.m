@@ -83,34 +83,13 @@
     return cancelled;
 }
 
-- (BOOL) cancelImport
+- (void) cancelSync
 {
-    BOOL cancelled = NO;
-    for (OAImportBackupTask *importTask in self.importAsyncTasks.allValues)
-    {
-        [importTask cancel];
-        cancelled |= importTask.isCancelled;
-    }
-    [self.importAsyncTasks removeAllObjects];
-    return cancelled;
-}
-
-- (BOOL) cancelSyncTasks
-{
-    BOOL cancelled = YES;
+    [self cancelExport];
     for (OASyncBackupTask *syncTask in self.syncBackupTasks.allValues)
     {
         [syncTask cancel];
     }
-    [self.syncBackupTasks removeAllObjects];
-    return cancelled;
-}
-
-- (void) cancelSync
-{
-    [self cancelImport];
-    [self cancelExport];
-    [self cancelSyncTasks];
 }
 
 - (BOOL) isBackupExporting
@@ -191,6 +170,27 @@
         _syncBackupTasks[key] = syncTask;
         
         [syncTask execute];
+    }
+    else
+    {
+        @throw [NSException exceptionWithName:@"IllegalStateException" reason:[@"Already syncing " stringByAppendingString:key] userInfo:nil];
+    }
+}
+
+- (void)syncSettingsItems:(NSString *)key
+                    items:(NSArray<OASettingsItem *> *)items
+                operation:(EOABackupSyncOperationType)operation
+{
+    if (!_syncBackupTasks[key])
+    {
+        OASyncBackupTask *syncTask = [[OASyncBackupTask alloc] initWithKey:key operation:operation];
+        _syncBackupTasks[key] = syncTask;
+        if (operation == EOABackupSyncOperationUpload)
+            [syncTask uploadLocalItems:items];
+        else if (operation == EOABackupSyncOperationDownload)
+            [syncTask downloadItems:items];
+        else
+            [syncTask cancel];
     }
     else
     {

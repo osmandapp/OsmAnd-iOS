@@ -3819,7 +3819,7 @@
 "backup_remove_old_versions_finished" = "A régi verziók sikeresen törölve lettek az OsmAnd Cloudból.";
 "backup_delete_data_type_description" = "Ezzel az összes %@ adat törlődik az OsmAnd Cloudból. Ez a művelet nem vonható vissza.";
 "backup_empty_data_from_category" = "Az OsmAnd Cloud nem tartalmaz adatokat ebből a kategóriából.";
-"backup_conflicts_descr" = "Ezeknek a fájloknak az újabb verziói a kiszolgálón találhatók. Válaszon ki egy műveletet";
+"backup_conflicts_descr" = "Koppintson egy elemre a verziójának kiválasztásához, vagy használja az „Összes megoldása” gombot, hogy minden elemhez ugyanazt a verziót válassza.";
 "backup_conflicts_action_descr" = "Ennek a fájlnak egy másik verziója a kiszolgálón található. Válaszon ki egy műveletet";
 "cloud_contains_newer_changes" = "Az OsmAnd Cloud verzió újabb módosításokat tartalmaz.";
 "dowload_cloud_version" = "OsmAnd Cloud verzió letöltése";

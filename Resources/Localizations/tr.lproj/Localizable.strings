@@ -3104,7 +3104,7 @@
 "backup_delete_all_data_or_versions_descr" = "OsmAnd Bulut'taki tüm verileri veya yalnızca sürüm geçmişini silin. Yerel verilere dokunulmayacaktır.";
 "backup_delete_all_data_in_progress" = "Lütfen OsmAnd tüm verilerinizi buluttan silene kadar bekleyin. Aygıttaki tüm veriler dokunulmadan kalacaktır.";
 "cloud_no_conflicts" = "Herhangi bir çakışma yok.";
-"backup_conflicts_descr" = "Bu dosyaların daha yeni sürümleri sunucuda var. Eylemi seçmeniz gerekir";
+"backup_conflicts_descr" = "Bir ögeye dokunarak onun için sürüm seçin veya tüm ögeler için tek bir sürüm seçmek üzere \"Hepsini çöz\" seçeneğini kullanın.";
 "backup_conflicts_action_descr" = "Bu dosyanın başka bir sürümü sunucuda var. Eylemi seçmeniz gerekir";
 "map_widget_ant_bicycle_power" = "Bisiklet Gücü";
 "open_street_map_login_mode_simple" = "Değişikliklerinizi yüklemek için oturum açmanız gerekir.";

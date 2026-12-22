@@ -157,5 +157,53 @@
 			<string>%2$@ கோப்பில் %3$@ தனித் தடங்கள் உள்ளன. இறக்குமதி செய்ய விரும்புவனவற்றைத் தேர்வுசெய்க.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ மோதலைத் தீர்க்கவும்</string>
+			<key>other</key>
+			<string>%2$@ மோதல்களைத் தீர்க்கவும்</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ உருப்படியில் உள்ள உள்ளக மாற்றங்கள் ஒச்மண்ட் முகிலின் பதிப்பால் மாற்றப்படும்.</string>
+			<key>other</key>
+			<string>%2$@ உருப்படிகளில் உள்ள உள்ளக மாற்றங்கள் ஒச்மண்ட் முகிலின் பதிப்புகளால் மாற்றப்படும்.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ உருப்படியின் முகில் பதிப்பு இந்தச் சாதனத்தின் பதிப்பால் மாற்றப்படும்.</string>
+			<key>other</key>
+			<string>%2$@ உருப்படிகளின் முகில் பதிப்புகள் இந்தச் சாதனத்தின் பதிப்புகளால் மாற்றப்படும்.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

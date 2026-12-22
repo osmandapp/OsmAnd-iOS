@@ -256,6 +256,7 @@
 {
     NSMutableArray<OASettingsItem *> *_items;
     OsmAndAppInstance _app;
+    BOOL (^_cancellationCheck)(void);
 }
 
 - (instancetype) initWithJSON:(NSString *)jsonStr
@@ -280,13 +281,15 @@
     return self;
 }
 
-- (instancetype) initWithParsedJSON:(NSDictionary *)json
+- (instancetype) initWithParsedJSON:(NSDictionary *)json cancellationCheck:(BOOL (^ _Nullable)(void))cancellationCheck
 {
     self = [super init];
     if (self)
     {
+        _cancellationCheck = [cancellationCheck copy];
         [self commonItit];
         [self collectItemsFromDictioanry:json];
+        _cancellationCheck = nil;
     }
     return self;
 }
@@ -310,6 +313,9 @@
     NSMutableDictionary<NSString *, NSMutableArray<OASettingsItem *> *> *pluginItems = [NSMutableDictionary new];
     for (NSDictionary* itemJSON in itemsJson)
     {
+        if (_cancellationCheck && _cancellationCheck())
+            break;
+
         //TODO: Remove after complete implementation of the classes
         if (![itemJSON[@"type"] isEqualToString:@"DATA"])
         {
@@ -414,7 +420,7 @@
             item = [[OAFileSettingsItem alloc] initWithJson:json error:&error];
             break;
         case EOASettingsItemTypeQuickActions:
-            item = [[OAQuickActionsSettingsItem alloc] initWithJson:json error:&error];
+            item = [[OAQuickActionsSettingsItem alloc] initWithJson:json error:&error cancellationCheck:_cancellationCheck];
             break;
         case EOASettingsItemTypePoiUIFilters:
             item = [[OAPoiUiFilterSettingsItem alloc] initWithJson:json error:&error];

@@ -157,5 +157,53 @@
 			<string>ფაილი %2$@ შეიცავს %3$@ ცალკე ტრეკს. აირჩიეთ, რომელთა შემოტანაც გსურთ.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ კონფლიქტის გადაჭრა</string>
+			<key>other</key>
+			<string>%2$@ კონფლიქტის გადაჭრა</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ ელემენტში ლოკალური ცვლილებები ჩანაცვლდება OsmAnd Cloud-ის ვერსიით.</string>
+			<key>other</key>
+			<string>%2$@ ელემენტში ლოკალური ცვლილებები ჩანაცვლდება OsmAnd Cloud-ის ვერსიებით.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ ელემენტის ღრუბლოვანი ვერსია ჩანაცვლდება ამ მოწყობილობის ვერსიით.</string>
+			<key>other</key>
+			<string>%2$@ ელემენტის ღრუბლოვანი ვერსიები ჩანაცვლდება ამ მოწყობილობის ვერსიებით.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

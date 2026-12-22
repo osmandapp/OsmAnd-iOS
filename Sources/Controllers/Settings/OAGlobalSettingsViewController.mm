@@ -28,6 +28,8 @@
 #import "OsmAnd_Maps-Swift.h"
 #import "GeneratedAssetSymbols.h"
 
+static NSString * const kAnonymousDataRowKey = @"do_not_send_anonymous_data";
+
 @interface OAGlobalSettingsViewController () <OAUninstallSpeedCamerasDelegate>
 
 @end
@@ -137,7 +139,7 @@
             [privacyDataSection setHeaderText:OALocalizedString(@"privacy_and_security")];
             [privacyDataSection setFooterText:OALocalizedString(@"do_not_send_anonymous_data_desc")];
             [privacyDataSection addRowFromDictionary:@{
-                kCellKeyKey : @"do_not_send_anonymous_data",
+                kCellKeyKey : kAnonymousDataRowKey,
                 kCellTitleKey : OALocalizedString(@"send_anonymous_data"),
                 kCellTypeKey : [OASwitchTableViewCell getCellIdentifier],
                 @"value" : @(_settings.isAnonymousDataEnabled)
@@ -412,6 +414,9 @@
         }
         if (cell)
         {
+            BOOL isAnalyticsRow = [item.key isEqualToString:kAnonymousDataRowKey];
+            cell.selectionStyle = isAnalyticsRow ? UITableViewCellSelectionStyleDefault : UITableViewCellSelectionStyleNone;
+            [cell dividerVisibility:isAnalyticsRow];
             cell.titleLabel.text = item.title;
 
             [cell.switchView removeTarget:nil action:NULL forControlEvents:UIControlEventAllEvents];
@@ -459,7 +464,11 @@
     {
         case EOAGlobalSettingsMain:
         {
-            if ([item.key isEqualToString:@"uninstall_speed_cameras"])
+            if ([item.key isEqualToString:kAnonymousDataRowKey])
+            {
+                [self showAnalyticsConsent];
+            }
+            else if ([item.key isEqualToString:@"uninstall_speed_cameras"])
             {
                 OAUninstallSpeedCamerasViewController *uninstallSpeedCamerasViewController = [[OAUninstallSpeedCamerasViewController alloc] init];
                 uninstallSpeedCamerasViewController.delegate = self;
@@ -593,16 +602,12 @@
         {
             [_settings.settingDoNotShowPromotions set:isChecked];
         }
-        else if ([item.key isEqualToString:@"do_not_send_anonymous_data"])
+        else if ([item.key isEqualToString:kAnonymousDataRowKey])
         {
             if (isChecked)
             {
                 [sw setOn:NO animated:YES];
-                __weak __typeof(self) weakSelf = self;
-                [AnalyticsConsentViewController presentFrom:self onDecision:^{
-                    [weakSelf generateData];
-                    [weakSelf.tableView reloadData];
-                }];
+                [self showAnalyticsConsent];
             }
             else
             {
@@ -630,6 +635,15 @@
 }
 
 #pragma mark - Additions
+
+- (void)showAnalyticsConsent
+{
+    __weak __typeof(self) weakSelf = self;
+    [AnalyticsConsentViewController presentFrom:self onDecision:^{
+        [weakSelf generateData];
+        [weakSelf.tableView reloadData];
+    }];
+}
 
 - (NSInteger)calculateNavigationItemsCount
 {

@@ -548,7 +548,7 @@ final class TracksFilterDetailsViewController: OABaseNavbarViewController {
             rangeFilterType.setValueFrom(from: String(valueFrom), updateListeners_: false)
         }
         
-        if valueTo >= Int(currentMaxValue) {
+        if valueTo == Int(currentMaxValue) {
             rangeFilterType.clearValueTo(updateListeners: false)
         } else if isValueToChanged {
             rangeFilterType.setValueTo(to: String(valueTo), updateListeners: false)
@@ -754,7 +754,9 @@ extension TracksFilterDetailsViewController: TTRangeSliderDelegate {
     func didEndTouches(in sender: TTRangeSlider) {
         isSliderDragging = false
         currentValueFrom = sender.selectedMinimum
-        currentValueTo = sender.selectedMaximum
+        if sender.selectedMaximum < sender.maxValue || currentValueTo < sender.maxValue {
+            currentValueTo = sender.selectedMaximum
+        }
         updateRangeValues()
         tableView.reloadRows(at: [IndexPath(row: 0, section: 0)], with: .none)
     }

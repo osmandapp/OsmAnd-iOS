@@ -57,6 +57,7 @@ typedef enum : NSUInteger {
     
     OAIAPHelper *_iapHelper;
     __weak OAGPXImportUIHelper *_pendingGpxImport;
+    NSURL *_deferredGpxURL;
     MBProgressHUD *_requestProgressHUD;
     MBProgressHUD *_purchaseProgressHUD;
     MBProgressHUD *_restoreProgressHUD;
@@ -153,6 +154,7 @@ typedef enum : NSUInteger {
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(productsRestored:) name:OAIAPProductsRestoredNotification object:nil];
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(requestPurchase:) name:OAIAPRequestPurchaseProductNotification object:nil];
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(reachabilityChanged:) name:kReachabilityChangedNotification object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(onFavoritesImportDismissed:) name:OAFavoriteImportViewControllerDidDismissNotification object:nil];
 }
 
 - (void) viewDidAppear:(BOOL)animated
@@ -406,6 +408,46 @@ typedef enum : NSUInteger {
     }
 }
 
+- (void)setMovingBetweenWindowScenes:(BOOL)movingBetweenWindowScenes
+{
+    _movingBetweenWindowScenes = movingBetweenWindowScenes;
+    if (!movingBetweenWindowScenes)
+        [self resumeDeferredGpxImport];
+}
+
+- (void)onFavoritesImportDismissed:(NSNotification *)notification
+{
+    [self resumeDeferredGpxImport];
+}
+
+- (void)resumeDeferredGpxImport
+{
+    if (_deferredGpxURL)
+        [self importIncomingGpxAtURL:_deferredGpxURL];
+}
+
+- (void)importIncomingGpxAtURL:(NSURL *)url
+{
+    if (_deferredGpxURL && ![_deferredGpxURL isEqual:url])
+        [OAUtilities denyAccessToFile:_deferredGpxURL.path removeFromInbox:YES];
+
+    UIViewController *presented = self.navigationController.presentedViewController;
+    BOOL showingFavorites = [presented isKindOfClass:UINavigationController.class]
+        && [((UINavigationController *)presented).viewControllers.firstObject isKindOfClass:OAFavoriteImportViewController.class];
+    if (self.movingBetweenWindowScenes || showingFavorites)
+    {
+        _deferredGpxURL = url;
+        return;
+    }
+
+    _deferredGpxURL = nil;
+    [_pendingGpxImport cancelPendingDestination];
+    OAGPXImportUIHelper *importHelper = [[OAGPXImportUIHelper alloc] initWithHostViewController:self];
+    _pendingGpxImport = importHelper;
+    [importHelper importIncomingGpxAtURL:url];
+    [self closeMenuAndPanelsAnimated:NO];
+}
+
 - (void)importAsGPX:(NSURL *)url showAlerts:(BOOL)showAlerts openGpxView:(BOOL)openGpxView
 {
     OAGPXImportUIHelper *importHelper = [[OAGPXImportUIHelper alloc] initWithHostViewController:self];
@@ -550,11 +592,7 @@ typedef enum : NSUInteger {
     }
     else if ([ext isEqualToString:@"gpx"] && !isWaypointChart)
     {
-        [_pendingGpxImport cancelPendingDestination];
-        OAGPXImportUIHelper *importHelper = [[OAGPXImportUIHelper alloc] initWithHostViewController:self];
-        _pendingGpxImport = importHelper;
-        [importHelper importIncomingGpxAtURL:url];
-        [self closeMenuAndPanelsAnimated:NO];
+        [self importIncomingGpxAtURL:url];
     }
     else if (isWaypointChart || [ext isEqualToString:@"kml"] || [ext isEqualToString:@"kmz"])
     {

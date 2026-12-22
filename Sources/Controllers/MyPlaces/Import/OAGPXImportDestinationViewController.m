@@ -1,4 +1,5 @@
 #import "OAGPXImportDestinationViewController.h"
+#import "OARootViewController.h"
 #import "OASimpleTableViewCell.h"
 #import "GeneratedAssetSymbols.h"
 #import "Localization.h"
@@ -33,6 +34,19 @@ static NSString * const kImportDescriptionKey = @"import_gpx_file_description";
     return self;
 }
 
+#if __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
+- (UIVerticalBarBehavior)preferredVerticalBarBehavior API_AVAILABLE(ios(27.1))
+{
+    return UIVerticalBarBehaviorDisabled;
+}
+#endif
+
+- (void)onContentSizeChanged:(NSNotification *)notification
+{
+    [super onContentSizeChanged:notification];
+    [self.view setNeedsLayout];
+}
+
 - (void)viewDidLayoutSubviews
 {
     [super viewDidLayoutSubviews];
@@ -41,6 +55,7 @@ static NSString * const kImportDescriptionKey = @"import_gpx_file_description";
         if (!self.tableView.tableHeaderView)
             return;
 
+        [self.tableView layoutIfNeeded];
         CGFloat height = ceil(self.tableView.adjustedContentInset.top + CGRectGetMaxY([self.tableView rectForSection:0]));
         if (height == _sheetHeight)
             return;
@@ -50,7 +65,9 @@ static NSString * const kImportDescriptionKey = @"import_gpx_file_description";
         _sheetHeight = height;
         if (hasCompactDetent)
         {
-            [sheet invalidateDetents];
+            dispatch_async(dispatch_get_main_queue(), ^{
+                [sheet invalidateDetents];
+            });
             return;
         }
 
@@ -66,7 +83,8 @@ static NSString * const kImportDescriptionKey = @"import_gpx_file_description";
 - (void)viewDidDisappear:(BOOL)animated
 {
     [super viewDidDisappear:animated];
-    if (_completion && (self.isBeingDismissed || self.navigationController.isBeingDismissed))
+    if (_completion && !OARootViewController.instance.movingBetweenWindowScenes
+        && (self.isBeingDismissed || self.navigationController.isBeingDismissed))
     {
         _completion(EOAGPXImportDestinationCancel);
         _completion = nil;

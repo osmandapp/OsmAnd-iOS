@@ -7,6 +7,7 @@
 //
 
 #import "OAFavoriteImportViewController.h"
+#import "OARootViewController.h"
 #import "OAPointTableViewCell.h"
 #import "OAFavoriteItem.h"
 #import "OAFavoritesHelper.h"
@@ -57,8 +58,14 @@ NSNotificationName const OAFavoriteImportViewControllerDidDismissNotification = 
 - (void)viewDidDisappear:(BOOL)animated
 {
     [super viewDidDisappear:animated];
-    if (self.isBeingDismissed || self.navigationController.isBeingDismissed)
+    if (!OARootViewController.instance.movingBetweenWindowScenes
+        && (self.isBeingDismissed || self.navigationController.isBeingDismissed))
+    {
         [OAUtilities denyAccessToFile:_url.path removeFromInbox:YES];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [NSNotificationCenter.defaultCenter postNotificationName:OAFavoriteImportViewControllerDidDismissNotification object:nil];
+        });
+    }
 }
 
 #pragma mark - Base UI
@@ -173,14 +180,6 @@ NSNotificationName const OAFavoriteImportViewControllerDidDismissNotification = 
         
         [self dismissViewController];
     }
-}
-
-- (void)dismissViewController
-{
-    [self dismissViewControllerWithAnimated:YES completion:^{
-        [[NSNotificationCenter defaultCenter] postNotificationName:
-         OAFavoriteImportViewControllerDidDismissNotification object:nil userInfo:nil];
-    }];
 }
 
 #pragma mark - Additions

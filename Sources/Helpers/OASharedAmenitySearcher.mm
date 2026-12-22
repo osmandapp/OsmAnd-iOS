@@ -9,6 +9,7 @@
 #import "OAAmenitySearcher.h"
 #import "OASharedSearchObjects.h"
 #import "OAPOI.h"
+#import "OAPOILocationType.h"
 #import "OAPOIType.h"
 #import "OAPOICategory.h"
 #import "OAPOIHelper.h"
@@ -182,9 +183,18 @@
 {
     if ([object isKindOfClass:OAAmenitySearcherRequest.class])
         return [self searchDetailedRequest:object];
+    if ([object isKindOfClass:OAPOI.class])
+    {
+        OAPOI *poi = object;
+        // A coordinate pin has nothing to match. Avoid opening all OBF files for it.
+        if ([poi.type isKindOfClass:OAPOILocationType.class] && !poi.isValidObfId && !poi.sharedAmenity
+            && poi.name.length == 0 && poi.localizedNames.count == 0 && poi.values.count == 0)
+            return nil;
+    }
+
     NSMapTable *originals = [NSMapTable mapTableWithKeyOptions:NSPointerFunctionsStrongMemory | NSPointerFunctionsObjectPointerPersonality
                                                valueOptions:NSPointerFunctionsStrongMemory];
-    OASAmenitySearcher *searcher = OASharedObfResources.shared.amenitySearcher;
+    OASAmenitySearcher *searcher = nil;
     id shared = nil;
     if ([object isKindOfClass:BaseDetailsObject.class])
     {
@@ -219,11 +229,14 @@
         {
             // Public transport models remain native; the query crosses as object attributes.
             OAAmenitySearcherRequest *request = [[OAAmenitySearcherRequest alloc] initWithMapObject:object];
+            searcher = OASharedObfResources.shared.amenitySearcher;
             shared = [searcher searchDetailedObjectRequest:[self sharedRequest:request] settings:self.settings matcher:nil];
         }
     }
     if (!shared)
         return nil;
+    if (!searcher)
+        searcher = OASharedObfResources.shared.amenitySearcher;
     OASBaseDetailsObject *result = [searcher searchDetailedObjectObj:shared settings:self.settings];
     if (result == shared && [object isKindOfClass:BaseDetailsObject.class])
     {

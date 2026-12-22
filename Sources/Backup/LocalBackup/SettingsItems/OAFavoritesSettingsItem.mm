@@ -150,20 +150,20 @@
 
 + (void)applyItems:(NSArray<__kindof OASettingsItem *> *)items
 {
-    NSMutableArray<OAFavoriteGroup *> *groupsToApply = [NSMutableArray array];
-    for (OASettingsItem *settingsItem in items)
-    {
-        NSParameterAssert([settingsItem isKindOfClass:self]);
-        OAFavoritesSettingsItem *item = (OAFavoritesSettingsItem *)settingsItem;
-        if ([item prepareItemsToApply])
-            [groupsToApply addObjectsFromArray:item.appliedItems];
-    }
-
-    if (groupsToApply.count == 0)
-        return;
-
     @synchronized (self)
     {
+        NSMutableArray<OAFavoriteGroup *> *groupsToApply = [NSMutableArray array];
+        for (OASettingsItem *settingsItem in items)
+        {
+            NSParameterAssert([settingsItem isKindOfClass:self]);
+            OAFavoritesSettingsItem *item = (OAFavoritesSettingsItem *)settingsItem;
+            if ([item prepareItemsToApply])
+                [groupsToApply addObjectsFromArray:item.appliedItems];
+        }
+
+        if (groupsToApply.count == 0)
+            return;
+
         [OAFavoritesHelper addFavoriteGroups:groupsToApply
                               lookupAddress:NO
                                 sortAndSave:NO];

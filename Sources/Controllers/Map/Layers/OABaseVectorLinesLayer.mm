@@ -273,6 +273,15 @@
                   segmentResult:(NSArray<OASRouteSegmentResult *> *)segs
                       locations:(NSArray<CLLocation *> *)locations
 {
+    [self calculateSegmentsColor:colors attrName:attrName segmentResult:segs locations:locations highlightedValue:nil];
+}
+
+- (void) calculateSegmentsColor:(QList<OsmAnd::FColorARGB> &)colors
+                       attrName:(NSString *)attrName
+                  segmentResult:(NSArray<OASRouteSegmentResult *> *)segs
+                      locations:(NSArray<CLLocation *> *)locations
+               highlightedValue:(NSString *)highlightedValue
+{
     const auto& env = [OsmAndApp instance].defaultRenderer;
     OARouteStatisticsComputer *statsComputer = [[OARouteStatisticsComputer alloc] initWithPresentationEnvironment:env];
     int firstSegmentLocationIdx = [self getIdxOfFirstSegmentLocation:locations routeSegments:segs];
@@ -283,6 +292,8 @@
         routeSeg.obj = [segment getObject];
         OARouteSegmentAttribute *attribute = [statsComputer classifySegment:attrName slopeClass:-1 segment:routeSeg];
         OsmAnd::ColorARGB color((int)attribute.color);
+        if (highlightedValue && ![attribute.propertyName isEqualToString:highlightedValue])
+            color = OsmAnd::ColorARGB(0x66A0A0A8);
 //        color = color == 0 ? RouteColorize.LIGHT_GREY : color;
 
         if (i == 0)

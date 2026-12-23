@@ -26,4 +26,11 @@
 - (CGFloat)getLineWidth:(NSString *)gpxWidth;
 - (void)updateCachedGpxItem:(NSString *)filePath;
 
+// Draws the track with another coloring type (e.g. a road attribute "routeInfo_surface") while a screen needs it,
+// without changing the saved track appearance. Pass nil to go back to the saved coloring.
+// Call -[OAMapViewController refreshGpxTracks] afterwards.
+- (void)setTemporaryColoringType:(NSString *)coloringType forTrack:(NSString *)filePath;
+// With a route info coloring, keeps only the parts of this value in color and greys out the rest.
+- (void)setTemporaryHighlightedValue:(NSString *)propertyName forTrack:(NSString *)filePath;
+
 @end

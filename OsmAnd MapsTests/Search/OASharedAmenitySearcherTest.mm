@@ -6,9 +6,15 @@
 //
 
 #import <XCTest/XCTest.h>
+#import <objc/runtime.h>
 #import "OAAmenitySearcher.h"
 #import "OASharedAmenitySearcher.h"
+#import "OAGpxWptItem.h"
 #import "OAPOI.h"
+#import "OAPOILayer.h"
+#import "OAPOILocationType.h"
+#import "OATargetPoint.h"
+#import "OATransportStop.h"
 #import "OAPOIType.h"
 #import "OAPOICategory.h"
 #import "OAPOIHelper.h"
@@ -342,6 +348,74 @@ static OAPOI *fixturePoi;
     request.osmId = 0;
     request.tags = [@{@"amenity": relation.syntheticAmenity.subType} mutableCopy];
     XCTAssertNotNil([OAAmenitySearcher.sharedInstance searchDetailedObjectWithRequest:request]);
+}
+
+- (OAPOI *)resolvedFixturePoi
+{
+    // An installed map can supply a newer name or location for the same OSM ID.
+    OAPOI *poi = [OAAmenitySearcher.sharedInstance searchDetailedObject:fixturePoi].syntheticAmenity;
+    XCTAssertEqual(poi.getOsmId, fixturePoi.getOsmId);
+    XCTAssertGreaterThan(poi.sharedAmenity.getName.length, 0u);
+    return poi;
+}
+
+- (void)testLocationPoiMatchesNameStoredOnlyInTags
+{
+    OAPOI *source = [self resolvedFixturePoi];
+    for (NSString *key in @[@"name", @"name:en"])
+    {
+        OAPOI *poi = [OAPOI new];
+        poi.latitude = source.latitude;
+        poi.longitude = source.longitude;
+        MutableOrderedDictionary *tags = [MutableOrderedDictionary new];
+        tags[key] = source.sharedAmenity.getName;
+        poi.values = tags;
+        OATargetPoint *target = [OAPOILayer getTargetPoint:poi];
+        XCTAssertTrue([poi.type isKindOfClass:OAPOILocationType.class]);
+        XCTAssertEqual(poi.name.length, 0u);
+        XCTAssertEqual(poi.localizedNames.count, 0u);
+
+        BaseDetailsObject *details = [OAAmenitySearcher.sharedInstance searchDetailedObject:target.targetObj];
+        XCTAssertEqual(details.syntheticAmenity.getOsmId, fixturePoi.getOsmId, @"%@", key);
+    }
+}
+
+- (void)testDetailedObjectOnlyGetsSearcherWhenNeeded
+{
+    OAPOI *pin = [OAPOI new];
+    pin.type = [OAPOILocationType new];
+    pin.latitude = fixturePoi.latitude;
+    pin.longitude = fixturePoi.longitude;
+    BaseDetailsObject *empty = [BaseDetailsObject new];
+    OATransportStop *stop = [OATransportStop new];
+    stop.poi = [self resolvedFixturePoi];
+
+    // Count only this thread's requests and keep the real searcher for all callers.
+    Method getter = class_getInstanceMethod(OASharedObfResources.class, @selector(amenitySearcher));
+    static auto original = (OASAmenitySearcher *(*)(id, SEL))method_getImplementation(getter);
+    static thread_local NSUInteger calls;
+    calls = 0;
+    auto countingGetter = +[](id receiver, SEL selector) -> OASAmenitySearcher * {
+        ++calls;
+        return original(receiver, selector);
+    };
+    method_setImplementation(getter, (IMP)countingGetter);
+    @try
+    {
+        XCTAssertNil([OAAmenitySearcher.sharedInstance searchDetailedObject:pin]);
+        XCTAssertNil([OAAmenitySearcher.sharedInstance searchDetailedObject:[OAGpxWptItem new]]);
+        XCTAssertEqual([OAAmenitySearcher.sharedInstance searchDetailedObject:empty], empty);
+        XCTAssertEqual(calls, 0u);
+
+        calls = 0;
+        BaseDetailsObject *details = [OAAmenitySearcher.sharedInstance searchDetailedObject:stop];
+        XCTAssertEqual(details.syntheticAmenity.getOsmId, fixturePoi.getOsmId);
+        XCTAssertEqual(calls, 1u);
+    }
+    @finally
+    {
+        method_setImplementation(getter, (IMP)original);
+    }
 }
 
 - (void)testDetailedObjectCopiesSelectedGeometry

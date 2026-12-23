@@ -66,8 +66,8 @@
 #import "OATargetPointsHelper.h"
 #import "OAAvoidSpecificRoads.h"
 #import "OAPluginsHelper.h"
+#import "QuadRect.h"
 #import "OASubscriptionCancelViewController.h"
-#import "OAWhatsNewBottomSheetViewController.h"
 #import "OAApplicationMode.h"
 #import "OAAppVersion.h"
 #import "OALocationServices.h"
@@ -625,9 +625,10 @@ static char kMapSourceUpdateQueueKey;
 
     if ([OAAppSettings sharedManager].shouldShowWhatsNewScreen && !UIApplication.sharedApplication.isAnyCarPlaySceneActive)
     {
-        OAWhatsNewBottomSheetViewController *bottomSheet = [[OAWhatsNewBottomSheetViewController alloc] init];
-        [bottomSheet presentInViewController:self];
-        [OAAppSettings sharedManager].shouldShowWhatsNewScreen = NO;
+        if (![ReleaseNotes hasUnseenReleaseNotes])
+            [OAAppSettings sharedManager].shouldShowWhatsNewScreen = NO;
+        else if (!self.presentedViewController)
+            [self showMediumToLargeSheetViewController:[[WhatsNewViewController alloc] init]];
     }
 }
 
@@ -1800,7 +1801,8 @@ static char kMapSourceUpdateQueueKey;
         OAFloatingButtonsHudViewController *quickAction = mapPanel.hudViewController.floatingButtonsController;
         [quickAction hideActionsSheetAnimated:nil];
         [mapPanel disablePlanRouteSearchContextMenuForMapGesture];
-        [_mapLayers.contextMenuLayer showContextMenu:touchPoint showUnknownLocation:longPress forceHide:[recognizer isKindOfClass:UITapGestureRecognizer.class] && recognizer.numberOfTouches == 1];
+        if ([_mapLayers.contextMenuLayer showContextMenu:touchPoint showUnknownLocation:longPress forceHide:[recognizer isKindOfClass:UITapGestureRecognizer.class] && recognizer.numberOfTouches == 1])
+            [mapPanel dismissSearch];
         
         // Handle route planning touch events
         [_mapLayers.routePlanningLayer onMapPointSelected:CLLocationCoordinate2DMake(lat, lon) longPress:longPress];
@@ -2643,9 +2645,24 @@ static char kMapSourceUpdateQueueKey;
     NSDictionary<NSString *, NSString *> *buildings3DRenderSettings = [[OAMapStyleSettings sharedInstance] get3DBuildingsRendererSettings];
     if (resourceType == OsmAndResourceType::MapStyle)
     {
-        const auto& unresolvedMapStyle = std::static_pointer_cast<const OsmAnd::ResourcesManager::MapStyleMetadata>(mapSourceResource->metadata)->mapStyle;
-
-        const auto& resolvedMapStyle = _app.resourcesManager->mapStylesCollection->getResolvedStyleByName(unresolvedMapStyle->name);
+        const auto mapStyleMetadata = std::dynamic_pointer_cast<const OsmAnd::ResourcesManager::MapStyleMetadata>(mapSourceResource->metadata);
+        std::shared_ptr<const OsmAnd::UnresolvedMapStyle> unresolvedMapStyle;
+        std::shared_ptr<const OsmAnd::ResolvedMapStyle> resolvedMapStyle;
+        if (mapStyleMetadata && mapStyleMetadata->mapStyle)
+        {
+            unresolvedMapStyle = mapStyleMetadata->mapStyle;
+            resolvedMapStyle = _app.resourcesManager->mapStylesCollection->getResolvedStyleByName(unresolvedMapStyle->name);
+        }
+        if (!resolvedMapStyle)
+        {
+            OALog(@"Failed to resolve '%@' style from '%@' resource",
+                  unresolvedMapStyle ? unresolvedMapStyle->name.toNSString() : @"(null)",
+                  mapSourceResource->id.toNSString());
+            OAMapSource *defaultSource = [OAAppData defaultMapSource];
+            if (!lastMapSource.resourceId || [lastMapSource.resourceId caseInsensitiveCompare:defaultSource.resourceId] != NSOrderedSame)
+                _app.data.lastMapSource = defaultSource;
+            return;
+        }
         OALog(@"Using '%@' style from '%@' resource", unresolvedMapStyle->name.toNSString(), mapSourceResource->id.toNSString());
 
         obfMapObjectsProvider.reset(new OsmAnd::ObfMapObjectsProvider(_app.resourcesManager->obfsCollection, OsmAnd::ObfMapObjectsProvider::Mode::BinaryMapObjectsAndRoads, 2));
@@ -2769,11 +2786,15 @@ static char kMapSourceUpdateQueueKey;
 
         lastMapSource = [OAAppData defaultMapSource];
         const auto defaultResourceId = QString::fromNSString(lastMapSource.resourceId);
-        const auto defaultMapSourceResource = _app.resourcesManager->getResource(defaultResourceId);
-        const auto& unresolvedMapStyle = std::static_pointer_cast<const OsmAnd::ResourcesManager::MapStyleMetadata>(defaultMapSourceResource->metadata)->mapStyle;
-
-        const auto& resolvedMapStyle = _app.resourcesManager->mapStylesCollection->getResolvedStyleByName(unresolvedMapStyle->name);
-        OALog(@"Using '%@' style from '%@' resource", unresolvedMapStyle->name.toNSString(), defaultMapSourceResource->id.toNSString());
+        const auto resolvedMapStyle = _app.resourcesManager->mapStylesCollection->getResolvedStyleByName(defaultResourceId);
+        if (!resolvedMapStyle)
+        {
+            OALog(@"Failed to resolve default '%@' style for '%@' raster source",
+                  lastMapSource.resourceId,
+                  mapSourceResource ? mapSourceResource->id.toNSString() : mapCreatorFilePath);
+            return;
+        }
+        OALog(@"Using default style from '%@' resource", lastMapSource.resourceId);
 
         obfMapObjectsProvider.reset(new OsmAnd::ObfMapObjectsProvider(_app.resourcesManager->obfsCollection));
 
@@ -2970,7 +2991,7 @@ static char kMapSourceUpdateQueueKey;
 - (void)recreate3dObjectsProvider
 {
     OASRTMPlugin *plugin = (OASRTMPlugin *) [OAPluginsHelper getPlugin:OASRTMPlugin.class];
-    if (!plugin || ![plugin is3dMapObjectsEnabled] || !_mapPrimitivesProvider)
+    if (!plugin || ![plugin is3dMapObjectsEnabled] || !_mapPrimitivesProvider || !_mapPresentationEnvironment)
     {
         [_mapView resetMap3DObjectsProvider:YES];
         return;
@@ -4425,7 +4446,11 @@ static char kMapSourceUpdateQueueKey;
     [self runWithRenderSync:^{
         auto gpxWidthMap = _mapPresentationEnvironment ? _mapPresentationEnvironment->getGpxWidth() : QHash<QString, QList<int>>();
         if (gpxWidthMap.isEmpty())
-            gpxWidthMap = _app.defaultRenderer->getGpxWidth();
+        {
+            const auto defaultRenderer = _app.defaultRenderer;
+            if (defaultRenderer)
+                gpxWidthMap = defaultRenderer->getGpxWidth();
+        }
         NSMutableDictionary<NSString *, NSArray<NSNumber *> *> *result = [NSMutableDictionary dictionary];
         QHashIterator<QString, QList<int>> it(gpxWidthMap);
         while (it.hasNext()) {
@@ -4493,6 +4518,16 @@ static char kMapSourceUpdateQueueKey;
     OsmAnd::PointI location31(OsmAnd::Utilities::get31TileNumberX(longitude), OsmAnd::Utilities::get31TileNumberY(latitude));
     OsmAnd::AreaI visibleArea = [renderView getVisibleBBox31];
     return (visibleArea.topLeft.x < location31.x && visibleArea.topLeft.y < location31.y && visibleArea.bottomRight.x > location31.x && visibleArea.bottomRight.y > location31.y);
+}
+
+- (QuadRect *)visibleLatLonBBox
+{
+    OAMapRendererView *renderView = (OAMapRendererView *)self.view;
+    OsmAnd::AreaI visibleArea = [renderView getVisibleBBox31];
+    return [[QuadRect alloc] initWithLeft:OsmAnd::Utilities::get31LongitudeX(visibleArea.left())
+                                      top:OsmAnd::Utilities::get31LatitudeY(visibleArea.top())
+                                    right:OsmAnd::Utilities::get31LongitudeX(visibleArea.right())
+                                   bottom:OsmAnd::Utilities::get31LatitudeY(visibleArea.bottom())];
 }
 
 - (void) updateLocation:(CLLocation *)newLocation heading:(CLLocationDirection)newHeading

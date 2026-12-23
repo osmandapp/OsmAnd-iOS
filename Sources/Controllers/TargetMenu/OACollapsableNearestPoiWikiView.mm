@@ -385,7 +385,8 @@
         {
             [[OARootViewController instance].mapPanel showPoiToolbar:_filter latitude:_latitude longitude:_longitude];
             OAPOIFiltersHelper *helper = [OAPOIFiltersHelper sharedInstance];
-            [helper clearSelectedPoiFilters];
+            [helper hidePoiFilters];
+            [helper clearGeneralSelectedPoiFilters];
             [helper addSelectedPoiFilter:_filter];
             [[OARootViewController instance].mapPanel.mapViewController updatePoiLayer];
         }

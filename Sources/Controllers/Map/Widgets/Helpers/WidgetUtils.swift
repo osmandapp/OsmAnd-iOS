@@ -105,7 +105,8 @@ final class WidgetUtils: NSObject {
                                                     panels: [widgetsPanel],
                                                     layoutMode: OAAppSettings.sharedManager().useSeparateLayouts.get(selectedAppMode)
                                                         ? NSNumber(value: screenLayoutMode.rawValue)
-                                                        : nil)
+                                                        : nil,
+                                                    screenLayoutMode: screenLayoutMode.rawValue)
         
         widgetRegistry.widgets(for: targetWidget.widgetPanel).remove(targetWidget)
         
@@ -188,7 +189,8 @@ final class WidgetUtils: NSObject {
                                                     panels: [widgetsPanel],
                                                     layoutMode: OAAppSettings.sharedManager().useSeparateLayouts.get(selectedAppMode)
                                                         ? NSNumber(value: screenLayoutMode.rawValue)
-                                                        : nil)
+                                                        : nil,
+                                                    screenLayoutMode: screenLayoutMode.rawValue)
         let sortedWidgets = (enabledWidgets!.array as! [MapWidgetInfo]).sorted { $0.priority < $1.priority }
         
         widgetRegistry.widgets(for: targetWidget.widgetPanel).remove(targetWidget)

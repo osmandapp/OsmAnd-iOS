@@ -13,56 +13,144 @@
 #import "OAAppSettings.h"
 #import "OASharedSearchUICore.h"
 #import "OASharedSearchObjects.h"
-#import "OAQuickSearchViewController.h"
+#import "OAQuickSearchHelper.h"
 #import "OAQuickSearchTableController.h"
 #import "OAQuickSearchListItem.h"
 #import "OAQuickSearchMoreListItem.h"
-#import "OASimpleTableViewCell.h"
 #import "OsmAndSharedWrapper.h"
 #import "OsmAndApp.h"
 #import "Localization.h"
+#import "OsmAnd_Maps-Swift.h"
 
-@interface OAQuickSearchViewController (SpatialPresentationTests)
-@property (nonatomic) OASearchUICore *searchUICore;
-@property (nonatomic) BOOL interruptedSearch;
-- (OASearchResultCollection *)getResultCollection;
-- (void)setResultCollection:(OASearchResultCollection *)collection;
+@interface QuickSearchViewController (SpatialPresentationTests)
+@property (nonatomic, readonly) OAQuickSearchTableController *tableController;
 - (void)updateSearchResult:(OASearchResultCollection *)collection append:(BOOL)append;
 - (void)showApiResults:(NSArray<OASearchResult *> *)results phrase:(OASearchPhrase *)phrase api:(id)api hasRegionCollection:(BOOL)hasRegionCollection onPublish:(void (^)(OASearchResultCollection *, BOOL))publish;
 - (BOOL)isSearchMoreAvailable:(OASearchPhrase *)phrase;
 - (BOOL)isResultEmpty;
 - (void)increaseSearchRadius;
 - (void)addMoreButton;
-- (void)runCoreSearch:(NSString *)text updateResult:(BOOL)updateResult searchMore:(BOOL)searchMore;
-- (void)updateTextField:(NSString *)text;
-- (void)didSelectResult:(OASearchResult *)result;
 @end
 
 @interface OASpatialPresentationTestCore : OASharedSearchUICore
 @property (nonatomic) BOOL canExpandRadius;
+@property (nonatomic) NSUInteger searchCount;
+@property (nonatomic, copy) NSString *lastSearchText;
+@property (nonatomic) NSUInteger selectionCount;
 @end
 @implementation OASpatialPresentationTestCore
 - (BOOL)isSearchMoreAvailable:(OASearchPhrase *)phrase { return self.canExpandRadius; }
-@end
 
-@interface OASpatialPresentationTestController : OAQuickSearchViewController
-@property (nonatomic) OASearchResultCollection *collection;
-@property (nonatomic) NSInteger searchCount;
-@property (nonatomic) BOOL lastSearchMore;
-@property (nonatomic) NSString *lastSearchText;
-@property (nonatomic) NSString *displayedText;
-@end
-@implementation OASpatialPresentationTestController
-- (OASearchResultCollection *)getResultCollection { return self.collection; }
-- (void)setResultCollection:(OASearchResultCollection *)collection { self.collection = collection; }
-- (void)updateTextField:(NSString *)text { self.displayedText = text; }
-- (void)runCoreSearch:(NSString *)text updateResult:(BOOL)updateResult searchMore:(BOOL)searchMore
+- (void)search:(NSString *)text delayedExecution:(BOOL)delayedExecution matcher:(OAResultMatcher<OASearchResult *> *)matcher
 {
     self.searchCount++;
     self.lastSearchText = text;
-    self.lastSearchMore = searchMore;
+    [self resetPhrase:text];
+    if (self.onSearchStart)
+        self.onSearchStart();
+}
+
+- (BOOL)selectSearchResult:(OASearchResult *)result
+{
+    self.selectionCount++;
+    return [super selectSearchResult:result];
 }
 @end
+
+@interface OASpatialPresentationTestHelper : OAQuickSearchHelper
+@property (nonatomic) OASearchUICore *core;
+@end
+@implementation OASpatialPresentationTestHelper
+- (OASearchUICore *)getCore { return self.core; }
+- (BOOL)updateSearchEngine:(CLLocation *)location { return NO; }
+@end
+
+static OAQuickSearchHelper *presentationSearchHelper;
+
+static auto originalSearchHelperInstance()
+{
+    static auto implementation = (OAQuickSearchHelper *(*)(id, SEL))
+        method_getImplementation(class_getClassMethod(OAQuickSearchHelper.class, @selector(instance)));
+    return implementation;
+}
+
+static OAQuickSearchHelper *searchHelperInstance(id cls, SEL selector)
+{
+    if (NSThread.isMainThread && presentationSearchHelper)
+        return presentationSearchHelper;
+    return originalSearchHelperInstance()(cls, selector);
+}
+
+static QuickSearchViewController *loadSearchScreen(OASearchUICore *core, OAQuickSearchHelper **searchHelper)
+{
+    OASpatialPresentationTestHelper *helper = [[OASpatialPresentationTestHelper alloc] init];
+    helper.core = core;
+    QuickSearchViewController *controller = [[QuickSearchViewController alloc] init];
+    Method instance = class_getClassMethod(OAQuickSearchHelper.class, @selector(instance));
+    IMP original = (IMP)originalSearchHelperInstance();
+    presentationSearchHelper = helper;
+    method_setImplementation(instance, (IMP)searchHelperInstance);
+    @try
+    {
+        [controller loadViewIfNeeded];
+    }
+    @finally
+    {
+        method_setImplementation(instance, original);
+        presentationSearchHelper = nil;
+    }
+    if (searchHelper)
+        *searchHelper = helper;
+    return controller;
+}
+
+static void transitionSearchScreen(QuickSearchViewController *controller, BOOL appearing)
+{
+    [controller beginAppearanceTransition:appearing animated:NO];
+    [controller endAppearanceTransition];
+}
+
+static NSArray<OASearchResult *> *searchTableResults(OAQuickSearchTableController *table)
+{
+    NSMutableArray<OASearchResult *> *results = [NSMutableArray array];
+    NSInteger sections = [table numberOfSectionsInTableView:table.tableView];
+    for (NSInteger section = 0; section < sections; section++)
+    {
+        NSInteger rows = [table tableView:table.tableView numberOfRowsInSection:section];
+        for (NSInteger row = 0; row < rows; row++)
+        {
+            NSIndexPath *index = [NSIndexPath indexPathForRow:row inSection:section];
+            OASearchResult *result = [[table itemAtIndexPath:index] getSearchResult];
+            if (result)
+                [results addObject:result];
+        }
+    }
+    return results;
+}
+
+static XCTWaiterResult waitForSearchResults(OAQuickSearchTableController *table, NSArray<OASearchResult *> *results)
+{
+    XCTNSPredicateExpectation *updated = [[XCTNSPredicateExpectation alloc] initWithPredicate:
+        [NSPredicate predicateWithBlock:^BOOL(id object, NSDictionary *bindings) {
+            return [searchTableResults(table) isEqualToArray:results];
+        }] object:nil];
+    return [XCTWaiter waitForExpectations:@[updated] timeout:5];
+}
+
+static UIView *visibleDescendant(UIView *view, BOOL (^matches)(UIView *))
+{
+    if (view.hidden)
+        return nil;
+    if (matches(view))
+        return view;
+    for (UIView *subview in view.subviews)
+    {
+        UIView *match = visibleDescendant(subview, matches);
+        if (match)
+            return match;
+    }
+    return nil;
+}
 
 @interface OASpatialSearchPresentationTest : XCTestCase
 @property (nonatomic) OASpatialPresentationTestCore *core;
@@ -164,60 +252,46 @@
     XCTAssertFalse(native.showMoreSpatialSearchResults);
 }
 
-- (OASpatialPresentationTestController *)controllerWithTable:(OAQuickSearchTableController **)tableController
-{
-    OASpatialPresentationTestController *controller = [[OASpatialPresentationTestController alloc] init];
-    controller.searchUICore = self.core;
-    UITableView *table = [[UITableView alloc] initWithFrame:CGRectMake(0, 0, 402, 600) style:UITableViewStylePlain];
-    *tableController = [[OAQuickSearchTableController alloc] initWithTableView:table];
-    (*tableController).delegate = (id<OAQuickSearchTableDelegate>)controller;
-    [controller setValue:*tableController forKey:@"tableController"];
-    return controller;
-}
-
-- (void)waitForRows:(NSInteger)count table:(OAQuickSearchTableController *)table
-{
-    XCTNSPredicateExpectation *updated = [[XCTNSPredicateExpectation alloc] initWithPredicate:
-        [NSPredicate predicateWithBlock:^BOOL(id object, NSDictionary *bindings) {
-            NSArray *groups = [table valueForKey:@"dataGroups"];
-            id last = [groups.firstObject lastObject];
-            return [table tableView:table.tableView numberOfRowsInSection:0] == count
-                && ![last isKindOfClass:OAQuickSearchMoreListItem.class];
-        }] object:nil];
-    XCTAssertEqual([XCTWaiter waitForExpectations:@[updated] timeout:5], XCTWaiterResultCompleted);
-}
-
 - (void)testMoreButtonRevealsCachedResultsBeforeStartingAnotherSearch
 {
-    OAQuickSearchTableController *table;
-    OASpatialPresentationTestController *controller = [self controllerWithTable:&table];
-    controller.collection = [self spatialCollection:@[[self result:@"first" level:0], [self result:@"second" level:1]]];
+    OAQuickSearchHelper *helper;
+    QuickSearchViewController *controller = loadSearchScreen(self.core, &helper);
+    transitionSearchScreen(controller, YES);
+    OAQuickSearchTableController *table = controller.tableController;
+    OASearchResult *first = [self result:@"first" level:0];
+    OASearchResult *second = [self result:@"second" level:1];
+    OASearchResultCollection *collection = [self spatialCollection:@[first, second]];
+    [helper setResultCollection:collection];
     [self.core updateSettings:[self.core.getSearchSettings setRadiusLevel:3]];
-    [controller updateSearchResult:controller.collection append:NO];
-    [self waitForRows:1 table:table];
+    [controller updateSearchResult:collection append:NO];
+    XCTAssertEqual(waitForSearchResults(table, @[first]), XCTWaiterResultCompleted);
     XCTAssertTrue([controller isSearchMoreAvailable:self.phrase], @"hidden levels are available even when the engine cannot expand");
     [controller addMoreButton];
-    NSArray *rows = [table valueForKey:@"dataGroups"][0];
-    OAQuickSearchMoreListItem *more = rows.lastObject;
+    NSIndexPath *moreIndex = [NSIndexPath indexPathForRow:1 inSection:0];
+    OAQuickSearchListItem *more = [table itemAtIndexPath:moreIndex];
+    XCTAssertTrue([more isKindOfClass:OAQuickSearchMoreListItem.class]);
     XCTAssertEqualObjects(more.getName, OALocalizedString(@"show_more"));
-    more.onClickFunction(more);
-    XCTAssertEqual(controller.searchCount, 0);
+    [table tableView:table.tableView didSelectRowAtIndexPath:moreIndex];
+    XCTAssertEqual(self.core.searchCount, 0u);
     XCTAssertEqual([self.core.getSearchSettings getRadiusLevel], 3);
-    [self waitForRows:2 table:table];
+    XCTAssertEqual(waitForSearchResults(table, (@[first, second])), XCTWaiterResultCompleted);
+    XCTAssertNil([table itemAtIndexPath:[NSIndexPath indexPathForRow:2 inSection:0]]);
     XCTAssertFalse([controller isSearchMoreAvailable:self.phrase]);
 
     self.core.canExpandRadius = YES;
     [controller addMoreButton];
-    rows = [table valueForKey:@"dataGroups"][0];
-    more = rows.lastObject;
+    moreIndex = [NSIndexPath indexPathForRow:2 inSection:0];
+    more = [table itemAtIndexPath:moreIndex];
+    XCTAssertTrue([more isKindOfClass:OAQuickSearchMoreListItem.class]);
     XCTAssertEqualObjects(more.getName, OALocalizedString(@"search_POI_level_btn"));
-    more.onClickFunction(more);
-    XCTAssertEqual(controller.searchCount, 1);
-    XCTAssertFalse(controller.lastSearchMore, @"a wider spatial search replaces the previous collection");
+    [table tableView:table.tableView didSelectRowAtIndexPath:moreIndex];
+    XCTAssertEqual(self.core.searchCount, 1u);
+    XCTAssertNil(helper.getResultCollection, @"a wider spatial search replaces the previous collection");
     XCTAssertEqual([self.core.getSearchSettings getRadiusLevel], 4);
-    controller.interruptedSearch = YES;
+    transitionSearchScreen(controller, NO);
+    transitionSearchScreen(controller, YES);
     [controller increaseSearchRadius];
-    XCTAssertEqual(controller.searchCount, 2);
+    XCTAssertEqual(self.core.searchCount, 2u);
     XCTAssertEqual([self.core.getSearchSettings getRadiusLevel], 4, @"resuming an interrupted search keeps its radius");
 }
 
@@ -241,20 +315,23 @@
 
 - (void)testClassicRadiusExpansionKeepsAppendingResults
 {
-    OAQuickSearchTableController *table;
-    OASpatialPresentationTestController *controller = [self controllerWithTable:&table];
-    controller.collection = [[OASearchResultCollection alloc] initWithPhrase:self.phrase];
-    XCTAssertFalse(controller.collection.isSkipSorting);
+    OAQuickSearchHelper *helper;
+    QuickSearchViewController *controller = loadSearchScreen(self.core, &helper);
+    OASearchResultCollection *collection = [[OASearchResultCollection alloc] initWithPhrase:self.phrase];
+    [helper setResultCollection:collection];
+    XCTAssertFalse(collection.isSkipSorting);
     [self.core updateSettings:[self.core.getSearchSettings setRadiusLevel:1]];
     [controller increaseSearchRadius];
-    XCTAssertTrue(controller.lastSearchMore);
+    XCTAssertEqual(self.core.searchCount, 1u);
+    XCTAssertEqual(helper.getResultCollection, collection);
     XCTAssertEqual([self.core.getSearchSettings getRadiusLevel], 2);
 }
 
 - (void)testApiPublicationKeepsLevelsWhenAppResultsArriveFirst
 {
-    OAQuickSearchTableController *table;
-    OASpatialPresentationTestController *controller = [self controllerWithTable:&table];
+    OAQuickSearchHelper *helper;
+    QuickSearchViewController *controller = loadSearchScreen(self.core, &helper);
+    OAQuickSearchTableController *table = controller.tableController;
     OASearchResult *normal = [self result:@"normal" level:0];
     OASearchResult *hidden = [self result:@"hidden" level:1];
     XCTestExpectation *published = [self expectationWithDescription:@"both APIs published"];
@@ -266,11 +343,13 @@
     [controller showApiResults:@[normal] phrase:self.phrase api:nil hasRegionCollection:NO onPublish:publish];
     [controller showApiResults:@[hidden] phrase:self.phrase api:self.spatialAPI hasRegionCollection:NO onPublish:publish];
     [self waitForExpectations:@[published] timeout:5];
-    XCTAssertEqualObjects(controller.collection.getVisibleSpatialSearchResults, (@[normal]));
-    XCTAssertTrue(controller.collection.hasMoreSpatialSearchResults);
+    XCTAssertEqualObjects(helper.getResultCollection.getVisibleSpatialSearchResults, (@[normal]));
+    XCTAssertTrue(helper.getResultCollection.hasMoreSpatialSearchResults);
+    XCTAssertEqual(waitForSearchResults(table, @[normal]), XCTWaiterResultCompleted);
     [controller increaseSearchRadius];
-    XCTAssertEqualObjects(controller.collection.getVisibleSpatialSearchResults, (@[normal, hidden]));
-    XCTAssertEqual(controller.searchCount, 0);
+    XCTAssertEqualObjects(helper.getResultCollection.getVisibleSpatialSearchResults, (@[normal, hidden]));
+    XCTAssertEqual(waitForSearchResults(table, (@[normal, hidden])), XCTWaiterResultCompleted);
+    XCTAssertEqual(self.core.searchCount, 0u);
     OASearchResultCollection *fresh = [self spatialCollection:@[normal, hidden]];
     XCTAssertEqual(fresh.getVisibleSpatialSearchResults.count, 1, @"a new query starts at level zero");
 }
@@ -291,37 +370,50 @@
     XCTAssertEqual([suggestion toSharedResult].objectType, OASObjectType.suggestion);
     XCTAssertEqualObjects([OAQuickSearchListItem getTypeName:suggestion], @"");
 
-    OAQuickSearchTableController *table;
-    OASpatialPresentationTestController *controller = [self controllerWithTable:&table];
-    controller.collection = [self spatialCollection:@[suggestion]];
-    [controller updateSearchResult:controller.collection append:NO];
-    [self waitForRows:1 table:table];
+    OAQuickSearchHelper *helper;
+    QuickSearchViewController *controller = loadSearchScreen(self.core, &helper);
+    controller.searchQuery = @"restaurant ";
+    transitionSearchScreen(controller, YES);
+    NSUInteger initialSearchCount = self.core.searchCount;
+    OAQuickSearchTableController *table = controller.tableController;
+    OASearchResultCollection *collection = [self spatialCollection:@[suggestion]];
+    [helper setResultCollection:collection];
+    [controller updateSearchResult:collection append:NO];
+    XCTAssertEqual(waitForSearchResults(table, @[suggestion]), XCTWaiterResultCompleted);
     NSIndexPath *index = [NSIndexPath indexPathForRow:0 inSection:0];
-    OASimpleTableViewCell *cell = (OASimpleTableViewCell *)[table tableView:table.tableView cellForRowAtIndexPath:index];
+    UITableViewCell *cell = [table tableView:table.tableView cellForRowAtIndexPath:index];
     XCTAssertNotNil(cell, @"every displayed suggestion must have a cell");
-    XCTAssertEqualObjects(cell.titleLabel.text, shared.localeName);
-    XCTAssertNotNil(cell.leftIconView.image);
+    UIListContentView *content = (UIListContentView *)visibleDescendant(cell.contentView, ^BOOL(UIView *view) {
+        return [view isKindOfClass:UIListContentView.class];
+    });
+    XCTAssertEqualObjects(((UIListContentConfiguration *)content.configuration).text, shared.localeName);
+    XCTAssertNotNil(visibleDescendant(cell.contentView, ^BOOL(UIView *view) {
+        return [view isKindOfClass:UIImageView.class] && ((UIImageView *)view).image != nil;
+    }));
     [self.core updateSettings:[self.core.getSearchSettings setRadiusLevel:4]];
     [table tableView:table.tableView didSelectRowAtIndexPath:index];
-    XCTAssertEqualObjects(controller.displayedText, @"restaurant Hamburg ");
-    XCTAssertEqualObjects(controller.lastSearchText, @"restaurant Hamburg ");
-    XCTAssertEqual(controller.searchCount, 1);
-    XCTAssertFalse(controller.lastSearchMore);
+    XCTAssertEqualObjects(controller.navigationItem.searchController.searchBar.text, @"restaurant Hamburg ");
+    XCTAssertEqualObjects(self.core.lastSearchText, @"restaurant Hamburg ");
+    XCTAssertEqual(self.core.searchCount, initialSearchCount + 1);
+    XCTAssertNil(helper.getResultCollection);
     XCTAssertEqual([self.core.getSearchSettings getRadiusLevel], 1);
+    XCTAssertEqual(self.core.selectionCount, 0u);
     XCTAssertNil([self.core.getPhrase getLastSelectedWord]);
 }
 
 - (void)testEmptyVisibleLevelCanRevealLaterResults
 {
-    OAQuickSearchTableController *table;
-    OASpatialPresentationTestController *controller = [self controllerWithTable:&table];
-    controller.collection = [self spatialCollection:@[[self result:@"later" level:2]]];
+    OAQuickSearchHelper *helper;
+    QuickSearchViewController *controller = loadSearchScreen(self.core, &helper);
+    OASearchResult *later = [self result:@"later" level:2];
+    [helper setResultCollection:[self spatialCollection:@[later]]];
     XCTAssertTrue(controller.isResultEmpty);
     [controller increaseSearchRadius];
     XCTAssertTrue(controller.isResultEmpty);
     [controller increaseSearchRadius];
     XCTAssertFalse(controller.isResultEmpty);
-    XCTAssertEqual(controller.searchCount, 0);
+    XCTAssertEqual(waitForSearchResults(controller.tableController, @[later]), XCTWaiterResultCompleted);
+    XCTAssertEqual(self.core.searchCount, 0u);
 }
 
 - (void)testPresentationBenchmark
@@ -640,25 +732,34 @@ static id lazyCountConversion(id cls, SEL selector, id object)
 
 @end
 
-@interface OAQuickSearchViewController (LazyPresentationTests)
-- (void)displayPreparedResults:(NSArray<OASearchResult *> *)results append:(BOOL)append;
-- (void)cancelResultPreparation;
+@interface OASpatialPresentationTableView : UITableView
+@property (nonatomic, copy) void (^onReload)(void);
 @end
-@interface OALazyPresentationController : OASpatialPresentationTestController
-@property (nonatomic) NSArray<OASearchResult *> *displayedResults;
-@property (nonatomic, copy) void (^didDisplay)(void);
-@end
-@implementation OALazyPresentationController
-- (void)displayPreparedResults:(NSArray<OASearchResult *> *)results append:(BOOL)append
+@implementation OASpatialPresentationTableView
+- (void)reloadData
 {
-    [super displayPreparedResults:results append:append];
-    self.displayedResults = results;
-    if (self.didDisplay) self.didDisplay();
+    [super reloadData];
+    if (self.onReload)
+        self.onReload();
 }
 @end
+
+static void observeSearchResults(OAQuickSearchTableController *table, void (^onReload)(NSArray<OASearchResult *> *))
+{
+    OASpatialPresentationTableView *view = [[OASpatialPresentationTableView alloc] initWithFrame:table.tableView.frame style:table.tableView.style];
+    view.dataSource = table;
+    view.delegate = table;
+    __weak OAQuickSearchTableController *weakTable = table;
+    view.onReload = ^{
+        onReload(searchTableResults(weakTable));
+    };
+    table.tableView = view;
+}
+
 @interface OABlockedSpatialCollection : OASharedSearchResultCollection
 @property (nonatomic) dispatch_semaphore_t releasePreparation;
 @property (nonatomic, copy) void (^didStart)(void);
+@property (nonatomic, copy) void (^didFinish)(void);
 @end
 @implementation OABlockedSpatialCollection
 - (NSArray<OASearchResult *> *)prepareVisibleResultsWithCancellation:(BOOL (^)(void))cancelled
@@ -666,58 +767,52 @@ static id lazyCountConversion(id cls, SEL selector, id object)
     self.didStart();
     dispatch_semaphore_wait(self.releasePreparation, dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC));
     // Emulates a completed snapshot whose delivery races with a new query or closing the screen.
-    return self.getVisibleSpatialSearchResults;
+    NSArray<OASearchResult *> *results = self.getVisibleSpatialSearchResults;
+    if (self.didFinish)
+        self.didFinish();
+    return results;
 }
 @end
 
 @implementation OASpatialLazyResultTest (Presentation)
-- (OALazyPresentationController *)presentationController
-{
-    OALazyPresentationController *controller = [[OALazyPresentationController alloc] init];
-    controller.searchUICore = self.core;
-    UITableView *table = [[UITableView alloc] initWithFrame:CGRectMake(0, 0, 402, 600) style:UITableViewStylePlain];
-    OAQuickSearchTableController *tableController = [[OAQuickSearchTableController alloc] initWithTableView:table];
-    tableController.delegate = (id<OAQuickSearchTableDelegate>)controller;
-    [controller setValue:tableController forKey:@"tableController"];
-    return controller;
-}
-
 - (void)testVisibleModelsArePreparedOffMainBeforeRendering
 {
-    OALazyPresentationController *controller = [self presentationController];
-    controller.collection = [self collection:@[[self poi:1 level:0], [self poi:2 level:1]]];
-    XCTestExpectation *displayed = [self expectationWithDescription:@"visible snapshot rendered"];
-    controller.didDisplay = ^{ [displayed fulfill]; };
-    [controller updateSearchResult:controller.collection append:NO];
+    OAQuickSearchHelper *helper;
+    QuickSearchViewController *controller = loadSearchScreen(self.core, &helper);
+    OAQuickSearchTableController *table = controller.tableController;
+    OASearchResultCollection *collection = [self collection:@[[self poi:1 level:0], [self poi:2 level:1]]];
+    [helper setResultCollection:collection];
+    [controller updateSearchResult:collection append:NO];
     [controller addMoreButton];
-    [self waitForExpectations:@[displayed] timeout:5];
-    XCTAssertEqual(controller.displayedResults.count, 1u);
+    XCTAssertEqual(waitForSearchResults(table, collection.getVisibleSpatialSearchResults), XCTWaiterResultCompleted);
+    XCTAssertEqual(searchTableResults(table).count, 1u);
     XCTAssertEqual(self.conversions, 1u);
     XCTAssertEqual(lazyMainConversions, 0u);
-    OAQuickSearchTableController *table = [controller valueForKey:@"tableController"];
-    [table tableView:table.tableView cellForRowAtIndexPath:[NSIndexPath indexPathForRow:0 inSection:0]];
+    XCTAssertNotNil([table tableView:table.tableView cellForRowAtIndexPath:[NSIndexPath indexPathForRow:0 inSection:0]]);
     XCTAssertEqual(lazyMainConversions, 0u, @"rendering reuses the prepared object");
     XCTAssertEqual([table tableView:table.tableView numberOfRowsInSection:0], 2, @"Show more survives asynchronous preparation");
+    XCTAssertTrue([[table itemAtIndexPath:[NSIndexPath indexPathForRow:1 inSection:0]] isKindOfClass:OAQuickSearchMoreListItem.class]);
 }
 
 - (void)testNewSnapshotSupersedesAnInFlightPreparation
 {
-    OALazyPresentationController *controller = [self presentationController];
+    QuickSearchViewController *controller = loadSearchScreen(self.core, NULL);
     OABlockedSpatialCollection *old = [[OABlockedSpatialCollection alloc] initWithShared:[self collection:@[[self poi:1 level:0]]].shared];
     old.releasePreparation = dispatch_semaphore_create(0);
     XCTestExpectation *started = [self expectationWithDescription:@"old preparation started"];
     old.didStart = ^{ [started fulfill]; };
-    controller.collection = old;
     [controller updateSearchResult:old append:NO];
     [self waitForExpectations:@[started] timeout:5];
     XCTestExpectation *displayed = [self expectationWithDescription:@"only replacement rendered"];
     displayed.assertForOverFulfill = YES;
-    controller.didDisplay = ^{ [displayed fulfill]; };
-    controller.collection = [self collection:@[[self poi:2 level:0]]];
-    [controller updateSearchResult:controller.collection append:NO];
+    observeSearchResults(controller.tableController, ^(NSArray<OASearchResult *> *results) {
+        XCTAssertEqualObjects([results valueForKey:@"localeName"], (@[@"Cafe 2"]));
+        [displayed fulfill];
+    });
+    [controller updateSearchResult:[self collection:@[[self poi:2 level:0]]] append:NO];
     dispatch_semaphore_signal(old.releasePreparation);
     [self waitForExpectations:@[displayed] timeout:5];
-    XCTAssertEqualObjects(controller.displayedResults.firstObject.localeName, @"Cafe 2");
+    XCTAssertEqualObjects(searchTableResults(controller.tableController).firstObject.localeName, @"Cafe 2");
     XCTAssertEqual(self.conversions, 1u);
 }
 
@@ -728,11 +823,13 @@ static id lazyCountConversion(id cls, SEL selector, id object)
     OASSearchResult *duplicate = [self poi:1 level:0];
     [(OASAmenity *)duplicate.object setAdditionalInfoTag:@"phone" value:@"12345"];
     OASearchResult *other = [OASearchResult resultOfShared:duplicate phrase:self.phrase];
-    OALazyPresentationController *controller = [self presentationController];
+    OAQuickSearchHelper *helper;
+    QuickSearchViewController *controller = loadSearchScreen(self.core, &helper);
     // The sorted API collection merges duplicate amenities during publication.
-    controller.collection = [[OASharedSearchResultCollection alloc] initWithPhrase:self.phrase];
-    [controller.collection addSearchResults:@[[OASearchResult resultOfShared:shared phrase:self.phrase]] resortAll:YES removeDuplicates:YES];
-    OASearchResult *wrapper = controller.collection.getVisibleSpatialSearchResults.firstObject;
+    OASearchResultCollection *collection = [[OASharedSearchResultCollection alloc] initWithPhrase:self.phrase];
+    [collection addSearchResults:@[[OASearchResult resultOfShared:shared phrase:self.phrase]] resortAll:YES removeDuplicates:YES];
+    [helper setResultCollection:collection];
+    OASearchResult *wrapper = collection.getVisibleSpatialSearchResults.firstObject;
 
     dispatch_semaphore_t resumeConversion = dispatch_semaphore_create(0);
     XCTestExpectation *started = [self expectationWithDescription:@"original conversion in flight"];
@@ -746,8 +843,11 @@ static id lazyCountConversion(id cls, SEL selector, id object)
     };
     XCTestExpectation *displayed = [self expectationWithDescription:@"only merged result displayed"];
     displayed.assertForOverFulfill = YES;
-    controller.didDisplay = ^{ [displayed fulfill]; };
-    [controller updateSearchResult:controller.collection append:NO];
+    observeSearchResults(controller.tableController, ^(NSArray<OASearchResult *> *results) {
+        XCTAssertEqualObjects(results, @[wrapper]);
+        [displayed fulfill];
+    });
+    [controller updateSearchResult:collection append:NO];
     @try
     {
         [self waitForExpectations:@[started] timeout:5];
@@ -763,14 +863,15 @@ static id lazyCountConversion(id cls, SEL selector, id object)
                 [published fulfill];
             }];
         [self waitForExpectations:@[published] timeout:5];
-        XCTAssertNil(controller.displayedResults);
+        XCTAssertEqual(searchTableResults(controller.tableController).count, 0u);
     }
     @finally { dispatch_semaphore_signal(resumeConversion); }
 
     [self waitForExpectations:@[displayed] timeout:5];
-    XCTAssertEqual(controller.displayedResults.count, 1u);
-    XCTAssertEqual(controller.displayedResults.firstObject, wrapper);
-    XCTAssertEqual(controller.collection.getVisibleSpatialSearchResults.firstObject, wrapper);
+    NSArray<OASearchResult *> *results = searchTableResults(controller.tableController);
+    XCTAssertEqual(results.count, 1u);
+    XCTAssertEqual(results.firstObject, wrapper);
+    XCTAssertEqual(helper.getResultCollection.getVisibleSpatialSearchResults.firstObject, wrapper);
     OAPOI *merged = (OAPOI *)wrapper.object;
     XCTAssertEqual(merged.sharedAmenity, shared.object);
     XCTAssertNotEqual(merged.sharedAmenity, original);
@@ -784,20 +885,26 @@ static id lazyCountConversion(id cls, SEL selector, id object)
 
 - (void)testLeavingTheScreenDiscardsPreparedResults
 {
-    OALazyPresentationController *controller = [self presentationController];
+    QuickSearchViewController *controller = loadSearchScreen(self.core, NULL);
+    transitionSearchScreen(controller, YES);
     OABlockedSpatialCollection *old = [[OABlockedSpatialCollection alloc] initWithShared:[self collection:@[[self poi:1 level:0]]].shared];
     old.releasePreparation = dispatch_semaphore_create(0);
     XCTestExpectation *started = [self expectationWithDescription:@"preparation started"];
     old.didStart = ^{ [started fulfill]; };
     XCTestExpectation *displayed = [self expectationWithDescription:@"closed screen must not render"];
     displayed.inverted = YES;
-    controller.didDisplay = ^{ [displayed fulfill]; };
+    observeSearchResults(controller.tableController, ^(NSArray<OASearchResult *> *results) {
+        [displayed fulfill];
+    });
     [controller updateSearchResult:old append:NO];
     [self waitForExpectations:@[started] timeout:5];
-    [controller viewWillDisappear:NO];
+    transitionSearchScreen(controller, NO);
+    XCTestExpectation *finished = [self expectationWithDescription:@"preparation finished after leaving"];
+    old.didFinish = ^{ [finished fulfill]; };
     dispatch_semaphore_signal(old.releasePreparation);
+    [self waitForExpectations:@[finished] timeout:5];
     [self waitForExpectations:@[displayed] timeout:0.3];
-    XCTAssertNil(controller.displayedResults);
+    XCTAssertEqual(searchTableResults(controller.tableController).count, 0u);
     XCTAssertEqual(self.conversions, 0u);
 }
 @end

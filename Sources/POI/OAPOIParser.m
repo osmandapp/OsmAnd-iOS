@@ -544,7 +544,7 @@ defaultAttributeCount:(int)defaultAttributeCount attributes:(xmlSAX2Attributes *
                 {
                     [self parsePoiAdditional:localname attributeCount:attributeCount attributes:attributes lang:lng baseType:baseType];
                 }
-                [self parsePoiAdditional:localname attributeCount:attributeCount attributes:attributes lang:@"en" baseType:nil];
+                [self parsePoiAdditional:localname attributeCount:attributeCount attributes:attributes lang:@"en" baseType:baseType];
             }
             if (_currentPOIAdditionalCategory)
             {

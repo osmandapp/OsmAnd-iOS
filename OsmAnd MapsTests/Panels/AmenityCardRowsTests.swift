@@ -78,31 +78,68 @@ final class AmenityCardRowsTests: XCTestCase {
         XCTAssertEqual(rows["test:status"]?.text, "air_conditioning_yes")
     }
 
-    func testImportedWaypointsShowCustomFields() throws {
-        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "25226_custom-tags",
-                                                           withExtension: "gpx", subdirectory: "test-resources/ui"))
+    func testCustomFieldsMatchingPoiFiltersKeepRawValues() {
+        let fields = ["test:route_id": "1234", "test:content": "abc", "test:wikipedia": "en:Richmond, Virginia",
+                      "vendor:wikipedia": "en:", "vendor:short_description": "Trail note"]
+        let rows = buildRows(fields)
+        for (key, value) in fields {
+            XCTAssertEqual(rows[key]?.text, value, key)
+            XCTAssertEqual(rows[key]?.isWiki, false, key)
+            XCTAssertTrue(rows[key]?.hiddenUrl.isEmpty ?? true, key)
+        }
+    }
+
+    func testImportedWaypointKeepsCustomWikipediaAsPlainText() throws {
+        // Keep the import fixture here: CI may use resources from a different branch.
+        let gpx = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <gpx version="1.1" creator="OsmAnd" xmlns="http://www.topografix.com/GPX/1/1"
+             xmlns:osmand="https://osmand.net" xmlns:test="https://test.net">
+            <wpt lat="37.5480870" lon="-77.4532843">
+                <name>Test filtered keys</name>
+                <extensions>
+                    <osmand:icon>place_town</osmand:icon>
+                    <osmand:background>circle</osmand:background>
+                    <osmand:color>#ff4e4eff</osmand:color>
+                    <test:route_id>1234</test:route_id>
+                    <test:content>abc</test:content>
+                    <test:wikipedia>en:Richmond, Virginia</test:wikipedia>
+                </extensions>
+            </wpt>
+        </gpx>
+        """
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".gpx")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try gpx.write(to: url, atomically: true, encoding: .utf8)
         let file = GpxUtilities.shared.loadGpxFile(file: KFile(filePath: url.path))
         XCTAssertNil(file.error)
-        let points = file.getPointsList()
-        let expected = [
-            ("Test", ["test:country": "United States", "test:state": "Virginia", "test:telephone": "(804) 828-0100",
-                      "test:postcode": "23284", "test:start_date": "Thursday, June 8, 2023"]),
-            ("Test all tags", ["my_note": "yes", "test:status": "air_conditioning_yes", "test:color": "red"]),
-            ("Test filtered keys", ["test:route_id": "1234", "test:content": "abc", "test:wikipedia": "en:Richmond, Virginia"])
-        ]
-        XCTAssertEqual(points.count, expected.count)
-        for (name, fields) in expected {
-            let point = try XCTUnwrap(points.first { $0.name == name })
-            let item = OAGpxWptItem.withGpxWpt(point)
-            let poi = OAGPXWptViewController.cardAmenity(forPoint: item, mapAmenity: nil)
-            let rows = buildRows(poi, genericRowKeys(point.getExtensionsToRead()))
-            for (key, value) in fields {
-                XCTAssertEqual(rows[key]?.text, value, key)
-                XCTAssertEqual(rows[key]?.isWiki, false, key)
-            }
-            XCTAssertNil(rows["icon"])
-            XCTAssertNil(rows["background"])
-            XCTAssertNil(rows["color"])
+        XCTAssertEqual(file.getPointsList().count, 1)
+        let point = try XCTUnwrap(file.getPointsList().first)
+        let item = OAGpxWptItem.withGpxWpt(point)
+        let poi = OAGPXWptViewController.cardAmenity(forPoint: item, mapAmenity: nil)
+        let rows = buildRows(poi, genericRowKeys(point.getExtensionsToRead()))
+
+        XCTAssertEqual(rows["test:route_id"]?.text, "1234")
+        XCTAssertEqual(rows["test:content"]?.text, "abc")
+        let wikipedia = try XCTUnwrap(rows["test:wikipedia"])
+        XCTAssertEqual(wikipedia.text, "en:Richmond, Virginia")
+        XCTAssertFalse(wikipedia.isWiki)
+        XCTAssertTrue(wikipedia.hiddenUrl.isEmpty)
+        for key in ["icon", "background", "color"] {
+            XCTAssertNil(rows[key], key)
+        }
+    }
+
+    func testStandardWikipediaRulesStillFormatArticleLinks() throws {
+        for key in ["wikipedia", "wikipedia:en", "operator:wikipedia"] {
+            let builder = AmenityInfoRowParams.Builder(key: key)
+            let poiType = try XCTUnwrap(OAPOIType(name: key, category: OAPOIHelper.sharedInstance().otherPoiCategory))
+            poiType.isText = true
+            let rule = PoiAdditionalUiRules.shared.findRule(key: key, useGenericFallback: key == "wikipedia")
+            rule.apply(builder: builder, poiType: poiType, key: key, value: "en:Richmond, Virginia", subtype: nil)
+            XCTAssertEqual(builder.text, "Richmond, Virginia", key)
+            XCTAssertTrue(builder.isWiki, key)
+            XCTAssertEqual(builder.hiddenUrl, "http://en.wikipedia.org/wiki/Richmond,_Virginia", key)
         }
     }
 

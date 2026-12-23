@@ -14,7 +14,7 @@
 @interface OAHistoryDB : NSObject
 
 - (void)addPoint:(OAHistoryItem *)item;
-- (void)importBackupPoints:(NSArray<OAHistoryItem *> *)items;
+- (void)importBackupPoints:(NSArray<OAHistoryItem *> *)items keepNewerEntries:(BOOL)keepNewerEntries;
 - (void)deletePoint:(OAHistoryItem *)item;
 - (void)deletePoints:(NSArray<OAHistoryItem *> *)items;
 
@@ -26,6 +26,7 @@
 - (NSArray<OAHistoryItem *> *)getPointsHavingTypes:(NSArray<NSNumber *> *)types exceptNavigation:(BOOL)exceptNavigation limit:(int)limit;
 - (NSInteger)getPointsCountHavingTypes:(NSArray<NSNumber *> *)types;
 - (NSArray<OAHistoryItem *> *)getPointsFromNavigation:(int)limit;
+- (NSArray<OAHistoryItem *> *)pointsHavingSearchTypes:(NSArray<NSNumber *> *)searchTypes fromNavigation:(BOOL)fromNavigation limit:(int)limit;
 - (NSInteger)getPointsCountFromNavigation;
 
 - (long)getMarkersHistoryLastModifiedTime;

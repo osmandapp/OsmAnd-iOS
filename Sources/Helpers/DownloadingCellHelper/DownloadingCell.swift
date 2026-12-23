@@ -7,11 +7,31 @@
 //
 
 final class DownloadingCell: OARightIconTableViewCell {
+    private static let rightIconSize: CGFloat = 30
+    private static let rightIconPlateSize: CGFloat = 42
+    private static let rightIconPlateCornerRadius: CGFloat = 10
+
     @IBOutlet weak var rightButton: UIButton!
-    
+    @IBOutlet private weak var rightIconWidthConstraint: NSLayoutConstraint!
+    @IBOutlet private weak var rightIconHeightConstraint: NSLayoutConstraint!
+
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        rightIconPlateVisibility(show: false)
+    }
+
     func rightButtonVisibility(show: Bool) {
         rightButton.isHidden = !show
         updateMargins()
+    }
+
+    func rightIconPlateVisibility(show: Bool) {
+        let size = show ? Self.rightIconPlateSize : Self.rightIconSize
+        rightIconWidthConstraint.constant = size
+        rightIconHeightConstraint.constant = size
+        rightIconView.backgroundColor = show ? .imagePlaceholderBg : nil
+        rightIconView.layer.cornerRadius = show ? Self.rightIconPlateCornerRadius : 0
+        rightIconView.layer.cornerCurve = .continuous
     }
     
     func configurePurchasePlanButton() {

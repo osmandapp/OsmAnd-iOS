@@ -12,30 +12,37 @@ import UIKit
 final class AverageSpeedComputerService: NSObject {
     static let shared = AverageSpeedComputerService()
     
+    private let computersLock = NSLock()
     private var computers: [String: OAAverageSpeedComputer] = [:]
     
     func getComputer(for id: String) -> OAAverageSpeedComputer? {
-        computers[id]
+        computersLock.withLock {
+            computers[id]
+        }
     }
     
     func addComputer(for id: String) {
-        if !id.isEmpty && computers[id] == nil {
-            computers[id] = OAAverageSpeedComputer()
+        computersLock.withLock {
+            if !id.isEmpty && computers[id] == nil {
+                computers[id] = OAAverageSpeedComputer()
+            }
         }
     }
     
     func removeComputer(for id: String) {
-        computers.removeValue(forKey: id)
+        _ = computersLock.withLock {
+            computers.removeValue(forKey: id)
+        }
     }
     
     func updateLocation(_ location: CLLocation) {
-        for comp in computers.values {
-            comp.update(location)
+        let snapshot = computersLock.withLock { Array(computers.values) }
+        for computer in snapshot {
+            computer.update(location)
         }
     }
     
     func resetComputer(for id: String) {
-        guard let computer = computers[id] else { return }
-        computer.reset()
+        getComputer(for: id)?.reset()
     }
 }

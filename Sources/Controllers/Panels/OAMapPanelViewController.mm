@@ -56,7 +56,6 @@
 #import "OANativeUtilities.h"
 #import "OADestination.h"
 #import "OAMapSettingsViewController.h"
-#import "OAQuickSearchViewController.h"
 #import "OAPOI.h"
 #import "OAPOIType.h"
 #import "OADefaultFavorite.h"
@@ -129,7 +128,6 @@ static float kDefaultZoomOnShow = 16.0;
 static int kMaxRoadDistanceInMeters = 1000;
 static float kMaxZoom = 22.0f;
 
-static NSString *topIndexBrandPrefix = @"top_index_brand";
 static int MAX_ZOOM_OUT_STEPS = 2;
 
 static NSArray<NSNumber *> * const kNavigationPointSelectionTypes = @[
@@ -192,7 +190,7 @@ typedef enum
     OADestination *_targetDestination;
 
     OADashboardViewController *_dashboard;
-    OAQuickSearchViewController *_searchViewController;
+    QuickSearchViewController *_searchViewController;
     UILongPressGestureRecognizer *_shadowLongPress;
 
     BOOL _customStatusBarStyleNeeded;
@@ -1272,14 +1270,8 @@ typedef enum
 
 - (void) openSearch:(OAQuickSearchType)searchType location:(CLLocation *)location tabIndex:(NSInteger)tabIndex searchQuery:(NSString *)searchQuery object:(NSObject *)object
 {
-    [OAAnalyticsHelper logEvent:@"search_open"];
-    [[OARootViewController instance].keyCommandUpdateObserver handleObservedEventFrom:nil withKey:kCommandSearchScreenOpen];
-
-    [self removeGestureRecognizers];
-    
     OAMapRendererView* mapView = (OAMapRendererView*)_mapViewController.view;
-    BOOL isMyLocationVisible = [_mapViewController isMyLocationVisible];
-    
+
     BOOL searchNearMapCenter = NO;
     OsmAnd::PointI searchLocation;
     
@@ -1294,23 +1286,9 @@ typedef enum
     else if (newLocation)
     {
         myLocation = OsmAnd::Utilities::convertLatLonTo31(OsmAnd::LatLon(newLocation.coordinate.latitude, newLocation.coordinate.longitude));
-        if (!isMyLocationVisible)
-        {
-            distanceFromMyLocation = OsmAnd::Utilities::distance31(myLocation, mapView.target31);
-            if (distanceFromMyLocation > 15000)
-            {
-                searchNearMapCenter = YES;
-                searchLocation = mapView.target31;
-            }
-            else
-            {
-                searchLocation = myLocation;
-            }
-        }
-        else
-        {
-            searchLocation = myLocation;
-        }
+        distanceFromMyLocation = OsmAnd::Utilities::distance31(myLocation, mapView.target31);
+        searchNearMapCenter = ![QuickSearchViewController isMapCenterAtMyLocation:[_mapViewController getMapLocation]];
+        searchLocation = searchNearMapCenter ? mapView.target31 : myLocation;
     }
     else
     {
@@ -1319,9 +1297,13 @@ typedef enum
     }
     
     if (!_searchViewController || location || searchQuery)
-        _searchViewController = [[OAQuickSearchViewController alloc] init];
-    
-    _searchViewController.myLocation = searchLocation;
+    {
+        [_searchViewController hideToolbar];
+        _searchViewController = [[QuickSearchViewController alloc] init];
+    }
+
+    OsmAnd::LatLon searchLatLon = OsmAnd::Utilities::convert31ToLatLon(searchLocation);
+    _searchViewController.searchLocation = CLLocationCoordinate2DMake(searchLatLon.latitude, searchLatLon.longitude);
     _searchViewController.distanceFromMyLocation = distanceFromMyLocation;
     _searchViewController.searchNearMapCenter = searchNearMapCenter;
     _searchViewController.searchType = searchType;
@@ -1348,7 +1330,7 @@ typedef enum
         else if ([object isKindOfClass:[OAPOIUIFilter class]])
         {
             OAPOIUIFilter *filter = (OAPOIUIFilter *) object;
-            filterByName = [filter.filterId isEqualToString:BY_NAME_FILTER_ID] || [filter.filterId hasPrefix:topIndexBrandPrefix];
+            filterByName = [filter.filterId isEqualToString:BY_NAME_FILTER_ID];
             objectLocalizedName = filterByName ? filter.filterByName : filter.name;
             phrase = [searchUICore resetPhrase];
         }
@@ -1378,9 +1360,25 @@ typedef enum
     if (tabIndex != -1)
         _searchViewController.tabIndex = tabIndex;
 
-    UINavigationController *navController = [[UINavigationController alloc] initWithRootViewController:_searchViewController];
-    navController.navigationBarHidden = YES;
-    navController.edgesForExtendedLayout = UIRectEdgeNone;
+    [self presentSearchViewController];
+}
+
+- (void)reopenSearch
+{
+    if (_searchViewController)
+        [self presentSearchViewController];
+    else
+        [self openSearch];
+}
+
+- (void)presentSearchViewController
+{
+    [OAAnalyticsHelper logEvent:@"search_open"];
+    [[OARootViewController instance].keyCommandUpdateObserver handleObservedEventFrom:nil withKey:kCommandSearchScreenOpen];
+
+    [self removeGestureRecognizers];
+
+    UINavigationController *navController = [_searchViewController makeNavigationController];
 
     if (_scrollableHudViewController && [_scrollableHudViewController isKindOfClass:PlanRouteScrollableViewController.class])
         _isNewContextMenuStillEnabled = YES;
@@ -1392,6 +1390,19 @@ typedef enum
 {
     _searchViewController = nil;
     _isNewContextMenuStillEnabled = NO;
+}
+
+- (void)closeQuickSearch
+{
+    if (!_searchViewController)
+        return;
+    [_searchViewController closeQuickSearch];
+    [self clearSearchViewController];
+}
+
+- (void)dismissSearch
+{
+    [_searchViewController dismissSearchAnimated:NO completion:nil];
 }
 
 - (void)disablePlanRouteSearchContextMenuForMapGesture
@@ -2232,7 +2243,7 @@ typedef enum
 - (void) onHandleIncomingURL:(NSString *)ext
  {
      if (_searchViewController)
-         [_searchViewController dismissViewControllerAnimated:YES completion:nil];
+         [_searchViewController dismissSearchAnimated:YES completion:nil];
      if (_hudViewController)
          [_hudViewController.floatingButtonsController hideActionsSheetAnimated:nil];
  }
@@ -2730,7 +2741,8 @@ typedef enum
 
     if (_scrollableHudViewController)
     {
-        _prevScrollableHudViewController = _scrollableHudViewController;
+        if (![_scrollableHudViewController isKindOfClass:SearchPlacesOnMapViewController.class])
+            _prevScrollableHudViewController = _scrollableHudViewController;
         [self hideScrollableHudViewController];
     }
 
@@ -4246,7 +4258,7 @@ typedef enum
 {
     [self displayAreaOnMap:topLeft
                bottomRight:bottomRight
-                   maxZoom:kMaxZoom
+                   maxZoom:maxZoom
                 screenBBox:screenBBox
                bottomInset:bottomInset
                  leftInset:leftInset
@@ -4472,19 +4484,19 @@ typedef enum
 
     if (!_searchViewController)
     {
-        _searchViewController = [[OAQuickSearchViewController alloc] init];
+        _searchViewController = [[QuickSearchViewController alloc] init];
         __weak OAMapPanelViewController *selfWeak = self;
         _searchViewController.onCloseCallback = ^{
             [selfWeak clearSearchViewController];
         };
     }
 
-    _searchViewController.myLocation = myLocation;
+    _searchViewController.searchLocation = CLLocationCoordinate2DMake(latitude, longitude);
     _searchViewController.distanceFromMyLocation = distanceFromMyLocation;
     _searchViewController.searchNearMapCenter = searchNearMapCenter;
 
-    [_searchViewController setupBarActionView:BarActionShowOnMap title:filter.name];
-    [_searchViewController showToolbar:filter];
+    [_searchViewController setupBarActionView:QuickSearchBarActionShowOnMap];
+    [_searchViewController showToolbar:filter clearsPoiFiltersOnClose:YES];
 }
 
 #pragma mark - OAToolbarViewControllerProtocol

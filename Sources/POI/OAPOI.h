@@ -104,6 +104,7 @@ static int DEFAULT_ELO = 900;
 @property (nonatomic, nullable) NSString *openingHours;
 @property (nonatomic) NSString *desc;
 @property (nonatomic) BOOL isPlace;
+@property (nonatomic) BOOL nameFromType;
 @property (nonatomic) NSString *buildingNumber;
 
 @property (nonatomic, assign) double distanceMeters;
@@ -148,7 +149,7 @@ static int DEFAULT_ELO = 900;
 
 - (nullable NSString *) getAdditionalInfo:(NSString *)key;
 - (NSArray<NSString *> *) getAdditionalInfoKeys;
-- (NSString *)getOsmandPoiKey;
+- (nullable NSString *)getOsmandPoiKey;
 
 - (void)setAdditionalInfo:(NSDictionary<NSString *, NSString *> *)additionalInfo;
 - (void)setAdditionalInfo:(NSString *)tag value:(NSString *)value;

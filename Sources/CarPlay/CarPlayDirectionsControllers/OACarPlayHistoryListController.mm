@@ -21,6 +21,7 @@
 #import "OARTargetPoint.h"
 #import "OAAppData.h"
 #import "Localization.h"
+#import "OsmAndSharedWrapper.h"
 #import <CoreLocation/CoreLocation.h>
 #import <CarPlay/CarPlay.h>
 
@@ -79,8 +80,12 @@
             else if ([searchResult.relatedObject isKindOfClass:OAHistoryItem.class])
                 historyItem = (OAHistoryItem *) searchResult.relatedObject;
 
-            if (historyItem)
-                [historyItems addObject:historyItem];
+            if (!historyItem || historyItem.hType == OAHistoryTypePoiType || historyItem.hType == OAHistoryTypePoiFilter)
+                continue;
+            if (historyItem.hType == OAHistoryTypeGpxFile && ![self moveTrackItem:historyItem toStartOf:searchResult.relatedObject])
+                continue;
+
+            [historyItems addObject:historyItem];
         }
     }
     else if (navigationHistoryEnabled)
@@ -133,10 +138,26 @@
     return @[listSection];
 }
 
+- (BOOL)moveTrackItem:(OAHistoryItem *)historyItem toStartOf:(id)dataItem
+{
+    if (![dataItem isKindOfClass:OASGpxDataItem.class])
+        return NO;
+
+    OASKLatLon *start = [[(OASGpxDataItem *) dataItem getAnalysis] getLatLonStart];
+    if (!start || !CLLocationCoordinate2DIsValid(CLLocationCoordinate2DMake(start.latitude, start.longitude)))
+        return NO;
+
+    historyItem.latitude = start.latitude;
+    historyItem.longitude = start.longitude;
+    return YES;
+}
+
 - (CPListItem *)createListItem:(OAHistoryItem *)historyItem
 {
     [self updateDistanceAndDirection:historyItem];
     NSString *title = historyItem.name.length > 0 ? historyItem.name : historyItem.typeName;
+    if (historyItem.hType == OAHistoryTypeGpxFile && historyItem.name.length > 0)
+        title = historyItem.name.lastPathComponent.stringByDeletingPathExtension;
     NSString *detailText = historyItem && historyItem.distance ? historyItem.distance : @"";
     UIImage *icon;
     if (historyItem.hType == OAHistoryTypeParking)

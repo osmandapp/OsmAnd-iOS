@@ -40,8 +40,15 @@ final class CarPlayService: NSObject {
             reloadMapForRenderingContextChange()
         }
         OARoutingHelper.sharedInstance().resumeNavigationAfterCarPlayReconnect()
+        OsmAndApp.swiftInstance().locationServices?.resumeForCarPlayIfSuspended()
     }
     
+    func centerOnMyLocation(on mapViewController: OAMapViewController?) {
+        guard let mapViewController, !mapViewController.attachedToCarPlayWindow,
+              let app = OsmAndApp.swiftInstance(), app.locationServices?.denied != true else { return }
+        app.mapMode = .positionTrack
+    }
+
     func disconnectScene(_ sceneType: CarPlaySceneType) {
         guard OsmAndApp.swiftInstance().initialized else {
             return
@@ -59,6 +66,12 @@ final class CarPlayService: NSObject {
         if case .app = sceneType, isSearchUICorePrepared, UIApplication.shared.mainScene != nil {
             OAQuickSearchHelper.instance().setResourcesForSearchUICore()
             isSearchUICorePrepared = false
+        }
+
+        // UIKit can still list the disconnecting scene while the delegate callback runs.
+        DispatchQueue.main.async {
+            guard !UIApplication.shared.isCarPlayConnected else { return }
+            OsmAndApp.swiftInstance().locationServices?.suspendAfterCarPlayDisconnectIfIdle()
         }
     }
     

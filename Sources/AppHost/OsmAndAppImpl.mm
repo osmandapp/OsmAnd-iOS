@@ -162,6 +162,8 @@ static OASBoolean *boxedMatch(OsmAnd::ICU::MatchResult result)
 
     BOOL _firstLaunch;
     UNORDERED_map<std::string, std::shared_ptr<RoutingConfigurationBuilder>> _customRoutingConfigs;
+    // Plugin imports reload routing on the main queue while initialize holds self and waits for that queue.
+    NSObject *_sharedRoutingConfigsLock;
     // The OsmAndShared routing configs, by the file they were parsed from ("" is the built in one).
     NSMutableDictionary<NSString *, OASRoutingConfigurationBuilder *> *_sharedRoutingConfigs;
 
@@ -222,6 +224,7 @@ static OASBoolean *boxedMatch(OsmAnd::ICU::MatchResult result)
         _initializedCore = NO;
         _initialized = NO;
         _terminating = NO;
+        _sharedRoutingConfigsLock = [[NSObject alloc] init];
 
         // Get default paths
         _dataPath = [NSSearchPathForDirectoriesInDomains(NSLibraryDirectory, NSUserDomainMask, YES) firstObject];
@@ -1030,10 +1033,16 @@ static OASBoolean *boxedMatch(OsmAnd::ICU::MatchResult result)
 {
     if (!_defaultRenderer)
     {
-        auto defSourceResource = _resourcesManager->getResource(QString::fromNSString([OAAppData defaultMapSource].resourceId));
-        const auto name = std::static_pointer_cast<const OsmAnd::ResourcesManager::MapStyleMetadata>(defSourceResource->metadata)->mapStyle->name;
-        
-        const auto& resolvedMapStyle = _resourcesManager->mapStylesCollection->getResolvedStyleByName(name);
+        if (!_resourcesManager)
+            return nullptr;
+
+        NSString *defaultResourceId = [OAAppData defaultMapSource].resourceId;
+        const auto resolvedMapStyle = _resourcesManager->mapStylesCollection->getResolvedStyleByName(QString::fromNSString(defaultResourceId));
+        if (!resolvedMapStyle)
+        {
+            OALog(@"Failed to resolve default renderer style from '%@' resource", defaultResourceId);
+            return nullptr;
+        }
         _defaultRenderer = std::make_shared<OsmAnd::MapPresentationEnvironment>(resolvedMapStyle);
     }
     return _defaultRenderer;
@@ -1130,7 +1139,7 @@ static OASBoolean *boxedMatch(OsmAnd::ICU::MatchResult result)
                 fileName = key;
         }
     }
-    @synchronized (self)
+    @synchronized (_sharedRoutingConfigsLock)
     {
         if (!_sharedRoutingConfigs)
             _sharedRoutingConfigs = [NSMutableDictionary dictionary];
@@ -1154,7 +1163,7 @@ static OASBoolean *boxedMatch(OsmAnd::ICU::MatchResult result)
 
 - (OASRoutingConfigurationBuilder *) sharedDefaultRoutingConfig
 {
-    @synchronized (self)
+    @synchronized (_sharedRoutingConfigsLock)
     {
         if (!_sharedRoutingConfigs)
             _sharedRoutingConfigs = [NSMutableDictionary dictionary];
@@ -1201,7 +1210,7 @@ static OASBoolean *boxedMatch(OsmAnd::ICU::MatchResult result)
 
 - (void) loadRoutingFiles
 {
-    @synchronized (self)
+    @synchronized (_sharedRoutingConfigsLock)
     {
         // the custom files are read again below; their OsmAndShared twins when they are next asked for
         OASRoutingConfigurationBuilder *builtIn = _sharedRoutingConfigs[@""];
@@ -1280,12 +1289,13 @@ static OASBoolean *boxedMatch(OsmAnd::ICU::MatchResult result)
 
 - (std::shared_ptr<GeneralRouter>) getRouter:(std::shared_ptr<RoutingConfigurationBuilder> &)builder mode:(OAApplicationMode *)am
 {
-    if (!builder)
+    if (!builder || !am)
         return nullptr;
 
-    auto router = builder->getRouter([am.getRoutingProfile UTF8String]);
-    if (!router && am.parent)
-        router = builder->getRouter([am.parent.stringKey UTF8String]);
+    NSString *routingProfile = am.getRoutingProfile;
+    std::shared_ptr<GeneralRouter> router = routingProfile.length > 0 ? builder->getRouter(routingProfile.UTF8String) : nullptr;
+    if (!router && am.parent.stringKey.length > 0)
+        router = builder->getRouter(am.parent.stringKey.UTF8String);
     return router;
 }
 

@@ -31,6 +31,17 @@
 
 @implementation OASharedSearchUICoreTest
 
+- (void)setUp
+{
+    [super setUp];
+    // CommonWords takes the region names once, when the first search creates it.
+    XCTNSPredicateExpectation *initialized = [[XCTNSPredicateExpectation alloc]
+        initWithPredicate:[NSPredicate predicateWithFormat:@"initialized == YES"] object:OsmAndApp.instance];
+    [self waitForExpectations:@[initialized] timeout:120];
+    XCTAssertNotNil(OASIOSSearchCollation.shared.provider);
+    XCTAssertNotNil([OASOsmandRegions.companion getDefault]);
+}
+
 // the obf files of a case, unpacked next to the others of the test run, as SearchUICoreTest does
 - (NSArray<NSString *> *)obfFilesOf:(NSDictionary *)json path:(NSString *)path
 {

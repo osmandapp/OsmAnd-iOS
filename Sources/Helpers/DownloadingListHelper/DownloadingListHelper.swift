@@ -111,7 +111,7 @@ final class DownloadingListHelper: NSObject, DownloadingCellResourceHelperDelega
             if let hostViewController = self.hostDelegate as? UIViewController, !hostViewController.isViewLoaded || hostViewController.view.window == nil {
                 return
             }
-            self.hostDelegate?.onDownloadingCellResourceNeedUpdate(nil)
+            self.hostDelegate?.onDownloadingCellResourceNeedUpdate?(nil)
         }
     }
     
@@ -134,11 +134,11 @@ final class DownloadingListHelper: NSObject, DownloadingCellResourceHelperDelega
     // MARK: - DownloadingCellResourceHelperDelegate
    
     func onDownloadingCellResourceNeedUpdate(_ task: OADownloadTask?) {
-        hostDelegate?.onDownloadingCellResourceNeedUpdate(task)
+        hostDelegate?.onDownloadingCellResourceNeedUpdate?(task)
     }
 
     func onStopDownload(_ resourceItem: OAResourceSwiftItem) {
-        hostDelegate?.onStopDownload(resourceItem)
+        hostDelegate?.onStopDownload?(resourceItem)
     }
     
     func onDownloadTaskFinished(resourceId: String) {

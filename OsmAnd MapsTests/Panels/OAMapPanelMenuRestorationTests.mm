@@ -414,18 +414,34 @@
             OAMapRendererView *map = (OAMapRendererView *)mapController.mapRendererView;
             CGPoint cursor = layer.cursorScreenPoint;
             CGPoint cursorPixel = CGPointMake(cursor.x * map.contentScaleFactor, cursor.y * map.contentScaleFactor);
-            mapController.viewportYScale = 1.0;
+            [mapController setViewportScaleX:1.0 y:1.0];
             [map reanchorMapTarget:CGPointMake(planner.view.bounds.size.width / 2, planner.view.bounds.size.height / 2)];
             OsmAnd::PointI locationBefore;
             [map convert:cursorPixel toLocation:&locationBefore];
             [planner viewWillAppear:NO];
             cursor = layer.cursorScreenPoint;
+            CGSize plannerSize = planner.view.bounds.size;
+            XCTAssertGreaterThan(cursor.x, 0);
             XCTAssertGreaterThan(cursor.y, 0);
-            XCTAssertLessThan(cursor.y, planner.view.bounds.size.height / 2);
+            // A side panel shifts the crosshair right; a bottom sheet shifts it up.
+            if ([planner isLeftSidePresentation])
+            {
+                XCTAssertGreaterThan(cursor.x, plannerSize.width / 2);
+                XCTAssertEqualWithAccuracy(cursor.y, plannerSize.height / 2, 1.0);
+            }
+            else
+            {
+                XCTAssertEqualWithAccuracy(cursor.x, plannerSize.width / 2, 1.0);
+                XCTAssertLessThan(cursor.y, plannerSize.height / 2);
+            }
+            XCTAssertEqualWithAccuracy(mapController.viewportXScale,
+                                       2 * cursor.x / plannerSize.width, 0.0001);
             XCTAssertEqualWithAccuracy(mapController.viewportYScale,
-                                       2 * cursor.y / planner.view.bounds.size.height, 0.0001);
+                                       2 * cursor.y / plannerSize.height, 0.0001);
             OsmAnd::PointI center = [map getCenterPixel];
+            XCTAssertEqualWithAccuracy(center.x / map.contentScaleFactor, cursor.x, 1.0);
             XCTAssertEqualWithAccuracy(center.y / map.contentScaleFactor, cursor.y, 1.0);
+            XCTAssertEqualWithAccuracy(map.mapTargetScreenPoint.x, cursor.x, 1.0);
             XCTAssertEqualWithAccuracy(map.mapTargetScreenPoint.y, cursor.y, 1.0);
             OsmAnd::PointI locationAfter;
             [map convert:cursorPixel toLocation:&locationAfter];

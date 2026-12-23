@@ -238,7 +238,7 @@ final class AmenityUIHelper: NSObject {
             poiAdditionalUiRule.apply(builder: rowParamsBuilder, poiType: pType, key: key, value: cleanValue, subtype: subtype, openingHoursCheckDate: openingHoursCheckDate, additionalInfo: additionalInfo)
         } else {
             let useGenericFallback = genericRowKeys.contains(key)
-            let poiAdditionalUiRule = PoiAdditionalUiRules.shared.findRule(key: key, matchSubstrings: !useGenericFallback || !key.contains(":"))
+            let poiAdditionalUiRule = PoiAdditionalUiRules.shared.findRule(key: key, useGenericFallback: useGenericFallback)
             let displayKey = useGenericFallback ? Self.genericFallbackDisplayKey(key) : key
             let fallbackType: OAPOIType? = OAPOIType(name: displayKey, category: poiCategory)
             guard let fallbackType else { return nil }

@@ -208,13 +208,16 @@ final class PoiAdditionalUiRules: NSObject {
         rulesByKey["ele"] = ele
     }
     
-    func findRule(key: String, matchSubstrings: Bool = true) -> PoiAdditionalUiRule {
+    func findRule(key: String, useGenericFallback: Bool = false) -> PoiAdditionalUiRule {
         let baseKey = key.components(separatedBy: ":")[0]
         
         // First, try exact match
         if let value = rulesByKey[key] {
             return value
         }
+
+        // A custom GPX namespace must not inherit POI formatting through a substring match.
+        let matchSubstrings = !useGenericFallback || baseKey == key
         
         for rule in rules {
             // Decide whether to use baseKey or full key based on the rule

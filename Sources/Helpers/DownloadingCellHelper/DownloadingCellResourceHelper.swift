@@ -7,8 +7,8 @@
 //
 
 @objc protocol DownloadingCellResourceHelperDelegate: AnyObject {
-    func onDownloadingCellResourceNeedUpdate(_ task: OADownloadTask?)
-    func onStopDownload(_ resourceItem: OAResourceSwiftItem)
+    @objc optional func onDownloadingCellResourceNeedUpdate(_ task: OADownloadTask?)
+    @objc optional func onStopDownload(_ resourceItem: OAResourceSwiftItem)
     @objc optional func onDownloadTaskFinished(resourceId: String)
 }
 
@@ -16,7 +16,7 @@
 class DownloadingCellResourceHelper: DownloadingCellBaseHelper {
     
     weak var delegate: DownloadingCellResourceHelperDelegate?
-    var hostViewController: UIViewController?
+    weak var hostViewController: UIViewController?
     var stopWithAlertMessage = false
     var showDownloadingBytesInDescription = false
     
@@ -55,11 +55,11 @@ class DownloadingCellResourceHelper: DownloadingCellBaseHelper {
         if let resourceItem = getResource(resourceId) {
             if resourceItem.isOutdatedItem() {
                 OAResourcesUISwiftHelper.offerDownloadAndUpdate(of: resourceItem, onTaskCreated: { [weak self] task in
-                    self?.delegate?.onDownloadingCellResourceNeedUpdate(task)
+                    self?.delegate?.onDownloadingCellResourceNeedUpdate?(task)
                 }, onTaskResumed: nil)
             } else {
                 OAResourcesUISwiftHelper.offerDownloadAndInstall(of: resourceItem, onTaskCreated: { [weak self] task in
-                    self?.delegate?.onDownloadingCellResourceNeedUpdate(task)
+                    self?.delegate?.onDownloadingCellResourceNeedUpdate?(task)
                 }, onTaskResumed: nil)
             }
         }
@@ -69,7 +69,7 @@ class DownloadingCellResourceHelper: DownloadingCellBaseHelper {
         if stopWithAlertMessage {
             if let resourceItem = getResource(resourceId) {
                 OAResourcesUISwiftHelper.offerCancelDownload(of: resourceItem, onTaskStop: { [weak self] _ in
-                    self?.delegate?.onStopDownload(resourceItem)
+                    self?.delegate?.onStopDownload?(resourceItem)
                 }, completionHandler: { [weak self] alert in
                     DispatchQueue.main.async { [weak self] in
                         if let alert {
@@ -148,6 +148,38 @@ class DownloadingCellResourceHelper: DownloadingCellBaseHelper {
         OsmAndApp.swiftInstance().downloadsManager.downloadTasks(withKey: "resource:" + resourceId).first as? OADownloadTask
     }
     
+    @nonobjc
+    func resolveTitle(for resourceItem: OAResourceSwiftItem,
+                      resourceId: String,
+                      withResourceType includeResourceType: Bool) -> String {
+        if let title = resourceItem.title(), !title.isEmpty {
+            return title
+        }
+        let worldRegion = resourceItem.worldRegion()
+        if let title = OAResourcesUISwiftHelper.title(ofResourceType: resourceItem.resourceType(),
+                                                      in: worldRegion,
+                                                      withRegionName: true,
+                                                      withResourceType: includeResourceType),
+           !title.isEmpty {
+            return title
+        }
+        if let downloadTask = resourceItem.downloadTask() {
+            if let taskTitle = downloadTask.title, !taskTitle.isEmpty {
+                return taskTitle
+            }
+            if let taskName = downloadTask.name, !taskName.isEmpty {
+                return taskName
+            }
+        }
+        if let regionName = worldRegion?.name, !regionName.isEmpty {
+            return regionName
+        }
+        if let itemResourceId = resourceItem.resourceId(), !itemResourceId.isEmpty {
+            return itemResourceId
+        }
+        return resourceId
+    }
+
     // MARK: - Cell setup methods
     
     @discardableResult override func setupCell(_ resourceId: String) -> DownloadingCell? {
@@ -160,13 +192,7 @@ class DownloadingCellResourceHelper: DownloadingCellBaseHelper {
                 subtitle = String(format: "%@  •  %@", resourceItem.type(), resourceItem.formatedSizePkg())
             }
 
-            var title = resourceItem.title() ?? ""
-            if title.isEmpty {
-                title = OAResourcesUISwiftHelper.title(ofResourceType: resourceItem.resourceType(),
-                                                       in: resourceItem.worldRegion(),
-                                                       withRegionName: true,
-                                                       withResourceType: true)
-            }
+            let title = resolveTitle(for: resourceItem, resourceId: resourceId, withResourceType: true)
             let isDownloading = isDownloading(resourceId)
             
             // get cell with default settings
@@ -356,7 +382,7 @@ class DownloadingCellResourceHelper: DownloadingCellBaseHelper {
                 return
             }
             OAResourcesUISwiftHelper.onDownldedResourceInstalled()
-            self?.delegate?.onDownloadingCellResourceNeedUpdate(nil)
+            self?.delegate?.onDownloadingCellResourceNeedUpdate?(nil)
         }
     }
     

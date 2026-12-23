@@ -94,6 +94,7 @@ static NSString * const eligibleForIntroductoryPriceKey = @"eligibleForIntroduct
 static NSString * const eligibleForSubscriptionOfferKey = @"eligibleForSubscriptionOfferKey";
 static NSString * const shouldShowWhatsNewScreenKey = @"shouldShowWhatsNewScreenKey";
 static NSString * const shouldShowOutdatedMapsWarningKey = @"shouldShowOutdatedMapsWarningKey";
+static NSString * const lastShownReleaseNotesKey = @"lastShownReleaseNotesKey";
 
 static NSString * const mapSettingTrackRecordingKey = @"mapSettingTrackRecordingKey";
 
@@ -2288,10 +2289,7 @@ static NSString * const unfoldedScreenModeKey = @"unfolded_screen_mode";
 - (NSString *) get:(OAApplicationMode *)mode
 {
     NSObject *value = [self getValue:mode];
-    if (value)
-        return (NSString *)value;
-    else
-        return self.defValue;
+    return [value isKindOfClass:NSString.class] ? (NSString *)value : self.defValue;
 }
 
 - (void) set:(nullable NSString *)string
@@ -2302,6 +2300,13 @@ static NSString * const unfoldedScreenModeKey = @"unfolded_screen_mode";
 - (void) set:(nullable NSString *)string mode:(OAApplicationMode *)mode
 {
     [self setValue:string mode:mode];
+}
+
+- (void)restoreProfileString:(NSString *)value mode:(OAApplicationMode *)mode
+{
+    // A storage format migration must not mark the profile as edited or notify observers.
+    [NSUserDefaults.standardUserDefaults setObject:value forKey:[self getKey:mode]];
+    [self.cachedValues setObject:value forKey:mode];
 }
 
 - (void) resetToDefault
@@ -6019,7 +6024,7 @@ static NSString *kOfflineKey = @"OFFLINE";
 
 - (NSObject *)profileDefaultValue:(OAApplicationMode *)mode {
     BOOL paidVersion = [OAIAPHelper isPaidVersion];
-    return paidVersion ? @(0): @(1) ;
+    return paidVersion ? @(EOAWikiDataSourceTypeOffline) : @(EOAWikiDataSourceTypeOnline);
 }
 
 - (void)resetToDefault
@@ -6377,6 +6382,7 @@ static NSString *kOfflineKey = @"OFFLINE";
         
         _shouldShowWhatsNewScreen = [[NSUserDefaults standardUserDefaults] objectForKey:shouldShowWhatsNewScreenKey] ? [[NSUserDefaults standardUserDefaults] boolForKey:shouldShowWhatsNewScreenKey] : YES;
         _shouldShowOutdatedMapsWarning = [[NSUserDefaults standardUserDefaults] boolForKey:shouldShowOutdatedMapsWarningKey];
+        _lastShownReleaseNotes = [[NSUserDefaults standardUserDefaults] stringForKey:lastShownReleaseNotesKey];
         
         // Widgets
         _leftWidgetPanelOrder = [OACommonListOfStringList withKey:leftWidgetPanelOrderKey defValue:@[[[WidgetsPanel leftPanel] originalOrder]]];
@@ -7103,6 +7109,8 @@ static NSString *kOfflineKey = @"OFFLINE";
         _searchHistory = [[[OACommonBoolean withKey:searchHistoryKey defValue:YES] makeGlobal] makeShared];
         _navigationHistory = [[[OACommonBoolean withKey:navigationHistoryKey defValue:YES] makeGlobal] makeShared];
         _mapMarkersHistory = [[[OACommonBoolean withKey:mapMarkersHistoryKey defValue:YES] makeGlobal] makeShared];
+        _exploreNearbyItemsCollapsed = [[OACommonBoolean withKey:@"exploreNearbyItemsCollapsed" defValue:NO] makeGlobal];
+        _exploreHistoryCollapsed = [[OACommonBoolean withKey:@"exploreHistoryCollapsed" defValue:NO] makeGlobal];
 
         [_globalPreferences setObject:_numberOfStartsFirstXmasShown forKey:@"number_of_starts_first_xmas_shown"];
         [_globalPreferences setObject:_lastFavCategoryEntered forKey:@"last_fav_category"];
@@ -7112,6 +7120,8 @@ static NSString *kOfflineKey = @"OFFLINE";
         [_globalPreferences setObject:_searchHistory forKey:@"search_history"];
         [_globalPreferences setObject:_navigationHistory forKey:@"navigation_history"];
         [_globalPreferences setObject:_mapMarkersHistory forKey:@"map_markers_history"];
+        [_globalPreferences setObject:_exploreNearbyItemsCollapsed forKey:@"explore_nearby_items_menu_collapsed"];
+        [_globalPreferences setObject:_exploreHistoryCollapsed forKey:@"explore_history_menu_collapsed"];
         
         _userIosId = [[OACommonString withKey:userIosIdKey defValue:@""] makeGlobal];
 
@@ -7391,7 +7401,7 @@ static NSString *kOfflineKey = @"OFFLINE";
         _useSharedRouting = [[[OACommonBoolean withKey:useSharedRoutingKey defValue:NO] makeGlobal] makeShared];
         [_globalPreferences setObject:_useSharedRouting forKey:@"use_shared_routing"];
 
-        _useSharedSearch = [[[OACommonBoolean withKey:useSharedSearchKey defValue:NO] makeGlobal] makeShared];
+        _useSharedSearch = [[[OACommonBoolean withKey:useSharedSearchKey defValue:YES] makeGlobal] makeShared];
         [_globalPreferences setObject:_useSharedSearch forKey:@"use_shared_search"];
 
         _simulateOBDData = [[[OACommonBoolean withKey:simulateOBDDataKey defValue:NO] makeGlobal] makeShared];
@@ -7440,6 +7450,10 @@ static NSString *kOfflineKey = @"OFFLINE";
             [_profilePreferences setObject:preference forKey:key];
             [self registerPreference:preference forKey:key];
         }
+        // During background startup the main thread may be waiting for settings initialization.
+        if (!NSThread.isMainThread)
+            return preference;
+
         preference.defValue = (screenLayoutMode == ScreenLayoutModeLandscape || [OAUtilities isIPad])
             && ![OAUtilities isWindowed]
             ? PanelsLayoutModeCompact
@@ -7912,6 +7926,12 @@ static NSString *kOfflineKey = @"OFFLINE";
 {
     _shouldShowOutdatedMapsWarning = shouldShowOutdatedMapsWarning;
     [[NSUserDefaults standardUserDefaults] setBool:_shouldShowOutdatedMapsWarning forKey:shouldShowOutdatedMapsWarningKey];
+}
+
+- (void)setLastShownReleaseNotes:(nullable NSString *)lastShownReleaseNotes
+{
+    _lastShownReleaseNotes = lastShownReleaseNotes;
+    [[NSUserDefaults standardUserDefaults] setObject:_lastShownReleaseNotes forKey:lastShownReleaseNotesKey];
 }
 
 // Map Settings

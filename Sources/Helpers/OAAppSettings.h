@@ -512,6 +512,7 @@ typedef NS_ENUM(NSInteger, EOADistanceByTapTextSizeConstant)
 - (void) set:(nullable NSString *)string;
 - (NSString *) get:(OAApplicationMode *)mode;
 - (void) set:(nullable NSString *)string mode:(OAApplicationMode *)mode;
+- (void)restoreProfileString:(NSString *)value mode:(OAApplicationMode *)mode;
 
 @end
 
@@ -1036,6 +1037,7 @@ typedef NS_ENUM(NSInteger, EOAWikiDataSourceType)
 
 @property (assign, nonatomic) BOOL shouldShowWhatsNewScreen;
 @property (assign, nonatomic) BOOL shouldShowOutdatedMapsWarning;
+@property (nonatomic, nullable) NSString *lastShownReleaseNotes;
 
 @property (nonatomic, readonly) NSArray *trackIntervalArray;
 @property (nonatomic, readonly) NSArray *mapLanguages;
@@ -1493,6 +1495,8 @@ typedef NS_ENUM(NSInteger, EOAWikiDataSourceType)
 @property (nonatomic) OACommonBoolean *searchHistory;
 @property (nonatomic) OACommonBoolean *navigationHistory;
 @property (nonatomic) OACommonBoolean *mapMarkersHistory;
+@property (nonatomic) OACommonBoolean *exploreNearbyItemsCollapsed;
+@property (nonatomic) OACommonBoolean *exploreHistoryCollapsed;
 @property (nonatomic) OACommonString *lastUsedApplicationMode;
 @property (nonatomic) OACommonAppMode * lastRouteApplicationMode;
 

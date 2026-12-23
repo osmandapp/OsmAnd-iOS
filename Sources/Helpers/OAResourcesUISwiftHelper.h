@@ -10,6 +10,7 @@
 // So we can use this adapter for new Swit classes
 
 #import <Foundation/Foundation.h>
+#import <CoreLocation/CoreLocation.h>
 
 @protocol OADownloadTask;
 
@@ -19,8 +20,8 @@ typedef void (^OADownloadTaskCallback)(id<OADownloadTask> task);
 
 typedef NS_ENUM(NSInteger, EOAOAResourceSwiftItemType) {
     EOAOAResourceSwiftItemTypeUnknown = -1,
-    EOAOAResourceSwiftItemTypeMapRegion = 0,
-    EOAOAResourceSwiftItemTypeDeprecatedMap,
+    EOAOAResourceSwiftItemTypeDeprecatedMap = 0,
+    EOAOAResourceSwiftItemTypeMapRegion,
     EOAOAResourceSwiftItemTypeRoadMapRegion,
     EOAOAResourceSwiftItemTypeSrtmMapRegion,
     EOAOAResourceSwiftItemTypeDepthContourRegion,
@@ -142,6 +143,7 @@ typedef NS_ENUM(NSInteger, EOAOAResourceSwiftItemType) {
 + (NSArray<OAResourceSwiftItem *> *)getUnsupportedResourcesWith:(OAWorldRegion *)region;
 
 + (NSArray<OAResourceSwiftItem *> *)findWikiMapRegionsAtCurrentMapLocation;
++ (NSArray<OAResourceSwiftItem *> *)findWikiMapRegionsAt:(CLLocationCoordinate2D)coordinate;
 
 + (NSString *)getCountryName:(OAResourceSwiftItem *)item;
 

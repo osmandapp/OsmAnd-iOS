@@ -190,6 +190,8 @@ class MapWidgetInfo: NSObject, Comparable {
         }
         
         switch widgetView.widgetType {
+        case .radiusRuler:
+            return (widgetView as? RulerDistanceWidget)?.rulerIconName(for: params) ?? widgetView.widgetType?.iconName
         case .sunPosition:
             if let sunState = storedWidgetState() as? OASunriseSunsetWidgetState {
                 return sunState.getWidgetIconName()
@@ -267,7 +269,9 @@ class MapWidgetInfo: NSObject, Comparable {
         } else if widgetsVisibility.contains(HIDE_PREFIX + key) {
             return false
         }
-        return WidgetsAvailabilityHelper.isWidgetVisibleByDefault(widgetId: key, appMode: appMode)
+        return WidgetsAvailabilityHelper.isWidgetVisibleByDefault(widgetId: key,
+                                                                  appMode: appMode,
+                                                                  screenLayoutMode: screenLayoutMode)
     }
     
     func getSettingsData(_ appMode: OAApplicationMode, _ widgetConfigurationParams: [String: Any]?, isCreate: Bool) -> OATableDataModel? {

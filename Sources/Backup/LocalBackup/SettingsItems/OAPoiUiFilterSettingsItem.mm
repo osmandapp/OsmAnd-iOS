@@ -23,6 +23,9 @@
 
 #define APPROXIMATE_POI_UI_FILTER_SIZE_BYTES 500
 
+static NSString * const kTopIndexTagKey = @"topIndexTag";
+static NSString * const kTopIndexValueKey = @"topIndexValue";
+
 @interface OAPoiUiFilterSettingsItem()
 
 @property (nonatomic) NSMutableArray<OAPOIUIFilter *> *items;
@@ -144,23 +147,51 @@
     
     for (id object in itemsJson)
     {
+        if (![object isKindOfClass:NSDictionary.class])
+            continue;
+
         NSString *name = object[kNAME_KEY];
         NSString *filterId = object[kFILTER_ID_KEY];
-        NSString *acceptedTypes = object[kACCEPTED_TYPES_KEY];
+        id acceptedTypes = object[kACCEPTED_TYPES_KEY];
         NSString *filterByName = object[kFILTER_BY_NAME];
 
-        NSDictionary<NSString *, NSMutableSet<NSString *> *> *acceptedTypesDictionary = [NSJSONSerialization JSONObjectWithData:[acceptedTypes dataUsingEncoding:NSUTF8StringEncoding] options:NSJSONReadingMutableContainers error:nil];
-        NSMapTable<OAPOICategory *, NSMutableSet<NSString *> *> *acceptedTypesDone = [NSMapTable strongToStrongObjectsMapTable];
+        NSData *acceptedTypesData = [acceptedTypes isKindOfClass:NSString.class]
+            ? [(NSString *)acceptedTypes dataUsingEncoding:NSUTF8StringEncoding]
+            : nil;
+        id parsedAcceptedTypes = acceptedTypesData
+            ? [NSJSONSerialization JSONObjectWithData:acceptedTypesData options:0 error:nil]
+            : nil;
+        if (![parsedAcceptedTypes isKindOfClass:NSDictionary.class])
+            continue;
 
-        for (NSString *key in acceptedTypesDictionary.allKeys)
-        {
-            NSMutableSet<NSString *> *value = acceptedTypesDictionary[key];
+        NSMapTable<OAPOICategory *, NSMutableSet<NSString *> *> *acceptedTypesDone = [NSMapTable strongToStrongObjectsMapTable];
+        [(NSDictionary *)parsedAcceptedTypes enumerateKeysAndObjectsUsingBlock:^(id key, id value, BOOL *stop) {
+            if (![key isKindOfClass:NSString.class])
+                return;
+
             OAPOICategory *a = [_helper getPoiCategoryByName:key];
-            [acceptedTypesDone setObject:value forKey:a];
-        }
+            if (!a)
+                return;
+
+            if ([value isKindOfClass:NSNull.class])
+            {
+                [acceptedTypesDone setObject:[OAPOIBaseType nullSet] forKey:a];
+            }
+            else if ([value isKindOfClass:NSArray.class])
+            {
+                NSMutableSet<NSString *> *subtypes = [NSMutableSet setWithCapacity:((NSArray *)value).count];
+                for (id entry in (NSArray *)value)
+                {
+                    if ([entry isKindOfClass:NSString.class])
+                        [subtypes addObject:entry];
+                }
+                [acceptedTypesDone setObject:subtypes forKey:a];
+            }
+        }];
 
         OAPOIUIFilter *filter = [[OAPOIUIFilter alloc] initWithName:name filterId:filterId acceptedTypes:acceptedTypesDone];
         [filter setFilterByName:filterByName];
+        [filter setTopIndexFilterWithTag:object[kTopIndexTagKey] value:object[kTopIndexValueKey]];
         [self.items addObject:filter];
     }
 }
@@ -194,6 +225,12 @@
             NSString *acceptedTypesValue = [[NSString alloc] initWithData:acceptedTypesData encoding:NSUTF8StringEncoding];
             jsonObject[kACCEPTED_TYPES_KEY] = acceptedTypesValue;
             jsonObject[kFILTER_BY_NAME] = filter.filterByName;
+            OATopIndexFilter *topIndexFilter = filter.additionalFilter;
+            if (topIndexFilter)
+            {
+                jsonObject[kTopIndexTagKey] = [topIndexFilter getTag];
+                jsonObject[kTopIndexValueKey] = [topIndexFilter getValue];
+            }
             [jsonArray addObject:jsonObject];
         }
         json[@"items"] = jsonArray;

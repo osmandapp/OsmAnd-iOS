@@ -19,6 +19,7 @@
 @optional
 
 - (void)searchToolbarToggleList;
+- (void)searchToolbarKeepOnMap;
 
 @end
 
@@ -30,6 +31,7 @@
 
 @property (nonatomic) NSString *toolbarTitle;
 @property (nonatomic) BOOL listButtonVisible;
+@property (nonatomic) BOOL keepButtonVisible;
 
 @property (weak, nonatomic) id<OASearchToolbarViewControllerProtocol> searchDelegate;
 

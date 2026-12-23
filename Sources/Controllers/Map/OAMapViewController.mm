@@ -35,7 +35,6 @@
 #import "OAProducts.h"
 #import "OAMapCreatorHelper.h"
 #import "OAPOI.h"
-#import "OAMapSettingsPOIScreen.h"
 #import "OAPOILocationType.h"
 #import "OAPOIMyLocationType.h"
 #import "OAPOIUIFilter.h"

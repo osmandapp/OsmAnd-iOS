@@ -19,7 +19,6 @@
 #import "OASearchUICore.h"
 #import "OASearchSettings.h"
 #import "OAQuickSearchHelper.h"
-#import "OATableViewCustomHeaderView.h"
 #import "OACustomPOIViewController.h"
 #import "GeneratedAssetSymbols.h"
 
@@ -72,7 +71,6 @@
     
     self.tableView.editing = YES;
     self.tableView.allowsMultipleSelectionDuringEditing = YES;
-    [self.tableView registerClass:OATableViewCustomHeaderView.class forHeaderFooterViewReuseIdentifier:[OATableViewCustomHeaderView getCellIdentifier]];
     [self.tableView beginUpdates];
     for (NSInteger i = 0; i < _items.count; i++)
         if ([_selectedItems containsObject:_items[i]])
@@ -90,7 +88,7 @@
     _searchController.searchBar.delegate = self;
     _searchController.obscuresBackgroundDuringPresentation = NO;
     self.navigationItem.searchController = _searchController;
-    [self setupSearchControllerWithFilter:NO];
+    _searchController.searchBar.placeholder = OALocalizedString(@"shared_string_search");
 //    _hasSelection = NO;
     [self updateBottomButtons];
 }
@@ -102,33 +100,9 @@
     return _category ? _category.nameLocalized : @"";
 }
 
-- (EOABaseNavbarColorScheme)getNavbarColorScheme
+- (BOOL)useSystemBackButton
 {
-    return EOABaseNavbarColorSchemeOrange;
-}
-
-- (void)setupSearchControllerWithFilter:(BOOL)isFiltered
-{
-    if (@available(iOS 26.0, *))
-    {
-        _searchController.searchBar.searchTextField.placeholder = OALocalizedString(@"shared_string_search");
-    }
-    else
-    {
-        if (isFiltered)
-        {
-            _searchController.searchBar.searchTextField.attributedPlaceholder = [[NSAttributedString alloc] initWithString:OALocalizedString(@"shared_string_search") attributes:@{NSForegroundColorAttributeName:[UIColor colorWithWhite:1.0 alpha:0.5]}];
-            _searchController.searchBar.searchTextField.backgroundColor = UIColor.whiteColor;
-            _searchController.searchBar.searchTextField.leftView.tintColor = UIColor.grayColor;
-        }
-        else
-        {
-            _searchController.searchBar.searchTextField.attributedPlaceholder = [[NSAttributedString alloc] initWithString:OALocalizedString(@"shared_string_search") attributes:@{NSForegroundColorAttributeName:[UIColor colorWithWhite:1.0 alpha:0.5]}];
-            _searchController.searchBar.searchTextField.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.3];
-            _searchController.searchBar.searchTextField.leftView.tintColor = [UIColor colorWithWhite:1.0 alpha:0.5];
-            _searchController.searchBar.searchTextField.tintColor = UIColor.grayColor;
-        }
-    }
+    return YES;
 }
 
 - (NSString *)getBottomButtonTitle
@@ -176,25 +150,9 @@
     return 1;
 }
 
-- (UIView *)getCustomViewForHeader:(NSInteger)section
+- (NSString *)getTitleForHeader:(NSInteger)section
 {
-    if (section == 0)
-    {
-        OATableViewCustomHeaderView *customHeader = [self.tableView dequeueReusableHeaderFooterViewWithIdentifier:[OATableViewCustomHeaderView getCellIdentifier]];
-        [customHeader setYOffset:32];
-        customHeader.label.text = [[NSString stringWithFormat:OALocalizedString(@"selected_of"), (int)_selectedItems.count, (int)_items.count] upperCase];
-        return customHeader;
-    }
-    return nil;
-}
- 
-- (CGFloat)getCustomHeightForHeader:(NSInteger)section
-{
-    if (section == 0)
-    {
-        return [OATableViewCustomHeaderView getHeight:[[NSString stringWithFormat:OALocalizedString(@"selected_of"), (int)_selectedItems.count, (int)_items.count] upperCase] width:self.tableView.bounds.size.width] + 18;
-    }
-    return UITableViewAutomaticDimension;
+    return [NSString stringWithFormat:OALocalizedString(@"selected_of"), (int)_selectedItems.count, (int)_items.count];
 }
 
 - (NSInteger)rowsCount:(NSInteger)section
@@ -349,7 +307,7 @@
             [_selectedItems removeObject:type];
         else
             [_selectedItems addObject:type];
-        [self.tableView headerViewForSection:indexPath.section].textLabel.text = [[NSString stringWithFormat:OALocalizedString(@"selected_of"), (int) _selectedItems.count, _items.count] upperCase];
+        [self.tableView headerViewForSection:indexPath.section].textLabel.text = [NSString stringWithFormat:OALocalizedString(@"selected_of"), (int) _selectedItems.count, _items.count];
         [self.tableView endUpdates];
         [self.tableView reloadSections:[NSIndexSet indexSetWithIndex:0] withRowAnimation:UITableViewRowAnimationNone];
 
@@ -393,7 +351,6 @@
 - (void)searchBarCancelButtonClicked:(UISearchBar *)searchBar
 {
     _searchMode = NO;
-    [self setupSearchControllerWithFilter:NO];
     _searchResult = [NSMutableArray new];
     [self.tableView reloadSections:[NSIndexSet indexSetWithIndex:0] withRowAnimation:UITableViewRowAnimationNone];
 }
@@ -403,14 +360,12 @@
     if (searchBar.text.length == 0)
     {
         _searchMode = NO;
-        [self setupSearchControllerWithFilter:NO];
         [_core updateSettings:_core.getSearchSettings.resetSearchTypes];
         [self resetSearchTypes];
     }
     else
     {
         _searchMode = YES;
-        [self setupSearchControllerWithFilter:YES];
         _searchResult = [NSMutableArray new];
         OASearchSettings *searchSettings = [[_core getSearchSettings] setSearchTypes:@[[OAObjectType withType:EOAObjectTypePoiType]]];
         [_core updateSettings:searchSettings];
@@ -515,7 +470,7 @@
             [self.tableView deselectRowAtIndexPath:[NSIndexPath indexPathForRow:i inSection:0] animated:NO];
     }
     [self.tableView beginUpdates];
-    [self.tableView headerViewForSection:0].textLabel.text = [[NSString stringWithFormat:OALocalizedString(@"selected_of"), (int)_selectedItems.count, _items.count] upperCase];
+    [self.tableView headerViewForSection:0].textLabel.text = [NSString stringWithFormat:OALocalizedString(@"selected_of"), (int)_selectedItems.count, _items.count];
     [self.tableView endUpdates];
     [self.tableView reloadSections:[NSIndexSet indexSetWithIndex:0] withRowAnimation:UITableViewRowAnimationNone];
 

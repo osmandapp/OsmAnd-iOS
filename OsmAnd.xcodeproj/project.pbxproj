@@ -1805,7 +1805,7 @@
 		DA5A84D926C563A900F274C7 /* OAMapSettingsViewController.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7FF926C563A500F274C7 /* OAMapSettingsViewController.mm */; };
 		DA5A84DA26C563A900F274C7 /* OAMapSettingsMapTypeScreen.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7FFB26C563A500F274C7 /* OAMapSettingsMapTypeScreen.mm */; };
 		DA5A84DB26C563A900F274C7 /* OAMapSettingsMainScreen.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7FFD26C563A500F274C7 /* OAMapSettingsMainScreen.mm */; };
-		DA5A84DC26C563A900F274C7 /* OAMapSettingsPOIScreen.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7FFF26C563A500F274C7 /* OAMapSettingsPOIScreen.mm */; };
+		C7A1E0D42EF9A00100B0A901 /* PoiOverlayViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7A1E0D32EF9A00100B0A901 /* PoiOverlayViewController.swift */; };
 		DA5A84DE26C563A900F274C7 /* OAMapSettingsLanguageScreen.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A800126C563A500F274C7 /* OAMapSettingsLanguageScreen.mm */; };
 		DA5A84DF26C563A900F274C7 /* OAMapSettingsTerrainScreen.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A800226C563A500F274C7 /* OAMapSettingsTerrainScreen.mm */; };
 		DA5A84E026C563A900F274C7 /* OAMapSettingsMapillaryScreen.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A800926C563A500F274C7 /* OAMapSettingsMapillaryScreen.mm */; };
@@ -5272,10 +5272,9 @@
 		DA5A7FF926C563A500F274C7 /* OAMapSettingsViewController.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OAMapSettingsViewController.mm; sourceTree = "<group>"; };
 		DA5A7FFA26C563A500F274C7 /* OAMapSettingsPreferredLanguageScreen.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAMapSettingsPreferredLanguageScreen.h; sourceTree = "<group>"; };
 		DA5A7FFB26C563A500F274C7 /* OAMapSettingsMapTypeScreen.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OAMapSettingsMapTypeScreen.mm; sourceTree = "<group>"; };
-		DA5A7FFC26C563A500F274C7 /* OAMapSettingsPOIScreen.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAMapSettingsPOIScreen.h; sourceTree = "<group>"; };
 		DA5A7FFD26C563A500F274C7 /* OAMapSettingsMainScreen.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OAMapSettingsMainScreen.mm; sourceTree = "<group>"; };
 		DA5A7FFE26C563A500F274C7 /* OAMapSettingsMainScreen.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAMapSettingsMainScreen.h; sourceTree = "<group>"; };
-		DA5A7FFF26C563A500F274C7 /* OAMapSettingsPOIScreen.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OAMapSettingsPOIScreen.mm; sourceTree = "<group>"; };
+		C7A1E0D32EF9A00100B0A901 /* PoiOverlayViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PoiOverlayViewController.swift; sourceTree = "<group>"; };
 		DA5A800126C563A500F274C7 /* OAMapSettingsLanguageScreen.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OAMapSettingsLanguageScreen.mm; sourceTree = "<group>"; };
 		DA5A800226C563A500F274C7 /* OAMapSettingsTerrainScreen.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OAMapSettingsTerrainScreen.mm; sourceTree = "<group>"; };
 		DA5A800326C563A500F274C7 /* OAMapSettingsMapillaryScreen.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAMapSettingsMapillaryScreen.h; sourceTree = "<group>"; };
@@ -10108,8 +10107,7 @@
 				DA5A7FEF26C563A500F274C7 /* OAMapSettingsOverlayUnderlayScreen.mm */,
 				DA5A7FF626C563A500F274C7 /* OAMapSettingsParameterScreen.h */,
 				DA5A801226C563A500F274C7 /* OAMapSettingsParameterScreen.mm */,
-				DA5A7FFC26C563A500F274C7 /* OAMapSettingsPOIScreen.h */,
-				DA5A7FFF26C563A500F274C7 /* OAMapSettingsPOIScreen.mm */,
+				C7A1E0D32EF9A00100B0A901 /* PoiOverlayViewController.swift */,
 				DA5A7FFA26C563A500F274C7 /* OAMapSettingsPreferredLanguageScreen.h */,
 				DA5A801026C563A500F274C7 /* OAMapSettingsPreferredLanguageScreen.mm */,
 				DA5A800B26C563A500F274C7 /* OAMapSettingsScreen.h */,
@@ -13797,7 +13795,7 @@
 				DA5A850E26C563A900F274C7 /* OAUserInteractionPassThroughView.m in Sources */,
 				DA5A849E26C563A900F274C7 /* OAReversePointsCommand.mm in Sources */,
 				32D7D6D22CD9564D00EB752F /* ObfConstants.swift in Sources */,
-				DA5A84DC26C563A900F274C7 /* OAMapSettingsPOIScreen.mm in Sources */,
+				C7A1E0D42EF9A00100B0A901 /* PoiOverlayViewController.swift in Sources */,
 				322B53922C78DBF8006B48B0 /* IconCollectionHandler.swift in Sources */,
 				DA5A84B326C563A900F274C7 /* OAFirstMapillaryBottomSheetViewController.mm in Sources */,
 				FA9FA5992E97D11400376C47 /* MapScrollHelper.swift in Sources */,

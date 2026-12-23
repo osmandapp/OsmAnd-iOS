@@ -34,6 +34,7 @@ typedef NS_ENUM(NSInteger, EOARemoteFilesType) {
 
 - (NSDictionary<NSString *, OARemoteFile *> *) getRemoteFiles:(EOARemoteFilesType)type;
 - (OARemoteFile *) getRemoteFile:(NSString *)type fileName:(NSString *)fileName;
+- (NSArray<OARemoteFile *> *) getNormalizedUniqueRemoteFiles;
 
 - (void)setRemoteFilesFromArray:(NSArray<OARemoteFile *> *)remoteFiles;
 

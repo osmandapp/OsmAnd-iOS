@@ -16,6 +16,7 @@
     NSDictionary<NSString *, OARemoteFile *> *_uniqueInfoRemoteFiles;
     NSDictionary<NSString *, OARemoteFile *> *_deletedRemoteFiles;
     NSDictionary<NSString *, OARemoteFile *> *_oldRemoteFiles;
+    NSDictionary<NSString *, OARemoteFile *> *_normalizedRemoteFiles;
 }
 
 - (NSDictionary<NSString *, OARemoteFile *> *) getRemoteFiles:(EOARemoteFilesType)type
@@ -43,6 +44,25 @@
     else
         typeWithName = type;
     return _remoteFiles[typeWithName];
+}
+
+// one live file per NFC name, the form chosen in normalizedRemoteFiles
+- (NSArray<OARemoteFile *> *) getNormalizedUniqueRemoteFiles
+{
+    NSMutableArray<OARemoteFile *> *files = [NSMutableArray arrayWithCapacity:_normalizedRemoteFiles.count];
+    for (OARemoteFile *remoteFile in _normalizedRemoteFiles.allValues)
+    {
+        if (!remoteFile.isDeleted)
+            [files addObject:remoteFile];
+    }
+    return [files copy];
+}
+
++ (BOOL) isRemoteFile:(OARemoteFile *)remoteFile preferredTo:(OARemoteFile *)other
+{
+    if (remoteFile.isDeleted != other.isDeleted)
+        return other.isDeleted;
+    return remoteFile.updatetimems > other.updatetimems;
 }
 
 - (void)setRemoteFilesFromArray:(NSArray<OARemoteFile *> *)remoteFiles
@@ -78,6 +98,23 @@
     _deletedRemoteFiles = deletedRemoteFiles;
     _oldRemoteFiles = oldRemoteFiles;
     _remoteFiles = remoteFilesMap;
+    _normalizedRemoteFiles = [self.class normalizeRemoteFiles:@[uniqueRemoteFiles, deletedRemoteFiles]];
+}
+
++ (NSDictionary<NSString *, OARemoteFile *> *) normalizeRemoteFiles:(NSArray<NSDictionary<NSString *, OARemoteFile *> *> *)fileMaps
+{
+    NSMutableDictionary<NSString *, OARemoteFile *> *normalizedRemoteFiles = [NSMutableDictionary dictionary];
+    for (NSDictionary<NSString *, OARemoteFile *> *files in fileMaps)
+    {
+        for (OARemoteFile *remoteFile in files.allValues)
+        {
+            NSString *normalizedKey = [remoteFile getNormalizedTypeNamePath];
+            OARemoteFile *existing = normalizedRemoteFiles[normalizedKey];
+            if (!existing || [self isRemoteFile:remoteFile preferredTo:existing])
+                normalizedRemoteFiles[normalizedKey] = remoteFile;
+        }
+    }
+    return [normalizedRemoteFiles copy];
 }
 
 - (void)setLocalFilesFromArray:(NSArray<OALocalFile *> *)localFiles

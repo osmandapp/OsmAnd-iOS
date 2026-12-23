@@ -132,6 +132,7 @@ static NSString * const kCurrentTrackIdentifier = @"current_recording_track_iden
     _currentTrack.showCurrentTrack = YES;
     [_currentTrack setWidthWidth:[settings.currentTrackWidth get]];
     [_currentTrack setShowArrowsShowArrows:[settings.currentTrackShowArrows get]];
+    [_currentTrack setLineStyleTypeLineStyleType:[settings.currentTrackLineStyle get]];
     [_currentTrack setShowStartFinishShowStartFinish:[settings.currentTrackShowStartFinish get]];
     // setVerticalExaggerationScale -> setAdditionalExaggerationAdditionalExaggeration (SharedLib)
     [_currentTrack setAdditionalExaggerationAdditionalExaggeration:[settings.currentTrackVerticalExaggerationScale get]];
@@ -542,6 +543,7 @@ static NSString * const kCurrentTrackIdentifier = @"current_recording_track_iden
             
             [gpxFile setWidthWidth:[settings.currentTrackWidth get]];
             [gpxFile setShowArrowsShowArrows:[settings.currentTrackShowArrows get]];
+            [gpxFile setLineStyleTypeLineStyleType:[settings.currentTrackLineStyle get]];
             [gpxFile setShowStartFinishShowStartFinish:[settings.currentTrackShowStartFinish get]];
             // setVerticalExaggerationScale -> setAdditionalExaggerationAdditionalExaggeration (SharedLib)
             [gpxFile setAdditionalExaggerationAdditionalExaggeration:[settings.currentTrackVerticalExaggerationScale get]];
@@ -607,6 +609,7 @@ static NSString * const kCurrentTrackIdentifier = @"current_recording_track_iden
     item.coloringType = [settings.currentTrackColoringType get].name;
     item.width = [settings.currentTrackWidth get];
     item.showArrows = [settings.currentTrackShowArrows get];
+    item.lineStyle = [OASGpxLineStyleType.companion getLineStyleTypeTypeName:[settings.currentTrackLineStyle get]];
     item.showStartFinish = [settings.currentTrackShowStartFinish get];
     item.joinSegments = [settings.currentTrackIsJoinSegments get];
     item.verticalExaggerationScale = [settings.currentTrackVerticalExaggerationScale get];

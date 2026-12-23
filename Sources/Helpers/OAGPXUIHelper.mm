@@ -469,6 +469,7 @@ static NSMutableSet<NSString *> *OAGPXCityResourceIdsWithAddressData()
 + (void) addAppearanceToGpx:(OASGpxFile *)gpxFile gpxItem:(OASGpxDataItem *)gpxItem
 {
     [gpxFile setShowArrowsShowArrows:gpxItem.showArrows];
+    [gpxFile setLineStyleTypeLineStyleType:[[GPXDataItemGPXFileWrapper alloc] initWithGpxDataItem:gpxItem gpxFile:gpxFile].lineStyle.typeName];
     [gpxFile setShowStartFinishShowStartFinish:gpxItem.showStartFinish];
     [gpxFile setJoinSegmentIsJoinSegment:gpxItem.joinSegments];
     if (gpxItem.visualization3dByType != EOAGPX3DLineVisualizationByTypeNone)

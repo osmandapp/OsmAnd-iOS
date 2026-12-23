@@ -19,6 +19,8 @@
     NSDictionary<OAWptPtPair *, OARoadSegmentData *> *_roadSegmentData;
     EOAClearPointsMode _clearMode;
     NSInteger _pointPosition;
+    NSInteger _endPosition;
+    NSString *_startProfileType;
     OAApplicationMode *_appMode;
 }
 
@@ -31,15 +33,34 @@
     return self;
 }
 
+- (instancetype) initWithMeasurementLayer:(OAMeasurementToolLayer *)layer startPosition:(NSInteger)startPosition endPosition:(NSInteger)endPosition
+{
+    self = [self initWithMeasurementLayer:layer mode:EOAClearPointsModeBetween];
+    if (self) {
+        _pointPosition = startPosition;
+        _endPosition = endPosition;
+    }
+    return self;
+}
+
 - (BOOL) execute
 {
     OAMeasurementEditingContext *ctx = [self getEditingCtx];
     if (ctx == nil)
         return NO;
-    _pointPosition = ctx.selectedPointPosition;
-    if (_clearMode != EOAClearPointsModeAll
-        && (_pointPosition < 0 || _pointPosition >= ctx.getAllPoints.count))
-        return NO;
+    if (_clearMode == EOAClearPointsModeBetween)
+    {
+        if (_pointPosition < -1 || _endPosition > (NSInteger)ctx.getAllPoints.count || _endPosition - _pointPosition <= 1)
+            return NO;
+        _startProfileType = _pointPosition >= 0 ? [ctx.getAllPoints[_pointPosition].getProfileType copy] : nil;
+    }
+    else
+    {
+        _pointPosition = ctx.selectedPointPosition;
+        if (_clearMode != EOAClearPointsModeAll
+            && (_pointPosition < 0 || _pointPosition >= ctx.getAllPoints.count))
+            return NO;
+    }
     _points = [ctx.getAllPoints copy];
     _roadSegmentData = [ctx.roadSegmentData copy];
     _appMode = ctx.appMode;
@@ -75,6 +96,15 @@
             [self.measurementLayer updateLayer];
             break;
         }
+        case EOAClearPointsModeBetween:
+        {
+            [ctx cutBetween:_pointPosition end:_endPosition];
+            OASWptPt *lastPoint = ctx.getAllPoints.lastObject;
+            if (lastPoint && !lastPoint.isGap)
+                ctx.appMode = [OAApplicationMode valueOfStringKey:lastPoint.getProfileType def:OAApplicationMode.DEFAULT];
+            [self.measurementLayer updateLayer];
+            break;
+        }
     }
 }
 
@@ -84,6 +114,13 @@
     [ctx clearSegments];
     ctx.roadSegmentData = [_roadSegmentData mutableCopy];
     ctx.appMode = _appMode;
+    if (_clearMode == EOAClearPointsModeBetween && _pointPosition >= 0)
+    {
+        if (_startProfileType)
+            [_points[_pointPosition] setProfileTypeProfileType:_startProfileType];
+        else
+            [_points[_pointPosition] removeProfileType];
+    }
     [ctx addPoints:_points];
     [self.measurementLayer updateLayer];
 }

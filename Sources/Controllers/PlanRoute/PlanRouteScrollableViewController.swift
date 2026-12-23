@@ -85,6 +85,7 @@ final class PlanRouteScrollableViewController: OABaseScrollableHudViewController
 
     private let tabs = PlanRouteTab.allCases
     private let routeTypeButton = PlanRouteButtonFactory.iconMapButton(image: .icCustomQuestionmark)
+    private let cutPanelView = PlanRouteCutPanelView()
     private weak var currentTabViewController: UIViewController?
     private let savingProgressView = UIActivityIndicatorView(style: .large)
     private var sheetState: EOADraggableMenuState
@@ -121,6 +122,7 @@ final class PlanRouteScrollableViewController: OABaseScrollableHudViewController
     private var isPendingSaveAsCopy = false
     private var pendingSegmentPointIndexes: [Int]?
     private var pointEditingView: OAInfoBottomView?
+    private var cut: PlanRouteCut?
     private var pointEditingHeight: CGFloat?
     private var cachedMapPositionX: Int32?
     private var cachedMapTargetScreenPointRatio: CGPoint?
@@ -154,6 +156,31 @@ final class PlanRouteScrollableViewController: OABaseScrollableHudViewController
               let gpxFileName = (fileName as NSString).appendingPathExtension("gpx") else { return nil }
         guard let folder = dataProvider.editTrackFolder, !folder.isEmpty else { return gpxFileName }
         return (folder as NSString).appendingPathComponent(gpxFileName)
+    }
+
+    private var routeTabViewController: PlanRouteRouteViewController? {
+        currentTabViewController as? PlanRouteRouteViewController
+    }
+
+    private var cutTitle: String {
+        guard let cut else { return "" }
+        let segments = dataProvider.routeSegments
+        guard let removedRange = cut.removedRange else {
+            return findPointContext(index: cut.startIndex, in: segments)?.2.name ?? ""
+        }
+        guard let (firstSegment, _, first) = findPointContext(index: removedRange.lowerBound, in: segments),
+              let (lastSegment, _, last) = findPointContext(index: removedRange.upperBound, in: segments) else { return "" }
+        let dash = localizedString("ltr_or_rtl_combine_via_dash")
+        let title: String
+        if first.index == last.index {
+            title = first.name
+        } else if first.hasDefaultName, last.hasDefaultName, firstSegment.index == lastSegment.index {
+            title = String(format: dash, localizedString("shared_string_point"), "\(first.indexInSegment + 1)–\(last.indexInSegment + 1)")
+        } else {
+            title = String(format: dash, first.name, last.name)
+        }
+        let distance = OAOsmAndFormatter.getFormattedDistance(Float(dataProvider.cutDistance(removedRange))) ?? ""
+        return String(format: localizedString("ltr_or_rtl_combine_via_colon"), title, distance)
     }
 
     private var currentScreenHeight: CGFloat {
@@ -283,6 +310,7 @@ final class PlanRouteScrollableViewController: OABaseScrollableHudViewController
         setupTopPart()
         setupBottomToolbar()
         setupContent()
+        setupCutPanel()
         setupTopToolbar()
         setupRouteTypeButton()
         setupCrosshair()
@@ -307,6 +335,12 @@ final class PlanRouteScrollableViewController: OABaseScrollableHudViewController
         dataProvider.onChangeRouteTypeAfter = { [weak self] pointIndex in self?.presentChangeRouteType(after: pointIndex) }
         dataProvider.onPointEditModeRequested = { [weak self] mode in
             self?.showPointEditingView(mode: mode)
+        }
+        dataProvider.onCutRequested = { [weak self] pointIndex in
+            self?.beginCut(at: pointIndex)
+        }
+        dataProvider.onCutPointSelected = { [weak self] pointIndex in
+            self?.selectCutEnd(at: pointIndex, scrollsToPoint: true)
         }
         dataProvider.onApproximationApplied = { [weak self] in
             self?.handleApproximationApplied()
@@ -655,6 +689,33 @@ final class PlanRouteScrollableViewController: OABaseScrollableHudViewController
         ])
     }
 
+    private func setupCutPanel() {
+        cutPanelView.isHidden = true
+        cutPanelView.onCancel = { [weak self] in
+            self?.endCut()
+        }
+        cutPanelView.onCut = { [weak self] in
+            self?.applyCut()
+        }
+        cutPanelView.translatesAutoresizingMaskIntoConstraints = false
+        sheetView.addSubview(cutPanelView)
+        let summaryView = cutPanelView.summaryView
+        let buttonsView = cutPanelView.buttonsView
+        NSLayoutConstraint.activate([
+            cutPanelView.topAnchor.constraint(equalTo: topPartView.topAnchor),
+            cutPanelView.leadingAnchor.constraint(equalTo: sheetView.leadingAnchor),
+            cutPanelView.trailingAnchor.constraint(equalTo: sheetView.trailingAnchor),
+            cutPanelView.bottomAnchor.constraint(equalTo: tabContainerView.topAnchor),
+            summaryView.topAnchor.constraint(equalTo: topPartView.topAnchor),
+            summaryView.bottomAnchor.constraint(equalTo: topPartView.bottomAnchor),
+            summaryView.leadingAnchor.constraint(equalTo: topPartView.leadingAnchor),
+            summaryView.trailingAnchor.constraint(equalTo: topPartView.trailingAnchor),
+            buttonsView.leadingAnchor.constraint(equalTo: segmentControl.leadingAnchor),
+            buttonsView.trailingAnchor.constraint(equalTo: segmentControl.trailingAnchor),
+            buttonsView.centerYAnchor.constraint(equalTo: segmentControl.centerYAnchor)
+        ])
+    }
+
     private func setupSegmentControl() {
         segmentControl.removeAllSegments()
         for (index, tab) in tabs.enumerated() {
@@ -799,7 +860,7 @@ final class PlanRouteScrollableViewController: OABaseScrollableHudViewController
             : [.layerMinXMinYCorner, .layerMaxXMinYCorner]
         grabberView.isHidden = sidePanelLayout || isApproximationChildVisible
         sheetPanRecognizer?.isEnabled = !sidePanelLayout
-        bottomToolbar.isHidden = sidePanelLayout
+        bottomToolbar.isHidden = sidePanelLayout || cut != nil
         topToolbar.showsGradient = !sidePanelLayout
         tabContainerView.alpha = sidePanelLayout || isContentVisible(in: sheetState) ? 1 : 0
         updateMapToolbarVisibility()
@@ -863,8 +924,8 @@ final class PlanRouteScrollableViewController: OABaseScrollableHudViewController
     }
 
     private func updateMapToolbarVisibility() {
-        mapToolbar.isHidden = !usesSidePanelLayout || pointEditingView != nil || approximationNavigationController != nil
-        routeTypeButton.isHidden = approximationNavigationController != nil
+        mapToolbar.isHidden = !usesSidePanelLayout || pointEditingView != nil || cut != nil || approximationNavigationController != nil
+        routeTypeButton.isHidden = approximationNavigationController != nil || cut != nil
             || (!usesSidePanelLayout && sheetState == .fullScreen)
     }
 
@@ -1025,6 +1086,59 @@ final class PlanRouteScrollableViewController: OABaseScrollableHudViewController
         pointEditingHeight = nil
         updateMapToolbarVisibility()
         setState(.initial, animated: true)
+    }
+
+    private func beginCut(at index: Int) {
+        segmentControl.selectedSegmentIndex = tabs.firstIndex(of: .route) ?? segmentControl.selectedSegmentIndex
+        selectTab(.route)
+        cut = PlanRouteCut(startIndex: index)
+        updateCutMode()
+        if !usesSidePanelLayout, sheetState == .initial {
+            setState(.expanded, animated: false)
+        }
+        routeTabViewController?.view.layoutIfNeeded()
+        routeTabViewController?.scrollToPoint(at: index)
+    }
+
+    private func selectCutEnd(at index: Int, scrollsToPoint: Bool) {
+        guard let cut, index != cut.startIndex else { return }
+        self.cut?.endIndex = index
+        updateCutSelection()
+        if scrollsToPoint {
+            routeTabViewController?.scrollToPoint(at: index)
+        }
+    }
+
+    private func applyCut() {
+        guard let removedRange = cut?.removedRange else { return }
+        endCut()
+        dataProvider.cutPoints(removedRange)
+    }
+
+    private func endCut() {
+        cut = nil
+        updateCutMode()
+    }
+
+    private func updateCutMode() {
+        let isActive = cut != nil
+        dataProvider.isCutModeActive = isActive
+        cutPanelView.isHidden = !isActive
+        topPartView.isHidden = isActive
+        segmentControl.isHidden = isActive
+        bottomToolbar.isHidden = isActive || usesSidePanelLayout
+        topToolbar.isSaveButtonVisible = !isActive
+        topToolbar.isOptionsButtonVisible = !isActive
+        crosshairView.isHidden = isActive
+        updateMapToolbarVisibility()
+        updateCutSelection()
+        refreshMapControls()
+    }
+
+    private func updateCutSelection() {
+        routeTabViewController?.cut = cut
+        dataProvider.showCutPreview(cut?.removedRange)
+        cutPanelView.configure(title: cutTitle, isCutEnabled: cut?.removedRange != nil)
     }
 
     private func presentChangeRouteType(before pointIndex: Int) {
@@ -1326,6 +1440,9 @@ final class PlanRouteScrollableViewController: OABaseScrollableHudViewController
             routeVC.onPointSelected = { [weak self] point, _, _ in
                 self?.dataProvider.showPointOptions(at: point.index)
             }
+            routeVC.onCutPointSelected = { [weak self] index in
+                self?.selectCutEnd(at: index, scrollsToPoint: false)
+            }
             routeVC.onChangeRouteType = { [weak self] context in
                 self?.presentSettingsForContext(context)
             }
@@ -1389,6 +1506,10 @@ final class PlanRouteScrollableViewController: OABaseScrollableHudViewController
 
     private func handleClose() {
         guard !isClosing, !isSaving, presentedViewController == nil else { return }
+        guard cut == nil else {
+            endCut()
+            return
+        }
         guard dataProvider.hasChanges else {
             hide()
             return

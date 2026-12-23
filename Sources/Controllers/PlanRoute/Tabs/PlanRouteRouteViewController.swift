@@ -37,6 +37,13 @@ final class PlanRouteRouteViewController: UIViewController, PlanRouteTabContent 
     var onChangeRouteType: ((SegmentRouteContext) -> Void)?
     var onSaveSegment: (([Int]) -> Void)?
     var onContinueRoute: (() -> Void)?
+    var onCutPointSelected: ((Int) -> Void)?
+    var cut: PlanRouteCut? {
+        didSet {
+            guard isViewLoaded, cut != oldValue else { return }
+            updateCut(modeChanged: (cut == nil) != (oldValue == nil))
+        }
+    }
 
     private let tableView = UITableView(frame: .zero, style: .insetGrouped)
     private var sections: [SectionModel] = []
@@ -87,6 +94,29 @@ final class PlanRouteRouteViewController: UIViewController, PlanRouteTabContent 
         lastContentSignature = signature
         sections = buildSections(with: segments)
         tableView.reloadData()
+    }
+
+    func scrollToPoint(at index: Int) {
+        for (section, model) in sections.enumerated() {
+            guard let row = model.rows.firstIndex(where: {
+                if case let .point(point, _) = $0 { return point.index == index }
+                return false
+            }) else { continue }
+            let indexPath = IndexPath(row: row, section: section)
+            let visibleBounds = tableView.bounds.inset(by: tableView.adjustedContentInset)
+            guard !visibleBounds.contains(tableView.rectForRow(at: indexPath)) else { return }
+            tableView.scrollToRow(at: indexPath, at: .middle, animated: true)
+            return
+        }
+    }
+
+    private func updateCut(modeChanged: Bool) {
+        if modeChanged {
+            tableView.setEditing(cut == nil, animated: false)
+            rebuildSections()
+        } else {
+            tableView.reconfigureRows(at: tableView.indexPathsForVisibleRows ?? [])
+        }
     }
 
     private func setupTableView() {
@@ -157,7 +187,7 @@ final class PlanRouteRouteViewController: UIViewController, PlanRouteTabContent 
                                        headerMenu: nil,
                                        rows: [.empty, .continueRoute],
                                        isStartNewSegment: false))
-        } else if dataSource?.canStartNewSegment ?? false {
+        } else if cut == nil, dataSource?.canStartNewSegment ?? false {
             result.append(SectionModel(headerTitle: nil,
                                        headerSubtitle: nil,
                                        headerMenu: nil,
@@ -249,7 +279,8 @@ final class PlanRouteRouteViewController: UIViewController, PlanRouteTabContent 
     }
 
     private func routeRows(_ rows: [Row], for segment: PlanRouteSegment) -> [Row] {
-        guard dataSource?.pendingEmptySegmentIndex == nil,
+        guard cut == nil,
+              dataSource?.pendingEmptySegmentIndex == nil,
               segment.index == dataSource?.routeSegments.last?.index else { return rows }
         return rows + [.continueRoute]
     }
@@ -429,7 +460,7 @@ extension PlanRouteRouteViewController: UITableViewDataSource {
                            distanceText: formattedDistance(group.distance),
                            icon: mode?.getIcon() ?? .icCustomStraightLine,
                            tintColor: mode?.getProfileColor() ?? .buttonAccentsBlue,
-                           menu: makeGroupMenu(for: group, in: segment))
+                           menu: cut == nil ? makeGroupMenu(for: group, in: segment) : nil)
             return cell
         case let .point(point, color):
             guard let cell = tableView.dequeueReusableCell(withIdentifier: PlanRoutePointCell.reuseIdentifier, for: indexPath) as? PlanRoutePointCell else {
@@ -451,7 +482,8 @@ extension PlanRouteRouteViewController: UITableViewDataSource {
             }
             cell.configure(with: point,
                            tintColor: color,
-                           separatorStyle: separatorStyle)
+                           separatorStyle: separatorStyle,
+                           cutRole: cut?.role(of: point.index))
             cell.onDelete = { [weak self] in
                 self?.deletePoint(at: point.index)
             }
@@ -478,13 +510,19 @@ extension PlanRouteRouteViewController: UITableViewDelegate {
         guard let header = tableView.dequeueReusableHeaderFooterView(withIdentifier: PlanRouteSegmentHeaderView.reuseIdentifier) as? PlanRouteSegmentHeaderView else {
             return nil
         }
-        header.configure(title: title, subtitle: sections[section].headerSubtitle, menu: sections[section].headerMenu)
+        header.configure(title: title, subtitle: sections[section].headerSubtitle, menu: cut == nil ? sections[section].headerMenu : nil)
         return header
     }
 
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
         let section = sections[indexPath.section]
+        guard cut == nil else {
+            if section.rows.indices.contains(indexPath.row), case let .point(point, _) = section.rows[indexPath.row] {
+                onCutPointSelected?(point.index)
+            }
+            return
+        }
         if section.isStartNewSegment {
             startNewSegment()
             return

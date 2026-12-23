@@ -1710,6 +1710,9 @@
 "add_point_after" = "Add point after";
 "trim_before" = "Trim before this point";
 "trim_after" = "Trim after this point";
+"plan_route_cut_from" = "Cut from this point";
+"plan_route_cut" = "Cut";
+"plan_route_cut_hint" = "Tap the last point to remove";
 "change_route_type_before" = "Change route type before this point";
 "change_route_type_after" = "Change route type after this point";
 "delete_point" = "Delete Point";

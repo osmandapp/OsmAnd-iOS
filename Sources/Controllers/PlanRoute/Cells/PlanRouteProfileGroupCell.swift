@@ -38,12 +38,13 @@ final class PlanRouteProfileGroupCell: UITableViewCell {
         updateLabelsLayout()
     }
 
-    func configure(title: String, distanceText: String, icon: UIImage?, tintColor: UIColor, menu: UIMenu) {
+    func configure(title: String, distanceText: String, icon: UIImage?, tintColor: UIColor, menu: UIMenu?) {
         iconView.image = icon?.withRenderingMode(.alwaysTemplate)
         iconView.tintColor = tintColor
         titleLabel.text = title
         distanceLabel.text = distanceText
         optionsButton.menu = menu
+        optionsButton.isHidden = menu == nil
         distanceLabel.isAccessibilityElement = false
         titleLabel.accessibilityLabel = [title, distanceText].joined(separator: ", ")
     }

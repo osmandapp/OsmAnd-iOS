@@ -16,6 +16,7 @@
 
 - (void) onMovePoint:(NSInteger)point;
 - (void) onClearPoints:(EOAClearPointsMode)mode;
+- (void) onCutPoints;
 - (void) onAddPoints:(EOAAddPointMode)type;
 - (void) onDeletePoint;
 

@@ -20,11 +20,11 @@ final class OpeningHoursRowBehavior: DefaultPoiAdditionalRowBehaviour {
             let caption = String(format: localizedString("ltr_or_rtl_combine_via_colon"), title, checkDate)
             let text = NSMutableAttributedString(string: formattedValue, attributes: [
                 .font: UIFont.preferredFont(forTextStyle: .subheadline),
-                .foregroundColor: UIColor.textColorPrimary
+                .foregroundColor: UIColor.label
             ])
             text.append(NSAttributedString(string: "\n" + caption, attributes: [
                 .font: UIFont.preferredFont(forTextStyle: .footnote),
-                .foregroundColor: UIColor.textColorSecondary
+                .foregroundColor: UIColor.secondaryLabel
             ]))
             collapsableView.label.attributedText = text
         }

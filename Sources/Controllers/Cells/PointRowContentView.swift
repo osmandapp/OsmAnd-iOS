@@ -28,11 +28,11 @@ struct PointSecondaryContent {
         self.isDateFirst = isDateFirst
     }
     
-    func attributedText(separatorColor: UIColor = .textColorSecondary) -> NSAttributedString? {
+    func attributedText(separatorColor: UIColor = .secondaryLabel) -> NSAttributedString? {
         let font = UIFont.scaledSystemFont(ofSize: PointContentConfiguration.secondaryTextSize)
         let directionAttributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: directionColor ?? UIColor.textColorDirectionActive]
         let directionIconColor = directionColor ?? UIColor.iconColorDirectionActive
-        let secondaryAttributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: UIColor.textColorSecondary]
+        let secondaryAttributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: UIColor.secondaryLabel]
         let separatorAttributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: separatorColor]
         let result = NSMutableAttributedString()
         if isDateFirst {
@@ -120,14 +120,14 @@ struct PointContentConfiguration: UIContentConfiguration {
 
     static func backgroundConfiguration() -> UIBackgroundConfiguration {
         var configuration = UIBackgroundConfiguration.listGroupedCell()
-        configuration.backgroundColor = .groupBg
+        configuration.backgroundColor = .secondarySystemGroupedBackground
         return configuration
     }
 
     static func backgroundConfiguration(for state: UICellConfigurationState) -> UIBackgroundConfiguration {
         var configuration = UIBackgroundConfiguration.listGroupedCell().updated(for: state)
         if !state.isHighlighted && !state.isSelected {
-            configuration.backgroundColor = .groupBg
+            configuration.backgroundColor = .secondarySystemGroupedBackground
         }
         return configuration
     }
@@ -209,7 +209,7 @@ private final class PointRowContentView: UIView, UIContentView, PrimaryTextLayou
         rowContentView.translatesAutoresizingMaskIntoConstraints = false
         addSubview(rowContentView)
 
-        plateView.backgroundColor = .imagePlaceholderBg
+        plateView.backgroundColor = .quaternarySystemFill
         plateView.layer.cornerRadius = PointContentConfiguration.plateCornerRadius
         plateView.layer.cornerCurve = .continuous
         plateView.clipsToBounds = true
@@ -277,11 +277,11 @@ private final class PointRowContentView: UIView, UIContentView, PrimaryTextLayou
             applyImage(configuration.imageURL)
         }
         content.text = configuration.title
-        content.textProperties.color = configuration.isVisible ? .textColorPrimary : .textColorSecondary
+        content.textProperties.color = configuration.isVisible ? .label : .secondaryLabel
         content.textProperties.font = titleFont(isVisible: configuration.isVisible)
         content.textProperties.numberOfLines = 2
         content.secondaryAttributedText = Self.secondaryText(for: configuration)
-        content.secondaryTextProperties.color = .textColorSecondary
+        content.secondaryTextProperties.color = .secondaryLabel
         content.secondaryTextProperties.numberOfLines = Self.hasRouteDetails(configuration) ? 2 : 1
         rowContentView.configuration = content
     }
@@ -293,7 +293,7 @@ private final class PointRowContentView: UIView, UIContentView, PrimaryTextLayou
     private static func secondaryText(for configuration: PointContentConfiguration) -> NSAttributedString? {
         let secondaryText = configuration.secondaryContent?.attributedText()
         let attributes: [NSAttributedString.Key: Any] = [.font: UIFont.scaledSystemFont(ofSize: PointContentConfiguration.secondaryTextSize),
-                                                         .foregroundColor: UIColor.textColorSecondary]
+                                                         .foregroundColor: UIColor.secondaryLabel]
         guard let detailsText = PoiRouteStatistics.detailsText(statistics: configuration.routeStatistics,
                                                                address: configuration.routeAddress,
                                                                attributes: attributes) else { return secondaryText }

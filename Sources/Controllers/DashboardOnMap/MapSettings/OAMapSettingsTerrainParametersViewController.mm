@@ -400,7 +400,7 @@ static const NSInteger kElevationMaxMeters = 2000;
             kCellKeyKey: @"coordinatesGridColor",
             kCellTypeKey: OASimpleTableViewCell.reuseIdentifier,
             kCellTitleKey: OALocalizedString(@"shared_string_color"),
-            @"tintTitle": [UIColor colorNamed:ACColorNameTextColorPrimary]
+            @"tintTitle": UIColor.labelColor
         }];
         [topSection addRowFromDictionary:@{
             kCellKeyKey: @"color_day_night",
@@ -1014,7 +1014,7 @@ static const NSInteger kElevationMaxMeters = 2000;
         OAValueTableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:[OAValueTableViewCell reuseIdentifier]];
         [cell leftIconVisibility:NO];
         [cell descriptionVisibility:NO];
-        cell.valueLabel.textColor = [UIColor colorNamed:ACColorNameTextColorPrimary];
+        cell.valueLabel.textColor = UIColor.labelColor;
         cell.selectionStyle = UITableViewCellSelectionStyleNone;
         cell.titleLabel.text = item.title;
         cell.valueLabel.text = [item stringForKey:@"value"];
@@ -1119,7 +1119,7 @@ static const NSInteger kElevationMaxMeters = 2000;
     {
         SegmentTextTableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:SegmentTextTableViewCell.reuseIdentifier];
         cell.selectionStyle = UITableViewCellSelectionStyleNone;
-        cell.backgroundColor = [UIColor colorNamed:ACColorNameGroupBg];
+        cell.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
         cell.separatorInset = UIEdgeInsetsMake(0., CGFLOAT_MAX, 0., 0.);
         [cell setSegmentedControlBottomSpacing:8.0];
         [cell configureSegmentedControlWithTitles:@[OALocalizedString(@"day"), OALocalizedString(@"daynight_mode_night")] selectedSegmentIndex:_settings.isAppMapNightMode ? 1 : 0 selectedTitles:nil];

@@ -221,14 +221,14 @@ final class SearchHistoryViewController: OABaseNavbarViewController {
                 cell.configure(title: localizedString("history_is_turned_off"),
                                description: localizedString("search_and_navigation_history_disabled_descr"),
                                icon: .icCustomHistoryDisabled48,
-                               iconTint: .iconColorDefault,
+                               iconTint: .secondaryLabel,
                                actionTitle: localizedString("open_history_settings"),
                                action: { [weak self] in self?.openHistorySettings() })
             } else {
                 cell.configure(title: localizedString("nothing_found"),
                                description: "",
                                icon: .icCustomSearch,
-                               iconTint: .iconColorDefault)
+                               iconTint: .secondaryLabel)
             }
             return cell
         }

@@ -135,17 +135,17 @@ final class DownloadMapProgressViewController: OABaseButtonsViewController, OATi
             let cell = tableView.dequeueReusableCell(withIdentifier: OADownloadProgressBarCell.reuseIdentifier, for: indexPath) as! OADownloadProgressBarCell
             cell.selectionStyle = .none
             cell.separatorInset = .zero
-            cell.backgroundColor = .groupBg
+            cell.backgroundColor = .secondarySystemGroupedBackground
             cell.showLabels(true)
             if isFinished {
                 cell.progressStatusLabel.text = localizedString(failedTiles > 0 ? "download_complete_with_errors" : "download_complete")
             } else {
                 cell.progressStatusLabel.text = localizedString("downloading")
             }
-            cell.progressStatusLabel.textColor = .textColorPrimary
-            cell.progressValueLabel.textColor = .textColorPrimary
+            cell.progressStatusLabel.textColor = .label
+            cell.progressValueLabel.textColor = .label
             cell.progressBarView.progressTintColor = .iconColorActive
-            cell.progressBarView.trackTintColor = .customSeparator
+            cell.progressBarView.trackTintColor = .separator
             let progress = numberOfTiles > 0 ? Double(downloadedTiles) / Double(numberOfTiles) : 1
             cell.progressValueLabel.text = "\(Int(progress * 100))%"
             cell.progressBarView.progress = Float(progress)
@@ -154,11 +154,11 @@ final class DownloadMapProgressViewController: OABaseButtonsViewController, OATi
         
         let cell = tableView.dequeueReusableCell(withIdentifier: OAValueTableViewCell.reuseIdentifier, for: indexPath) as! OAValueTableViewCell
         cell.selectionStyle = .none
-        cell.backgroundColor = .groupBg
+        cell.backgroundColor = .secondarySystemGroupedBackground
         cell.leftIconVisibility(false)
         cell.descriptionVisibility(false)
         cell.titleLabel.text = item.title
-        cell.titleLabel.textColor = .textColorPrimary
+        cell.titleLabel.textColor = .label
         cell.accessibilityTraits = item.key == RowKey.retry.rawValue ? .button : []
         if item.key == RowKey.failedTiles.rawValue {
             cell.valueLabel.attributedText = nil
@@ -174,14 +174,14 @@ final class DownloadMapProgressViewController: OABaseButtonsViewController, OATi
         }
 
         let done = item.key == RowKey.numberOfTiles.rawValue ? "\(downloadedTiles)" : ByteCountFormatter.string(fromByteCount: Int64(downloadedTiles) * estimatedTileSize, countStyle: .file)
-        let value = NSMutableAttributedString(string: done, attributes: [.foregroundColor: UIColor.textColorPrimary])
-        value.append(NSAttributedString(string: item.descr ?? "", attributes: [.foregroundColor: UIColor.textColorSecondary]))
+        let value = NSMutableAttributedString(string: done, attributes: [.foregroundColor: UIColor.label])
+        value.append(NSAttributedString(string: item.descr ?? "", attributes: [.foregroundColor: UIColor.secondaryLabel]))
         cell.valueLabel.attributedText = value
         return cell
     }
     
     override func tableView(_ tableView: UITableView, willDisplayFooterView view: UIView, forSection section: Int) {
-        (view as? UITableViewHeaderFooterView)?.textLabel?.textColor = .textColorSecondary
+        (view as? UITableViewHeaderFooterView)?.textLabel?.textColor = .secondaryLabel
     }
     
     override func onRowSelected(_ indexPath: IndexPath) {

@@ -63,7 +63,7 @@ final class CollapsableCardsView: OACollapsableView {
     // swiftlint:enable all
     private let loadingIndicator: UIActivityIndicatorView = {
         let indicator = UIActivityIndicatorView(style: .large)
-        indicator.color = .textColorSecondary
+        indicator.color = .secondaryLabel
         indicator.hidesWhenStopped = true
         indicator.translatesAutoresizingMaskIntoConstraints = false
         return indicator

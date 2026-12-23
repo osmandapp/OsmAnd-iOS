@@ -240,7 +240,7 @@ final class QuickSearchResultsTableController: OAQuickSearchTableController {
                                                                                        trailingText: OAQuickSearchTableController.addressDescription(for: result)),
                                                     address: OAQuickSearchTableController.distanceToCity(for: result),
                                                     alternateTitle: Self.alternateTitle(for: result, title: title),
-                                                    iconTintColor: .iconColorSecondary)
+                                                    iconTintColor: .secondaryLabel)
         configuration.secondaryNumberOfLines = 2
         return configuration
     }
@@ -279,7 +279,7 @@ final class QuickSearchResultsTableController: OAQuickSearchTableController {
                                        icon: .icCustomTrip,
                                        secondaryContent: secondaryContent,
                                        address: dataItem.nearestCity,
-                                       iconTintColor: isVisible ? .iconColorActive : .iconColorDefault,
+                                       iconTintColor: isVisible ? .iconColorActive : .secondaryLabel,
                                        routeStatistics: Self.trackStatistics(for: dataItem))
     }
 
@@ -314,7 +314,7 @@ final class QuickSearchResultsTableController: OAQuickSearchTableController {
         } else {
             secondaryContent = PointSecondaryContent(formattedDistance: nil, direction: 0, address: region?.superregion?.localizedName, date: nil, trailingText: size)
         }
-        let description = secondaryContent.attributedText(separatorColor: .textColorTertiary)
+        let description = secondaryContent.attributedText(separatorColor: .tertiaryLabel)
         cell.titleLabel.font = .preferredFont(forTextStyle: .headline)
         cell.titleLabel.numberOfLines = 2
         cell.descriptionLabel.numberOfLines = 1

@@ -159,7 +159,7 @@ final class SearchPlacesOnMapViewController: OABaseScrollableHudViewController {
         let nibTableView: UITableView = tableView
         let table = UITableView(frame: nibTableView.frame, style: .insetGrouped)
         table.autoresizingMask = nibTableView.autoresizingMask
-        table.backgroundColor = .viewBg
+        table.backgroundColor = .systemGroupedBackground
         table.separatorColor = SeparatorAppearance.color
         table.tintColor = .iconColorActive
         table.rowHeight = UITableView.automaticDimension
@@ -181,12 +181,12 @@ final class SearchPlacesOnMapViewController: OABaseScrollableHudViewController {
     private func makeEmptyView() -> UIView {
         let container = UIView()
         let iconView = UIImageView(image: UIImage(resource: .icCustomDesert).withRenderingMode(.alwaysTemplate))
-        iconView.tintColor = .iconColorDefault
+        iconView.tintColor = .secondaryLabel
         iconView.contentMode = .center
         iconView.setContentHuggingPriority(.required, for: .horizontal)
         let label = UILabel()
         label.text = localizedString("no_places_available")
-        label.textColor = .textColorPrimary
+        label.textColor = .label
         label.font = .preferredFont(forTextStyle: .body)
         label.adjustsFontForContentSizeCategory = true
         label.numberOfLines = 0

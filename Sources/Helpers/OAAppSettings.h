@@ -1232,6 +1232,7 @@ typedef NS_ENUM(NSInteger, EOAWikiDataSourceType)
 @property (nonatomic) OACommonBoolean *gpxCalculateRtept;
 @property (nonatomic) OACommonBoolean *gpxRouteCalc;
 @property (nonatomic) OACommonInteger *gpxRouteSegment;
+@property (nonatomic) OACommonInteger *gpxRouteTrack;
 @property (nonatomic) OACommonBoolean *showStartFinishIcons;
 @property (nonatomic) OACommonBoolean *voiceMute;
 @property (nonatomic) OACommonBoolean *pauseSpokenAudio;

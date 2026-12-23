@@ -62,7 +62,7 @@ struct PrecalculatedRouteDirection;
 
 @end
 
-@class OASWptPt, OARouteDirectionInfo, OARouteCalculationParams, OASRouteSegmentResult;
+@class OASWptPt, OASTrack, OARouteDirectionInfo, OARouteCalculationParams, OASRouteSegmentResult;
 
 @interface OAGPXRouteParams : NSObject
 
@@ -98,6 +98,7 @@ struct PrecalculatedRouteDirection;
 @property (nonatomic) BOOL useIntermediatePointsRTE;
 @property (nonatomic) BOOL connectPointsStraightly;
 @property (nonatomic) NSInteger selectedSegment;
+@property (nonatomic) NSInteger selectedTrack;
 @property (nonatomic) OAGpxApproximationParams *approximationParams;
 
 - (instancetype)initWithDoc:(OASGpxFile *)document;
@@ -107,6 +108,8 @@ struct PrecalculatedRouteDirection;
 - (NSArray<CLLocation *> *) getPoints;
 - (NSArray<OASimulatedLocation *> *)getSimulatedLocations;
 - (void)setApproximationParams:(OAGpxApproximationParams *)approximationParams;
+- (nullable OASTrack *)trackToFollow;
+- (OASGpxFile *)fileToFollow;
 
 @end
 

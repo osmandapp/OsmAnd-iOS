@@ -251,6 +251,7 @@ static NSString * const gpxRouteCalcOsmandPartsKey = @"gpxRouteCalcOsmandParts";
 static NSString * const gpxCalculateRteptKey = @"gpxCalculateRtept";
 static NSString * const gpxRouteCalcKey = @"gpxRouteCalc";
 static NSString * const gpxRouteSegmentKey = @"gpxRouteSegment";
+static NSString * const gpxRouteTrackKey = @"gpxRouteTrack";
 static NSString * const showStartFinishIconsKey = @"showStartFinishIcons";
 static NSString * const useOsmLiveForRoutingKey = @"useOsmLiveForRouting";
 
@@ -6939,12 +6940,14 @@ static NSString *kOfflineKey = @"OFFLINE";
         _gpxCalculateRtept = [[[OACommonBoolean withKey:gpxCalculateRteptKey defValue:YES] makeGlobal] makeShared];
         _gpxRouteCalc = [[[OACommonBoolean withKey:gpxRouteCalcKey defValue:NO] makeGlobal] makeShared];
         _gpxRouteSegment = [[[OACommonInteger withKey:gpxRouteSegmentKey defValue:-1] makeGlobal] makeShared];
+        _gpxRouteTrack = [[[OACommonInteger withKey:gpxRouteTrackKey defValue:-1] makeGlobal] makeShared];
         _showStartFinishIcons = [[[OACommonBoolean withKey:showStartFinishIconsKey defValue:YES] makeGlobal] makeShared];
 
         [_globalPreferences setObject:_gpxRouteCalcOsmandParts forKey:@"gpx_routing_calculate_osmand_route"];
         [_globalPreferences setObject:_gpxCalculateRtept forKey:@"gpx_routing_calculate_rtept"];
         [_globalPreferences setObject:_gpxRouteCalc forKey:@"calc_gpx_route"];
         [_globalPreferences setObject:_gpxRouteSegment forKey:@"gpx_route_segment"];
+        [_globalPreferences setObject:_gpxRouteTrack forKey:@"gpx_route_track"];
         [_globalPreferences setObject:_showStartFinishIcons forKey:@"show_start_finish_icons"];
 
         _voiceMute = [OACommonBoolean withKey:voiceMuteKey defValue:NO];

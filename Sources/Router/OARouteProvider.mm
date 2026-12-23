@@ -276,7 +276,7 @@ static NSString *RouteCalculationErrorMessage(const std::exception &exception)
 
 - (OAGPXRouteParams *) prepareGPXFile:(OAGPXRouteParamsBuilder *)builder
 {
-    _gpxFile = builder.file;
+    _gpxFile = [builder fileToFollow];
     _reverse = builder.reverse;
     _approximationParams = builder.approximationParams;
     self.passWholeRoute = builder.passWholeRoute;
@@ -398,6 +398,7 @@ static NSString *RouteCalculationErrorMessage(const std::exception &exception)
     self = [super init];
     if (self) {
         _file = document;
+        _selectedTrack = -1;
         _leftSide = [OADrivingRegion isLeftHandDriving:[[OAAppSettings sharedManager].drivingRegion get]];
     }
     return self;
@@ -416,6 +417,7 @@ static NSString *RouteCalculationErrorMessage(const std::exception &exception)
         _connectPointsStraightly = params.connectPointsStraightly;
         _useIntermediatePointsRTE = params.useIntermediatePointsRTE;
         _selectedSegment = OAAppSettings.sharedManager.gpxRouteSegment.get;
+        _selectedTrack = -1;
         _approximationParams = params.approximationParams;
     }
     return self;
@@ -452,6 +454,40 @@ static NSString *RouteCalculationErrorMessage(const std::exception &exception)
 - (void)setApproximationParams:(OAGpxApproximationParams *)approximationParams
 {
     _approximationParams = approximationParams;
+}
+
+- (OASTrack *)trackToFollow
+{
+    NSArray<OASTrack *> *tracks = [_file getTracksIncludeGeneralTrack:NO];
+    return _selectedTrack >= 0 && _selectedTrack < (NSInteger) tracks.count ? tracks[_selectedTrack] : nil;
+}
+
+- (OASGpxFile *)fileToFollow
+{
+    OASTrack *selected = [self trackToFollow];
+    if (!selected)
+        return _file;
+
+    OASGpxFile *trackFile = [[OASGpxFile alloc] initWithAuthor:_file.author];
+    trackFile.path = _file.path;
+    [trackFile addPointsCollection:[_file getPointsList]];
+    [trackFile.tracks addObject:selected];
+
+    // <rte> elements are matched to the non-empty segments of the file by index
+    NSArray<OASRoute *> *routes = _file.routes;
+    NSInteger segmentIndex = 0;
+    for (OASTrack *track in [_file getTracksIncludeGeneralTrack:NO])
+    {
+        for (OASTrkSegment *segment in track.segments)
+        {
+            if (segment.points.count == 0)
+                continue;
+            if (track == selected && segmentIndex < (NSInteger) routes.count)
+                [trackFile.routes addObject:routes[segmentIndex]];
+            segmentIndex++;
+        }
+    }
+    return trackFile;
 }
 
 @end

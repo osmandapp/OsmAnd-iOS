@@ -383,6 +383,26 @@ static NSMutableSet<NSString *> *OAGPXCityResourceIdsWithAddressData()
     return distance;
 }
 
++ (long)getTrackTime:(OASTrack *)track
+{
+    long time = 0;
+    for (OASTrkSegment *segment in track.segments)
+    {
+        long segmentTime = [self getSegmentTime:segment];
+        if (segmentTime > 1)
+            time += segmentTime;
+    }
+    return time;
+}
+
++ (double)getTrackDistance:(OASTrack *)track
+{
+    double distance = 0;
+    for (OASTrkSegment *segment in track.segments)
+        distance += [self getSegmentDistance:segment];
+    return distance;
+}
+
 + (NSArray<OASGpxDataItem *> *)sortedGPXDataItems
 {
     NSMutableArray<OASGpxDataItem *> *list = [[OAGPXDatabase.sharedDb getDataItems] mutableCopy];
@@ -1287,6 +1307,11 @@ updatedTrackItemСallback:(void (^_Nullable)(OASTrackItem *updatedTrackItem))upd
             : segment.name;
     NSString *segmentString = OALocalizedString(@"gpx_selection_segment_title");
     return [NSString stringWithFormat:OALocalizedString(@"ltr_or_rtl_combine_via_space"), segmentString, segmentName];
+}
+
++ (NSString *)getTrackName:(OASGpxFile *)gpxFile track:(OASTrack *)track
+{
+    return track.name.length > 0 ? track.name : [self getTrackTitle:gpxFile track:track];
 }
 
 + (NSString *)getTrackTitle:(OASGpxFile *)gpxFile track:(OASTrack *)track

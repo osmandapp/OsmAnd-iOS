@@ -1547,9 +1547,15 @@ typedef NS_ENUM(NSInteger, EOARouteInfoMenuState)
                 if (fileName.length == 0)
                     fileName = OALocalizedString(@"shared_string_gpx_track");
                 
-                if (gpx.getNonEmptySegmentsCount > 1 && gpxParams != nil && gpxParams.selectedSegment != -1)
+                NSInteger segmentsCount = [gpx getNonEmptyTrkSegmentsRoutesOnly:NO].count;
+                OASTrack *track = [gpxParams trackToFollow];
+                if (track)
                 {
-                    fileName = [NSString stringWithFormat:@"%@, %@", [NSString stringWithFormat:OALocalizedString(@"ltr_or_rtl_combine_via_of"), [NSNumberFormatter localizedCount:@(gpxParams.selectedSegment + 1)], [NSNumberFormatter localizedCount:@(gpx.getNonEmptySegmentsCount)]], fileName];
+                    fileName = [NSString stringWithFormat:@"%@, %@", [OAGPXUIHelper getTrackName:gpx track:track], fileName];
+                }
+                else if (segmentsCount > 1 && gpxParams.selectedSegment != -1)
+                {
+                    fileName = [NSString stringWithFormat:@"%@, %@", [NSString stringWithFormat:OALocalizedString(@"ltr_or_rtl_combine_via_of"), [NSNumberFormatter localizedCount:@(gpxParams.selectedSegment + 1)], [NSNumberFormatter localizedCount:@(segmentsCount)]], fileName];
                 }
                 
                 cell.finishPoint = NO;

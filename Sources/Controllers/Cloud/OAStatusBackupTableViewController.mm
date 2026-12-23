@@ -299,7 +299,7 @@
                 {
                     if (!filesByName[key].remoteFile)
                     {
-                        OARemoteFile *remoteFile = _backupHelper.backup.remoteFiles[key];
+                        OARemoteFile *remoteFile = [self getObjectOfAnyForm:_backupHelper.backup.remoteFiles key:key];
                         if (remoteFile)
                             filesByName[key].remoteFile = remoteFile;
                     }
@@ -338,7 +338,7 @@
                 {
                     if (!filesByName[key].localFile)
                     {
-                        OALocalFile *localFile = _backupHelper.backup.localFiles[key];
+                        OALocalFile *localFile = [self getObjectOfAnyForm:_backupHelper.backup.localFiles key:key];
                         if (localFile)
                             filesByName[key].localFile = localFile;
                     }
@@ -622,8 +622,14 @@
 
 - (NSString *)getDescriptionForItemType:(EOASettingsItemType)type fileName:(NSString *)fileName summary:(NSString *)summary
 {
-    OAUploadedFileInfo *info = [[OABackupDbHelper sharedDatabase] getUploadedFileInfo:[OASettingsItemType typeName:type] name:fileName];
+    OAUploadedFileInfo *info = [[OABackupDbHelper sharedDatabase] getUploadedFileInfoOfAnyForm:[OASettingsItemType typeName:type] name:fileName];
     return [self generateTimeString:info.uploadTime summary:summary];
+}
+
+// The same name can be NFD on disk and NFC in the Cloud
+- (id)getObjectOfAnyForm:(NSDictionary<NSString *, id> *)map key:(NSString *)key
+{
+    return map[key] ?: map[key.precomposedStringWithCanonicalMapping] ?: map[key.decomposedStringWithCanonicalMapping];
 }
 
 - (void (^_Nonnull)(NSString * _Nonnull message, NSString * _Nonnull details))showErrorToast

@@ -4528,6 +4528,8 @@
 "terrain_shadows_description" = "Live shading of the 3D relief. Lower values give lighter shadows.";
 "terrain_shadows_footer" = "Live shading of the 3D relief. Always on with 3D Relief, except with Hillshade.";
 "terrain_shadows_hillshade_footer" = "Terrain shadows are off while Terrain shows Hillshade: Hillshade already shades the relief.";
+"sun_light_live" = "Live";
+"sun_light_manual" = "Manual";
 
 "routing_attr_hazmat_category_usa_7_name" = "Radioactive Substances";
 "rendering_attr_padusDisplayMode_name" = "Public lands display mode";

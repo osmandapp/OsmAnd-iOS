@@ -768,7 +768,7 @@
     if ([key isEqualToString:@"3d_relief"] && [plugin.enable3dMapsPref get])
         return [NSString stringWithFormat:OALocalizedString(@"ltr_or_rtl_combine_via_space"), OALocalizedString(@"terrain_shadows"), [plugin terrainShadowsDescription]];
     if ([key isEqualToString:@"sun_position"])
-        return [NSString stringWithFormat:OALocalizedString(@"ltr_or_rtl_combine_via_comma"), [NSString stringWithFormat:@"%ld°", hillshadeSunDefAzimuth], [OALocalizedString(@"north_abbreviation") stringByAppendingString:OALocalizedString(@"west_abbreviation")]];
+        return [plugin sunPositionDescription];
     
     return nil;
 }
@@ -1070,7 +1070,7 @@
         [cell descriptionVisibility:description.length > 0];
         cell.selectionStyle = hasOptions ? UITableViewCellSelectionStyleDefault : UITableViewCellSelectionStyleNone;
         cell.separatorInset = UIEdgeInsetsMake(0., [OAUtilities getLeftMargin] + (isLastGroupIndex ? kPaddingOnSideOfContent : kPaddingToLeftOfContentWithIcon), 0., 0.);
-        [cell dividerVisibility:![item[@"key"] isEqualToString:@"nautical_depth"] ? hasOptions : NO];
+        [cell dividerVisibility:hasOptions];
         cell.titleLabel.text = item[@"name"];
         [cell leftIconVisibility:[item[@"image"] length] > 0 || item[@"has_empty_icon"]];
         if (item[@"has_empty_icon"])
@@ -1286,6 +1286,13 @@
         [self.vwController hide:YES animated:YES];
 
         MapSettingsMapModeParametersViewController *vc = [[MapSettingsMapModeParametersViewController alloc] init];
+        [OARootViewController.instance.mapPanel showScrollableHudViewController:vc];
+    }
+    else if ([item[@"key"] isEqualToString:@"sun_position"])
+    {
+        [self.vwController hide:YES animated:YES];
+        OASRTMPlugin *plugin = (OASRTMPlugin *) [OAPluginsHelper getPlugin:OASRTMPlugin.class];
+        MapSettingsSunPositionParametersViewController *vc = [[MapSettingsSunPositionParametersViewController alloc] initWithPlugin:plugin];
         [OARootViewController.instance.mapPanel showScrollableHudViewController:vc];
     }
 

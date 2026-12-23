@@ -55,6 +55,7 @@ static const CGFloat US_GALLONS_IN_LITER = 3.78541f;
 + (NSString *)getFormattedDistance:(float)meters mode:(OAApplicationMode *)mode withParams:(OsmAndFormatterParams *)params valueUnitArray:(NSMutableArray <NSString *>*)valueUnitArray;
 + (NSString *)getFormattedAlarmInfoDistance:(float)meters;
 + (NSString *)getFormattedAzimuth:(float)bearing;
++ (NSString *)getLocalizedCardinalDirection:(double)degrees;
 + (NSString *)getFormattedTimeHM:(NSTimeInterval)timeInterval;
 + (NSString *)getFormattedTimeInterval:(NSTimeInterval)interval;
 + (NSString *)getFormattedTimeInterval:(NSTimeInterval)timeInterval shortFormat:(BOOL)shortFormat;

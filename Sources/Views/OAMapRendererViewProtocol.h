@@ -28,6 +28,8 @@
 @property(nonatomic) float fieldOfView;
 @property(nonatomic) float azimuth;
 @property(nonatomic) float elevationAngle;
+@property(nonatomic) float sunAngle;
+@property(nonatomic) float sunAzimuth;
 @property(nonatomic) float zoom;
 @property(nonatomic) float flatZoom;
 @property(nonatomic) CGPoint mapTargetScreenPoint;

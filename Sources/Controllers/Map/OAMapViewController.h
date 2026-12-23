@@ -240,6 +240,7 @@ typedef NS_ENUM(NSInteger, EOAMapPanDirection) {
 - (void)recreate3dObjectsProvider;
 - (void) updateElevationConfiguration;
 - (void)updateShadows;
+- (void)updateSunPosition;
 
 - (void) updateTapRulerLayer;
 

@@ -23,20 +23,20 @@
                             <action selector="sliderValueChanged:" destination="KGk-i7-Jjw" eventType="valueChanged" id="aHr-G8-V96"/>
                         </connections>
                     </slider>
-                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Label" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontForContentSizeCategory="YES" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="aqW-Ho-d7M" userLabel="Title Label">
+                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="250" verticalHuggingPriority="251" horizontalCompressionResistancePriority="751" text="Label" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" minimumScaleFactor="0.29999999999999999" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="aqW-Ho-d7M" userLabel="Title Label">
                         <rect key="frame" x="20" y="13" width="202" height="22"/>
                         <constraints>
-                            <constraint firstAttribute="height" constant="22" id="98v-GB-G2m"/>
+                            <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="22" id="98v-GB-G2m"/>
                         </constraints>
                         <fontDescription key="fontDescription" style="UICTFontTextStyleBody"/>
                         <nil key="textColor"/>
                         <nil key="highlightedColor"/>
                     </label>
-                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Label" textAlignment="right" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontForContentSizeCategory="YES" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="qiR-kP-SBg" userLabel="Percent Label">
+                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Label" textAlignment="right" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" minimumScaleFactor="0.29999999999999999" adjustsFontForContentSizeCategory="YES" translatesAutoresizingMaskIntoConstraints="NO" id="qiR-kP-SBg" userLabel="Percent Label">
                         <rect key="frame" x="230" y="13" width="70" height="22"/>
                         <constraints>
-                            <constraint firstAttribute="width" constant="70" id="P3n-tz-6QF"/>
-                            <constraint firstAttribute="height" constant="22" id="abz-px-OMy"/>
+                            <constraint firstAttribute="width" relation="greaterThanOrEqual" constant="70" id="P3n-tz-6QF"/>
+                            <constraint firstAttribute="height" relation="greaterThanOrEqual" constant="22" id="abz-px-OMy"/>
                         </constraints>
                         <fontDescription key="fontDescription" style="UICTFontTextStyleBody"/>
                         <nil key="textColor"/>

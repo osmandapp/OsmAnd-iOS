@@ -198,6 +198,23 @@ static NSArray<NSNumber *> *roundingBounds = nil;
     }
 }
 
++ (NSString *)getLocalizedCardinalDirection:(double)degrees
+{
+    while (degrees < 0)
+        degrees += 360;
+    
+    NSString *north = OALocalizedString(@"north_abbreviation");
+    NSString *east = OALocalizedString(@"east_abbreviation");
+    NSString *south = OALocalizedString(@"south_abbreviation");
+    NSString *west = OALocalizedString(@"west_abbreviation");
+    NSArray<NSString *> *directions = @[
+        north, [north stringByAppendingString:east], east, [south stringByAppendingString:east],
+        south, [south stringByAppendingString:west], west, [north stringByAppendingString:west]
+    ];
+    
+    return directions[(int) floor(fmod(degrees + 22.5, 360) / 45)];
+}
+
 + (NSString *) getFormattedDistance:(float)meters
 {
     return [self getFormattedDistance:meters withParams:nil];

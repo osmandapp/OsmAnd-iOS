@@ -138,6 +138,7 @@ static const float ZONE_2_ZOOM_THRESHOLD = 1.5f;
 static const CGFloat kDistanceBetweenFingers = 50.0;
 static const NSInteger kDetailedMapZoom = 9;
 static const NSTimeInterval kRenderSyncSlowBlockThreshold = 0.05;
+static const NSTimeInterval kSunPositionUpdateInterval = 60.0;
 static char kMapSourceUpdateQueueKey;
 
 @interface OATouchLocation : NSObject
@@ -707,6 +708,7 @@ static char kMapSourceUpdateQueueKey;
     {
         // Resume rendering
         [_mapView resumeRendering];
+        [self updateSunPosition];
     }
 }
 
@@ -2877,6 +2879,7 @@ static char kMapSourceUpdateQueueKey;
             [_mapView resetElevationDataProvider:YES];
         [_mapView setElevationConfiguration:elevationConfiguration forcedUpdate:YES];
         [self updateShadows];
+        [self updateSunPosition];
 
         if (shouldSetVisualZoomShift)
             [_mapView setVisualZoomShift:mapDensity];
@@ -3049,6 +3052,26 @@ static char kMapSourceUpdateQueueKey;
 {
     OASRTMPlugin *plugin = (OASRTMPlugin *) [OAPluginsHelper getPlugin:OASRTMPlugin.class];
     [_mapView castShadows:[plugin.castShadowsPref get] && ![plugin isReliefShadedByHillshade]];
+}
+
+- (void)updateSunPosition
+{
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(updateSunPosition) object:nil];
+    OASRTMPlugin *plugin = (OASRTMPlugin *) [OAPluginsHelper getPlugin:OASRTMPlugin.class];
+    NSString *mode = [plugin.sunLightModePref get];
+    BOOL isLive = [mode isEqualToString:sunLightModeLive];
+    if (isLive || [mode isEqualToString:sunLightModeDate])
+    {
+        [_mapView setSunTime:[plugin sunTime]];
+        if (isLive)
+            [self performSelector:@selector(updateSunPosition) withObject:nil afterDelay:kSunPositionUpdateInterval];
+    }
+    else
+    {
+        [_mapView setSunTime:-1];
+        _mapView.sunAngle = [plugin.hillshadeSunAnglePref get];
+        _mapView.sunAzimuth = [plugin.hillshadeSunAzimuthPref get];
+    }
 }
 
 - (void) updateRasterLayerProviderAlpha

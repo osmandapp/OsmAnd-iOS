@@ -97,6 +97,7 @@ struct CLLocationCoordinate2D;
 - (void)set3DBuildingsDetalization:(int)detalization;
 - (int)get3DBuildingsDetalization;
 - (void)castShadows:(BOOL)enableShadows;
+- (void)setSunTime:(int64_t)sunTime;
 - (BOOL)add3DObjectColor:(OsmAnd::PointI)location31 color:(OsmAnd::FColorRGB)color;
 - (BOOL)remove3DObjectColor:(OsmAnd::PointI)location31;
 - (void)setElevationScaleFactor:(float)scaleFactor;

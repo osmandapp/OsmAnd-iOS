@@ -43,7 +43,6 @@ static NSString * const kHillshadeSunAnglePrefName = @"hillshade_sun_angle";
 static NSString * const kHillshadeSunAzimuthPrefName = @"hillshade_sun_azimuth";
 static NSString * const kSunLightModePrefName = @"sun_light_mode";
 static NSString * const kSunLightTimePrefName = @"sun_light_time";
-static NSString * const kSunLightModeManual = @"MANUAL";
 
 NSInteger const terrainMinSupportedZoom = 4;
 NSInteger const terrainMaxSupportedZoom = 19;
@@ -57,6 +56,9 @@ NSInteger const hillshadeSunDefAzimuth = 315;
 NSInteger const kDefaultBuildings3DColor = 0x666666;
 NSInteger const buildings3DViewDistanceDefValue = 1;
 double const buildings3DAlphaDefValue = 0.5;
+NSString * const sunLightModeLive = @"LIVE";
+NSString * const sunLightModeDate = @"DATE";
+NSString * const sunLightModeManual = @"MANUAL";
 
 @implementation OASRTMPlugin
 
@@ -86,7 +88,7 @@ double const buildings3DAlphaDefValue = 0.5;
         _castShadowsPref = [[self registerBooleanPreference:kCastShadowsPrefName defValue:NO] makeProfile];
         _hillshadeSunAnglePref = [[self registerIntPreference:kHillshadeSunAnglePrefName defValue:hillshadeSunDefAngle] makeGlobal];
         _hillshadeSunAzimuthPref = [[self registerIntPreference:kHillshadeSunAzimuthPrefName defValue:hillshadeSunDefAzimuth] makeGlobal];
-        _sunLightModePref = [[self registerStringPreference:kSunLightModePrefName defValue:kSunLightModeManual] makeGlobal];
+        _sunLightModePref = [[self registerStringPreference:kSunLightModePrefName defValue:sunLightModeManual] makeGlobal];
         _sunLightTimePref = [[settings registerLongPreference:kSunLightTimePrefName defValue:0] makeGlobal];
 
         [[NSNotificationCenter defaultCenter] addObserver:self
@@ -295,6 +297,24 @@ double const buildings3DAlphaDefValue = 0.5;
     return [NSNumberFormatter.percentFormatter stringFromNumber:@([self terrainShadowsIntensity] / 100.0)];
 }
 
+- (long)sunTime
+{
+    long time = [[_sunLightModePref get] isEqualToString:sunLightModeLive] ? 0 : [_sunLightTimePref get];
+    return time > 0 ? time : (long) ([[NSDate date] timeIntervalSince1970] * 1000);
+}
+
+- (NSString *)sunPositionDescription
+{
+    NSString *mode = [_sunLightModePref get];
+    if ([mode isEqualToString:sunLightModeLive])
+        return OALocalizedString(@"sun_light_live");
+    if ([mode isEqualToString:sunLightModeDate])
+        return [NSDateFormatter localizedStringFromDate:[NSDate dateWithTimeIntervalSince1970:[self sunTime] / 1000.] dateStyle:NSDateFormatterMediumStyle timeStyle:NSDateFormatterShortStyle];
+    
+    int azimuth = [_hillshadeSunAzimuthPref get];
+    return [NSString stringWithFormat:@"%d°, %@", azimuth, [OAOsmAndFormatter getLocalizedCardinalDirection:azimuth]];
+}
+
 - (void)onProfileSettingSet:(NSNotification *)notification
 {
     NSSet<NSString *> *preferenceKeys = notification.userInfo[kPreferenceKeysUserInfoKey];
@@ -315,6 +335,14 @@ double const buildings3DAlphaDefValue = 0.5;
     {
         dispatch_async(dispatch_get_main_queue(), ^{
             [OARootViewController.instance.mapPanel.mapViewController updateShadows];
+        });
+    }
+
+    NSSet<NSString *> *sunPositionKeys = [NSSet setWithObjects:_sunLightModePref.key, _sunLightTimePref.key, _hillshadeSunAzimuthPref.key, _hillshadeSunAnglePref.key, nil];
+    if ([preferenceKeys intersectsSet:sunPositionKeys])
+    {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [OARootViewController.instance.mapPanel.mapViewController updateSunPosition];
         });
     }
 }

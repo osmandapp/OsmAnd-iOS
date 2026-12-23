@@ -14,7 +14,9 @@ extern NSInteger const hillshadeDefaultTrasparency;
 extern NSInteger const defaultTrasparency;
 extern NSInteger const terrainShadowsMinIntensity;
 extern NSInteger const terrainShadowsMaxIntensity;
-extern NSInteger const hillshadeSunDefAzimuth;
+extern NSString * const sunLightModeLive;
+extern NSString * const sunLightModeDate;
+extern NSString * const sunLightModeManual;
 
 @class OACommonBoolean, OACommonDouble, OACommonInteger, OACommonLong, OACommonString, TerrainMode;
 
@@ -64,5 +66,7 @@ extern NSInteger const hillshadeSunDefAzimuth;
 - (BOOL)isTerrainShadowsEnabled;
 - (NSInteger)terrainShadowsIntensity;
 - (NSString *)terrainShadowsDescription;
+- (long)sunTime;
+- (NSString *)sunPositionDescription;
 
 @end

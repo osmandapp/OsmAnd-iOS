@@ -232,7 +232,7 @@ final class FreeRegionBottomSheet: OABaseButtonsViewController {
     }
     
     override func onBottomButtonPressed() {
-        guard AFNetworkReachabilityManagerWrapper.isReachable() else {
+        guard NetworkMonitor.shared.isReachable else {
             OAUtilities.showToast(localizedString("no_inet_connection"), details: nil, duration: 4, in: view)
             return
         }

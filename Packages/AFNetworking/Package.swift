@@ -22,8 +22,7 @@ let package = Package(
             ],
             linkerSettings: [
                 .linkedFramework("MobileCoreServices"),
-                .linkedFramework("Security"),
-                .linkedFramework("SystemConfiguration")
+                .linkedFramework("Security")
             ]
         )
     ]

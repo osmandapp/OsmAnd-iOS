@@ -317,7 +317,7 @@ final class TravelExploreViewController: OABaseNavbarViewController, TravelExplo
     
     func notDownloadImages() -> Bool {
         guard let imagesDownloadMode = OsmAndApp.swiftInstance().data.travelGuidesImagesDownloadMode else {return false}
-        return imagesDownloadMode.isDontDownload() || (imagesDownloadMode.isDownloadOnlyViaWifi() && AFNetworkReachabilityManagerWrapper.isReachableViaWWAN())
+        return imagesDownloadMode.isDontDownload() || (imagesDownloadMode.isDownloadOnlyViaWifi() && NetworkMonitor.shared.isReachableViaWWAN)
     }
     
     // MARK: Actions

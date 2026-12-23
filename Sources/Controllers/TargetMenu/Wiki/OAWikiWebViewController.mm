@@ -22,7 +22,6 @@
 #import "Localization.h"
 #import "OAWikiArticleHelper.h"
 #import <SafariServices/SafariServices.h>
-#import <AFNetworking/AFNetworkReachabilityManager.h>
 #import "OsmAnd_Maps-Swift.h"
 #import "GeneratedAssetSymbols.h"
 #import "OAPluginsHelper.h"
@@ -404,7 +403,7 @@ static NSString * const kTransparentPixel = @"data:image/gif;base64,R0lGODlhAQAB
                                                          identifier:nil
                                                             handler:^(__kindof UIAction * _Nonnull action) {
                                     OADownloadMode *imagesDownloadMode = [weakSelf getImagesDownloadMode];
-                                    if ([[AFNetworkReachabilityManager sharedManager] isReachableViaWWAN] && ([imagesDownloadMode isDontDownload] || [imagesDownloadMode isDownloadOnlyViaWifi]))
+                                    if (NetworkMonitor.shared.isReachableViaWWAN && ([imagesDownloadMode isDontDownload] || [imagesDownloadMode isDownloadOnlyViaWifi]))
                                     {
                                         UIAlertController *alert =
                                             [UIAlertController alertControllerWithTitle:OALocalizedString(@"wikivoyage_download_pics")
@@ -424,7 +423,7 @@ static NSString * const kTransparentPixel = @"data:image/gif;base64,R0lGODlhAQAB
                                         alert.preferredAction = downloadAction;
                                         [weakSelf presentViewController:alert animated:YES completion:nil];
                                    }
-                                   else if ([[AFNetworkReachabilityManager sharedManager] isReachableViaWiFi])
+                                   else if (NetworkMonitor.shared.isReachableViaWiFi)
                                    {
                                        [weakSelf setDownloadImagesOnlyNow:YES];
                                        [weakSelf updateWikiData];
@@ -821,8 +820,8 @@ static NSString * const kTransparentPixel = @"data:image/gif;base64,R0lGODlhAQAB
 {
     OADownloadMode *imagesDownloadMode = [self getImagesDownloadMode];
     return [self isDownloadImagesOnlyNow] ||
-        ([imagesDownloadMode isDownloadViaAnyNetwork] && [[AFNetworkReachabilityManager sharedManager] isReachable]) ||
-        ([imagesDownloadMode isDownloadOnlyViaWifi] && [[AFNetworkReachabilityManager sharedManager] isReachableViaWiFi]);
+        ([imagesDownloadMode isDownloadViaAnyNetwork] && NetworkMonitor.shared.isReachable) ||
+        ([imagesDownloadMode isDownloadOnlyViaWifi] && NetworkMonitor.shared.isReachableViaWiFi);
 }
 
 - (NSString *)headerImageCacheDbKey
@@ -883,7 +882,7 @@ static NSString * const kTransparentPixel = @"data:image/gif;base64,R0lGODlhAQAB
 - (CGFloat)getCustomTitleHeaderTopOffset
 {
     OADownloadMode *imagesDownloadMode = [self getImagesDownloadMode];
-    if (![self isDownloadImagesOnlyNow] && ([imagesDownloadMode isDontDownload] || ([imagesDownloadMode isDownloadOnlyViaWifi] && [[AFNetworkReachabilityManager sharedManager] isReachableViaWWAN])))
+    if (![self isDownloadImagesOnlyNow] && ([imagesDownloadMode isDontDownload] || ([imagesDownloadMode isDownloadOnlyViaWifi] && NetworkMonitor.shared.isReachableViaWWAN)))
         return 0.;
 
     return _hasHeaderImage ? kHeaderImageHeight : 0.;

@@ -2659,7 +2659,7 @@
 - (NSString *) resolveRedirectUrl:(NSString *)url
 {
     OASKGeoPointParserURI *uri = [OASKGeoPointParserUtil.shared createUriUriString:url];
-    BOOL isInternetConnectionAvailable = AFNetworkReachabilityManager.sharedManager.isReachable;
+    BOOL isInternetConnectionAvailable = NetworkMonitor.shared.isReachable;
     if (uri && isInternetConnectionAvailable)
         return [[OASPlatformUtil.shared getNetworkAPI] resolveRedirectUrlUrl:[uri asString]];
 

@@ -29,7 +29,6 @@
 #import "OAWikiArticleHelper.h"
 #import "OAGPXDatabase.h"
 #import "OASizes.h"
-#import "AFNetworkReachabilityManagerWrapper.h"
 #import "OAChoosePlanHelper.h"
 #import "OAWebImagesCacheHelper.h"
 #import "OAGPXImportUIHelper.h"
@@ -343,7 +342,6 @@
 #import <CoreBluetooth/CoreBluetooth.h>
 
 // Third-party
-#import <AFNetworking/AFNetworkReachabilityManager.h>
 #import "FFCircularProgressView.h"
 #import "FFCircularProgressView+isSpinning.h"
 

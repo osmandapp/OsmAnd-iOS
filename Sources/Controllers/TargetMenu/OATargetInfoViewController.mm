@@ -29,7 +29,6 @@
 #import "OACollapsableNearestPoiWikiView.h"
 #import "OATransportStopRoute.h"
 #import "OACollapsableTransportStopRoutesView.h"
-#import <AFNetworking/AFNetworkReachabilityManager.h>
 #import "OAPointDescription.h"
 #import "OACollapsableCoordinatesView.h"
 #import "OAIAPHelper.h"
@@ -2227,7 +2226,7 @@ static inline BOOL OARowsContainKey(NSArray<OAAmenityInfoRow *> *rows, NSString 
         if (!strongSelf)
             return;
 
-        if (AFNetworkReachabilityManager.sharedManager.isReachable)
+        if (NetworkMonitor.shared.isReachable)
         {
             strongSelf.wikiCardsReady = NO;
             strongSelf->_otherCardsReady = NO;

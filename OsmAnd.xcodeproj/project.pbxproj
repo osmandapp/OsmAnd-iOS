@@ -358,7 +358,7 @@
 		32E080C22FAB2DCA0095A278 /* SearchByRouteIdTask.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32E080C12FAB2DC50095A278 /* SearchByRouteIdTask.swift */; };
 		32E6C7C82AB9BE1A00821F1E /* TravelSearchHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32E6C7C72AB9BE1A00821F1E /* TravelSearchHelper.swift */; };
 		32EAF9FB2AE0241F00646807 /* TravelGuidesSettingsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32EAF9FA2AE0241F00646807 /* TravelGuidesSettingsViewController.swift */; };
-		32EAF9FF2AE15A3C00646807 /* AFNetworkReachabilityManagerWrapper.m in Sources */ = {isa = PBXBuildFile; fileRef = 32EAF9FE2AE15A3C00646807 /* AFNetworkReachabilityManagerWrapper.m */; };
+		4E7C1A2D2F00B10000A1B2C1 /* NetworkMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E7C1A2D2F00B10000A1B2C2 /* NetworkMonitor.swift */; };
 		32EAFA012AE17F3100646807 /* TravelGuidesSettingsDownloadViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32EAFA002AE17F3100646807 /* TravelGuidesSettingsDownloadViewController.swift */; };
 		32EB34492E462D6A004F7C75 /* OAAmenitySearcher.mm in Sources */ = {isa = PBXBuildFile; fileRef = 32EB34482E462D68004F7C75 /* OAAmenitySearcher.mm */; };
 		32EB3DF12AC325780018D9B8 /* OATravelLocalDataDbHelper.mm in Sources */ = {isa = PBXBuildFile; fileRef = 32EB3DF02AC325780018D9B8 /* OATravelLocalDataDbHelper.mm */; };
@@ -2859,8 +2859,7 @@
 		32E2F7E82E2CD796000F1A78 /* EOAEntityType.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EOAEntityType.h; sourceTree = "<group>"; };
 		32E6C7C72AB9BE1A00821F1E /* TravelSearchHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelSearchHelper.swift; sourceTree = "<group>"; };
 		32EAF9FA2AE0241F00646807 /* TravelGuidesSettingsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelGuidesSettingsViewController.swift; sourceTree = "<group>"; };
-		32EAF9FD2AE15A2800646807 /* AFNetworkReachabilityManagerWrapper.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AFNetworkReachabilityManagerWrapper.h; sourceTree = "<group>"; };
-		32EAF9FE2AE15A3C00646807 /* AFNetworkReachabilityManagerWrapper.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AFNetworkReachabilityManagerWrapper.m; sourceTree = "<group>"; };
+		4E7C1A2D2F00B10000A1B2C2 /* NetworkMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkMonitor.swift; sourceTree = "<group>"; };
 		32EAFA002AE17F3100646807 /* TravelGuidesSettingsDownloadViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelGuidesSettingsDownloadViewController.swift; sourceTree = "<group>"; };
 		32EB34472E462D58004F7C75 /* OAAmenitySearcher.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = OAAmenitySearcher.h; sourceTree = "<group>"; };
 		32EB34482E462D68004F7C75 /* OAAmenitySearcher.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = OAAmenitySearcher.mm; sourceTree = "<group>"; };
@@ -10351,8 +10350,7 @@
 				C547116E2F4DB1C9007DF8FC /* ButtonConfigurationHelper.swift */,
 				EA3C579FC01FAAD84F96063E /* FreeVersionMapDownloads.swift */,
 				FA82B9172E74197A00A250F1 /* ImageLoading */,
-				32EAF9FD2AE15A2800646807 /* AFNetworkReachabilityManagerWrapper.h */,
-				32EAF9FE2AE15A3C00646807 /* AFNetworkReachabilityManagerWrapper.m */,
+				4E7C1A2D2F00B10000A1B2C2 /* NetworkMonitor.swift */,
 				FA051A6C2E3B768400BB8E95 /* SafariPresenter.swift */,
 				FA4713D12E0E937500DC518F /* URLSessionConfigProvider.swift */,
 				46CE64EB2A053B0C009CEE11 /* Appearance */,
@@ -12868,7 +12866,7 @@
 				DA5A84F626C563A900F274C7 /* OAMapLayersConfiguration.m in Sources */,
 				DA5A81AD26C563A700F274C7 /* OASearchPhrase.mm in Sources */,
 				FA5DD0FD2F222AE4002F3F79 /* OAPOILayerTopPlacesProvider.m in Sources */,
-				32EAF9FF2AE15A3C00646807 /* AFNetworkReachabilityManagerWrapper.m in Sources */,
+				4E7C1A2D2F00B10000A1B2C1 /* NetworkMonitor.swift in Sources */,
 				FA4FC4AB2F4F3F8F009ABB6E /* SharedLibSmartFolderHelper.swift in Sources */,
 				DA5A81D526C563A700F274C7 /* OAVoiceCommandPending.mm in Sources */,
 				DA5A819826C563A700F274C7 /* OAShowHideFavoritesAction.m in Sources */,

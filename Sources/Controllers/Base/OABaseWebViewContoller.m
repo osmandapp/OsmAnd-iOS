@@ -9,7 +9,6 @@
 #import "OABaseWebViewController.h"
 #import "OATableDataModel.h"
 #import "OAAppSettings.h"
-#import <AFNetworking/AFNetworkReachabilityManager.h>
 #import "OsmAnd_Maps-Swift.h"
 #import "GeneratedAssetSymbols.h"
 
@@ -114,7 +113,7 @@
                                 OADownloadMode *imagesDownloadMode = [self getImagesDownloadMode];
                                 WKWebViewConfiguration *configuration = self.webView.configuration;
 
-                                if (![self isDownloadImagesOnlyNow] && ([imagesDownloadMode isDontDownload] || ([imagesDownloadMode isDownloadOnlyViaWifi] && [[AFNetworkReachabilityManager sharedManager] isReachableViaWWAN])))
+                                if (![self isDownloadImagesOnlyNow] && ([imagesDownloadMode isDontDownload] || ([imagesDownloadMode isDownloadOnlyViaWifi] && NetworkMonitor.shared.isReachableViaWWAN)))
                                     [[configuration userContentController] addContentRuleList:contentRuleList];
                                 else
                                     [[configuration userContentController] removeContentRuleList:contentRuleList];

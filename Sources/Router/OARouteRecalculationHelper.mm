@@ -26,7 +26,6 @@
 #import "OsmAndSharedWrapper.h"
 #import "OsmAnd_Maps-Swift.h"
 #import "OAMemoryLog.h"
-#import <AFNetworking/AFNetworkReachabilityManager.h>
 
 #define RECALCULATE_THRESHOLD_COUNT_CAUSING_FULL_RECALCULATE 3
 #define RECALCULATE_THRESHOLD_CAUSING_FULL_RECALCULATE_INTERVAL 2 * 60
@@ -461,7 +460,7 @@
     if (memoryLimitExceeded && [res isCalculated])
         res = [[OARouteCalculationResult alloc] initWithErrorMessage:OALocalizedString(@"route_calculation_out_of_memory")];
 
-    BOOL onlineSourceWithoutInternet = ![res isCalculated] && [OARouteService isOnline:(EOARouteService)_params.mode.getRouterService] && !AFNetworkReachabilityManager.sharedManager.isReachable;
+    BOOL onlineSourceWithoutInternet = ![res isCalculated] && [OARouteService isOnline:(EOARouteService)_params.mode.getRouterService] && !NetworkMonitor.shared.isReachable;
     if (onlineSourceWithoutInternet && _settings.gpxRouteCalcOsmandParts.get)
         if (_params.previousToRecalculate && [_params.previousToRecalculate isCalculated])
             res = [_routingHelper.provider recalculatePartOfflineRoute:res params:_params];

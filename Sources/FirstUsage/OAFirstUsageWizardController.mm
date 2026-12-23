@@ -22,7 +22,6 @@
 #import "OsmAnd_Maps-Swift.h"
 #import "SafariServices/SafariServices.h"
 #import "GeneratedAssetSymbols.h"
-#import <AFNetworking/AFNetworkReachabilityManager.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import "OACloudIntroductionViewController.h"
 #import "OACloudBackupViewController.h"
@@ -443,7 +442,7 @@ typedef enum
 
 - (void) startWizard
 {
-    if (!AFNetworkReachabilityManager.sharedManager.isReachable)
+    if (!NetworkMonitor.shared.isReachable)
     {
         [self startNoInternetWizard];
     }
@@ -652,11 +651,11 @@ typedef enum
             if (!_app.resourcesManager->isRepositoryAvailable())
             {
                 if (!_app.isRepositoryUpdating &&
-                    AFNetworkReachabilityManager.sharedManager.isReachable)
+                    NetworkMonitor.shared.isReachable)
                 {
                     [self updateRepository];
                 }
-                else if (!AFNetworkReachabilityManager.sharedManager.isReachable)
+                else if (!NetworkMonitor.shared.isReachable)
                 {
                     [self startNoInternetWizard];
                 }

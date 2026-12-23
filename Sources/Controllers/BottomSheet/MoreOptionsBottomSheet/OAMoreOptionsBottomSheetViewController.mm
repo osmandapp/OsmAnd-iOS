@@ -39,7 +39,6 @@
 #import "OASelectedGPXHelper.h"
 #import "OAGpxWptItem.h"
 #import "OASavingTrackHelper.h"
-#import <AFNetworking/AFNetworkReachabilityManager.h>
 #import "GeneratedAssetSymbols.h"
 #import "OAPluginsHelper.h"
 #import "OAMapSource.h"
@@ -452,7 +451,7 @@
                 [mapVC showProgressHUDWithMessage:OALocalizedString(@"osm_editing_loading_poi")];
                 dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
                     id<OAOpenStreetMapUtilsProtocol> poiModificationUtil;
-                    if (AFNetworkReachabilityManager.sharedManager.isReachable)
+                    if (NetworkMonitor.shared.isReachable)
                         poiModificationUtil = [_editingAddon getPoiModificationRemoteUtil];
                     else
                         poiModificationUtil = [_editingAddon getPoiModificationLocalUtil];

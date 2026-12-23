@@ -37,7 +37,7 @@ enum GalleryContextMenuProvider {
     }
     
     private static func handleImageDownload(from url: URL, view: UIView) {
-        guard AFNetworkReachabilityManagerWrapper.isReachable() else {
+        guard NetworkMonitor.shared.isReachable else {
             showNoInternetAlert(in: view)
             return
         }

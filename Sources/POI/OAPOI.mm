@@ -110,6 +110,11 @@ static NSArray<NSString *> *const HIDING_EXTENSIONS_AMENITY_TAGS = @[
     NSDictionary<NSString *, NSString *> *_sharedDisplayNames;
 }
 
+- (nullable NSString *)getTransliterationRegion
+{
+    return self.regionName;
+}
+
 - (void)setSharedAmenity:(OASAmenity *)sharedAmenity
 {
     _sharedAmenity = sharedAmenity;
@@ -595,12 +600,12 @@ static NSArray<NSString *> *const HIDING_EXTENSIONS_AMENITY_TAGS = @[
 
 - (NSString *)getRef
 {
-    return [self getAdditionalInfo][@"ref"];
+    return [self getAdditionalInfo:POI_REF];
 }
 
 - (NSString *)getRouteId
 {
-    return [self getAdditionalInfo][@"route_id"];
+    return [self getAdditionalInfo:ROUTE_ID];
 }
 
 - (NSString *)getWikidata

@@ -26,7 +26,7 @@ struct StarMapSearchSortFilterConfiguration {
     }
 }
 
-final class StarMapSearchSortFilterChipsProvider: StarMapSearchSortFilterChipsDataSource, StarMapSearchSortFilterChipsDelegate {
+final class StarMapSearchSortFilterChipsProvider: SortFilterChipsDataSource, SortFilterChipsDelegate {
 
     private enum StarMapSearchSortFilterChipGroupID: String {
         case visibility
@@ -46,9 +46,9 @@ final class StarMapSearchSortFilterChipsProvider: StarMapSearchSortFilterChipsDa
         normalizeTypeFilterIfNeeded()
     }
 
-    // MARK: StarMapSearchSortFilterChipsDataSource
+    // MARK: SortFilterChipsDataSource
 
-    func chipGroups(for chipsView: StarMapSearchSortFilterChipsView) -> [SearchSortFilterChipGroup] {
+    func chipGroups(for chipsView: SortFilterChipsView) -> [SortFilterChipGroup] {
         guard let searchState else {
             return []
         }
@@ -57,7 +57,7 @@ final class StarMapSearchSortFilterChipsProvider: StarMapSearchSortFilterChipsDa
             return [makeSortGroup(searchState: searchState)]
         }
 
-        var groups: [SearchSortFilterChipGroup] = [
+        var groups: [SortFilterChipGroup] = [
             makeVisibilityGroup(searchState: searchState)
         ]
         if configuration.showsCategoriesSection {
@@ -68,9 +68,9 @@ final class StarMapSearchSortFilterChipsProvider: StarMapSearchSortFilterChipsDa
         return groups
     }
 
-    // MARK: StarMapSearchSortFilterChipsDelegate
+    // MARK: SortFilterChipsDelegate
 
-    func chipsView(_ chipsView: StarMapSearchSortFilterChipsView, didSelectOption optionId: String, inGroup groupId: String) {
+    func chipsView(_ chipsView: SortFilterChipsView, didSelectOption optionId: String, inGroup groupId: String) {
         guard let searchState else {
             return
         }
@@ -93,7 +93,7 @@ final class StarMapSearchSortFilterChipsProvider: StarMapSearchSortFilterChipsDa
         onChange?()
     }
 
-    func chipsView(_ chipsView: StarMapSearchSortFilterChipsView, didToggleGroup groupId: String, isOn: Bool) {
+    func chipsView(_ chipsView: SortFilterChipsView, didToggleGroup groupId: String, isOn: Bool) {
         guard groupId == StarMapSearchSortFilterChipGroupID.nakedEye.rawValue else {
             return
         }
@@ -103,12 +103,12 @@ final class StarMapSearchSortFilterChipsProvider: StarMapSearchSortFilterChipsDa
 
     // MARK: - Groups
 
-    private func makeVisibilityGroup(searchState: StarMapSearchState) -> SearchSortFilterChipGroup {
+    private func makeVisibilityGroup(searchState: StarMapSearchState) -> SortFilterChipGroup {
         let filters = StarMapSearchTypeFilter.availableFilters(configuration: configuration)
-        var sections: [StarMapSearchSortFilterChipSection] = []
+        var sections: [SortFilterChipSection] = []
 
         if let showAll = filters.first(where: { $0 == .SHOW_ALL }) {
-            sections.append(StarMapSearchSortFilterChipSection(options: [
+            sections.append(SortFilterChipSection(options: [
                 makeOption(id: showAll.rawValue,
                            title: showAll.localizedTitle,
                            iconName: showAll.iconName,
@@ -116,7 +116,7 @@ final class StarMapSearchSortFilterChipsProvider: StarMapSearchSortFilterChipsDa
             ]))
             let rest = filters.filter { $0 != .SHOW_ALL }
             if !rest.isEmpty {
-                sections.append(StarMapSearchSortFilterChipSection(options: rest.map { filter in
+                sections.append(SortFilterChipSection(options: rest.map { filter in
                     makeOption(id: filter.rawValue,
                                title: filter.localizedTitle,
                                iconName: filter.iconName,
@@ -124,7 +124,7 @@ final class StarMapSearchSortFilterChipsProvider: StarMapSearchSortFilterChipsDa
                 }))
             }
         } else {
-            sections.append(StarMapSearchSortFilterChipSection(options: filters.map { filter in
+            sections.append(SortFilterChipSection(options: filters.map { filter in
                 makeOption(id: filter.rawValue,
                            title: filter.localizedTitle,
                            iconName: filter.iconName,
@@ -132,7 +132,7 @@ final class StarMapSearchSortFilterChipsProvider: StarMapSearchSortFilterChipsDa
             }))
         }
 
-        return SearchSortFilterChipGroup(
+        return SortFilterChipGroup(
             id: StarMapSearchSortFilterChipGroupID.visibility.rawValue,
             chipTitle: visibilityChipTitle(searchState: searchState),
             chipImage: chipImage(searchState.typeFilter.iconName),
@@ -141,21 +141,21 @@ final class StarMapSearchSortFilterChipsProvider: StarMapSearchSortFilterChipsDa
         )
     }
 
-    private func makeCategoriesGroup(searchState: StarMapSearchState) -> SearchSortFilterChipGroup {
-        let allSection = StarMapSearchSortFilterChipSection(options: [
+    private func makeCategoriesGroup(searchState: StarMapSearchState) -> SortFilterChipGroup {
+        let allSection = SortFilterChipSection(options: [
             makeOption(id: StarMapSearchCategoryFilter.ALL.rawValue,
                        title: StarMapSearchCategoryFilter.ALL.localizedTitle,
                        iconName: getCategoryIconRes(.ALL),
                        isSelected: searchState.selectedCategories.contains(.ALL))
         ])
-        let specificSection = StarMapSearchSortFilterChipSection(options: StarMapSearchCategoryFilter.specific.map { category in
+        let specificSection = SortFilterChipSection(options: StarMapSearchCategoryFilter.specific.map { category in
             makeOption(id: category.rawValue,
                        title: category.localizedTitle,
                        iconName: getCategoryIconRes(category),
                        isSelected: searchState.selectedCategories.contains(category))
         })
 
-        return SearchSortFilterChipGroup(
+        return SortFilterChipGroup(
             id: StarMapSearchSortFilterChipGroupID.categories.rawValue,
             chipTitle: categoriesChipTitle(searchState: searchState),
             chipImage: chipImage(categoriesChipIcon(searchState: searchState)),
@@ -164,9 +164,9 @@ final class StarMapSearchSortFilterChipsProvider: StarMapSearchSortFilterChipsDa
         )
     }
 
-    private func makeSortGroup(searchState: StarMapSearchState) -> SearchSortFilterChipGroup {
+    private func makeSortGroup(searchState: StarMapSearchState) -> SortFilterChipGroup {
         let sections = StarMapSearchSortMode.menuSections(configuration: configuration).map { modes in
-            StarMapSearchSortFilterChipSection(options: modes.map { mode in
+            SortFilterChipSection(options: modes.map { mode in
                 makeOption(id: mode.rawValue,
                            title: mode.localizedTitle,
                            iconName: mode.iconName,
@@ -174,7 +174,7 @@ final class StarMapSearchSortFilterChipsProvider: StarMapSearchSortFilterChipsDa
             })
         }
 
-        return SearchSortFilterChipGroup(
+        return SortFilterChipGroup(
             id: StarMapSearchSortFilterChipGroupID.sort.rawValue,
             chipTitle: searchState.sortMode.localizedTitle,
             chipImage: chipImage(searchState.sortMode.iconName),
@@ -183,8 +183,8 @@ final class StarMapSearchSortFilterChipsProvider: StarMapSearchSortFilterChipsDa
         )
     }
 
-    private func makeNakedEyeGroup(searchState: StarMapSearchState) -> SearchSortFilterChipGroup {
-        SearchSortFilterChipGroup(
+    private func makeNakedEyeGroup(searchState: StarMapSearchState) -> SortFilterChipGroup {
+        SortFilterChipGroup(
             id: StarMapSearchSortFilterChipGroupID.nakedEye.rawValue,
             chipTitle: localizedString("astro_filter_naked_eye"),
             chipImage: .icCustomShow.resizedTemplateImage(with: 20),
@@ -195,8 +195,8 @@ final class StarMapSearchSortFilterChipsProvider: StarMapSearchSortFilterChipsDa
 
     // MARK: - Helpers
 
-    private func makeOption(id: String, title: String, iconName: String, isSelected: Bool) -> StarMapSearchSortFilterChipOption {
-        StarMapSearchSortFilterChipOption(
+    private func makeOption(id: String, title: String, iconName: String, isSelected: Bool) -> SortFilterChipOption {
+        SortFilterChipOption(
             id: id,
             title: title,
             image: chipImage(iconName),

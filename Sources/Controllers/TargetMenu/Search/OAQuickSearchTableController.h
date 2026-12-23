@@ -54,6 +54,7 @@
 + (NSString *)poiTypeNameForPoi:(OAPOI *)poi NS_SWIFT_NAME(poiTypeName(forPoi:));
 + (NSString *)addressTitleForSearchResult:(OASearchResult *)searchResult NS_SWIFT_NAME(addressTitle(for:));
 + (NSString *)addressDescriptionForSearchResult:(OASearchResult *)searchResult NS_SWIFT_NAME(addressDescription(for:));
++ (BOOL)isInterpolatedBuildingSearchResult:(OASearchResult *)searchResult NS_SWIFT_NAME(isInterpolatedBuilding(_:));
 + (NSString *)distanceToCityForSearchResult:(OASearchResult *)searchResult NS_SWIFT_NAME(distanceToCity(for:));
 
 @end

@@ -890,7 +890,7 @@ static NSString * const kOsmandPhrasePrefix = @"poi_osmand_";
     }
 }
 
-+ (NSString *)processLocalizedNames:(const QHash<QString, QString> &)localizedNames nativeName:(const QString &)nativeName names:(NSMutableDictionary *)names
++ (NSString *)processLocalizedNames:(const QHash<QString, QString> &)localizedNames nativeName:(const QString &)nativeName region:(const QString &)region names:(NSMutableDictionary *)names
 {
     NSString *prefLang = [OAAppSettings sharedManager].settingPrefMapLanguage.get;
     BOOL transliterate = [OAAppSettings sharedManager].settingMapLanguageTranslit.get;
@@ -914,8 +914,17 @@ static NSString * const kOsmandPhrasePrefix = @"poi_osmand_";
         }
     }
     
+    for (const auto& fallbackLang : OsmAnd::ICU::getFallbackLanguages(lang))
+    {
+        if (!nameLocalized.isNull())
+            break;
+        NSString *fallbackName = names[fallbackLang.toNSString()];
+        if (fallbackName.length > 0)
+            nameLocalized = QString::fromNSString(fallbackName);
+    }
+
     if (!hasEnName && !nativeName.isEmpty())
-        [names setObject:OsmAnd::ICU::transliterateToLatin(nativeName).toNSString() forKey:@"en"];
+        [names setObject:OsmAnd::ICU::transliterateToLatinForRegion(nativeName, region).toNSString() forKey:@"en"];
     
     if (nameLocalized.isNull())
         nameLocalized = nativeName;
@@ -926,7 +935,7 @@ static NSString * const kOsmandPhrasePrefix = @"poi_osmand_";
     if (transliterate && hasEnName)
         nameLocalized = enName;
     else if (transliterate && !nameLocalized.isNull() )
-        nameLocalized = OsmAnd::ICU::transliterateToLatin(nameLocalized);
+        nameLocalized = OsmAnd::ICU::transliterateToLatinForRegion(nameLocalized, region);
     
     return nameLocalized.isNull() ? @"" : nameLocalized.toNSString();
 }

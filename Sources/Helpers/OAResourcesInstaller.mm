@@ -130,7 +130,7 @@ NSString *const OAResourceInstallingFinishedNotification = @"OAResourceInstallin
 
     NSString* resourceId = [task.key substringFromIndex:[@"resource:" length]];
     [self.class setInstalling:YES resourceId:resourceId];
-    [self checkDownload:resourceId downloadTime:task.downloadTime fileSize:task.fileSize];
+    [self reportDownloadStatistics:task];
 
     dispatch_time_t popTime = dispatch_time(DISPATCH_TIME_NOW, 0.1 * NSEC_PER_SEC);
     dispatch_after(popTime, dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^(void){
@@ -138,14 +138,15 @@ NSString *const OAResourceInstallingFinishedNotification = @"OAResourceInstallin
     });
 }
 
-- (void) checkDownload:(NSString *)fileName downloadTime:(NSTimeInterval)downloadTime fileSize:(CGFloat)fileSize
+- (void)reportDownloadStatistics:(id<OADownloadTask>)task
 {
-    NSMutableDictionary<NSString *, NSString *> *params = [NSMutableDictionary dictionary];
+    if (!OAAppSettings.sharedManager.sendAnonymousMapDownloadsData.get)
+        return;
 
-    [params setObject:fileName forKey:@"file_name"];
-    [params setObject:[NSString stringWithFormat:@"%.1f", fileSize] forKey:@"file_size"];
-    [params setObject:[NSString stringWithFormat:@"%d", (int)downloadTime] forKey:@"download_time"];
-
+    NSDictionary<NSString *, NSString *> *params = @{
+        @"file_size": [NSString stringWithFormat:@"%.1f", task.fileSize],
+        @"download_time": [NSString stringWithFormat:@"%d", (int)task.downloadTime]
+    };
     [OANetworkUtilities sendRequestWithUrl:@"https://osmand.net/api/check_download" params:params post:NO async:YES onComplete:nil];
 }
 

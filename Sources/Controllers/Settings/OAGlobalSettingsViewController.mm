@@ -28,6 +28,8 @@
 #import "OsmAnd_Maps-Swift.h"
 #import "GeneratedAssetSymbols.h"
 
+static NSString * const kAnonymousDataRowKey = @"do_not_send_anonymous_data";
+
 @interface OAGlobalSettingsViewController () <OAUninstallSpeedCamerasDelegate>
 
 @end
@@ -135,12 +137,12 @@
 
             OATableSectionData *privacyDataSection = [_data createNewSection];
             [privacyDataSection setHeaderText:OALocalizedString(@"privacy_and_security")];
-            [privacyDataSection setFooterText:OALocalizedString(@"send_anonymous_data_desc")];
+            [privacyDataSection setFooterText:OALocalizedString(@"do_not_send_anonymous_data_desc")];
             [privacyDataSection addRowFromDictionary:@{
-                kCellKeyKey : @"do_not_send_anonymous_data",
+                kCellKeyKey : kAnonymousDataRowKey,
                 kCellTitleKey : OALocalizedString(@"send_anonymous_data"),
                 kCellTypeKey : [OASwitchTableViewCell getCellIdentifier],
-                @"value" : @([_settings.sendAnonymousAppUsageData get])
+                @"value" : @(_settings.isAnonymousDataEnabled)
             }];
             [privacyDataSection addRowFromDictionary:@{
                 kCellKeyKey : @"history_settings",
@@ -276,7 +278,6 @@
                 kCellTitleKey : OALocalizedString(@"shared_string_export"),
                 kCellIconNameKey : ACImageNameIcCustomExport,
                 kCellTypeKey : [OARightIconTableViewCell getCellIdentifier],
-                @"value" : @(_settings.sendAnonymousAppUsageData.get),
             }];
             [actionsSection addRowFromDictionary:@{
                 kCellKeyKey : @"clear_history",
@@ -413,6 +414,9 @@
         }
         if (cell)
         {
+            BOOL isAnalyticsRow = [item.key isEqualToString:kAnonymousDataRowKey];
+            cell.selectionStyle = isAnalyticsRow ? UITableViewCellSelectionStyleDefault : UITableViewCellSelectionStyleNone;
+            [cell dividerVisibility:isAnalyticsRow];
             cell.titleLabel.text = item.title;
 
             [cell.switchView removeTarget:nil action:NULL forControlEvents:UIControlEventAllEvents];
@@ -460,7 +464,11 @@
     {
         case EOAGlobalSettingsMain:
         {
-            if ([item.key isEqualToString:@"uninstall_speed_cameras"])
+            if ([item.key isEqualToString:kAnonymousDataRowKey])
+            {
+                [self showAnalyticsConsent];
+            }
+            else if ([item.key isEqualToString:@"uninstall_speed_cameras"])
             {
                 OAUninstallSpeedCamerasViewController *uninstallSpeedCamerasViewController = [[OAUninstallSpeedCamerasViewController alloc] init];
                 uninstallSpeedCamerasViewController.delegate = self;
@@ -594,11 +602,18 @@
         {
             [_settings.settingDoNotShowPromotions set:isChecked];
         }
-        else if ([item.key isEqualToString:@"do_not_send_anonymous_data"])
+        else if ([item.key isEqualToString:kAnonymousDataRowKey])
         {
-            [_settings.sendAnonymousAppUsageData set:isChecked];
             if (isChecked)
-                [InstallAttribution checkAndReport];
+            {
+                [sw setOn:NO animated:YES];
+                [self showAnalyticsConsent];
+            }
+            else
+            {
+                [AnalyticsConsent disableSharing];
+                [self generateData];
+            }
         }
         else if ([item.key isEqualToString:@"download_map_dialog"])
         {
@@ -620,6 +635,15 @@
 }
 
 #pragma mark - Additions
+
+- (void)showAnalyticsConsent
+{
+    __weak __typeof(self) weakSelf = self;
+    [AnalyticsConsentViewController presentFrom:self onDecision:^{
+        [weakSelf generateData];
+        [weakSelf.tableView reloadData];
+    }];
+}
 
 - (NSInteger)calculateNavigationItemsCount
 {

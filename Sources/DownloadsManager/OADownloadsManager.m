@@ -14,7 +14,6 @@
 #import "OsmAnd_Maps-Swift.h"
 #import "OALog.h"
 #import "OAObservable.h"
-#import "OAAnalyticsHelper.h"
 
 #define _(name) OADownloadsManager__##name
 #define commonInit _(commonInit)
@@ -432,8 +431,6 @@
                                       andName:(NSString*)name
                                     andHidden:(BOOL)hidden
 {
-    [OAAnalyticsHelper logEvent:@"map_download_start"];
-
     id<OADownloadTask> task = nil;
 
     // Generate target path if needed

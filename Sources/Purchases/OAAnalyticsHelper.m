@@ -7,12 +7,13 @@
 //
 
 #import "OAAnalyticsHelper.h"
-#import "OAAppSettings.h"
+#import "OsmAnd_Maps-Swift.h"
 
 @implementation OAAnalyticsHelper
 
 + (void)logEvent:(nonnull NSString *)name
 {
+    [AnalyticsService.shared logEvent:name];
 }
 
 @end

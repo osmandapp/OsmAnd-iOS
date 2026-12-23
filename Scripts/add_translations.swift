@@ -314,9 +314,16 @@ class IOSWriter {
 
     static func joinDictionariesWithSameKeyValue(iosDict: [String : String], androidDict: [String : String]) -> [String:String] {
         let androidDict = IOSReader.replacePlaceholders(androidDict: androidDict)
+        let consentKeys: Set<String> = [
+            "settings_privacy_and_security_desc", "later", "make_osmand_better_descr",
+            "choose_data_to_share", "privacy_and_security_change_descr"
+        ]
         var commonTranslations: Dictionary = [String:String]()
         for iosTranslation in iosDict {
             if let androidTranslationValue = androidDict[iosTranslation.key] {
+                if consentKeys.contains(iosTranslation.key), androidTranslationValue != iosTranslation.value {
+                    continue
+                }
                 commonTranslations[iosTranslation.key] = iosTranslation.value
                 // if iosTranslation.value != androidTranslationValue {
                 //     print("Values EN    are different \(iosTranslation.key) '\(androidTranslationValue)' (android) != \(iosTranslation.value) (ios) ")

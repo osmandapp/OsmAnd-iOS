@@ -1505,6 +1505,7 @@ typedef NS_ENUM(NSInteger, EOAWikiDataSourceType)
 @property (nonatomic) OACommonBoolean *doNotShowStartupMessages;
 @property (nonatomic) OACommonBoolean *showDownloadMapDialog;
 @property (nonatomic) OACommonBoolean *preciseDistanceNumbers;
+@property (nonatomic, readonly) BOOL isAnonymousDataEnabled;
 @property (nonatomic) OACommonBoolean *sendAnonymousMapDownloadsData;
 @property (nonatomic) OACommonBoolean *sendAnonymousAppUsageData;
 @property (nonatomic) OACommonBoolean *sendAnonymousDataRequestProcessed;
@@ -1538,6 +1539,7 @@ typedef NS_ENUM(NSInteger, EOAWikiDataSourceType)
 @property (nonatomic) OACommonLong *favoritesLastUploadedTime;
 @property (nonatomic) OACommonLong *backupLastUploadedTime;
 
+@property (nonatomic, readonly) NSString *rotatingUserId;
 @property (nonatomic) OACommonString *userIosId;
 @property (nonatomic) OACommonInteger *autoZoom3DAngle;
 @property (nonatomic) OACommonInteger *delayToStartNavigation;

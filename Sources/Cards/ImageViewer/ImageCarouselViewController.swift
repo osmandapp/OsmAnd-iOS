@@ -60,6 +60,7 @@ final class ImageCarouselViewController: UIPageViewController {
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        AnalyticsScreen.opened(self)
         view.backgroundColor = .black
         navigationItem.title = titleString
         

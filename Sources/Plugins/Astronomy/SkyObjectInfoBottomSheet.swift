@@ -123,6 +123,7 @@ final class AstroContextMenuViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        AnalyticsScreen.opened(self)
         setupView()
         applyTheme()
         configureNavigationBar()

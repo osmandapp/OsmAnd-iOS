@@ -158,9 +158,9 @@ static const NSUInteger EMPTY_TRASH_CHUNK_SIZE = 50;
     return !_executor.isSuspended;
 }
 
-- (NSString *) getIosId
+- (NSString *)registrationDeviceId
 {
-    return _app.getUserIosId;
+    return _settings.rotatingUserId;
 }
 
 - (NSString *) getDeviceId
@@ -312,9 +312,7 @@ static const NSUInteger EMPTY_TRASH_CHUNK_SIZE = 50;
     NSMutableDictionary<NSString *, NSString *> *params = [NSMutableDictionary dictionary];
     params[@"email"] = [self getEmail];
     params[@"orderid"] = orderId;
-    NSString *iosId = [self getIosId];
-    if (iosId.length > 0)
-        params[@"deviceid"] = iosId;
+    params[@"deviceid"] = self.registrationDeviceId;
     OAOperationLog *operationLog = [[OAOperationLog alloc] initWithOperationName:@"updateOrderId" debug:BACKUP_DEBUG_LOGS];
     [OANetworkUtilities sendRequestWithUrl:UPDATE_ORDER_ID_URL params:params post:YES onComplete:^(NSData * _Nullable data, NSURLResponse * _Nullable response, NSError * _Nullable error) {
         int status;

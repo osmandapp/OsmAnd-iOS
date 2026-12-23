@@ -11,6 +11,7 @@
 #import "OAAutoObserverProxy.h"
 #import "OASizes.h"
 #import "GeneratedAssetSymbols.h"
+#import "OsmAnd_Maps-Swift.h"
 
 @implementation OASuperViewController
 {
@@ -70,6 +71,7 @@
 - (void)viewDidLoad
 {
     [super viewDidLoad];
+    [AnalyticsScreen opened:self];
     [self applyLocalization];
     [self addAccessibilityLabels];
 

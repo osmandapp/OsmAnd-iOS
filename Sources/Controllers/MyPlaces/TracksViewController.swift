@@ -72,6 +72,11 @@ private enum ButtonActionNumberTag: Int {
 
 final class TracksViewController: UITableViewController, OATrackSavingHelperUpdatableDelegate, TrackListUpdatableDelegate, OASelectTrackFolderDelegate, MapSettingsGpxViewControllerDelegate, MyPlacesSearchable, MyPlacesScrollResettable, UISearchResultsUpdating, UISearchBarDelegate, FilterChangedListener, OrganizeTracksByDelegate, OrganizeByStepSizeDelegate {
     
+    private static let loaderRefreshInterval: TimeInterval = 0.5
+
+    let isRootFolder: Bool
+    let isSmartFolder: Bool
+
     fileprivate var shouldReload = false
     
     fileprivate var rootFolder: TrackFolder!
@@ -79,9 +84,7 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
     fileprivate var currentFolder: TrackFolder!
     fileprivate var smartFolder: SmartFolder!
     
-    fileprivate var isRootFolder = true
     fileprivate var isVisibleOnMapFolder = false
-    fileprivate var isSmartFolder = false
     fileprivate var currentFolderPath = ""
     private var organizedGroup: OrganizedTracksGroup?   // in format: "rec/new folder"
     
@@ -126,7 +129,6 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
     private var indexingProgressTimer: Timer?
     private var loaderRefreshTimer: Timer?
     private var lastLoaderRefreshTime: TimeInterval = 0
-    private static let loaderRefreshInterval: TimeInterval = 0.5
     fileprivate var indexingTracker = TracksIndexingTracker()
     private var isIndexingRowShown = false
 
@@ -204,6 +206,8 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
     }()
     
     required init?(coder: NSCoder) {
+        isRootFolder = true
+        isSmartFolder = false
         app = OsmAndApp.swiftInstance()
         settings = OAAppSettings.sharedManager()
         savingHelper = OASavingTrackHelper.sharedInstance()
@@ -217,6 +221,8 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
     }
     
     init(isRootFolder: Bool, isSmartFolder: Bool = false) {
+        self.isRootFolder = isRootFolder
+        self.isSmartFolder = isSmartFolder
         app = OsmAndApp.swiftInstance()
         settings = OAAppSettings.sharedManager()
         savingHelper = OASavingTrackHelper.sharedInstance()
@@ -227,8 +233,6 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
         gpxDB = OAGPXDatabase.sharedDb()
         smartFolderHelper = SharedLibSmartFolderHelper.shared
         super.init(style: .insetGrouped)
-        self.isRootFolder = isRootFolder
-        self.isSmartFolder = isSmartFolder
     }
     
     convenience init(frame: CGRect, isRootFolder: Bool) {
@@ -405,6 +409,7 @@ final class TracksViewController: UITableViewController, OATrackSavingHelperUpda
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        AnalyticsScreen.opened(self)
         tableView.keyboardDismissMode = .onDrag
         tableView.tintColor = .iconColorActive
         tableView.allowsMultipleSelectionDuringEditing = true

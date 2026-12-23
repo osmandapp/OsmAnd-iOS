@@ -11,7 +11,6 @@
 #import "OABackupError.h"
 #import "OABackupListeners.h"
 #import "OANetworkUtilities.h"
-#import "OsmAndApp.h"
 #import "OAAppSettings.h"
 #import "OAOperationLog.h"
 
@@ -51,7 +50,7 @@
     NSString *orderId = _promoCode.length == 0 ? backupHelper.getOrderId : _promoCode;
     if (orderId && orderId.length > 0)
         params[@"orderid"] = orderId;
-    NSString *deviceId = OsmAndApp.instance.getUserIosId;
+    NSString *deviceId = backupHelper.registrationDeviceId;
     params[@"deviceid"] = deviceId;
     NSString *userId = OAAppSettings.sharedManager.billingUserId.get;
     NSString *userToken = OAAppSettings.sharedManager.billingUserToken.get;

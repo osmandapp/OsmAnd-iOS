@@ -19,7 +19,6 @@
 #import "OAPluginPopupViewController.h"
 #import "OAMapCreatorHelper.h"
 #import "OAFreeMemoryView.h"
-#import "OAAnalyticsHelper.h"
 #import "OAChoosePlanHelper.h"
 #import "OASQLiteTileSource.h"
 #import "OAFileNameTranslationHelper.h"
@@ -3619,7 +3618,6 @@ static NSString * const kResourceGroupsRebuiltNotification = @"OAResourceGroupsR
 
 - (void) onButtonPressed
 {
-    [OAAnalyticsHelper logEvent:@"subscription_pressed"];
     [OAChoosePlanHelper showChoosePlanScreenWithFeature:OAFeature.UNLIMITED_MAP_DOWNLOADS navController:self.navigationController];
 }
 

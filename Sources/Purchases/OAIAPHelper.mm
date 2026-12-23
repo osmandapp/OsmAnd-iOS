@@ -8,7 +8,6 @@
 
 #import "OAIAPHelper.h"
 #import "OsmAndApp.h"
-#import "OAAnalyticsHelper.h"
 #import "OANetworkUtilities.h"
 #import "Localization.h"
 #import "OADonationSettingsViewController.h"
@@ -876,7 +875,6 @@ static OASubscriptionState *EXPIRED;
         return;
     }
     
-    [self logTransactionType:@"buy" productIdentifier:product.productIdentifier];
     if ([product isKindOfClass:[OASubscription class]])
         [self buySubscription:(OASubscription *)product];
     else
@@ -1461,7 +1459,6 @@ static OASubscriptionState *EXPIRED;
             {
                 NSString *productIdentifier = transaction.payment.productIdentifier;
                 NSLog(@"failedTransaction - %@", productIdentifier);
-                [self logTransactionType:@"failed" productIdentifier:productIdentifier];
                 if (transaction.error && transaction.error.code != SKErrorPaymentCancelled)
                 {
                     NSLog(@"Transaction error: %@", transaction.error.localizedDescription);
@@ -1475,22 +1472,6 @@ static OASubscriptionState *EXPIRED;
             [[SKPaymentQueue defaultQueue] finishTransaction: transaction];
         }
     }
-}
-
-- (void) logTransactionType:(NSString *)transactionType productIdentifier:(NSString *)productIdentifier
-{
-    NSString *truncatedIdentifier = [self truncateIdentifier:productIdentifier];
-    [OAAnalyticsHelper logEvent:[NSString stringWithFormat:@"%@_%@", transactionType, truncatedIdentifier]];
-}
-
-- (NSString *) truncateIdentifier:(NSString *)identifier
-{
-    NSArray<NSString *> *items = [identifier componentsSeparatedByString:@"."];
-    NSUInteger count = items.count;
-    if (count > 3)
-        return [NSString stringWithFormat:@"%@_%@_%@", items[count - 3], items[count - 2], items[count - 1]];
-    
-    return [identifier stringByReplacingOccurrencesOfString:@"." withString:@"_"];
 }
 
 - (void) applyUserPreferences:(NSDictionary *)map

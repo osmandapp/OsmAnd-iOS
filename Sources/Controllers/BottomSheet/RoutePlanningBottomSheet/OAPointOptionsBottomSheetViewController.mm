@@ -108,6 +108,12 @@
             @"img" : ACImageNameIcCustomTrimAfter,
             @"key" : @"trim_after",
             @"value" : @(EOAClearPointsModeAfter)
+        },
+        @{
+            @"type" : [OATitleIconRoundCell getCellIdentifier],
+            @"title" : OALocalizedString(@"plan_route_cut_from"),
+            @"img" : ACImageNameIcCustomTrimAfter,
+            @"key" : @"cut"
         }
     ]];
     
@@ -229,6 +235,8 @@
         return ![_editingCtx isFirstPointSelected:NO];
     else if ([item[@"key"] isEqualToString:@"trim_after"])
         return ![_editingCtx isLastPointSelected:NO];
+    else if ([item[@"key"] isEqualToString:@"cut"])
+        return _editingCtx.getPointsCount > 1;
     else if ([item[@"key"] isEqualToString:@"split_after"])
         return [_editingCtx canSplit:YES];
     else if ([item[@"key"] isEqualToString:@"split_before"])
@@ -427,6 +435,11 @@
         EOAClearPointsMode mode = (EOAClearPointsMode) [item[@"value"] integerValue];
         if (self.delegate)
             [self.delegate onClearPoints:mode];
+    }
+    else if ([key isEqualToString:@"cut"])
+    {
+        if (self.delegate)
+            [self.delegate onCutPoints];
     }
     else if ([key isEqualToString:@"add_points"])
     {

@@ -39,6 +39,7 @@
 
     std::shared_ptr<OsmAnd::VectorLinesCollection> _collection;
     std::shared_ptr<OsmAnd::VectorLinesCollection> _lastLineCollection;
+    std::shared_ptr<OsmAnd::VectorLinesCollection> _cutPreviewCollection;
     
     std::shared_ptr<OsmAnd::MapMarkersCollection> _pointMarkers;
     std::shared_ptr<OsmAnd::MapMarkersCollection> _selectedMarkerCollection;
@@ -63,6 +64,7 @@
     
     _collection = std::make_shared<OsmAnd::VectorLinesCollection>();
     _lastLineCollection = std::make_shared<OsmAnd::VectorLinesCollection>();
+    _cutPreviewCollection = std::make_shared<OsmAnd::VectorLinesCollection>();
     _pointMarkers = std::make_shared<OsmAnd::MapMarkersCollection>();
     _selectedMarkerCollection = std::make_shared<OsmAnd::MapMarkersCollection>();
     
@@ -72,6 +74,7 @@
     
     [self.mapView addKeyedSymbolsProvider:_collection];
     [self.mapView addKeyedSymbolsProvider:_lastLineCollection];
+    [self.mapView addKeyedSymbolsProvider:_cutPreviewCollection];
     [self.mapView addKeyedSymbolsProvider:kPointMarkersSymbolSection provider:_pointMarkers];
     [self.mapView addKeyedSymbolsProvider:_selectedMarkerCollection];
 }
@@ -206,11 +209,13 @@
 {
     [self.mapView removeKeyedSymbolsProvider:_collection];
     [self.mapView removeKeyedSymbolsProvider:_lastLineCollection];
+    [self.mapView removeKeyedSymbolsProvider:_cutPreviewCollection];
     [self.mapView removeKeyedSymbolsProvider:_pointMarkers];
     [self.mapView removeKeyedSymbolsProvider:_selectedMarkerCollection];
     
     _collection = std::make_shared<OsmAnd::VectorLinesCollection>();
     _lastLineCollection = std::make_shared<OsmAnd::VectorLinesCollection>();
+    _cutPreviewCollection = std::make_shared<OsmAnd::VectorLinesCollection>();
     _pointMarkers = std::make_shared<OsmAnd::MapMarkersCollection>();
     _selectedMarkerCollection = std::make_shared<OsmAnd::MapMarkersCollection>();
     
@@ -226,6 +231,7 @@
     {
         [self.mapView addKeyedSymbolsProvider:_collection];
         [self.mapView addKeyedSymbolsProvider:_lastLineCollection];
+        [self.mapView addKeyedSymbolsProvider:_cutPreviewCollection];
         [self.mapView addKeyedSymbolsProvider:kPointMarkersSymbolSection provider:_pointMarkers];
         [self.mapView addKeyedSymbolsProvider:_selectedMarkerCollection];
     }
@@ -234,6 +240,27 @@
     const auto points = [self calculatePointsToDraw];
     [self drawRouteSegment:points];
     return YES;
+}
+
+- (void)setCutPreviewLines:(NSArray<NSArray<OASWptPt *> *> *)lines
+{
+    _cutPreviewCollection->removeAllLines();
+    int lineId = 20000;
+    for (NSArray<OASWptPt *> *line in lines)
+    {
+        QVector<OsmAnd::PointI> points;
+        for (OASWptPt *point in line)
+            points.push_back(OsmAnd::Utilities::convertLatLonTo31(OsmAnd::LatLon(point.getLatitude, point.getLongitude)));
+        if (points.size() < 2)
+            continue;
+        OsmAnd::VectorLineBuilder builder;
+        builder.setBaseOrder(self.baseOrder - 1)
+        .setIsHidden(false)
+        .setLineId(lineId++)
+        .setLineWidth(kDefaultLineWidth)
+        .setFillColor([[UIColor colorNamed:ACColorNameButtonBgColorDisruptive] toFColorARGB]);
+        [self buildLine:builder collection:_cutPreviewCollection linePoints:points];
+    }
 }
 
 - (void) enterMovingPointMode

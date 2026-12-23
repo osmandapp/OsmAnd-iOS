@@ -123,6 +123,7 @@ typedef NS_ENUM(NSInteger, EOACalculationMode)
 - (void) clearSegments;
 - (void) trimBefore:(NSInteger)selectedPointPosition;
 - (void) trimAfter:(NSInteger)selectedPointPosition;
+- (void) cutBetween:(NSInteger)start end:(NSInteger)end;
 - (void) splitSegments:(NSInteger)position;
 
 - (BOOL) isFirstPointSelected:(BOOL)outer;

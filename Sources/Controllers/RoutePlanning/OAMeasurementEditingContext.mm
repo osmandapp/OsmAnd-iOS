@@ -666,6 +666,18 @@ static int MIN_METERS_BETWEEN_INTERMEDIATES = 100;
     [self clearAfterSegments];
 }
 
+- (void) cutBetween:(NSInteger)start end:(NSInteger)end
+{
+    NSMutableArray<OASWptPt *> *points = [NSMutableArray arrayWithArray:_before.points];
+    if (start < -1 || end > (NSInteger)points.count || end - start <= 1)
+        return;
+    if (start >= 0 && points[end - 1].isGap && !points[start].isGap)
+        [points[start] setGap];
+    [points removeObjectsInRange:NSMakeRange(start + 1, end - start - 1)];
+    _before.points = points;
+    [self updateSegmentsForSnap:NO];
+}
+
 - (void) splitPoints:(NSInteger) selectedPointPosition after:(BOOL)after
 {
     NSInteger pointIndex = after ? selectedPointPosition : selectedPointPosition - 1;

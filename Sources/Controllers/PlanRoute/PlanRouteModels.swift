@@ -131,6 +131,26 @@ enum PlanRoutePointEditMode: Int {
     case move, addBefore, addAfter
 }
 
+enum PlanRouteCutRole {
+    case removed, kept, unaffected
+}
+
+struct PlanRouteCut: Equatable {
+    let startIndex: Int
+    var endIndex: Int?
+
+    var removedRange: ClosedRange<Int>? {
+        guard let endIndex, endIndex != startIndex else { return nil }
+        return endIndex > startIndex ? (startIndex + 1)...endIndex : endIndex...(startIndex - 1)
+    }
+
+    func role(of index: Int) -> PlanRouteCutRole {
+        guard let removedRange else { return index == startIndex ? .kept : .unaffected }
+        if removedRange.contains(index) { return .removed }
+        return index == removedRange.lowerBound - 1 || index == removedRange.upperBound + 1 ? .kept : .unaffected
+    }
+}
+
 struct PlanRoutePoint {
     let index: Int
     let indexInSegment: Int
@@ -140,6 +160,10 @@ struct PlanRoutePoint {
     let bearing: Double
     let isStart: Bool
     let isDestination: Bool
+
+    var hasDefaultName: Bool {
+        name == "\(localizedString("shared_string_point")) - \(indexInSegment + 1)"
+    }
 }
 
 struct PlanRouteProfileGroup {
@@ -359,10 +383,16 @@ protocol PlanRouteDataProvider: PlanRoutePoiDataSource, PlanRouteAnalyzeDataSour
     var onChangeRouteTypeBefore: ((Int) -> Void)? { get set }
     var onChangeRouteTypeAfter: ((Int) -> Void)? { get set }
     var onPointEditModeRequested: ((PlanRoutePointEditMode) -> Void)? { get set }
+    var onCutRequested: ((Int) -> Void)? { get set }
+    var onCutPointSelected: ((Int) -> Void)? { get set }
+    var isCutModeActive: Bool { get set }
 
     func beginApproximationSession() -> UIViewController?
     func setCrosshairPosition(screenPoint: CGPoint)
     func fitTrackOnMap(bottomInset: CGFloat, leftInset: CGFloat)
+    func cutDistance(_ range: ClosedRange<Int>) -> Double
+    func showCutPreview(_ range: ClosedRange<Int>?)
+    func cutPoints(_ range: ClosedRange<Int>)
     func applyPointEdit()
     func cancelPointEdit()
     func addAnotherPoint()

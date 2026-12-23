@@ -41,6 +41,7 @@
 - (BOOL)isInMeasurementMode;
 
 - (void) moveMapToPoint:(NSInteger)pos;
+- (void)setCutPreviewLines:(NSArray<NSArray<OASWptPt *> *> *)lines;
 - (void)moveMapToCoordinate:(CLLocationCoordinate2D)coordinate;
 
 #if DEBUG

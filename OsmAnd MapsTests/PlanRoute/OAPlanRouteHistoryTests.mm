@@ -146,6 +146,84 @@
     return result;
 }
 
+- (void)assertCutFrom:(NSInteger)from to:(NSInteger)to
+{
+    NSArray *original = [self latitudes:self.context.getPoints];
+    NSArray *profiles = [self profiles:self.context.getPoints];
+    NSMutableArray *expected = [original mutableCopy];
+    [expected removeObjectsInRange:NSMakeRange(from, to - from + 1)];
+    [self.bridge cutPointsFromIndex:from toIndex:to];
+    [self assertFinishedPoints:expected];
+    NSArray *cutProfiles = [self profiles:self.context.getPoints];
+    [self.bridge undo];
+    [self assertFinishedPoints:original];
+    XCTAssertEqualObjects([self profiles:self.context.getPoints], profiles);
+    [self.bridge redo];
+    [self assertFinishedPoints:expected];
+    XCTAssertEqualObjects([self profiles:self.context.getPoints], cutProfiles);
+}
+
+- (void)testCutMiddleJoinsEndsInOneSegment
+{
+    [self assertCutFrom:2 to:4];
+    XCTAssertEqual(self.segments.count, 1);
+}
+
+- (void)testCutToFirstAndLastPoint
+{
+    [self assertCutFrom:0 to:2];
+    [self assertCutFrom:3 to:4];
+    XCTAssertEqual(self.segments.count, 1);
+}
+
+- (void)testCutAcrossGapJoinsSegments
+{
+    [self.original[3] setGap];
+    [self.context updateSegmentsForSnap];
+    [self assertCutFrom:2 to:5];
+    XCTAssertEqual(self.segments.count, 1);
+}
+
+- (void)testCutToSegmentEndKeepsGap
+{
+    [self.original[3] setGap];
+    [self.context updateSegmentsForSnap];
+    [self assertCutFrom:2 to:3];
+    XCTAssertEqual(self.segments.count, 2);
+    XCTAssertTrue(self.context.getPoints[1].isGap);
+}
+
+- (void)testCutRoutedPartCalculatesOnlyNewLeg
+{
+    [self prepareTenPointRoute];
+    for (OASWptPt *point in self.context.getPoints)
+        [point setProfileTypeProfileType:OAApplicationMode.BICYCLE.stringKey];
+    for (NSInteger i = 0; i < 9; i++)
+    {
+        OAWptPtPair *pair = [OAWptPtPair pairWithFirst:self.context.getPoints[i] second:self.context.getPoints[i + 1]];
+        self.context.roadSegmentData[pair] = [[OARoadSegmentData alloc] init];
+    }
+    OASWptPt *start = self.context.getPoints[2];
+    OASWptPt *end = self.context.getPoints[6];
+    [self.bridge cutPointsFromIndex:3 toIndex:5];
+    NSArray<OAWptPtPair *> *pairs = [self.context getPointsToCalculate];
+    XCTAssertEqual(pairs.count, 1);
+    XCTAssertEqualObjects(pairs.firstObject, [OAWptPtPair pairWithFirst:start second:end]);
+    [self.bridge undo];
+    XCTAssertEqual([self.context getPointsToCalculate].count, 0);
+}
+
+- (void)testInvalidCutDoesNotCreateHistory
+{
+    NSArray *original = [self latitudes:self.original];
+    for (NSArray<NSNumber *> *range in @[@[@-1, @2], @[@3, @2], @[@2, @8]])
+    {
+        [self.bridge cutPointsFromIndex:range[0].integerValue toIndex:range[1].integerValue];
+        [self assertFinishedPoints:original];
+        XCTAssertFalse(self.context.commandManager.canUndo);
+    }
+}
+
 - (void)testMovingGapOrCrossingSegmentBoundaryDoesNotCreateHistory
 {
     [self.original[3] setGap];

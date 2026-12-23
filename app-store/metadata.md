@@ -243,6 +243,49 @@ Basada en OpenStreetMap y desarrollada como un proyecto de código abierto, OsmA
 Términos de uso: https://osmand.net/docs/legal/terms-of-use
 Política de privacidad: https://osmand.net/docs/legal/privacy-policy
 
+## es-MX
+
+Title:
+OsmAnd Mapas, GPS sin conexión
+
+Subtitle:
+Rutas, bici, auto, vela, esquí
+
+Promotional Text:
+
+
+What's New:
+@localization(help_what_is_new)
+
+Description:
+OsmAnd es una aplicación de mapas sin conexión y navegación para personas que buscan una guía confiable, mapas detallados y control total sobre sus rutas. Descarga mapas completos por país o región, busca por dirección, lugar o coordenadas y navega con indicaciones por voz giro a giro, incluso sin acceso a Internet.
+
+Con OsmAnd, puedes:
+
+· Navegar sin conexión para manejar, ir en bicicleta, caminar, hacer senderismo y mucho más
+· Usar CarPlay gratis, con el mapa y las indicaciones en la pantalla del auto
+· Planificar rutas con paradas intermedias y recálculo automático
+· Usar mapas detallados basados en OpenStreetMap con POI, Favoritos, edificios en 3D y superposiciones personalizables
+· Mostrar, grabar, importar y navegar tracks GPX
+· Explorar senderos a pie, rutas de senderismo y ciclovías incluidos en los mapas sin conexión
+· Obtener guía de carriles, nombres de calles, hora estimada de llegada y alertas opcionales en pantalla
+· Mantener los mapas en tu dispositivo para un uso confiable en casa, en el extranjero y en zonas remotas
+
+OsmAnd está diseñada para la navegación diaria, los viajes y la exploración al aire libre. Combina la confiabilidad sin conexión con una potente planificación de rutas, datos cartográficos detallados y herramientas avanzadas para usuarios que quieren más que una aplicación de navegación básica.
+
+Versión gratuita: todos los mapas de una región (un país, o un estado o provincia en EE. UU., Canadá, Rusia, Brasil, India, China y Australia), navegación sin conexión, búsqueda, CarPlay y grabación de viajes. Sin anuncios.
+
+Maps+ (pago único o suscripción): mapas de todas las regiones, curvas de nivel y terreno, profundidades náuticas, Wikipedia y guías de viaje sin conexión, sensores Bluetooth y el complemento completo de Astronomía.
+
+OsmAnd Pro (suscripción): todo lo de Maps+, además de OsmAnd Cloud, actualizaciones de mapas cada hora, meteorología, relieve 3D y métricas del vehículo (OBD-II).
+
+Los colaboradores activos de OpenStreetMap reciben gratis las actualizaciones de mapas cada hora.
+
+Basada en OpenStreetMap y desarrollada como un proyecto de código abierto, OsmAnd respeta la privacidad y te da control sobre tus datos y el acceso de la aplicación. Los mapas están disponibles en todo el mundo y se actualizan con regularidad.
+
+Términos de uso: https://osmand.net/docs/legal/terms-of-use
+Política de privacidad: https://osmand.net/docs/legal/privacy-policy
+
 ## fr-FR
 
 Title:
@@ -558,6 +601,49 @@ OsmAnd bazuje na OpenStreetMap i jest rozwijany jako projekt open source. Szanuj
 Warunki użytkowania: https://osmand.net/docs/legal/terms-of-use
 Polityka prywatności: https://osmand.net/docs/legal/privacy-policy
 
+## pt-BR
+
+Title:
+OsmAnd — Mapas e GPS Offline
+
+Subtitle:
+Trilhas, bike, carro, vela
+
+Promotional Text:
+
+
+What's New:
+@localization(help_what_is_new)
+
+Description:
+O OsmAnd é um aplicativo de mapas offline e navegação para quem busca orientação confiável, mapas detalhados e controle total sobre suas rotas. Baixe mapas completos por país ou região, pesquise por endereço, lugar ou coordenadas e navegue com instruções por voz curva a curva — mesmo sem acesso à internet.
+
+Com o OsmAnd, você pode:
+
+· Navegar offline para dirigir, pedalar, caminhar, fazer trilhas e muito mais
+· Usar o CarPlay gratuitamente, com o mapa e as instruções na tela do carro
+· Planejar rotas com paradas intermediárias e recálculo automático
+· Usar mapas detalhados baseados no OpenStreetMap com POIs, Favoritos, prédios em 3D e sobreposições personalizáveis
+· Exibir, gravar, importar e navegar por trilhas GPX
+· Explorar caminhos de pedestres, trilhas e ciclovias incluídos nos mapas offline
+· Receber orientação de faixa, nomes de ruas, horário previsto de chegada e alertas opcionais na tela
+· Manter os mapas no seu dispositivo para uso confiável em casa, no exterior e em áreas remotas
+
+O OsmAnd foi desenvolvido para a navegação do dia a dia, viagens e exploração ao ar livre. Combina a confiabilidade offline com um poderoso planejamento de rotas, dados cartográficos detalhados e ferramentas avançadas para usuários que querem mais do que um aplicativo de navegação básico.
+
+Versão gratuita: todos os mapas de uma região (um país, ou um estado ou província nos EUA, Canadá, Rússia, Brasil, Índia, China e Austrália), navegação offline, busca, CarPlay e gravação de viagens. Sem anúncios.
+
+Maps+ (compra única ou assinatura): mapas de todas as regiões, curvas de nível e terreno, profundidades náuticas, Wikipédia e guias de viagem offline, sensores Bluetooth e o plugin completo de Astronomia.
+
+OsmAnd Pro (assinatura): tudo do Maps+, mais OsmAnd Cloud, atualizações de mapas a cada hora, clima, relevo 3D e métricas do veículo (OBD-II).
+
+Os colaboradores ativos do OpenStreetMap recebem gratuitamente as atualizações de mapas a cada hora.
+
+Baseado no OpenStreetMap e desenvolvido como um projeto de código aberto, o OsmAnd respeita a privacidade e dá a você controle sobre seus dados e os acessos do aplicativo. Os mapas estão disponíveis no mundo todo e são atualizados regularmente.
+
+Termos de Uso: https://osmand.net/docs/legal/terms-of-use
+Política de Privacidade: https://osmand.net/docs/legal/privacy-policy
+
 ## pt-PT
 
 Title:
@@ -732,3 +818,89 @@ OpenStreetMap üzerine kurulu ve açık kaynaklı bir proje olarak geliştirilen
 
 Kullanım Koşulları: https://osmand.net/docs/legal/terms-of-use
 Gizlilik Politikası: https://osmand.net/docs/legal/privacy-policy
+
+## uk
+
+Title:
+OsmAnd — Мапи та GPS Офлайн
+
+Subtitle:
+Походи, вело, авто, яхта, лижі
+
+Promotional Text:
+
+
+What's New:
+@localization(help_what_is_new)
+
+Description:
+OsmAnd — це застосунок з офлайн-мапами та навігацією для тих, кому потрібні надійні підказки, докладні мапи й повний контроль над маршрутами. Завантажуйте повні мапи країн або регіонів, шукайте за адресою, місцем чи координатами та користуйтеся покроковою голосовою навігацією — навіть без доступу до інтернету.
+
+З OsmAnd ви можете:
+
+· Користуватися офлайн-навігацією для поїздок автомобілем, велосипедом, піших прогулянок, походів та іншого
+· Безкоштовно користуватися CarPlay: мапа й підказки на екрані автомобіля
+· Планувати маршрути з проміжними зупинками й автоматичним перерахунком
+· Користуватися докладними мапами на основі OpenStreetMap з POI, Закладками, 3D-будівлями та шарами, які можна налаштувати
+· Переглядати, записувати, імпортувати GPX-треки та рухатися за ними
+· Досліджувати пішохідні, туристичні та велосипедні шляхи, що входять до офлайн-мап
+· Отримувати підказки щодо смуг руху, назви вулиць, час прибуття та додаткові сповіщення на екрані
+· Зберігати мапи на пристрої, щоб покладатися на них удома, за кордоном і у віддалених місцях
+
+OsmAnd створено для щоденної навігації, подорожей і активного відпочинку на природі. Він поєднує надійну роботу офлайн, потужне планування маршрутів, докладні картографічні дані та розширені інструменти для тих, кому замало базового навігатора.
+
+Безкоштовна версія: усі мапи одного регіону (країна або штат чи регіон у США, Канаді, Росії, Бразилії, Індії, Китаї та Австралії), офлайн-навігація, пошук, CarPlay і запис подорожей. Без реклами.
+
+Maps+ (разова покупка або підписка): мапи всіх регіонів, горизонталі та рельєф, морські глибини, Вікіпедія та путівники офлайн, Bluetooth-датчики й повний плагін «Астрономія».
+
+OsmAnd Pro (підписка): усе з Maps+, а також OsmAnd Cloud, щогодинне оновлення мап, погода, 3D-рельєф і показники автомобіля (OBD-II).
+
+Активні учасники OpenStreetMap отримують щогодинне оновлення мап безкоштовно.
+
+OsmAnd побудовано на OpenStreetMap і розробляється як проєкт з відкритим кодом. Він дбає про приватність і дає вам контроль над вашими даними та доступом застосунку. Мапи доступні для всього світу й регулярно оновлюються.
+
+Умови використання: https://osmand.net/docs/legal/terms-of-use
+Політика конфіденційності: https://osmand.net/docs/legal/privacy-policy
+
+## vi
+
+Title:
+OsmAnd — Bản đồ & GPS Offline
+
+Subtitle:
+Leo núi, xe đạp, ô tô, thuyền
+
+Promotional Text:
+
+
+What's New:
+@localization(help_what_is_new)
+
+Description:
+OsmAnd là ứng dụng bản đồ và dẫn đường ngoại tuyến dành cho những ai cần chỉ dẫn đáng tin cậy, bản đồ chi tiết và toàn quyền kiểm soát lộ trình của mình. Tải trọn bộ bản đồ theo quốc gia hoặc khu vực, tìm kiếm theo địa chỉ, địa điểm hoặc tọa độ và đi theo chỉ dẫn bằng giọng nói từng chặng rẽ — ngay cả khi không có internet.
+
+Với OsmAnd, bạn có thể:
+
+· Dẫn đường ngoại tuyến khi lái xe, đạp xe, đi bộ, đi bộ đường dài và nhiều hoạt động khác
+· Dùng CarPlay miễn phí, với bản đồ và chỉ dẫn trên màn hình ô tô
+· Lập lộ trình với các điểm dừng trung gian và tự động tính lại đường đi
+· Sử dụng bản đồ chi tiết dựa trên OpenStreetMap với các địa điểm (POI), mục Ưa thích, tòa nhà 3D và lớp phủ tùy chỉnh
+· Hiển thị, ghi, nhập và đi theo các hành trình GPX
+· Khám phá đường đi bộ, đường mòn dã ngoại và đường xe đạp có sẵn trong bản đồ ngoại tuyến
+· Xem chỉ dẫn làn đường, tên đường, giờ đến dự kiến và cảnh báo tùy chọn trên màn hình
+· Lưu bản đồ trên thiết bị để sử dụng ổn định ở nhà, ở nước ngoài và ở những vùng xa xôi
+
+OsmAnd được tạo ra cho việc đi lại hằng ngày, du lịch và khám phá thiên nhiên. Ứng dụng kết hợp khả năng hoạt động ngoại tuyến ổn định với tính năng lập lộ trình mạnh mẽ, dữ liệu bản đồ chi tiết và các công cụ nâng cao dành cho người dùng cần nhiều hơn một ứng dụng dẫn đường cơ bản.
+
+Phiên bản miễn phí: tất cả bản đồ của một khu vực (một quốc gia, hoặc một bang hay tỉnh ở Mỹ, Canada, Nga, Brazil, Ấn Độ, Trung Quốc và Úc), dẫn đường ngoại tuyến, tìm kiếm, CarPlay và ghi hành trình. Không quảng cáo.
+
+Maps+ (mua một lần hoặc đăng ký): bản đồ của mọi khu vực, đường đồng mức và địa hình, độ sâu đường biển, Wikipedia và cẩm nang du lịch ngoại tuyến, cảm biến Bluetooth và toàn bộ plugin Thiên văn học.
+
+OsmAnd Pro (đăng ký): mọi thứ trong Maps+, cùng OsmAnd Cloud, cập nhật bản đồ hằng giờ, thời tiết, địa hình nổi 3D và dữ liệu xe (OBD-II).
+
+Những người đóng góp tích cực cho OpenStreetMap được cập nhật bản đồ hằng giờ miễn phí.
+
+Được xây dựng trên OpenStreetMap và phát triển dưới dạng dự án mã nguồn mở, OsmAnd tôn trọng quyền riêng tư và cho phép bạn kiểm soát dữ liệu cũng như quyền truy cập của ứng dụng. Bản đồ có sẵn trên toàn thế giới và được cập nhật thường xuyên.
+
+Điều khoản sử dụng: https://osmand.net/docs/legal/terms-of-use
+Chính sách quyền riêng tư: https://osmand.net/docs/legal/privacy-policy

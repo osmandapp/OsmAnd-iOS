@@ -12,6 +12,7 @@
 #import "OAColors.h"
 #import "OAApplicationMode.h"
 #import "OAGPXTrackCell.h"
+#import "OASimpleTableViewCell.h"
 #import "OAGPXDatabase.h"
 #import "OsmAndApp.h"
 #import "OARoutingHelper.h"
@@ -177,11 +178,12 @@ static const CGFloat kNestedIndent = 28.;
 {
     NSMutableDictionary *item = [NSMutableDictionary new];
     item[@"title"] = title;
-    item[@"type"] = [OAGPXTrackCell getCellIdentifier];
+    item[@"type"] = [OASimpleTableViewCell getCellIdentifier];
     item[@"img"] = icon;
-    item[@"distance"] = [OAOsmAndFormatter getFormattedDistance:distance];
+    NSString *description = [OAOsmAndFormatter getFormattedDistance:distance];
     if (time > 1)
-        item[@"time"] = [OAOsmAndFormatter getFormattedTimeInterval:time / 1000 shortFormat:YES];
+        description = [NSString stringWithFormat:@"%@ • %@", description, [OAOsmAndFormatter getFormattedDuration:time / 1000]];
+    item[@"description"] = description;
     return item;
 }
 
@@ -234,14 +236,9 @@ static const CGFloat kNestedIndent = 28.;
         }
         if (cell)
         {
-            CGFloat indent = [item[kNestedKey] boolValue] ? kNestedIndent : 0.;
             cell.contentView.preservesSuperviewLayoutMargins = NO;
-            cell.contentView.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(0., kDefaultMargin + indent, 0., kDefaultMargin);
-            if (indexPath.row > 0)
-                cell.separatorInset = UIEdgeInsetsMake(0., 70. + indent, 0., 0.);
-            else
-                cell.separatorInset = UIEdgeInsetsZero;
-            
+            cell.contentView.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(0., kDefaultMargin, 0., kDefaultMargin);
+            cell.separatorInset = UIEdgeInsetsZero;
             cell.leftIconImageView.image = [UIImage imageNamed:item[@"img"]];
             cell.titleLabel.text = item[@"title"];
             cell.distanceLabel.text = item[@"distance"];
@@ -251,6 +248,25 @@ static const CGFloat kNestedIndent = 28.;
             cell.wptLabel.text = item[@"wpt"];
             cell.wptImageView.hidden = !cell.wptLabel.text || cell.wptLabel.text.length == 0;
         }
+        return cell;
+    }
+    else if ([type isEqualToString:[OASimpleTableViewCell getCellIdentifier]])
+    {
+        OASimpleTableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:[OASimpleTableViewCell getCellIdentifier]];
+        if (!cell)
+        {
+            NSArray *nib = [[NSBundle mainBundle] loadNibNamed:[OASimpleTableViewCell getCellIdentifier] owner:self options:nil];
+            cell = (OASimpleTableViewCell *) nib[0];
+            [cell leftEditButtonVisibility:NO];
+            cell.leftIconView.tintColor = [UIColor colorNamed:ACColorNameIconColorSelected];
+        }
+        CGFloat indent = [item[kNestedKey] boolValue] ? kNestedIndent : 0.;
+        cell.contentView.preservesSuperviewLayoutMargins = NO;
+        cell.contentView.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(0., kDefaultMargin + indent, 0., kDefaultMargin);
+        cell.separatorInset = UIEdgeInsetsMake(0., 70. + indent, 0., 0.);
+        cell.leftIconView.image = [UIImage imageNamed:item[@"img"]];
+        cell.titleLabel.text = item[@"title"];
+        cell.descriptionLabel.text = item[@"description"];
         return cell;
     }
     return nil;

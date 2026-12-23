@@ -403,6 +403,15 @@
         XCTAssertEqual(point.getColor, ([point.category isEqualToString:name] ? UIColor.blueColor : UIColor.redColor).toARGBNumber);
 }
 
+- (void)waitForRecordingSave:(OASavingTrackHelper *)helper
+{
+    XCTestExpectation *expectation = [self expectationWithDescription:@"Recording waypoints saved"];
+    [helper saveWpts:@[] values:@[] completion:^(BOOL saved) {
+        [expectation fulfill];
+    }];
+    [self waitForExpectations:@[expectation] timeout:10];
+}
+
 - (void)testRecordingGroupAppearanceChangesOnlyAfterSuccessfulSave
 {
     OASavingTrackHelper *helper = OASavingTrackHelper.sharedInstance;
@@ -427,6 +436,7 @@
     [controller updateWaypointsData];
     WaypointsGroupAppearance *appearance = [[WaypointsGroupAppearance alloc] initWithColor:UIColor.blueColor iconName:@"special_flag" backgroundIconName:@"square"];
     [controller changeWaypointsGroup:name appearance:appearance];
+    [self waitForRecordingSave:helper];
     OASGpxUtilitiesPointsGroup *group = recording.pointsGroups[name];
     XCTAssertNotNil(group);
     for (OASWptPt *point in @[stored, unstored])
@@ -443,6 +453,9 @@
     hasUnstored = NO;
     [controller updateWaypointsData];
     [controller changeWaypointsGroup:name appearance:appearance];
+    XCTAssertEqual(stored.getColor, UIColor.redColor.toARGBNumber);
+    XCTAssertEqual(recording.pointsGroups[name].color, UIColor.redColor.toARGBNumber);
+    [self waitForRecordingSave:helper];
     XCTAssertEqual(stored.getColor, UIColor.blueColor.toARGBNumber);
     XCTAssertEqualObjects(stored.getIconName, @"special_flag");
     XCTAssertEqualObjects(stored.getBackgroundType, @"square");

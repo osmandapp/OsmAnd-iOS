@@ -1478,28 +1478,22 @@ static NSString * const kCurrentTrackIdentifier = @"current_recording_track_iden
     return saved;
 }
 
-- (BOOL)saveWpts:(NSArray<OASWptPt *> *)waypoints values:(NSArray<OASWptPt *> *)values
-{
-    if (waypoints.count != values.count)
-        return NO;
-
-    __block BOOL saved = NO;
-    dispatch_sync(dbQueue, ^{
-        saved = [self writeWaypoints:waypoints values:values];
-    });
-    return saved;
-}
-
 - (void)saveWpts:(NSArray<OASWptPt *> *)waypoints completion:(void (^)(BOOL saved))completion
 {
     // Keep queued edits independent of subsequent changes to the live waypoints.
-    NSArray<OASWptPt *> *points = [waypoints copy];
-    NSMutableArray<OASWptPt *> *values = [NSMutableArray arrayWithCapacity:points.count];
-    for (OASWptPt *point in points)
+    NSMutableArray<OASWptPt *> *values = [NSMutableArray arrayWithCapacity:waypoints.count];
+    for (OASWptPt *point in waypoints)
         [values addObject:[[OASWptPt alloc] initWithWptPt:point]];
 
+    [self saveWpts:waypoints values:values completion:completion];
+}
+
+- (void)saveWpts:(NSArray<OASWptPt *> *)waypoints values:(NSArray<OASWptPt *> *)values completion:(void (^)(BOOL saved))completion
+{
+    NSArray<OASWptPt *> *points = [waypoints copy];
+    NSArray<OASWptPt *> *savedValues = [values copy];
     dispatch_async(dbQueue, ^{
-        BOOL saved = [self writeWaypoints:points values:values];
+        BOOL saved = points.count == savedValues.count && [self writeWaypoints:points values:savedValues];
         if (completion)
             dispatch_async(dispatch_get_main_queue(), ^{ completion(saved); });
     });

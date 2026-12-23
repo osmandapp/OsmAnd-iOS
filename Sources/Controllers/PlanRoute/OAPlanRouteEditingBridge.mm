@@ -616,7 +616,7 @@ static const NSTimeInterval kRouteInfoRefreshInterval = 0.25;
         }];
     };
     UINavigationController *navigationController = [[UINavigationController alloc] initWithRootViewController:controller];
-    navigationController.modalPresentationStyle = UIModalPresentationFullScreen;
+    navigationController.modalInPresentation = YES;
     [presentingViewController presentViewController:navigationController animated:YES completion:nil];
 }
 

@@ -1382,51 +1382,71 @@
 
 - (void)changeWaypointsGroup:(NSString *)groupName appearance:(WaypointsGroupAppearance *)appearance
 {
-    NSArray<OAGpxWptItem *> *waypoints = [_waypointGroups[groupName] copy];
-    if (waypoints.count == 0 || appearance.isEmpty)
+    if (_waypointGroups[groupName].count == 0 || appearance.isEmpty)
         return;
 
-    NSMutableArray<OASWptPt *> *points = [NSMutableArray arrayWithCapacity:waypoints.count];
-    NSMutableArray<OASWptPt *> *editedPoints = [NSMutableArray arrayWithCapacity:waypoints.count];
+    if (self.isCurrentTrack)
+        [self changeRecordingWaypointsGroup:groupName appearance:appearance];
+    else
+        [self changeTrackWaypointsGroup:groupName appearance:appearance];
+}
+
+- (void)changeTrackWaypointsGroup:(NSString *)groupName appearance:(WaypointsGroupAppearance *)appearance
+{
+    NSArray<OAGpxWptItem *> *waypoints = [_waypointGroups[groupName] copy];
     for (OAGpxWptItem *waypoint in waypoints)
     {
-        [points addObject:waypoint.point];
         [waypoint prepareForEditing];
         [appearance applyToPoint:waypoint.point];
-        [editedPoints addObject:waypoint.point];
     }
 
-    BOOL saved;
-    if (self.isCurrentTrack)
-    {
-        saved = [self.savingHelper saveWpts:points values:editedPoints];
-        if (saved)
-        {
-            for (OASWptPt *point in points)
-                [appearance applyToPoint:point];
-            [self.mapViewController.mapLayers.gpxRecMapLayer refreshGpxWaypoints];
-        }
-    }
+    NSString *path = [_app.gpxPath stringByAppendingPathComponent:self.gpx.gpxFilePath];
+    if ([self.mapViewController updateWpts:waypoints appearance:appearance docPath:path])
+        [appearance applyToGroupsOfPoints:[waypoints valueForKey:@"point"] inGpxFile:self.doc];
     else
+        NSLog(@"[OATrackMenu] Failed to save waypoint group appearance to %@", path);
+    [self refreshWaypointsGroup:groupName];
+}
+
+- (void)changeRecordingWaypointsGroup:(NSString *)groupName appearance:(WaypointsGroupAppearance *)appearance
+{
+    NSArray<OASWptPt *> *points = [_waypointGroups[groupName] valueForKey:@"point"];
+    NSMutableArray<OASWptPt *> *values = [NSMutableArray arrayWithCapacity:points.count];
+    for (OASWptPt *point in points)
     {
-        NSString *path = [_app.gpxPath stringByAppendingPathComponent:self.gpx.gpxFilePath];
-        saved = [self.mapViewController updateWpts:waypoints appearance:appearance docPath:path];
+        OASWptPt *value = [[OASWptPt alloc] initWithWptPt:point];
+        [appearance applyToPoint:value];
+        [values addObject:value];
     }
 
-    for (OAGpxWptItem *waypoint in waypoints)
+    OASGpxFile *gpxFile = self.doc;
+    OAMapViewController *mapViewController = self.mapViewController;
+    self.tableView.userInteractionEnabled = NO;
+    __weak __typeof(self) weakSelf = self;
+    [self.savingHelper saveWpts:points values:values completion:^(BOOL saved) {
+        weakSelf.tableView.userInteractionEnabled = YES;
+        if (!saved)
+        {
+            NSLog(@"[OATrackMenu] Failed to save recording waypoint group appearance");
+            return;
+        }
+
+        for (OASWptPt *point in points)
+            [appearance applyToPoint:point];
+        [appearance applyToGroupsOfPoints:points inGpxFile:gpxFile];
+        [mapViewController.mapLayers.gpxRecMapLayer refreshGpxWaypoints];
+        [weakSelf refreshWaypointsGroup:groupName];
+    }];
+}
+
+- (void)refreshWaypointsGroup:(NSString *)groupName
+{
+    for (OAGpxWptItem *waypoint in _waypointGroups[groupName])
     {
         OASGpxFile *gpxFile = waypoint.gpxFile;
         waypoint.point = waypoint.originalPoint;
         waypoint.gpxFile = gpxFile;
     }
-    if (!saved)
-    {
-        NSLog(@"[OATrackMenu] Failed to save waypoint group appearance");
-        return;
-    }
-
-    [appearance applyToGroupsOfPoints:editedPoints inGpxFile:self.doc];
-
     [_uiBuilder updateData:_tableData];
     [self.tableView reloadData];
 }
@@ -2212,7 +2232,7 @@
         [weakSelf changeWaypointsGroup:groupName appearance:appearance];
     };
     UINavigationController *navigationController = [[UINavigationController alloc] initWithRootViewController:controller];
-    navigationController.modalPresentationStyle = UIModalPresentationFullScreen;
+    navigationController.modalInPresentation = YES;
     [self presentViewController:navigationController animated:YES completion:nil];
 }
 

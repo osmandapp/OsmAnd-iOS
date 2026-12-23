@@ -18,7 +18,12 @@ final class WidgetUtils: NSObject {
             return nil
         }
         let id = widgetId.contains(MapWidgetInfo.DELIMITER) ? widgetId : WidgetType.getDuplicateWidgetId(widgetId)
-        guard let widget = widgetsFactory.createMapWidget(customId: id, widgetType: widgetType, appMode: selectedAppMode, panel: panel, widgetParams: widgetParams) else {
+        var params = widgetParams
+        if widgetType == .radiusRuler, let widgetParams {
+            // Reset to the values shown in the add form only when a confirmed addition supplies parameters.
+            params = RulerDistanceWidget.parametersForAddition(widgetParams)
+        }
+        guard let widget = widgetsFactory.createMapWidget(customId: id, widgetType: widgetType, appMode: selectedAppMode, panel: panel, widgetParams: params) else {
             return nil
         }
         let creator = WidgetInfoCreator(appMode: selectedAppMode, screenLayoutMode: screenLayoutMode)

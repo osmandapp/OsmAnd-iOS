@@ -157,5 +157,53 @@
 			<string>%2$@ फाइलमध्ये %3$@ स्वतंत्र ट्रॅक आहेत. तुम्हाला आयात करायचे ते निवडा.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ संघर्ष सोडवा</string>
+			<key>other</key>
+			<string>%2$@ संघर्ष सोडवा</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ आयटममधील स्थानिक बदल OsmAnd Cloud मधील आवृत्तीने बदलले जातील.</string>
+			<key>other</key>
+			<string>%2$@ आयटममधील स्थानिक बदल OsmAnd Cloud मधील आवृत्त्यांनी बदलले जातील.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ आयटमची क्लाउड आवृत्ती या डिव्हाइसवरील आवृत्तीने बदलली जाईल.</string>
+			<key>other</key>
+			<string>%2$@ आयटमच्या क्लाउड आवृत्त्या या डिव्हाइसवरील आवृत्त्यांनी बदलल्या जातील.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

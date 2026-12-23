@@ -3890,7 +3890,7 @@
 "carplay_available_in_sub_plans" = "יש לרכוש OsmAnd Pro או Maps+ כדי להשתמש ב־OsmAnd עם CarPlay.";
 "cloud_confirm_delete_type" = "למחוק את „%@” מ־OsmAnd Cloud?";
 "shared_string_changed" = "השתנה";
-"backup_conflicts_descr" = "גרסה חדשה יותר של הקבצים האלה מאוחסנת בשרת. יש לבחור פעולה";
+"backup_conflicts_descr" = "יש לגעת בפריט כדי לבחור גרסה עבורו, או להשתמש בכפתור „לפתור הכול” כדי לבחור גרסה אחת לכל הפריטים.";
 "backup_conflicts_action_descr" = "גרסה אחרת של קובץ זה מאוחסנת בשרת. יש לבחור פעולה";
 "cloud_contains_newer_changes" = "הגרסה ב־OsmAnd Cloud מכילה שינויים חדשים יותר.";
 "weather_forecast_entire_world" = "תחזית מזג אוויר לכל העולם";

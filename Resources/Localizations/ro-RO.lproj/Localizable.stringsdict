@@ -177,5 +177,59 @@
 			<string>Fișierul %2$@ conține %3$@ de trasee separate. Selectați-le pe cele pe care doriți să le importați.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Rezolvă %2$@ conflict</string>
+			<key>few</key>
+			<string>Rezolvă %2$@ conflicte</string>
+			<key>other</key>
+			<string>Rezolvă %2$@ de conflicte</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Modificările locale din %2$@ element vor fi înlocuite cu versiunea din OsmAnd Cloud.</string>
+			<key>few</key>
+			<string>Modificările locale din %2$@ elemente vor fi înlocuite cu versiunile din OsmAnd Cloud.</string>
+			<key>other</key>
+			<string>Modificările locale din %2$@ de elemente vor fi înlocuite cu versiunile din OsmAnd Cloud.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>Versiunea din cloud pentru %2$@ element va fi înlocuită cu versiunea de pe acest dispozitiv.</string>
+			<key>few</key>
+			<string>Versiunile din cloud pentru %2$@ elemente vor fi înlocuite cu versiunile de pe acest dispozitiv.</string>
+			<key>other</key>
+			<string>Versiunile din cloud pentru %2$@ de elemente vor fi înlocuite cu versiunile de pe acest dispozitiv.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

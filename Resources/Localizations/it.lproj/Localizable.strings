@@ -2450,7 +2450,7 @@
 "cloud_conflict_descr" = "Le versioni locale e cloud contengono modifiche dall'ultima sincronizzazione.";
 "cloud_changes_will_be_dismissed" = "Le modifiche cloud saranno scartate";
 "local_file_will_be_restored" = "Il file locale sarà ripristinato";
-"backup_conflicts_descr" = "La versione più recente di questi file è memorizzata sul server. Devi selezionare l'azione";
+"backup_conflicts_descr" = "Tocca un elemento per scegliere la sua versione, oppure usa \"Risolvi tutti\" per scegliere una sola versione per tutti gli elementi.";
 "copy_poi_name" = "Copia il nome del PDI";
 "rendering_attr_depthContourWidth_name" = "Spessore linea";
 "backup_into_file" = "Salva come file";

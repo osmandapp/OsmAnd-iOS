@@ -2534,7 +2534,7 @@
 "cloud_all_changes_uploaded_descr" = "Todas as alterações feitas neste dispositivo são sincronizadas com o OsmAnd Cloud.";
 "cloud_no_conflicts_descr" = "Os dados no dispositivo e na nuvem OsmAnd são iguais.";
 "backup_conflicts_action_descr" = "Outra versão deste ficheiro é armazenada no servidor. Tem de selecionar a ação";
-"backup_conflicts_descr" = "A versão mais recente destes ficheiros é armazenada no servidor. Tem de selecionar a ação";
+"backup_conflicts_descr" = "Toque num item para escolher a respetiva versão ou utilize \"Resolver tudo\" para escolher uma única versão para todos os itens.";
 "shared_string_changed" = "Alterado";
 "shared_string_recorded" = "Gravado";
 "shared_string_profile" = "Perfil";

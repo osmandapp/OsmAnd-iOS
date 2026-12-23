@@ -2588,7 +2588,7 @@
 "cloud_conflict" = "نزاع";
 "backup_pause_all" = "إيقاف الكل مؤقتا";
 "cloud_all_changes_uploaded" = "جميع التغييرات المحملة";
-"backup_conflicts_descr" = "أحدث نسخة من هذه الملفات مخزنة على الخادم. تحتاج إلى تحديد الإجراء";
+"backup_conflicts_descr" = "انقر على عنصر لاختيار نسخة له، أو استخدم \"حل الكل\" لاختيار نسخة واحدة لجميع العناصر.";
 "cloud_contains_newer_changes" = "يحتوي إصدار سحابة أوسماند على تغييرات حديثة.";
 "dowload_cloud_version" = "تحميل النسخة السحابية";
 "shared_string_changed" = "تغيير";

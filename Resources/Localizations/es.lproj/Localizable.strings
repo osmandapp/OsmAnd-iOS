@@ -2477,7 +2477,7 @@
 "cloud_all_changes_uploaded_descr" = "Todos los cambios hechos en este dispositivo están sincronizados con OsmAnd Cloud.";
 "cloud_no_conflicts" = "Sin conflictos.";
 "cloud_no_conflicts_descr" = "Los datos en el dispositivo y en OsmAnd Cloud son los mismos.";
-"backup_conflicts_descr" = "La versión más reciente de estos archivos se almacena en el servidor. Debe seleccionar la acción";
+"backup_conflicts_descr" = "Pulsa un elemento para elegir su versión, o usa «Resolver todo» para elegir una misma versión para todos los elementos.";
 "backup_conflicts_action_descr" = "Existe otra versión de este archivo en el servidor. Elige una acción";
 "shared_string_expires" = "Expira";
 "compass_visible_if_map_rotated" = "Visible al girar el mapa";

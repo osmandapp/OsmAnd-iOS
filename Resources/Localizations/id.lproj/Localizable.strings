@@ -3215,7 +3215,7 @@
 "map_coords" = "Peta: Lat %.5f Lon %.5f";
 "plugin_popup_srtm_desc" = "Untuk mulai menggunakan fitur Topografi, silakan unduh garis kontur suatu wilayah terlebih dahulu";
 "map_settings_layer_transparency" = "Transparansi lapisan";
-"backup_conflicts_descr" = "Versi yang lebih baru dari berkas-berkas ini disimpan di server. Anda perlu memilih tindakan";
+"backup_conflicts_descr" = "Ketuk item untuk memilih versinya, atau gunakan \"Selesaikan semua\" untuk memilih satu versi bagi semua item.";
 "help_article_plugins_openplacereviews_name" = "OpenPlaceReviews";
 "testFlight" = "TestFlight";
 "terrain_map" = "Peta medan (3D)";

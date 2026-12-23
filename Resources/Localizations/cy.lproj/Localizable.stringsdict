@@ -233,5 +233,77 @@
 			<string>Mae'r ffeil %2$@ yn cynnwys %3$@ trac ar wahân. Dewiswch y rhai rydych am eu mewnforio.</string>
 		</dict>
 	</dict>
+	<key>resolve_conflicts_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@conflicts@</string>
+		<key>conflicts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>zero</key>
+			<string>Datrys %2$@ gwrthdrawiad</string>
+			<key>one</key>
+			<string>Datrys %2$@ gwrthdrawiad</string>
+			<key>two</key>
+			<string>Datrys %2$@ gwrthdrawiad</string>
+			<key>few</key>
+			<string>Datrys %2$@ gwrthdrawiad</string>
+			<key>many</key>
+			<string>Datrys %2$@ gwrthdrawiad</string>
+			<key>other</key>
+			<string>Datrys %2$@ gwrthdrawiad</string>
+		</dict>
+	</dict>
+	<key>download_cloud_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>zero</key>
+			<string>Bydd y newidiadau lleol mewn %2$@ eitem yn cael eu disodli gan y fersiynau o OsmAnd Cloud.</string>
+			<key>one</key>
+			<string>Bydd y newidiadau lleol mewn %2$@ eitem yn cael eu disodli gan y fersiwn o OsmAnd Cloud.</string>
+			<key>two</key>
+			<string>Bydd y newidiadau lleol mewn %2$@ eitem yn cael eu disodli gan y fersiynau o OsmAnd Cloud.</string>
+			<key>few</key>
+			<string>Bydd y newidiadau lleol mewn %2$@ eitem yn cael eu disodli gan y fersiynau o OsmAnd Cloud.</string>
+			<key>many</key>
+			<string>Bydd y newidiadau lleol mewn %2$@ eitem yn cael eu disodli gan y fersiynau o OsmAnd Cloud.</string>
+			<key>other</key>
+			<string>Bydd y newidiadau lleol mewn %2$@ eitem yn cael eu disodli gan y fersiynau o OsmAnd Cloud.</string>
+		</dict>
+	</dict>
+	<key>upload_local_versions_descr</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@items@</string>
+		<key>items</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>zero</key>
+			<string>Bydd fersiynau cwmwl %2$@ eitem yn cael eu disodli gan y fersiynau o'r ddyfais hon.</string>
+			<key>one</key>
+			<string>Bydd fersiwn cwmwl %2$@ eitem yn cael ei disodli gan y fersiwn o'r ddyfais hon.</string>
+			<key>two</key>
+			<string>Bydd fersiynau cwmwl %2$@ eitem yn cael eu disodli gan y fersiynau o'r ddyfais hon.</string>
+			<key>few</key>
+			<string>Bydd fersiynau cwmwl %2$@ eitem yn cael eu disodli gan y fersiynau o'r ddyfais hon.</string>
+			<key>many</key>
+			<string>Bydd fersiynau cwmwl %2$@ eitem yn cael eu disodli gan y fersiynau o'r ddyfais hon.</string>
+			<key>other</key>
+			<string>Bydd fersiynau cwmwl %2$@ eitem yn cael eu disodli gan y fersiynau o'r ddyfais hon.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

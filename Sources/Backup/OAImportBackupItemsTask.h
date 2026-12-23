@@ -17,13 +17,14 @@ NS_ASSUME_NONNULL_BEGIN
 
 @end
 
-@class OASettingsItem, OABackupImporter;
+@class OASettingsItem, OABackupImporter, OARemoteFile;
 
 @interface OAImportBackupItemsTask : NSOperation
 
 - (instancetype) initWithImporter:(OABackupImporter *)importer
                             items:(NSArray<OASettingsItem *> *)items
                         filesType:(EOARemoteFilesType)filesType
+                      remoteFiles:(nullable NSArray<OARemoteFile *> *)remoteFiles
                          listener:(id<OAImportItemsListener>)listener
                     forceReadData:(BOOL)forceReadData
                    restoreDeleted:(BOOL)restoreDeleted;

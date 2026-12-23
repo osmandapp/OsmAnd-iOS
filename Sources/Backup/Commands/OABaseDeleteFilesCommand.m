@@ -144,6 +144,8 @@
         parameters[@"type"] = remoteFile.type;
         if (_byVersion)
             parameters[@"updatetime"] = [NSString stringWithFormat:@"%ld", remoteFile.updatetimems];
+        else
+            parameters[@"normalizeName"] = @"true";
         OANetworkRequest *r = [[OANetworkRequest alloc] init];
         r.url = _byVersion ? OABackupHelper.DELETE_FILE_VERSION_URL : OABackupHelper.DELETE_FILE_URL;
         r.params = parameters;

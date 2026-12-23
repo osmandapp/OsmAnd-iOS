@@ -103,13 +103,13 @@ final class MapWidgetsFactory: NSObject {
         case .radiusRuler:
             return RulerDistanceWidget(customId: customId, appMode: appMode, widgetParams: widgetParams)
         case .sunrise:
-            let sunriseState = OASunriseSunsetWidgetState(widgetType: .sunrise, customId: customId, widgetParams: widgetParams)
+            let sunriseState = OASunriseSunsetWidgetState(widgetType: .sunrise, customId: customId, appMode: appMode, widgetParams: widgetParams)
             return OASunriseSunsetWidget(state: sunriseState, appMode: appMode, widgetParams: widgetParams)
         case .sunset:
-            let sunsetState = OASunriseSunsetWidgetState(widgetType: .sunset, customId: customId, widgetParams: widgetParams)
+            let sunsetState = OASunriseSunsetWidgetState(widgetType: .sunset, customId: customId, appMode: appMode, widgetParams: widgetParams)
             return OASunriseSunsetWidget(state: sunsetState, appMode: appMode, widgetParams: widgetParams)
         case .sunPosition:
-            let sunPositionState = OASunriseSunsetWidgetState(widgetType: .sunPosition, customId: customId, widgetParams: widgetParams)
+            let sunPositionState = OASunriseSunsetWidgetState(widgetType: .sunPosition, customId: customId, appMode: appMode, widgetParams: widgetParams)
             return OASunriseSunsetWidget(state: sunPositionState, appMode: appMode, widgetParams: widgetParams)
         case .glideTarget:
             let glideWidgetState = GlideTargetWidgetState(customId, widgetParams: widgetParams)

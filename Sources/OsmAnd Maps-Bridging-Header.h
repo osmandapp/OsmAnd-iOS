@@ -59,6 +59,7 @@
 #import "OASavingTrackHelper.h"
 #import "OAWeatherBand.h"
 #import "OADayNightHelper.h"
+#import "SunriseSunset.h"
 #import "OALocationServices.h"
 #import "OALocationSimulation.h"
 #import "OAAppData.h"

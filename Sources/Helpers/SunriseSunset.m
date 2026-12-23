@@ -8,6 +8,10 @@
 
 #import "SunriseSunset.h"
 
+const double OASunriseSunsetDefaultZenith = 90.833;
+
+static const NSInteger OASunriseSunsetNextEventDaysLimit = 7;
+
 @implementation SunriseSunset
 {
     // Declare and initialize variables
@@ -15,17 +19,18 @@
     double    dfLon;                    // latitude from user
     NSDate   *dateInput;                // date/time from user
     double    dfTimeZone;                // time zone from user
+    double    dfZenithDegrees;
+    NSCalendar *calendar;
     
     NSDate   *dateSunrise;            // date and time of sunrise
     NSDate   *dateSunset;                // date and time of sunset
+    NSDate   *dateSolarNoon;
+    NSMutableArray<NSDate *> *solarNoonDates;
     BOOL      bSunriseToday;    // flag for sunrise on this date
     BOOL      bSunsetToday;    // flag for sunset on this date
     BOOL      bSunUpAllDay;    // flag for sun up all day
     BOOL      bSunDownAllDay;    // flag for sun down all day
-    BOOL      bDaytime;    // flag for daytime, given
-    // hour and min in dateInput
-    BOOL      bSunrise;        // sunrise during hour checked
-    BOOL      bSunset;        // sunset during hour checked
+    BOOL      bSunUpAtStart;
     BOOL      bGregorian;        // flag for Gregorian calendar
     int       iJulian;                // Julian day
     int       iYear;                    // year of date of interest
@@ -33,8 +38,14 @@
     int       iDay;                    // day of date of interest
     int       iCount;                    // a simple counter
     int       iSign;                    // SUNUP.BAS: S
-    int       dfHourRise, dfHourSet;    // hour of event: SUNUP.BAS H3
-    int       dfMinRise, dfMinSet;    // minute of event: SUNUP.BAS M3
+    NSMutableArray<NSNumber *> *crossingHours;
+    NSMutableArray<NSDate *> *sunriseDates;
+    NSMutableArray<NSDate *> *sunsetDates;
+    NSMutableArray<NSDateInterval *> *sunUpIntervals;
+    NSTimeInterval dfDaylightSeconds;
+    NSDate   *dateDayStart;
+    NSDate   *dateDayEnd;
+    NSDate   *dateHoursOrigin;
     double    dfSinLat, dfCosLat;        // sin and cos of latitude
     double    dfZenith;                // SUNUP.BAS Z: Zenith
     // Many variables in SUNUP.BAS have undocumented meanings,
@@ -60,6 +71,11 @@
 
 - (instancetype) initWithLatitude:(double)dfLatIn longitude:(double)dfLonIn dateInputIn:(NSDate *)dateInputIn tzIn:(NSTimeZone *)tzIn
 {
+    return [self initWithLatitude:dfLatIn longitude:dfLonIn dateInputIn:dateInputIn tzIn:tzIn zenith:OASunriseSunsetDefaultZenith];
+}
+
+- (instancetype)initWithLatitude:(double)dfLatIn longitude:(double)dfLonIn dateInputIn:(NSDate *)dateInputIn tzIn:(NSTimeZone *)tzIn zenith:(double)zenith
+{
     self = [super init];
     if (self)
     {
@@ -67,27 +83,20 @@
         bSunsetToday   = false;    // flag for sunset on this date
         bSunUpAllDay   = false;    // flag for sun up all day
         bSunDownAllDay = false;    // flag for sun down all day
-        bDaytime       = false;    // flag for daytime, given
-        // hour and min in dateInput
-        bSunrise = false;        // sunrise during hour checked
-        bSunset  = false;        // sunset during hour checked
         bGregorian = false;
         
         dfAA1 = 0;
         dfAA2 = 0;
         dfDD1 = 0;
         dfDD2 = 0;
-        
-        // Calculate internal representation of timezone offset as fraction of hours from GMT
-        // Our calculations consider offsets to the West as positive, so we must invert
-        // the signal of the values provided by the standard library
-        double dfTimeZoneIn = 1.0 * [tzIn secondsFromGMTForDate:dateInputIn] / 3600.0;
-        
+    
         // Copy values supplied as agruments to local variables.
         dfLat         = dfLatIn;
         dfLon         = dfLonIn;
         dateInput     = dateInputIn;
-        dfTimeZone     = dfTimeZoneIn;
+        dfZenithDegrees = zenith;
+        calendar = [[NSCalendar alloc] initWithCalendarIdentifier:NSCalendarIdentifierGregorian];
+        calendar.timeZone = tzIn;
         
         // Call the method to do the calculations.
         [self doCalculations];
@@ -99,11 +108,24 @@
 {
     // Break out day, month, and year from date provided using local time zone.
     // (This is necessary for the math algorithms.)
-    NSDateComponents *components = [[NSCalendar currentCalendar] components:NSCalendarUnitDay | NSCalendarUnitMonth | NSCalendarUnitYear fromDate:[NSDate date]];
+    NSDateComponents *components = [calendar components:NSCalendarUnitDay | NSCalendarUnitMonth | NSCalendarUnitYear fromDate:dateInput];
     iYear = (int) [components year];
     iMonth = (int) [components month];
     iDay = (int) [components day];
-        
+    
+    dateDayStart = [calendar startOfDayForDate:dateInput];
+    dateDayEnd = [calendar startOfDayForDate:[calendar dateByAddingUnit:NSCalendarUnitDay value:1 toDate:dateDayStart options:0]];
+    NSInteger dayStartOffset = [calendar.timeZone secondsFromGMTForDate:dateDayStart];
+    NSCalendar *offsetCalendar = [[NSCalendar alloc] initWithCalendarIdentifier:NSCalendarIdentifierGregorian];
+    offsetCalendar.timeZone = [NSTimeZone timeZoneForSecondsFromGMT:dayStartOffset];
+    dateHoursOrigin = [offsetCalendar dateFromComponents:components];
+    int iHoursCount = (int) ceil( [dateDayEnd timeIntervalSinceDate:dateHoursOrigin] / 3600.0 );
+    
+    // Calculate internal representation of timezone offset as fraction of hours from GMT
+    // Our calculations consider offsets to the West as positive, so we must invert
+    // the signal of the values provided by the standard library
+    dfTimeZone = dayStartOffset / 3600.0;
+    
     // Convert time zone hours to decimal days (SUNUP.BAS line 50)
     dfTimeZone = dfTimeZone / 24.0;
     
@@ -244,7 +266,7 @@
     if ( dfAA2 < dfAA1 ) dfAA2 = dfAA2 + 2.0 * M_PI;
     // SUNUP.BAS 150
     
-    dfZenith = M_PI * 90.833 / 180.0;            // SUNUP.BAS 160
+    dfZenith = M_PI * dfZenithDegrees / 180.0;            // SUNUP.BAS 160
     dfSinLat = sin( dfLat * M_PI / 180.0 );    // SUNUP.BAS 170
     dfCosLat = cos( dfLat * M_PI / 180.0 );    // SUNUP.BAS 170
     
@@ -256,17 +278,13 @@
     dfK1 = 15.0 * 1.0027379 * M_PI / 180.0;        // SUNUP.BAS 330
     
     // Initialize sunrise and sunset times, and other variables
-    // hr and min are set to impossible times to make errors obvious
-    dfHourRise = 99;
-    dfMinRise  = 99;
-    dfHourSet  = 99;
-    dfMinSet   = 99;
+    crossingHours = [NSMutableArray array];
     dfV0 = 0.0;        // initialization implied by absence in SUNUP.BAS
     dfV2 = 0.0;        // initialization implied by absence in SUNUP.BAS
     
     // Test each hour to see if the Sun crosses the horizon
     //   and which way it is heading.
-    for( iCount=0; iCount<24; iCount++ )            // SUNUP.BAS 210
+    for( iCount=0; iCount<iHoursCount; iCount++ )            // SUNUP.BAS 210
     {
         double    tempA;                                // SUNUP.BAS A
         double    tempB;                                // SUNUP.BAS B
@@ -293,6 +311,7 @@
             dfV0 = dfSinLat * sin( dfD0 )
             + dfCosLat * cos( dfD0 ) * cos( dfH0 )
             - cos( dfZenith );            // SUNUP.BAS 560
+            bSunUpAtStart = dfV0 >= 0.0;
         }
         else
             dfV0 = dfV2;    // That is, dfV2 from the previous hour.
@@ -300,7 +319,16 @@
         dfV2 = dfSinLat * sin( dfD2 )
         + dfCosLat * cos( dfD2 ) * cos( dfH2 )
         - cos( dfZenith );            // SUNUP.BAS 570
-        
+    
+        dfV1 = dfSinLat * sin( dfD1 )
+        + dfCosLat * cos( dfD1 ) * cos( dfH1 )
+        - cos( dfZenith );                // SUNUP.BAS 590
+    
+        tempA = 2.0 * dfV2 - 4.0 * dfV1 + 2.0 * dfV0;
+        // SUNUP.BAS 600
+        tempB = 4.0 * dfV1 - 3.0 * dfV0 - dfV2;        // SUNUP.BAS 600
+        tempD = tempB * tempB - 4.0 * tempA * dfV0;    // SUNUP.BAS 610
+    
         // if dfV0 and dfV2 have the same sign, then proceed to next hr
         if (
             ( dfV0 >= 0.0 && dfV2 >= 0.0 )        // both are positive
@@ -308,21 +336,13 @@
             ( dfV0 < 0.0 && dfV2 < 0.0 )         // both are negative
             )
         {
+            [self findCrossingsWithinHour:dfC0 a:tempA b:tempB d:tempD];
             // Break iteration and proceed to test next hour
             dfA0 = dfA2;                            // SUNUP.BAS 250
             dfD0 = dfD2;                            // SUNUP.BAS 250
             continue;                                // SUNUP.BAS 610
         }
-        
-        dfV1 = dfSinLat * sin( dfD1 )
-        + dfCosLat * cos( dfD1 ) * cos( dfH1 )
-        - cos( dfZenith );                // SUNUP.BAS 590
-        
-        tempA = 2.0 * dfV2 - 4.0 * dfV1 + 2.0 * dfV0;
-        // SUNUP.BAS 600
-        tempB = 4.0 * dfV1 - 3.0 * dfV0 - dfV2;        // SUNUP.BAS 600
-        tempD = tempB * tempB - 4.0 * tempA * dfV0;    // SUNUP.BAS 610
-        
+    
         if ( tempD < 0.0 )
         {
             // Break iteration and proceed to test next hour
@@ -332,100 +352,141 @@
         }
         
         tempD = sqrt( tempD );                    // SUNUP.BAS 620
-        
-        // Determine occurence of sunrise or sunset.
-        
-        // Flags to identify occurrence during this day are
-        // bSunriseToday and bSunsetToday, and are initialized false.
-        // These are set true only if sunrise or sunset occurs
-        // at any point in the hourly loop. Never set to false.
-        
-        // Flags to identify occurrence during this hour:
-        bSunrise = false;                // reset before test
-        bSunset  = false;                // reset before test
-        
-        if ( dfV0 < 0.0 && dfV2 > 0.0 )    // sunrise occurs this hour
-        {
-            bSunrise = true;            // SUNUP.BAS 640
-            bSunriseToday = true;        // sunrise occurred today
-        }
-        
-        if ( dfV0 > 0.0 && dfV2 < 0.0 )    // sunset occurs this hour
-        {
-            bSunset = true;                // SUNUP.BAS 660
-            bSunsetToday = true;        // sunset occurred today
-        }
-        
+    
         tempE = ( tempD - tempB ) / ( 2.0 * tempA );
         if ( tempE > 1.0 || tempE < 0.0 )    // SUNUP.BAS 670, 680
             tempE = ( -tempD - tempB ) / ( 2.0 * tempA );
-        
-        // Set values of hour and minute of sunset or sunrise
-        // only if sunrise/set occurred this hour.
-        if ( bSunrise )
-        {
-            dfHourRise = (int)( dfC0 + tempE + 1.0/120.0 );
-            dfMinRise  = (int) (
-                                ( dfC0 + tempE + 1.0/120.0
-                                 - dfHourRise
-                                 )
-                                * 60.0
-                                );
-        }
-        
-        if ( bSunset )
-        {
-            dfHourSet  = (int) ( dfC0 + tempE + 1.0/120.0 );
-            dfMinSet   = (int)(
-                               ( dfC0 + tempE + 1.0/120.0
-                                - dfHourSet
-                                )
-                               * 60.0
-                               );
-        }
-        
+    
+        [crossingHours addObject:@(dfC0 + tempE)];
+    
         // Change settings of variables for next loop
         dfA0 = dfA2;                                // SUNUP.BAS 250
         dfD0 = dfD2;                                // SUNUP.BAS 250
         
     }    // end of loop testing each hour for an event
     
+    [self removeMomentaryCrossings];
+    
+    BOOL bUp = bSunUpAtStart;
+    NSDate *dateUpStart = dateDayStart;
+    dfDaylightSeconds = 0.0;
+    sunriseDates = [NSMutableArray array];
+    sunsetDates = [NSMutableArray array];
+    sunUpIntervals = [NSMutableArray array];
+    for (NSNumber *hours in crossingHours)
+    {
+        NSDate *date = [self dateForHours:hours.doubleValue];
+        if (date)
+            [(bUp ? sunsetDates : sunriseDates) addObject:date];
+        if (date && !bUp && !dateSunrise)
+            dateSunrise = date;
+        else if (date && bUp && (!dateSunset || (dateSunrise && [dateSunset compare:dateSunrise] == NSOrderedAscending)))
+            dateSunset = date;
+    
+        NSDate *clampedDate = [self clampedDateForHours:hours.doubleValue];
+        if (bUp)
+        {
+            dfDaylightSeconds += [clampedDate timeIntervalSinceDate:dateUpStart];
+            [self addSunUpIntervalFrom:dateUpStart to:clampedDate];
+        }
+        else
+        {
+            dateUpStart = clampedDate;
+        }
+        bUp = !bUp;
+    }
+    if (bUp)
+    {
+        dfDaylightSeconds += [dateDayEnd timeIntervalSinceDate:dateUpStart];
+        [self addSunUpIntervalFrom:dateUpStart to:dateDayEnd];
+    }
+    
+    bSunriseToday = dateSunrise != nil;
+    bSunsetToday = dateSunset != nil;
+    
     // After having checked all hours, set flags if no rise or set
     // bSunUpAllDay and bSundownAllDay are initialized as false
     if ( !bSunriseToday && !bSunsetToday )
     {
-        if ( dfV2 < 0.0 )
-            bSunDownAllDay = true;
+        bSunUpAllDay = dfDaylightSeconds > 0.0;
+        bSunDownAllDay = !bSunUpAllDay;
+    }
+    
+    double noonAngle = fmod(dfAA1 - dfT0, 2.0 * M_PI);
+    if (noonAngle < 0.0)
+        noonAngle += 2.0 * M_PI;
+    solarNoonDates = [NSMutableArray array];
+    for (int turn = 0; turn < 2; turn++)
+    {
+        NSDate *noon = [self dateForHours:(noonAngle + turn * 2.0 * M_PI) / (dfK1 - dfDA / 24.0)];
+        if (noon)
+            [solarNoonDates addObject:noon];
+    }
+    dateSolarNoon = solarNoonDates.firstObject;
+}
+
+- (void)addSunUpIntervalFrom:(NSDate *)start to:(NSDate *)end
+{
+    if ([end compare:start] == NSOrderedDescending)
+        [sunUpIntervals addObject:[[NSDateInterval alloc] initWithStartDate:start endDate:end]];
+}
+
+- (void)findCrossingsWithinHour:(double)hour a:(double)a b:(double)b d:(double)d
+{
+    if (a == 0.0 || d <= 0.0)
+        return;
+    
+    double vertex = -b / (2.0 * a);
+    if (vertex <= 0.0 || vertex >= 1.0)
+        return;
+    
+    double vertexValue = dfV0 + vertex * (b + a * vertex);
+    if ((vertexValue >= 0.0) == (dfV0 >= 0.0))
+        return;
+    
+    double root = sqrt(d);
+    [crossingHours addObject:@(hour + MIN((-b - root) / (2.0 * a), (-b + root) / (2.0 * a)))];
+    [crossingHours addObject:@(hour + MAX((-b - root) / (2.0 * a), (-b + root) / (2.0 * a)))];
+}
+
+- (void)removeMomentaryCrossings
+{
+    NSMutableArray<NSNumber *> *crossings = [NSMutableArray array];
+    for (NSNumber *hours in crossingHours)
+    {
+        if (crossings.count > 0 && [[self roundedDateForHours:crossings.lastObject.doubleValue] isEqualToDate:[self roundedDateForHours:hours.doubleValue]])
+            [crossings removeLastObject];
         else
-            bSunUpAllDay = true;
+            [crossings addObject:hours];
     }
-    
-    // Load dateSunrise with data
-    
-    if( bSunriseToday )
-    {
-        NSCalendar *c = [NSCalendar currentCalendar];
-        NSDateComponents *components = [[NSDateComponents alloc] init];
-        components.year = iYear;
-        components.month = iMonth;
-        components.day = iDay;
-        components.hour = dfHourRise;
-        components.minute = dfMinRise;
-        dateSunrise = [c dateFromComponents:components];
-    }
-    
-    // Load dateSunset with data
-    if( bSunsetToday )
-    {
-        NSCalendar *c = [NSCalendar currentCalendar];
-        NSDateComponents *components = [[NSDateComponents alloc] init];
-        components.year = iYear;
-        components.month = iMonth;
-        components.day = iDay;
-        components.hour = dfHourSet;
-        components.minute = dfMinSet;
-        dateSunset = [c dateFromComponents:components];
-    }
+    crossingHours = crossings;
+}
+
+- (NSDate *)roundedDateForHours:(double)hours
+{
+    double minutes = hours * 60.0;
+    NSDate *date = [dateHoursOrigin dateByAddingTimeInterval:floor(minutes + 0.5) * 60.0];
+    if ([date compare:dateDayEnd] != NSOrderedAscending)
+        date = [dateHoursOrigin dateByAddingTimeInterval:floor(minutes) * 60.0];
+    return date;
+}
+
+- (NSDate *)dateForHours:(double)hours
+{
+    NSDate *date = [self roundedDateForHours:hours];
+    if ([date compare:dateDayStart] == NSOrderedAscending || [date compare:dateDayEnd] != NSOrderedAscending)
+        return nil;
+    return date;
+}
+
+- (NSDate *)clampedDateForHours:(double)hours
+{
+    NSDate *date = [self roundedDateForHours:hours];
+    if ([date compare:dateDayStart] == NSOrderedAscending)
+        return dateDayStart;
+    if ([date compare:dateDayEnd] == NSOrderedDescending)
+        return dateDayEnd;
+    return date;
 }
 
 /******************************************************************************
@@ -440,63 +501,54 @@
  * -------------------------------------------------------------------------- */
 - (BOOL) isDaytime
 {
-    // Determine if it is daytime (at sunrise or later)
-    //    or nighttime (at sunset or later) at the location of interest
-    //    but expressed in the time zone requested.
-    if ( bSunriseToday && bSunsetToday )     // sunrise and sunset
+    BOOL bUp = bSunUpAtStart;
+    for (NSNumber *hours in crossingHours)
     {
-        if ( [dateSunrise compare:dateSunset] == NSOrderedAscending )    // sunrise < sunset
-        {
-            if (
-                (
-                 [dateInput compare:dateSunrise] == NSOrderedDescending
-                 ||
-                 [dateInput compare:dateSunrise] == NSOrderedSame
-                 )
-                &&
-                [dateInput compare:dateSunset] == NSOrderedAscending
-                )
-                bDaytime = true;
-            else
-                bDaytime = false;
-        }
-        else     // sunrise comes after sunset (in opposite time zones)
-        {
-            if (
-                (
-                 [dateInput compare:dateSunrise] == NSOrderedDescending
-                 ||
-                 [dateInput compare:dateSunrise] == NSOrderedSame
-                 )
-                ||            // use OR rather than AND
-                [dateInput compare:dateSunset] == NSOrderedAscending
-                )
-                bDaytime = true;
-            else
-                bDaytime = false;
-        }
+        if ([[self clampedDateForHours:hours.doubleValue] compare:dateInput] == NSOrderedDescending)
+            break;
+        bUp = !bUp;
     }
-    else if ( bSunUpAllDay )                 // sun is up all day
-        bDaytime = true;
-    else if ( bSunDownAllDay )                // sun is down all day
-        bDaytime = false;
-    else if ( bSunriseToday )                 // sunrise but no sunset
-    {
-        if ( [dateInput compare:dateSunrise] == NSOrderedAscending )
-            bDaytime = false;
-        else
-            bDaytime = true;
-    }
-    else if ( bSunsetToday )                 // sunset but no sunrise
-    {
-        if ( [dateInput compare:dateSunset] == NSOrderedAscending )
-            bDaytime = true;
-        else
-            bDaytime = false;
-    }
-    else bDaytime = false;                    // this should never execute
-    
-    return( bDaytime );
+    return bUp;
+}
+
+- (NSTimeInterval)daylightDuration
+{
+    return dfDaylightSeconds;
+}
+
+- (NSArray<NSDateInterval *> *)daylightIntervals
+{
+    return sunUpIntervals;
+}
+
+- (NSArray<NSDate *> *)sunrises
+{
+    return sunriseDates;
+}
+
+- (NSArray<NSDate *> *)sunsets
+{
+    return sunsetDates;
+}
+
+- (NSArray<NSDate *> *)solarNoons
+{
+    return solarNoonDates;
+}
+
+- (BOOL)isSunUpAllDay
+{
+    return bSunUpAllDay;
+}
+
+- (BOOL)isSunDownAllDay
+{
+    return bSunDownAllDay;
+}
+
+- (NSDate *)solarNoon
+{
+    return dateSolarNoon;
 }
 
 - (NSDate *) getSunrise
@@ -513,6 +565,35 @@
         return dateSunset;
     else
         return nil;
+}
+
++ (NSDate *)nextSunriseAfter:(NSDate *)date latitude:(double)latitude longitude:(double)longitude timeZone:(NSTimeZone *)timeZone zenith:(double)zenith
+{
+    return [self nextEventAfter:date latitude:latitude longitude:longitude timeZone:timeZone zenith:zenith sunrise:YES];
+}
+
++ (NSDate *)nextSunsetAfter:(NSDate *)date latitude:(double)latitude longitude:(double)longitude timeZone:(NSTimeZone *)timeZone zenith:(double)zenith
+{
+    return [self nextEventAfter:date latitude:latitude longitude:longitude timeZone:timeZone zenith:zenith sunrise:NO];
+}
+
++ (NSDate *)nextEventAfter:(NSDate *)date latitude:(double)latitude longitude:(double)longitude timeZone:(NSTimeZone *)timeZone zenith:(double)zenith sunrise:(BOOL)sunrise
+{
+    NSCalendar *calendar = [[NSCalendar alloc] initWithCalendarIdentifier:NSCalendarIdentifierGregorian];
+    calendar.timeZone = timeZone;
+    NSDate *dayStart = [calendar startOfDayForDate:date];
+    for (NSInteger day = 0; day < OASunriseSunsetNextEventDaysLimit; day++)
+    {
+        NSDate *dayDate = [calendar dateByAddingUnit:NSCalendarUnitDay value:day toDate:dayStart options:0];
+        NSDate *dayNoon = [calendar dateBySettingHour:12 minute:0 second:0 ofDate:dayDate options:0];
+        SunriseSunset *calculation = [[SunriseSunset alloc] initWithLatitude:latitude longitude:longitude dateInputIn:dayNoon ?: dayDate tzIn:timeZone zenith:zenith];
+        for (NSDate *event in sunrise ? calculation->sunriseDates : calculation->sunsetDates)
+        {
+            if ([event compare:date] == NSOrderedDescending)
+                return event;
+        }
+    }
+    return nil;
 }
 
 @end

@@ -136,9 +136,11 @@
     return OALocalizedString(@"rearrange_categories");
 }
 
-- (NSString *)getLeftNavbarButtonTitle
+- (UIBarButtonItem *)systemLeftBarButtonItem
 {
-    return OALocalizedString(@"shared_string_cancel");
+    UIBarButtonItem *closeButton = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"xmark"] style:UIBarButtonItemStylePlain target:self action:@selector(onLeftNavbarButtonPressed)];
+    closeButton.accessibilityLabel = OALocalizedString(@"shared_string_cancel");
+    return closeButton;
 }
 
 - (NSArray<UIBarButtonItem *> *)getRightNavbarButtons
@@ -152,11 +154,6 @@
 - (NSString *)getTableHeaderDescription
 {
     return OALocalizedString(@"create_custom_categories_list_promo");
-}
-
-- (EOABaseNavbarColorScheme)getNavbarColorScheme
-{
-    return EOABaseNavbarColorSchemeOrange;
 }
 
 #pragma mark - Table data

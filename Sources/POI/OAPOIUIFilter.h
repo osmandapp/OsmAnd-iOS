@@ -51,7 +51,7 @@ typedef BOOL(^OAAmenityNameFilterAccept)(OAPOI * poi);
 @property (nonatomic) NSString *filterByKey;
 @property (nonatomic) NSString *savedFilterByName;
 @property (nonatomic, readonly) NSArray<OAPOI *> *currentSearchResult;
-@property (nonatomic, readonly) OAPOIBaseType *baseType;
+@property (nonatomic, readonly, nullable) OAPOIBaseType *baseType;
 @property (nonatomic, readonly) NSArray<NSNumber *> *distanceToSearchValues;
 @property (nonatomic, readonly, nullable) OATopIndexFilter *additionalFilter;
 

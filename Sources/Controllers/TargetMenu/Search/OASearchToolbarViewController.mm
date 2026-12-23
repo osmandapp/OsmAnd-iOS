@@ -19,6 +19,7 @@
 {
     OAPOIUIFilter *_filter;
     UIButton *_listButton;
+    UIButton *_keepButton;
 }
 
 - (void)viewDidLoad
@@ -26,36 +27,60 @@
     [super viewDidLoad];
     
     [self.titleButton setTitle:self.toolbarTitle forState:UIControlStateNormal];
-    [self setupListButton];
+    [self setupTrailingButtons];
 }
 
-- (void)setupListButton
+- (void)setupTrailingButtons
 {
-    CGRect closeFrame = self.closeButton.frame;
-    _listButton = [UIButton buttonWithType:UIButtonTypeSystem];
-    _listButton.frame = CGRectOffset(closeFrame, -closeFrame.size.width, 0.);
-    _listButton.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleBottomMargin;
-    _listButton.tintColor = [UIColor colorNamed:ACColorNameIconColorActive];
-    [_listButton setImage:[UIImage templateImageNamed:ACImageNameIcCustomList] forState:UIControlStateNormal];
-    _listButton.accessibilityLabel = OALocalizedString(@"shared_string_list");
-    [_listButton addTarget:self action:@selector(listPress:) forControlEvents:UIControlEventTouchUpInside];
-    [self.navBarView addSubview:_listButton];
-    [self updateListButton];
+    UIImageSymbolConfiguration *closeConfiguration = [UIImageSymbolConfiguration configurationWithPointSize:19. weight:UIImageSymbolWeightMedium];
+    [self.closeButton setImage:[UIImage systemImageNamed:@"xmark" withConfiguration:closeConfiguration] forState:UIControlStateNormal];
+    self.closeButton.tintColor = [UIColor colorNamed:ACColorNameIconColorActive];
+    self.closeButton.accessibilityLabel = OALocalizedString(@"shared_string_close");
+    _listButton = [self createTrailingButton:ACImageNameIcCustomList label:OALocalizedString(@"shared_string_list") action:@selector(listPress:)];
+    _keepButton = [self createTrailingButton:ACImageNameIcCustomOverlayMap label:OALocalizedString(@"poi_filter_keep_on_map") action:@selector(keepPress:)];
+    [self updateTrailingButtons];
+}
+
+- (UIButton *)createTrailingButton:(NSString *)imageName label:(NSString *)label action:(SEL)action
+{
+    UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
+    button.frame = self.closeButton.frame;
+    button.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleBottomMargin;
+    button.tintColor = [UIColor colorNamed:ACColorNameIconColorActive];
+    [button setImage:[UIImage templateImageNamed:imageName] forState:UIControlStateNormal];
+    button.accessibilityLabel = label;
+    [button addTarget:self action:action forControlEvents:UIControlEventTouchUpInside];
+    [self.navBarView addSubview:button];
+    return button;
 }
 
 - (void)setListButtonVisible:(BOOL)listButtonVisible
 {
     _listButtonVisible = listButtonVisible;
-    [self updateListButton];
+    [self updateTrailingButtons];
 }
 
-- (void)updateListButton
+- (void)setKeepButtonVisible:(BOOL)keepButtonVisible
+{
+    _keepButtonVisible = keepButtonVisible;
+    [self updateTrailingButtons];
+}
+
+- (void)updateTrailingButtons
 {
     if (!_listButton)
         return;
 
     _listButton.hidden = !_listButtonVisible;
-    UIView *trailingButton = _listButtonVisible ? _listButton : self.closeButton;
+    _keepButton.hidden = !_keepButtonVisible;
+    UIView *trailingButton = self.closeButton;
+    for (UIButton *button in @[_listButton, _keepButton])
+    {
+        if (button.hidden)
+            continue;
+        button.frame = CGRectOffset(trailingButton.frame, -CGRectGetWidth(trailingButton.frame), 0.);
+        trailingButton = button;
+    }
     CGRect titleFrame = self.titleButton.frame;
     titleFrame.size.width = CGRectGetMinX(trailingButton.frame) - CGRectGetMinX(titleFrame) - 1.;
     self.titleButton.frame = titleFrame;
@@ -115,6 +140,12 @@
 {
     if ([(id)self.searchDelegate respondsToSelector:@selector(searchToolbarToggleList)])
         [self.searchDelegate searchToolbarToggleList];
+}
+
+- (void)keepPress:(id)sender
+{
+    if ([(id)self.searchDelegate respondsToSelector:@selector(searchToolbarKeepOnMap)])
+        [self.searchDelegate searchToolbarKeepOnMap];
 }
 
 - (IBAction)closePress:(id)sender

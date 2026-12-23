@@ -1521,8 +1521,8 @@
                 BOOL transliterate = [OAAppSettings sharedManager].settingMapLanguageTranslit.get;
                 BOOL currentForward = [current isForwardDirection];
                 
-                info.streetName = [current getStreetNameLang:lang transliterate:transliterate list:list routeInd:routeInd];
-                info.destinationName = [current getDestinationNameLang:lang transliterate:transliterate list:list routeInd:routeInd withRef:NO];
+                info.streetName = [current getStreetNameLang:lang transliterate:transliterate list:list routeInd:lind];
+                info.destinationName = [current getDestinationNameLang:lang transliterate:transliterate list:list routeInd:lind withRef:NO];
                 info.destinationRef = [currentObject getDestinationRefLang:lang transliterate:transliterate direction:currentForward];
                 
                 OASRouteDataObject *rdoWithShield = nil;

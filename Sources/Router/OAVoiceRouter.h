@@ -42,6 +42,7 @@
 
 - (void) announceAlarm:(OAAlarmInfo *)info speed:(float)speed;
 - (void) announceSpeedAlarm:(int)maxSpeed speed:(float)speed;
+- (void)announceProbationaryLimit:(int)limitKmh speed:(float)speed;
 - (void) approachWaypoint:(CLLocation *)location points:(NSArray<OALocationPointWrapper *> *)points;
 - (void) approachFavorite:(CLLocation *)location points:(NSArray<OALocationPointWrapper *> *)points;
 - (void) approachPoi:(CLLocation *)location points:(NSArray<OALocationPointWrapper *> *)points;

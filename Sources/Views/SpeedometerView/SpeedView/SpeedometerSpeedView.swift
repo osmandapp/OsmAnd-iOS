@@ -139,6 +139,13 @@ final class SpeedometerSpeedView: UIView {
             return
         }
         
+        if SpeedLimitWrapper.probationaryModeEnabled {
+            let actualKmh = cachedSpeed * 3.6
+            currentSpeedometerState = actualKmh > Double(speedLimit) ? .exceedingLimit
+                : actualKmh >= Double(speedLimit) - 3 ? .tolerance : .normal
+            return
+        }
+
         // tolerance (km/h or mph)
         var tolerance = Float(OAAppSettings.sharedManager().speedLimitExceedKmh.get())
         if OASpeedConstant.imperial(OAAppSettings.sharedManager().speedSystem.get()) {

@@ -27,12 +27,15 @@
 #import "OsmAndSharedWrapper.h"
 
 #include <routeSegmentResult.h>
+#import "OAWaypointHelper.h"
+#include "PermisAPlusRules.hpp"
 
 @implementation OAVoiceRouter
 {
     OARoutingHelper *_router;
     OAAppSettings *_settings;
     OAAnnounceTimeDistances *_atd;
+    permis_a_plus::AlertGate _probationaryGate;
 }
 
 const int STATUS_UTWP_TOLD = -1;
@@ -867,8 +870,30 @@ std::string preferredLanguage;
     }
 }
 
+- (void)announceProbationaryLimit:(int)limitKmh speed:(float)speed
+{
+    // This method is dispatched on the main queue by the raw GPS callback.
+    if (![OAWaypointHelper isProbationaryModeEnabled] || ![_settings.speakSpeedLimit get] || [self isMute])
+    {
+        _probationaryGate.reset();
+        return;
+    }
+    if (!_probationaryGate.update(speed * 3.6, limitKmh, CACurrentMediaTime()))
+        return;
+    OACommandBuilder *p = [self getNewCommandPlayerToPlay];
+    if (!p)
+    {
+        _probationaryGate.reset();
+        return;
+    }
+    [self notifyOnVoiceMessage];
+    [[p speedAlarm:limitKmh speed:speed] play];
+}
+
 - (void) announceSpeedAlarm:(int)maxSpeed speed:(float)speed
 {
+    // In A+ mode, the dedicated raw GPS callback is the sole voice trigger.
+    if ([OAWaypointHelper isProbationaryModeEnabled]) return;
     long ms = CACurrentMediaTime() * 1000;
     if (waitAnnouncedSpeedLimit == 0)
     {

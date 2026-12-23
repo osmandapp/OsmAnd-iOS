@@ -15,6 +15,8 @@
 #import "OACurrentPositionHelper.h"
 #import "OsmAndApp.h"
 #import "OsmAnd_Maps-Swift.h"
+#import "OAWaypointHelper.h"
+#import "OAAlarmInfo.h"
 
 @implementation OAMaxSpeedWidget
 {
@@ -46,6 +48,13 @@
 
 - (BOOL)updateInfo
 {
+    if ([OAWaypointHelper isProbationaryModeEnabled])
+    {
+        OAAlarmInfo *alarm = [[OAWaypointHelper sharedInstance] probationaryLimitAtLocation:_app.locationServices.lastKnownLocation whenExceeded:NO];
+        _cachedSpeed = -1;
+        [self setText:alarm ? [NSString stringWithFormat:@"≈%d", alarm.intValue] : nil subtext:alarm ? @"km/h" : nil];
+        return YES;
+    }
     float mx = 0;
     if ((!_routingHelper || ![_routingHelper isFollowingMode] || [OARoutingHelper isDeviatedFromRoute] || [_routingHelper getCurrentGPXRoute]) && [_trackingUtilities isMapLinkedToLocation])
     {

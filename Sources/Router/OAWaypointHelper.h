@@ -28,6 +28,10 @@ struct RouteDataObject;
 
 - (NSArray<OALocationPointWrapper *> *) getWaypoints:(int)type;
 - (void) locationChanged:(CLLocation *)location;
+
+// Permis A+ France — experimental opt-in, car profile only.
++ (BOOL)isProbationaryModeEnabled;
+- (nullable OAAlarmInfo *)probationaryLimitAtLocation:(nullable CLLocation *)location whenExceeded:(BOOL)whenExceeded;
 - (int) getRouteDistance:(OALocationPointWrapper *)point;
 - (BOOL) isPointPassed:(OALocationPointWrapper *)point;
 - (NSArray<OALocationPointWrapper *> *) getAllPoints;

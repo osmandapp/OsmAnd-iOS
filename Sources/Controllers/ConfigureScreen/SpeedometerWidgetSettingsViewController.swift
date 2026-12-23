@@ -14,6 +14,7 @@ final class SpeedometerWidgetSettingsViewController: OABaseNavbarViewController 
     private static let valuesKey = "values"
     private static let widgetSizeKey = "widgetSize"
     private static let turnOnRowKey = "turnOnRow"
+    private static let permisAPlusKey = "permisAPlusFrance"
     private static let speedLimitWarningRowKey = "speedLimitWarningRow"
     private static let previewSpeedometerRowKey = "previewSpeedometerRow"
     
@@ -57,7 +58,17 @@ final class SpeedometerWidgetSettingsViewController: OABaseNavbarViewController 
         turnOnRow.accessibilityLabel = turnOnRow.title
         turnOnRow.accessibilityValue = localizedString(showSpeedometer ? "shared_string_on" : "shared_string_off")
         turnOnRow.setObj(showSpeedometer, forKey: Self.selectedKey)
-        
+
+        let probationaryRow = switchCellSection.createNewRow()
+        probationaryRow.cellType = OASwitchTableViewCell.reuseIdentifier
+        probationaryRow.key = Self.permisAPlusKey
+        probationaryRow.title = "Permis probatoire France (expérimental)"
+        probationaryRow.accessibilityLabel = probationaryRow.title
+        let enabled = UserDefaults.standard.bool(forKey: Self.permisAPlusKey)
+        probationaryRow.setObj(enabled, forKey: Self.selectedKey)
+        probationaryRow.accessibilityValue = enabled ? "Activé" : "Désactivé"
+        switchCellSection.footerText = "Profil Voiture standard, France, km/h. Seuil ≈ estimé, panneaux prioritaires. Activez les annonces de vitesse et la voix."
+
         if showSpeedometer {
             let selectSizeSection = tableData.createNewSection()
             selectSizeSection.footerText = localizedString("speedometer_description")
@@ -205,6 +216,14 @@ final class SpeedometerWidgetSettingsViewController: OABaseNavbarViewController 
         let indexPath = IndexPath(row: sw.tag & 0x3FF, section: sw.tag >> 10)
         let data = tableData.item(for: indexPath)
         
+        if data.key == Self.permisAPlusKey {
+            UserDefaults.standard.set(sw.isOn, forKey: Self.permisAPlusKey)
+            updateSpeedometer()
+            delegate?.onWidgetStateChanged()
+            generateData()
+            tableView.reloadData()
+            return true
+        }
         if data.key == Self.turnOnRowKey {
             settings.showSpeedometer.set(sw.isOn, mode: appMode)
             updateSpeedometer()

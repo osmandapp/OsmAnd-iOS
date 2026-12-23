@@ -136,6 +136,10 @@ struct CLLocationCoordinate2D;
 @property (nonatomic) OsmAnd::ZoomLevel zoomLevel;
 @property (nonatomic) float viewportXScale;
 @property (nonatomic) float viewportYScale;
+// When YES, the vanishing point of the 3D view follows the horizontal position of the center pixel, so the road
+// ahead goes straight up from a position marker that is not in the middle of the view (CarPlay with the guidance
+// panel on one side). Same picture as a wider view cropped to this one, without rendering the hidden part.
+@property (nonatomic) BOOL projectionCenterOnTarget;
 @property (nonatomic) BOOL heightmapSupported;
 
 @property (nonatomic, readonly) unsigned int symbolsCount;

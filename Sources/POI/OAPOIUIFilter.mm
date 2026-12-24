@@ -34,6 +34,12 @@
 #include <OsmAndCore/Data/ObfPoiSectionInfo.h>
 #include <OsmAndCore/Data/ObfMapObject.h>
 
+static NSComparisonResult (^const OATravelEloOrder)(OAPOI *, OAPOI *) = ^NSComparisonResult(OAPOI *a, OAPOI *b) {
+    int first = [a getTravelEloNumber];
+    int second = [b getTravelEloNumber];
+    return first > second ? NSOrderedAscending : first < second ? NSOrderedDescending : NSOrderedSame;
+};
+
 static BOOL OAAcceptPoiType(OAPOIHelper *poiHelper,
                             NSMapTable<OAPOICategory *, NSMutableSet<NSString *> *> *acceptedTypes,
                             NSMapTable<OAPOICategory *, NSMutableSet<NSString *> *> *acceptedTypesOrigin,
@@ -69,6 +75,10 @@ static NSMapTable<OAPOICategory *, NSMutableSet<NSString *> *> *OACopyAcceptedTy
     return copy;
 }
 
+@interface OAAmenityNameFilter ()
+@property (nonatomic, copy) NSArray<OAPOIType *> *wikiLanguages;
+@end
+
 @implementation OAAmenityNameFilter
 
 -(BOOL)accept:(OAPOI *)a
@@ -86,6 +96,36 @@ static NSMapTable<OAPOICategory *, NSMutableSet<NSString *> *> *OACopyAcceptedTy
         _acceptFunction = aFunction;
     }
     return self;
+}
+
+@end
+
+@implementation OAWikiLanguageMatcher
+{
+    NSArray<OAPOIType *> *_languages;
+}
+
+- (instancetype)initWithLanguages:(NSArray<OAPOIType *> *)languages matcher:(OAResultMatcher<OAPOI *> *)matcher
+{
+    self = [super initWithPublishFunc:^BOOL(OAPOI *__autoreleasing *poi) {
+        for (OAPOIType *language in languages)
+            if ([*poi getAdditionalInfo:language.name])
+                return YES;
+        return NO;
+    } cancelledFunc:^BOOL {
+        return [matcher isCancelled];
+    }];
+    if (self)
+        _languages = languages;
+    return self;
+}
+
+- (BOOL)acceptsSharedAmenity:(OASAmenity *)amenity
+{
+    for (OAPOIType *language in _languages)
+        if ([amenity getAdditionalInfoKey:language.name])
+            return YES;
+    return NO;
 }
 
 @end
@@ -452,27 +492,14 @@ static NSMapTable<OAPOICategory *, NSMutableSet<NSString *> *> *OACopyAcceptedTy
         }
     }
     NSArray<OAPOI *> *amenities = [self searchAmenitiesInternal:top / 2 + bottom / 2 lon:left / 2 + right / 2 topLatitude:top bottomLatitude:bottom leftLongitude:left rightLongitude:right zoom:zoom matcher:matcher];
-    [results addObjectsFromArray:amenities];
-    
-    NSMutableArray<OAPOI *> *resultList = [results mutableCopy];
-
-    if ([self isTopWikiFilter])
+    if (results.count > 0)
     {
-        [resultList sortUsingComparator:^NSComparisonResult(OAPOI *p1, OAPOI *p2) {
-            NSInteger elo1 = [p1 getTravelEloNumber];
-            NSInteger elo2 = [p2 getTravelEloNumber];
-            if (elo1 < elo2)
-                return NSOrderedDescending;
-            if (elo1 > elo2)
-                return NSOrderedAscending;
-            return NSOrderedSame;
-        }];
+        [results addObjectsFromArray:amenities];
+        if ([self isTopWikiFilter])
+            [results sortUsingComparator:OATravelEloOrder];
+        amenities = [results copy];
     }
-    
-    if (filterUnique)
-        resultList = [[OAAmenitySearcher filterUniqueAmenitiesByOsmIdOrWikidata:[resultList copy]] mutableCopy];
-    
-    return [resultList copy];
+    return filterUnique ? [OAAmenitySearcher filterUniqueAmenitiesByOsmIdOrWikidata:amenities] : amenities;
 }
 
 - (NSArray<OAPOI *> *)getCurrentSearchResult:(BOOL)filterUnique
@@ -501,29 +528,26 @@ static NSMapTable<OAPOICategory *, NSMutableSet<NSString *> *> *OACopyAcceptedTy
                                           zoom:(int)zoom
                                        matcher:(OAResultMatcher<OAPOI *> *)matcher
 {
-    NSMutableArray<OAPOI *> *tempSearchResult = [[_dataProvider searchAmenitiesWithLat:lat
-                                                                                   lon:lon
-                                                                           topLatitude:topLatitude
-                                                                        bottomLatitude:bottomLatitude
-                                                                         leftLongitude:leftLongitude
-                                                                        rightLongitude:rightLongitude
-                                                                                  zoom:zoom
-                                                                               matcher:matcher] mutableCopy];
+    NSArray<OAPOI *> *result = [_dataProvider searchAmenitiesWithLat:lat
+                                                                lon:lon
+                                                        topLatitude:topLatitude
+                                                     bottomLatitude:bottomLatitude
+                                                      leftLongitude:leftLongitude
+                                                     rightLongitude:rightLongitude
+                                                               zoom:zoom
+                                                            matcher:matcher];
     if ([self isTopWikiFilter])
     {
-        [tempSearchResult sortUsingComparator:^NSComparisonResult(OAPOI *p1, OAPOI *p2) {
-            NSInteger elo1 = [p1 getTravelEloNumber];
-            NSInteger elo2 = [p2 getTravelEloNumber];
-
-            if (elo1 < elo2)
-                return NSOrderedDescending;
-            else if (elo1 > elo2)
-                return NSOrderedAscending;
-         
-            return NSOrderedSame;
-        }];
+        BOOL offline = _dataProvider.dataSourceType == DataSourceTypeOffline;
+        if (!offline || !OAAppSettings.sharedManager.useSharedSearch.get)
+        {
+            result = [result sortedArrayUsingComparator:OATravelEloOrder];
+            NSUInteger limit = OASAmenitySearcher.companion.TOP_WIKI_LIMIT;
+            if (offline && result.count > limit)
+                result = [result subarrayWithRange:NSMakeRange(0, limit)];
+        }
     }
-    currentSearchResult = [tempSearchResult copy];
+    currentSearchResult = result;
     return currentSearchResult;
 }
 
@@ -548,6 +572,7 @@ static NSMapTable<OAPOICategory *, NSMutableSet<NSString *> *> *OACopyAcceptedTy
     BOOL allTime = NO;
     BOOL open = NO;
     NSMutableArray<OAPOIType *> *poiAdditionalsFilter;
+    NSString *wikiPrefix = [self isTopWikiFilter] ? [WIKI_LANG stringByAppendingString:@":"] : nil;
     for (NSString *str in items)
     {
         NSString *s = [str trim];
@@ -561,14 +586,13 @@ static NSMapTable<OAPOICategory *, NSMutableSet<NSString *> *> *OACopyAcceptedTy
             {
                 open = YES;
             }
-            else if ([poiAdditionals objectForKey:[s lowercaseString]])
+            else if (OAPOIType *pt = [poiAdditionals objectForKey:[s lowercaseString]])
             {
                 if (!poiAdditionalsFilter)
                     poiAdditionalsFilter = [NSMutableArray array];
-
-                OAPOIType *pt = [poiAdditionals objectForKey:[s lowercaseString]];
-                if (pt)
-                    [poiAdditionalsFilter addObject:pt];
+                [poiAdditionalsFilter addObject:pt];
+                if (wikiPrefix && ![pt.name hasPrefix:wikiPrefix])
+                    wikiPrefix = nil;
             }
             else
             {
@@ -576,7 +600,10 @@ static NSMapTable<OAPOICategory *, NSMutableSet<NSString *> *> *OACopyAcceptedTy
             }
         }
     }
-    return [self getNameFilterInternal:unknownFilters allTime:allTime open:open poiAdditionals:poiAdditionalsFilter];
+    OAAmenityNameFilter *nameFilter = [self getNameFilterInternal:unknownFilters allTime:allTime open:open poiAdditionals:poiAdditionalsFilter];
+    if (wikiPrefix && poiAdditionalsFilter.count && !unknownFilters.count && !allTime && !open)
+        nameFilter.wikiLanguages = poiAdditionalsFilter;
+    return nameFilter;
 }
 
 - (OAAmenityNameFilter *)nameTextFilter:(nullable NSString *)text
@@ -1002,8 +1029,14 @@ static NSMapTable<OAPOICategory *, NSMutableSet<NSString *> *> *OACopyAcceptedTy
 
 - (OAResultMatcher<OAPOI *> *) wrapResultMatcher:(nullable OAResultMatcher<OAPOI *> *)matcher
 {
+    if (!self.filterByName.length && !_additionalFilter)
+        return matcher ?: [[OAResultMatcher alloc] init];
+
     OAAmenityNameFilter *nm = [self getNameFilter:self.filterByName];
     OATopIndexFilter *topIndexFilter = _additionalFilter;
+    if (nm.wikiLanguages && !topIndexFilter && (!matcher || ([matcher isMemberOfClass:OAResultMatcher.class] && !matcher.publishFunction)))
+        return [[OAWikiLanguageMatcher alloc] initWithLanguages:nm.wikiLanguages matcher:matcher];
+
     return [[OAResultMatcher<OAPOI *> alloc] initWithPublishFunc:^BOOL(OAPOI *__autoreleasing *poi) {
         if (topIndexFilter)
         {

@@ -92,8 +92,13 @@ static int DEFAULT_ELO = 900;
 
 @interface OAPOI : OAMapObject
 
-/** Attaching the source also records the displayed names, before any subsequent native edits. */
-@property (nonatomic, nullable) OASAmenity *sharedAmenity;
+@property (nonatomic, readonly, nullable) OASAmenity *sharedAmenity;
+
+/** Records the displayed names and the source key for each article language. */
+- (void)attachSharedAmenity:(OASAmenity *)amenity contentKeys:(nullable OrderedDictionary<NSString *, NSString *> *)contentKeys;
+/** Resolves the language before decoding a single article for a preview. */
+- (nullable NSString *)articleContentForLanguage:(NSString *)language NS_SWIFT_NAME(articleContent(for:));
+- (void)copyLocalizedContentToSharedAmenity:(OASAmenity *)amenity;
 
 /** Copies source names plus native edits, excluding unchanged display fallbacks. */
 - (void)copyNamesToSharedAmenity:(OASAmenity * _Nonnull)amenity;

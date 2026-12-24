@@ -9,6 +9,7 @@
 #import "OAAmenitySearcher.h"
 #import "OASharedSearchObjects.h"
 #import "OAPOI.h"
+#import "OAPOIUIFilter.h"
 #import "OAPOILocationType.h"
 #import "OAPOIType.h"
 #import "OAPOICategory.h"
@@ -88,8 +89,7 @@
     [amenity setWikiImageStubUrlWikiImageStubUrl:poi.wikiImageStubUrl];
     for (NSString *key in poi.values)
         [amenity setAdditionalInfoTag:key value:poi.values[key]];
-    for (NSString *lang in poi.localizedContent)
-        [amenity setAdditionalInfoTag:lang.length ? [@"content:" stringByAppendingString:lang] : @"content" value:poi.localizedContent[lang]];
+    [poi copyLocalizedContentToSharedAmenity:amenity];
     [amenity updateContentLocalesLocales:[poi getSupportedContentLocales]];
     OASKTIntArrayList *xx = [amenity getX];
     OASKTIntArrayList *yy = [amenity getY];
@@ -280,36 +280,55 @@
 + (NSArray<OAPOI *> *)searchAmenities:(OASearchPoiTypeFilter *)filter additionalFilter:(OATopIndexFilter *)additionalFilter
                          topLatitude:(double)top leftLongitude:(double)left bottomLatitude:(double)bottom rightLongitude:(double)right
                        includeTravel:(BOOL)includeTravel
+                         setDistance:(void (^)(OAPOI *))setDistance
                              matcher:(OAResultMatcher<OAPOI *> *)matcher publish:(BOOL (^)(OAPOI *))publish
 {
     __block BOOL stopped = NO;
-    NSMapTable *converted = [NSMapTable mapTableWithKeyOptions:NSPointerFunctionsStrongMemory | NSPointerFunctionsObjectPointerPersonality
+    const BOOL topWiki = !publish && [filter isKindOfClass:OAPOIUIFilter.class] && [(OAPOIUIFilter *)filter isTopWikiFilter];
+    OAWikiLanguageMatcher *languages = [matcher isKindOfClass:OAWikiLanguageMatcher.class] ? (OAWikiLanguageMatcher *)matcher : nil;
+    const BOOL convertAfterSearch = topWiki && (languages || !matcher || ([matcher isMemberOfClass:OAResultMatcher.class] && !matcher.publishFunction));
+    NSMapTable *converted = convertAfterSearch ? nil : [NSMapTable mapTableWithKeyOptions:NSPointerFunctionsStrongMemory | NSPointerFunctionsObjectPointerPersonality
                                                valueOptions:NSPointerFunctionsStrongMemory];
     id<OASResultMatcher> sharedMatcher = [OASharedBlockResultMatcher matcherWithPublish:^BOOL(OASAmenity *amenity) {
-        if (stopped || (matcher && matcher.isCancelled))
-            return NO;
-        OAPOI *poi = [OAAmenitySearcher parsePOIBySharedAmenity:amenity];
-        if (!poi)
-            return NO;
-        if (matcher && ![matcher publish:poi])
-            return NO;
-        if (publish)
+        @autoreleasepool
         {
-            stopped = publish(poi);
-            return NO;
+            if (stopped || (matcher && matcher.isCancelled))
+                return NO;
+            if (convertAfterSearch)
+                return (!languages || [languages acceptsSharedAmenity:amenity]) && [OAAmenitySearcher searchableTypeForSharedAmenity:amenity] != nil;
+            OAPOI *poi = [OAAmenitySearcher parsePOIBySharedAmenity:amenity];
+            if (!poi)
+                return NO;
+            if (setDistance)
+                setDistance(poi);
+            if (matcher && ![matcher publish:poi])
+                return NO;
+            if (publish)
+            {
+                stopped = publish(poi);
+                return NO;
+            }
+            [converted setObject:poi forKey:amenity];
+            return YES;
         }
-        [converted setObject:poi forKey:amenity];
-        return YES;
     } cancelled:^BOOL { return stopped || (matcher && matcher.isCancelled); }];
     NSArray<OASAmenity *> *amenities = [OASharedObfResources.shared.amenitySearcher searchAmenitiesFilter:[self typeFilter:filter]
         additionalFilter:[self additionalFilter:additionalFilter] topLatitude:top leftLongitude:left bottomLatitude:bottom rightLongitude:right
-        zoom:-1 includeTravel:includeTravel travelFileVisibility:nil matcher:sharedMatcher];
+        zoom:-1 includeTravel:includeTravel travelFileVisibility:nil matcher:sharedMatcher repositoryFilter:nil
+        comparator:topWiki ? OASAmenitySearcher.companion.travelEloComparator : nil
+        searchResultsLimit:topWiki ? OASAmenitySearcher.companion.TOP_WIKI_LIMIT : -1];
     NSMutableArray<OAPOI *> *result = [NSMutableArray arrayWithCapacity:amenities.count];
     for (OASAmenity *amenity in amenities)
     {
-        OAPOI *poi = [converted objectForKey:amenity];
-        if (poi)
-            [result addObject:poi];
+        @autoreleasepool
+        {
+            OAPOI *poi = convertAfterSearch ? [OAAmenitySearcher parsePOIBySharedAmenity:amenity filterTypes:NO]
+                                           : [converted objectForKey:amenity];
+            if (convertAfterSearch && setDistance)
+                setDistance(poi);
+            if (poi)
+                [result addObject:poi];
+        }
     }
     return result;
 }
@@ -391,9 +410,12 @@
     NSMapTable *objects = self.objectMap;
     for (OAPOI *poi in pois)
     {
-        OASAmenity *amenity = [self sharedAmenity:poi];
-        [amenities addObject:amenity];
-        [objects setObject:poi forKey:amenity];
+        @autoreleasepool
+        {
+            OASAmenity *amenity = [self sharedAmenity:poi];
+            [amenities addObject:amenity];
+            [objects setObject:poi forKey:amenity];
+        }
     }
     NSArray *merged = [OASharedObfResources.shared.amenitySearcher mergeAmenitiesAmenities:amenities settings:self.settings];
     if (merged.count == pois.count)

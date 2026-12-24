@@ -812,6 +812,7 @@
 		C58A6A4F30D94C4000DCE4F6 /* MapSettingsRelief3DScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = C58A6A4E30D94C4000DCE4F6 /* MapSettingsRelief3DScreen.swift */; };
 		C58A6A5130DBC51000DCE4F6 /* MapSettingsSunPositionParametersViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C58A6A5030DBC51000DCE4F6 /* MapSettingsSunPositionParametersViewController.swift */; };
 		C58A6A5330DBC51000DCE4F6 /* MapSettingsSunPositionParametersViewController.xib in Resources */ = {isa = PBXBuildFile; fileRef = C58A6A5230DBC51000DCE4F6 /* MapSettingsSunPositionParametersViewController.xib */; };
+		C58A6A5530DCCC6600DCE4F6 /* NewBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = C58A6A5430DCCC6600DCE4F6 /* NewBadge.swift */; };
 		C58ACDE12FD2D6E8004E34C9 /* FavoriteSortModeHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = C58ACDE02FD2D6E8004E34C9 /* FavoriteSortModeHelper.swift */; };
 		C596D5832E8D634300D13D93 /* AutoZoom3DAngleViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C596D5822E8D634300D13D93 /* AutoZoom3DAngleViewController.swift */; };
 		C5983E132EF93B51003F2639 /* MapSettingsWikipediaScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5983E122EF93B51003F2639 /* MapSettingsWikipediaScreen.swift */; };
@@ -3600,6 +3601,7 @@
 		C58A6A4E30D94C4000DCE4F6 /* MapSettingsRelief3DScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapSettingsRelief3DScreen.swift; sourceTree = "<group>"; };
 		C58A6A5030DBC51000DCE4F6 /* MapSettingsSunPositionParametersViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapSettingsSunPositionParametersViewController.swift; sourceTree = "<group>"; };
 		C58A6A5230DBC51000DCE4F6 /* MapSettingsSunPositionParametersViewController.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = MapSettingsSunPositionParametersViewController.xib; sourceTree = "<group>"; };
+		C58A6A5430DCCC6600DCE4F6 /* NewBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewBadge.swift; sourceTree = "<group>"; };
 		C58ACDE02FD2D6E8004E34C9 /* FavoriteSortModeHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoriteSortModeHelper.swift; sourceTree = "<group>"; };
 		C596D5822E8D634300D13D93 /* AutoZoom3DAngleViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoZoom3DAngleViewController.swift; sourceTree = "<group>"; };
 		C5983E122EF93B51003F2639 /* MapSettingsWikipediaScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapSettingsWikipediaScreen.swift; sourceTree = "<group>"; };
@@ -10211,6 +10213,7 @@
 			children = (
 				D7EE67193017818E0047F171 /* CancelableTableView.swift */,
 				C5A70DF73025CF6B00EDD44B /* SeparatorView.swift */,
+				C58A6A5430DCCC6600DCE4F6 /* NewBadge.swift */,
 				FA4768B02A66E6DB00D533E8 /* Banners */,
 				DA5A804526C563A500F274C7 /* OAButton.h */,
 				DA5A806626C563A500F274C7 /* OAButton.m */,
@@ -12756,6 +12759,7 @@
 				CE72E162301264DE00E89264 /* UIImage+CarPlay.swift in Sources */,
 				DA5A84F426C563A900F274C7 /* OATargetPoint.m in Sources */,
 				C5A70DF83025CF6B00EDD44B /* SeparatorView.swift in Sources */,
+				C58A6A5530DCCC6600DCE4F6 /* NewBadge.swift in Sources */,
 				DA9A2C3026FDB72800BEC681 /* OARouteColorize.mm in Sources */,
 				32A0D6B32A4F1CF50016241D /* Map3dModeButtonVisibilityViewController.swift in Sources */,
 				FAE446C42CCFC82700598BE3 /* ZoomLevelWidgetState.swift in Sources */,

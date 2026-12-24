@@ -1072,6 +1072,9 @@
         cell.separatorInset = UIEdgeInsetsMake(0., [OAUtilities getLeftMargin] + (isLastGroupIndex ? kPaddingOnSideOfContent : kPaddingToLeftOfContentWithIcon), 0., 0.);
         [cell dividerVisibility:hasOptions];
         cell.titleLabel.text = item[@"name"];
+        if ([item[@"key"] isEqualToString:@"sun_position"])
+            [NewBadge addTo:cell.titleLabel lastVersion:@"5.6"];
+
         [cell leftIconVisibility:[item[@"image"] length] > 0 || item[@"has_empty_icon"]];
         if (item[@"has_empty_icon"])
         {

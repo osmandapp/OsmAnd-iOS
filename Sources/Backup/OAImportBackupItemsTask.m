@@ -55,9 +55,7 @@
     @try
     {
         OAPrepareBackupResult *backup = [OABackupHelper sharedInstance].backup;
-        NSArray<OARemoteFile *> *remoteFiles = _filesType == EOARemoteFilesTypeUnique
-            ? [backup getNormalizedUniqueRemoteFiles]
-            : [backup getRemoteFiles:_filesType].allValues;
+        NSArray<OARemoteFile *> *remoteFiles = [backup getRemoteFilesForImport:_filesType];
         [_importer importItems:_items remoteFiles:remoteFiles forceReadData:_foreceReadData restoreDeleted:_restoreDeleted];
         return _importer.cancelled;
     }

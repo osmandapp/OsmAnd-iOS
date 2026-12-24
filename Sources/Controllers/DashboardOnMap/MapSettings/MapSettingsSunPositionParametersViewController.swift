@@ -51,9 +51,19 @@ final class MapSettingsSunPositionParametersViewController: OABaseScrollableHudV
     private var mapStateObserver: OAAutoObserverProxy?
     private var landscapeCancelButtonTopConstraint: NSLayoutConstraint?
     private var landscapeResetButtonTopConstraint: NSLayoutConstraint?
+
     private var isValueChanged: Bool {
-        plugin.sunLightModePref.get() != baseMode || plugin.hillshadeSunAzimuthPref.get() != baseAzimuth || plugin.hillshadeSunAnglePref.get() != baseAltitude || plugin.sunLightTimePref.get() != baseTime
+        guard plugin.sunLightModePref.get() == baseMode else { return true }
+        switch baseMode {
+        case sunLightModeLive:
+            return false
+        case sunLightModeDate:
+            return plugin.sunLightTimePref.get() != baseTime
+        default:
+            return plugin.hillshadeSunAzimuthPref.get() != baseAzimuth || plugin.hillshadeSunAnglePref.get() != baseAltitude
+        }
     }
+
     private var selectedDate: Date {
         Date(timeIntervalSince1970: TimeInterval(plugin.sunTime()) / 1000.0)
     }
@@ -133,13 +143,10 @@ final class MapSettingsSunPositionParametersViewController: OABaseScrollableHudV
     }
 
     override func hide() {
-        if isValueChanged {
-            plugin.sunLightModePref.set(baseMode)
-            plugin.hillshadeSunAzimuthPref.set(baseAzimuth)
-            plugin.hillshadeSunAnglePref.set(baseAltitude)
-            plugin.sunLightTimePref.set(baseTime)
-        }
-
+        plugin.sunLightModePref.set(baseMode)
+        plugin.hillshadeSunAzimuthPref.set(baseAzimuth)
+        plugin.hillshadeSunAnglePref.set(baseAltitude)
+        plugin.sunLightTimePref.set(baseTime)
         closeScreen()
     }
 

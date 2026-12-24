@@ -280,10 +280,7 @@
     OAExportSettingsType *exportType = [OAExportSettingsType findBySettingsItem:item];
     if (exportType != nil && ![[BackupUtils getVersionHistoryTypePref:exportType] get])
     {
-        OAPrepareBackupResult *backup = _backupHelper.backup;
-        OARemoteFile *remoteFile = [backup getRemoteFile:type fileName:fileName];
-        if (remoteFile == nil)
-            remoteFile = [backup getRemoteFile:type fileName:fileName.precomposedStringWithCanonicalMapping];
+        OARemoteFile *remoteFile = [_backupHelper.backup getRemoteFile:type fileName:fileName];
         if (remoteFile != nil)
             [_oldFilesToDelete addObjectSync:remoteFile];
     }

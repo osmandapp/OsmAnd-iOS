@@ -374,7 +374,7 @@
     return nfdFile;
 }
 
-// The path as is, NFC and the folder/name mixes, without scanning every record
+// The path as is, NFC and the folder/name mixes
 - (NSOrderedSet<NSString *> *) getGpxDbPathsInOtherForms:(NSString *)filePath
 {
     NSString *dir = filePath.stringByDeletingLastPathComponent;
@@ -390,7 +390,7 @@
         [nfcDir stringByAppendingPathComponent:nfdName]
     ]];
     [paths removeObject:[nfdDir stringByAppendingPathComponent:nfdName]];
-    return paths;
+    return [paths copy];
 }
 
 - (void) installItem:(NSString *)destFilePath

@@ -23,7 +23,6 @@
 #import "OAExportSettingsType.h"
 #import "OABackupHelper.h"
 #import "OASettingsHelper.h"
-#import "OABackupDbHelper.h"
 #import "OABackupListeners.h"
 #import "OABackupHelper.h"
 #import "OABackupError.h"
@@ -299,7 +298,7 @@
                 {
                     if (!filesByName[key].remoteFile)
                     {
-                        OARemoteFile *remoteFile = [self getObjectOfAnyForm:_backupHelper.backup.remoteFiles key:key];
+                        OARemoteFile *remoteFile = [OAPrepareBackupResult getFile:_backupHelper.backup.remoteFiles typeNamePath:key];
                         if (remoteFile)
                             filesByName[key].remoteFile = remoteFile;
                     }
@@ -338,7 +337,7 @@
                 {
                     if (!filesByName[key].localFile)
                     {
-                        OALocalFile *localFile = [self getObjectOfAnyForm:_backupHelper.backup.localFiles key:key];
+                        OALocalFile *localFile = [OAPrepareBackupResult getFile:_backupHelper.backup.localFiles typeNamePath:key];
                         if (localFile)
                             filesByName[key].localFile = localFile;
                     }
@@ -618,18 +617,6 @@
         return [OABackupUiUtils generateTimeStringWithSummary:summary time:timeMs / 1000];
     else
         return [NSString stringWithFormat:OALocalizedString(@"ltr_or_rtl_combine_via_dash"), summary, OALocalizedString(@"shared_string_never")];
-}
-
-- (NSString *)getDescriptionForItemType:(EOASettingsItemType)type fileName:(NSString *)fileName summary:(NSString *)summary
-{
-    OAUploadedFileInfo *info = [[OABackupDbHelper sharedDatabase] getUploadedFileInfoOfAnyForm:[OASettingsItemType typeName:type] name:fileName];
-    return [self generateTimeString:info.uploadTime summary:summary];
-}
-
-// The same name can be NFD on disk and NFC in the Cloud
-- (id)getObjectOfAnyForm:(NSDictionary<NSString *, id> *)map key:(NSString *)key
-{
-    return map[key] ?: map[key.precomposedStringWithCanonicalMapping] ?: map[key.decomposedStringWithCanonicalMapping];
 }
 
 - (void (^_Nonnull)(NSString * _Nonnull message, NSString * _Nonnull details))showErrorToast

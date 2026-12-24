@@ -115,10 +115,14 @@ final class StarMapSearchPreparedDataFactory {
             }
         }
         return dataProvider.getCatalogs().map { catalog in
-            StarMapCatalogEntry(catalog: catalog,
-                                displayName: catalog.name,
-                                description: dataProvider.getAstroArticle(wikidataId: catalog.wid)?.description,
-                                objectCount: objectCountByCatalogWid[catalog.wid] ?? 0)
+            let ownDescription = catalog.catalogDescription?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let description = ownDescription?.isEmpty == false
+                ? ownDescription
+                : dataProvider.getAstroArticle(wikidataId: catalog.wid)?.description
+            return StarMapCatalogEntry(catalog: catalog,
+                                       displayName: catalog.name,
+                                       description: description,
+                                       objectCount: objectCountByCatalogWid[catalog.wid] ?? 0)
         }
     }
 }

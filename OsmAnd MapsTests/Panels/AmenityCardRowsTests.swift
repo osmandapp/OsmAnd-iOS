@@ -8,6 +8,29 @@ final class AmenityCardRowsTests: XCTestCase {
     private static let knownColonKey = "authentication:phone_call:number"
     private static let customKey = "test:country"
 
+    func testPopularPlaceLoadsDescriptionOnlyForDetailedRow() {
+        let started = XCTNSPredicateExpectation(predicate: NSPredicate(format: "initialized == YES"), object: OsmAndApp.swiftInstance())
+        wait(for: [started], timeout: 120)
+        let poi = OAPOI()
+        poi.setAdditionalInfo("description", value: "A short preview")
+        let compact = PopularPlaceDetails(poi: poi)
+        XCTAssertNil(compact.descriptionText)
+        XCTAssertFalse(compact.isDescriptionLoaded)
+
+        let place = PopularPlace(poi: poi, details: compact)
+        let loader = PopularPlaceDetailsLoader()
+        let loaded = expectation(description: "Detailed row")
+        loader.onDetailsLoaded = { updated in
+            XCTAssertTrue(updated === place)
+            XCTAssertTrue(updated.details?.detailedPoi === compact.detailedPoi)
+            XCTAssertEqual(updated.details?.descriptionText, "A short preview")
+            XCTAssertEqual(updated.details?.isDescriptionLoaded, true)
+            loaded.fulfill()
+        }
+        loader.request(place)
+        wait(for: [loaded], timeout: 10)
+    }
+
     func testKnownColonKeyUsesExistingPoiResolution() {
         let rows = buildRows([Self.knownColonKey: "+380441234567"])
         let row = rows[Self.knownColonKey]

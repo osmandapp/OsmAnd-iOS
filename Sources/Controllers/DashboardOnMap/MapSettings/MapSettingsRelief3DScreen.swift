@@ -20,11 +20,12 @@ private enum RowKey: String {
 @objcMembers
 final class MapSettingsRelief3DScreen: NSObject, OAMapSettingsScreen {
     var settingsScreen: EMapSettingsScreen = .relief3D
-    var vwController: OADashboardViewController?
     var tblView: UITableView?
     var title: String?
     var isOnlineMapSource = false
     var tableData: [Any]?
+    
+    weak var vwController: OADashboardViewController?
     
     private let srtmPlugin = OAPluginsHelper.getPlugin(OASRTMPlugin.self) as? OASRTMPlugin
     private let data = OATableDataModel()
@@ -180,7 +181,9 @@ final class MapSettingsRelief3DScreen: NSObject, OAMapSettingsScreen {
     
     private func showParametersScreen(_ settingsType: EOATerrainSettingsType) {
         let parametersScreen = OAMapSettingsTerrainParametersViewController(settingsType: settingsType)
-        parametersScreen.delegate = self
+        parametersScreen.hideCallback = {
+            OARootViewController.instance()?.mapPanel.showRelief3DScreen()
+        }
         vwController?.hide(true, animated: true)
         OARootViewController.instance()?.mapPanel.showScrollableHudViewController(parametersScreen)
     }
@@ -196,11 +199,5 @@ extension MapSettingsRelief3DScreen: DownloadingCellResourceHelperDelegate {
         DispatchQueue.main.async { [weak self] in
             self?.updateData()
         }
-    }
-}
-
-extension MapSettingsRelief3DScreen: OATerrainParametersDelegate {
-    func onBackTerrainParameters() {
-        OARootViewController.instance()?.mapPanel.showRelief3DScreen()
     }
 }

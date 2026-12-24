@@ -264,9 +264,15 @@ final class MapSettingsSunPositionParametersViewController: OABaseScrollableHudV
         let isDay = picker.datePickerMode == .date
         let day = isDay ? picker.date : selectedDate
         let time = isDay ? selectedDate : picker.date
-        guard let date = calendar.date(bySettingHour: calendar.component(.hour, from: time), minute: calendar.component(.minute, from: time), second: 0, of: day) else { return }
+        var components = calendar.dateComponents([.era, .year, .month, .day], from: day)
+        components.hour = calendar.component(.hour, from: time)
+        components.minute = calendar.component(.minute, from: time)
+        guard let date = calendar.date(from: components) else { return }
         plugin.sunLightTimePref.set(Int(date.timeIntervalSince1970 * 1000))
         updateApplyButton()
+        if isDay {
+            tableView.reconfigureRows(at: [IndexPath(row: 1, section: 1)])
+        }
     }
 
     @objc private func onApplyButtonPressed() {

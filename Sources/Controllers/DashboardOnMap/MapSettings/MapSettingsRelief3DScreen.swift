@@ -54,7 +54,7 @@ final class MapSettingsRelief3DScreen: NSObject, OAMapSettingsScreen {
         showHideRelief3DRow.key = RowKey.showHideRelief3D.rawValue
         showHideRelief3DRow.title = localizedString(isRelief3DEnabled ? "shared_string_enabled" : "rendering_value_disabled_name")
         showHideRelief3DRow.icon = .templateImageNamed("ic_custom_3d_relief")
-        showHideRelief3DRow.iconTintColor = isRelief3DEnabled ? .iconColorSelected : .iconColorDisabled
+        showHideRelief3DRow.iconTintColor = isRelief3DEnabled ? .iconColorSelected : .tertiaryLabel
         showHideRelief3DRow.setObj(isRelief3DEnabled, forKey: RowKey.enabled.rawValue)
         
         guard isRelief3DEnabled else { return }
@@ -66,7 +66,7 @@ final class MapSettingsRelief3DScreen: NSObject, OAMapSettingsScreen {
         verticalExaggerationRow.key = RowKey.verticalExaggeration.rawValue
         verticalExaggerationRow.title = localizedString("vertical_exaggeration")
         verticalExaggerationRow.icon = .icCustomTerrainScale
-        verticalExaggerationRow.iconTintColor = isExaggerated ? .iconColorSelected : .iconColorDefault
+        verticalExaggerationRow.iconTintColor = isExaggerated ? .iconColorSelected : .secondaryLabel
         verticalExaggerationRow.descr = isExaggerated ? String(format: "x%.1f", exaggerationScale) : localizedString("shared_string_none")
         
         let isShadedByHillshade = srtmPlugin?.isReliefShadedByHillshade() ?? false
@@ -75,7 +75,7 @@ final class MapSettingsRelief3DScreen: NSObject, OAMapSettingsScreen {
         terrainShadowsRow.key = RowKey.terrainShadows.rawValue
         terrainShadowsRow.title = localizedString("terrain_shadows")
         terrainShadowsRow.icon = .icCustomTerrain
-        terrainShadowsRow.iconTintColor = isShadedByHillshade ? .iconColorDisabled : .iconColorSelected
+        terrainShadowsRow.iconTintColor = isShadedByHillshade ? .tertiaryLabel : .iconColorSelected
         terrainShadowsRow.descr = srtmPlugin?.terrainShadowsDescription()
         terrainShadowsRow.setObj(isShadedByHillshade, forKey: RowKey.disabled.rawValue)
         settingsSection.footerText = localizedString(isShadedByHillshade ? "terrain_shadows_hillshade_footer" : "terrain_shadows_footer")
@@ -111,7 +111,7 @@ final class MapSettingsRelief3DScreen: NSObject, OAMapSettingsScreen {
             cell.accessoryType = isDisabled ? .none : .disclosureIndicator
             cell.descriptionVisibility(false)
             cell.titleLabel.text = item.title
-            cell.titleLabel.textColor = isDisabled ? .textColorSecondary : .textColorPrimary
+            cell.titleLabel.textColor = isDisabled ? .secondaryLabel : .label
             cell.valueLabel.text = item.descr
             cell.leftIconView.image = item.icon
             cell.leftIconView.tintColor = item.iconTintColor

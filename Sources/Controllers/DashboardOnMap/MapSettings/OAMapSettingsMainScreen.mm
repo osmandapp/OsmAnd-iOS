@@ -1117,7 +1117,7 @@
             cell.leftIconView.image = [UIImage templateImageNamed:item[@"image"]];
         else
             cell.leftIconView.image = hasLeftIcon ? [UIImage rtlImageNamed:item[@"image"]] : nil;
-        cell.leftIconView.tintColor = isRelief3D ? [UIColor colorNamed:ACColorNameIconColorDisabled] : nil;
+        cell.leftIconView.tintColor = isRelief3D ? UIColor.tertiaryLabelColor : nil;
         NSString *title = OALocalizedString(@"shared_string_get");
         cell.button.configuration = isRelief3D ? [ButtonConfigurationHelper proBannerButtonConfigurationWithImageName:ACImageNameIcPaymentLabelPro] : [ButtonConfigurationHelper purchasePlanButtonConfigurationWithTitle:title];
         cell.button.layer.cornerRadius = 6;

@@ -4528,6 +4528,7 @@
 "terrain_shadows_description" = "Live shading of the 3D relief. Lower values give lighter shadows.";
 "terrain_shadows_footer" = "Live shading of the 3D relief. Always on with 3D Relief, except with Hillshade.";
 "terrain_shadows_hillshade_footer" = "Terrain shadows are off while Terrain shows Hillshade: Hillshade already shades the relief.";
+"relief_3d_download_description" = "Additional maps are needed to view Terrain on the map.";
 "shared_string_new" = "New";
 "sun_light_live" = "Live";
 "sun_light_manual" = "Manual";

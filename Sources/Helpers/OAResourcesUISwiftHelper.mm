@@ -619,6 +619,18 @@
     return result;
 }
 
++ (NSArray<OAResourceSwiftItem *> *)findGeoTiffRegionsAtCurrentMapLocation
+{
+    NSArray<OAResourceItem *> *items = [OAResourcesUIHelper findIndexItemsAt:[OAResourcesUIHelper getMapLocation] type:OsmAndResourceType::GeoTiffRegion includeDownloaded:NO limit:-1 skipIfOneDownloaded:YES];
+    NSMutableArray<OAResourceSwiftItem *> *result = [NSMutableArray array];
+    for (OAResourceItem *item in items)
+    {
+        [result addObject:[[OAResourceSwiftItem alloc] initWithItem:item]];
+    }
+    
+    return result;
+}
+
 + (NSString *)getCountryName:(OAResourceSwiftItem *)item
 {
     return [OAResourcesUIHelper getCountryName:item.objcResourceItem];

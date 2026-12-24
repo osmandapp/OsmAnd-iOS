@@ -14,6 +14,7 @@ private enum RowKey: String {
     case verticalExaggeration
     case terrainShadows
     case disabled
+    case mapItem
 }
 
 @objcMembers
@@ -27,12 +28,16 @@ final class MapSettingsRelief3DScreen: NSObject, OAMapSettingsScreen {
     
     private let srtmPlugin = OAPluginsHelper.getPlugin(OASRTMPlugin.self) as? OASRTMPlugin
     private let data = OATableDataModel()
+    private let downloadingHelper = DownloadingCellResourceHelper()
+
+    private var mapItems: [OAResourceSwiftItem] = []
     
     init(table tableView: UITableView, viewController: OADashboardViewController) {
         super.init()
         self.tblView = tableView
         self.vwController = viewController
         self.title = localizedString("shared_string_relief_3d")
+        setupDownloadingHelper()
     }
     
     init(table tableView: UITableView, viewController: OADashboardViewController, param: Any) {
@@ -41,7 +46,7 @@ final class MapSettingsRelief3DScreen: NSObject, OAMapSettingsScreen {
     
     func setupView() {
         registerCells()
-        initData()
+        updateData()
     }
     
     func initData() {
@@ -79,6 +84,17 @@ final class MapSettingsRelief3DScreen: NSObject, OAMapSettingsScreen {
         terrainShadowsRow.descr = srtmPlugin?.terrainShadowsDescription()
         terrainShadowsRow.setObj(isShadedByHillshade, forKey: RowKey.disabled.rawValue)
         settingsSection.footerText = localizedString(isShadedByHillshade ? "terrain_shadows_hillshade_footer" : "terrain_shadows_footer")
+        
+        guard !mapItems.isEmpty else { return }
+        let availableMapsSection = data.createNewSection()
+        availableMapsSection.headerText = localizedString("available_maps")
+        availableMapsSection.footerText = localizedString("relief_3d_download_description")
+        for mapItem in mapItems {
+            let mapItemRow = availableMapsSection.createNewRow()
+            mapItemRow.cellType = DownloadingCell.reuseIdentifier
+            mapItemRow.key = RowKey.mapItem.rawValue
+            mapItemRow.setObj(mapItem, forKey: RowKey.mapItem.rawValue)
+        }
     }
     
     func numberOfSections(in tableView: UITableView) -> Int {
@@ -87,6 +103,10 @@ final class MapSettingsRelief3DScreen: NSObject, OAMapSettingsScreen {
     
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         Int(data.rowCount(UInt(section)))
+    }
+    
+    func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
+        data.sectionData(for: UInt(section)).headerText
     }
     
     func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
@@ -117,6 +137,9 @@ final class MapSettingsRelief3DScreen: NSObject, OAMapSettingsScreen {
             cell.leftIconView.tintColor = item.iconTintColor
             return cell
         }
+        if item.cellType == DownloadingCell.reuseIdentifier, let mapItem = item.obj(forKey: RowKey.mapItem.rawValue) as? OAResourceSwiftItem, let cell = downloadingHelper.getOrCreateCell(mapItem.resourceId(), swiftResourceItem: mapItem) {
+            return cell
+        }
         
         return UITableViewCell()
     }
@@ -128,6 +151,8 @@ final class MapSettingsRelief3DScreen: NSObject, OAMapSettingsScreen {
             showParametersScreen(.EOATerrainSettingsTypeVerticalExaggeration)
         } else if item.key == RowKey.terrainShadows.rawValue {
             showParametersScreen(.EOATerrainSettingsTypeTerrainShadows)
+        } else if item.key == RowKey.mapItem.rawValue, let mapItem = item.obj(forKey: RowKey.mapItem.rawValue) as? OAResourceSwiftItem {
+            downloadingHelper.onCellClicked(mapItem.resourceId())
         }
     }
     
@@ -136,9 +161,21 @@ final class MapSettingsRelief3DScreen: NSObject, OAMapSettingsScreen {
         tblView?.register(UINib(nibName: OAValueTableViewCell.reuseIdentifier, bundle: nil), forCellReuseIdentifier: OAValueTableViewCell.reuseIdentifier)
     }
     
+    private func setupDownloadingHelper() {
+        downloadingHelper.hostViewController = vwController
+        downloadingHelper.setHostTableView(tblView)
+        downloadingHelper.delegate = self
+        downloadingHelper.rightIconStyle = .hideIconAfterDownloading
+    }
+    
     private func updateData() {
+        mapItems = OAResourcesUISwiftHelper.findGeoTiffRegionsAtCurrentMapLocation()
         initData()
-        tblView?.reloadData()
+        downloadingHelper.cleanCellCache()
+        guard let tblView else { return }
+        UIView.transition(with: tblView, duration: 0.35, options: .transitionCrossDissolve) {
+            tblView.reloadData()
+        }
     }
     
     private func showParametersScreen(_ settingsType: EOATerrainSettingsType) {
@@ -151,6 +188,14 @@ final class MapSettingsRelief3DScreen: NSObject, OAMapSettingsScreen {
     @objc private func onRelief3DSwitchChanged(_ sender: UISwitch) {
         srtmPlugin?.set3DMapsEnabled(sender.isOn)
         updateData()
+    }
+}
+
+extension MapSettingsRelief3DScreen: DownloadingCellResourceHelperDelegate {
+    func onDownloadingCellResourceNeedUpdate(_ task: OADownloadTask?) {
+        DispatchQueue.main.async { [weak self] in
+            self?.updateData()
+        }
     }
 }
 

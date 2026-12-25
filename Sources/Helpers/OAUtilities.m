@@ -2987,7 +2987,8 @@ static const double d180PI = 180.0 / M_PI_2;
 + (NSString *) generateCurrentDateFilename
 {
     NSDateFormatter *objDateFormatter = [[NSDateFormatter alloc] init];
-    [objDateFormatter setDateFormat:@"EEE dd MMM yyyy"];
+    objDateFormatter.locale = [NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"];
+    [objDateFormatter setDateFormat:@"yyyy-MM-dd EEE"];
     return [objDateFormatter stringFromDate:[NSDate date]];
 }
 

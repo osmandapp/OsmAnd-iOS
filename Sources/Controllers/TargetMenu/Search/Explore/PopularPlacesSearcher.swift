@@ -37,8 +37,7 @@ struct PopularPlaceDetails {
 
     private static func descriptionText(for poi: OAPOI, preferredLocale: String) -> String? {
         let articleLocale = OAPluginsHelper.onGetMapObjectsLocale(poi, preferredLocale: preferredLocale)
-        let description = poi.getTagContent("description", lang: articleLocale) ?? ""
-        let text = description.isEmpty ? poi.articleContent(for: articleLocale) ?? "" : description
+        let text = poi.articleContent(for: articleLocale) ?? poi.getTagContent("description", lang: articleLocale) ?? ""
         guard !text.isEmpty, let partialContent = OAWikiArticleHelper.getPartialContent(text), !partialContent.isEmpty else { return nil }
         return partialContent
     }

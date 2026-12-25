@@ -234,12 +234,18 @@ NSString * const OAXmlStreamWriterErrorDomain = @"OAXmlStreamWriterError";
         }
     }
 
+    if (_file.isOpen() && (_writer.hasError() || !_file.flush()))
+    {
+        if (error)
+            *error = [NSError errorWithDomain:OAXmlStreamWriterErrorDomain code:_file.error() userInfo:@{ NSLocalizedDescriptionKey: _file.errorString().toNSString() }];
+        return NO;
+    }
     return YES;
 }
 
 - (BOOL)closeAndReturnError:(NSError * _Nullable * _Nullable)error __attribute__((swift_name("close_()")))
 {
-    if ([self flushAndReturnError:nil])
+    if ([self flushAndReturnError:error])
     {
         if (_file.isOpen())
             _file.close();

@@ -19,6 +19,7 @@ struct LiveActivityContent: Codable, Hashable, Sendable {
     var arrivalTime: Date?
     var speedText = ""
     var progress: Double?
+    var languageCode: String?
     var isLocationUnavailable = false
 
     var displayedSubtitle: String {
@@ -53,6 +54,7 @@ struct LiveActivityContent: Codable, Hashable, Sendable {
         arrivalTime = try container.decodeIfPresent(Date.self, forKey: .arrivalTime)
         speedText = try container.decode(String.self, forKey: .speedText)
         progress = try container.decodeIfPresent(Double.self, forKey: .progress)
+        languageCode = try container.decodeIfPresent(String.self, forKey: .languageCode)
         // Older activity payloads do not contain this flag.
         isLocationUnavailable = try container.decodeIfPresent(Bool.self, forKey: .isLocationUnavailable) ?? false
     }
@@ -71,23 +73,9 @@ struct LiveActivityContent: Codable, Hashable, Sendable {
         return result
     }
 
-    func accessibilityTitle(for kind: LiveActivityKind) -> String {
-        let activityName = localizedString(kind == .navigation ? "shared_string_navigation" : "record_plugin_name")
-        let instruction: String
-        if isLocationUnavailable {
-            instruction = localizedString("shared_string_location_unknown")
-        } else if kind == .navigation, phase == .active, turnType.isRoundAbout() {
-            instruction = String(format: localizedString("route_roundabout"), exitNumber)
-        } else {
-            instruction = title
-        }
-        return [activityName, instruction == activityName ? "" : instruction]
-            .filter { !$0.isEmpty }.joined(separator: ", ")
-    }
-
     func needsImmediateUpdate(comparedTo previous: Self) -> Bool {
         phase != previous.phase || turnID != previous.turnID || turnTypeValue != previous.turnTypeValue
             || turnAngle != previous.turnAngle || exitNumber != previous.exitNumber || title != previous.title
-            || isLocationUnavailable != previous.isLocationUnavailable
+            || isLocationUnavailable != previous.isLocationUnavailable || languageCode != previous.languageCode
     }
 }

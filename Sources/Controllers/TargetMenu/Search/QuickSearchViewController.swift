@@ -2598,9 +2598,7 @@ extension QuickSearchViewController: OAPOIFilterViewDelegate {
     }
 
     func remove(_ filter: OAPOIUIFilter) -> Bool {
-        guard OAPOIFiltersHelper.sharedInstance().removePoiFilter(filter) else { return false }
-        searchHelper?.refreshCustomPoiFilters()
-        reloadCategories()
+        guard remove([filter]) else { return false }
         clearLastWord()
         return true
     }
@@ -2707,12 +2705,22 @@ extension QuickSearchViewController: OASearchToolbarViewControllerProtocol {
 extension QuickSearchViewController: OAPOIFiltersRemoveDelegate {
     func remove(_ filters: [OAPOIUIFilter]) -> Bool {
         let filtersHelper: OAPOIFiltersHelper = .sharedInstance()
-        var removed = true
-        for filter in filters where !filtersHelper.removePoiFilter(filter) {
-            removed = false
+        var allRemoved = true
+        var anyRemoved = false
+        for filter in filters {
+            guard filtersHelper.removePoiFilter(filter) else {
+                allRemoved = false
+                continue
+            }
+            filtersHelper.removeSelectedPoiFilter(filter)
+            filtersHelper.removeReplacedPoiFilter(filter)
+            anyRemoved = true
         }
-        searchHelper?.refreshCustomPoiFilters()
-        reloadCategories()
-        return removed
+        if anyRemoved {
+            searchHelper?.refreshCustomPoiFilters()
+            reloadCategories()
+            OARootViewController.instance().mapPanel.mapViewController.updatePoiLayer()
+        }
+        return allRemoved
     }
 }

@@ -72,9 +72,10 @@ final class PoiOverlayViewController: UIViewController {
         // Configure map adds its navigation views directly to the map panel.
         navigationController.mapSettingsViews = [viewController.viewIfLoaded,
                                                  viewController.navbarView,
-                                                 viewController.navbarGradientBackgroundView].compactMap { $0 }
+                                                 viewController.navbarGradientBackgroundView].compactMap { $0 }.filter { !$0.isHidden }
         navigationController.modalPresentationStyle = .pageSheet
         if let sheet = navigationController.sheetPresentationController {
+            sheet.delegate = navigationController
             sheet.detents = [.medium(), .large()]
             sheet.prefersGrabberVisible = true
             sheet.prefersScrollingExpandsWhenScrolledToEdge = true
@@ -108,7 +109,7 @@ final class PoiOverlayViewController: UIViewController {
     private func setupNavigationItem() {
         navigationItem.backButtonDisplayMode = .minimal
         let closeButton = UIBarButtonItem(primaryAction: UIAction(image: UIImage(systemName: "xmark")) { [weak self] _ in
-            self?.dismiss(animated: true)
+            (self?.navigationController as? PoiOverlayNavigationController)?.closeOverlay()
         })
         closeButton.accessibilityLabel = localizedString("shared_string_close")
         navigationItem.leftBarButtonItem = closeButton
@@ -457,19 +458,33 @@ extension PoiOverlayViewController: OAPOIFiltersRemoveDelegate {
     }
 }
 
-private final class PoiOverlayNavigationController: UINavigationController {
+private final class PoiOverlayNavigationController: UINavigationController, UISheetPresentationControllerDelegate {
     var mapSettingsViews: [UIView] = []
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         guard isBeingPresented else { return }
-        mapSettingsViews.removeAll { $0.isHidden }
         mapSettingsViews.forEach { $0.isHidden = true }
     }
 
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
-        guard isBeingDismissed || presentingViewController == nil else { return }
+        if isBeingDismissed {
+            restoreMapSettingsViews()
+        }
+    }
+
+    func closeOverlay() {
+        presentingViewController?.dismiss(animated: true) {
+            self.restoreMapSettingsViews()
+        }
+    }
+
+    func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+        restoreMapSettingsViews()
+    }
+
+    private func restoreMapSettingsViews() {
         mapSettingsViews.forEach { $0.isHidden = false }
         mapSettingsViews.removeAll()
     }

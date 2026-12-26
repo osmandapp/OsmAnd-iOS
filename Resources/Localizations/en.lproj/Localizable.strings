@@ -5059,6 +5059,8 @@
 "import_tracks_descr_one" = "The file %1$@ contains %2$@ separate track. Select the one you want to import.";
 "import_tracks_descr_other" = "The file %@ contains %@ separate tracks. Select the ones you want to import.";
 "import_as_one_track" = "Import as one track";
+"import_as_favorites" = "Import as Favorites";
+"import_as_gpx" = "Import as Track";
 "import_tracks_folders_footer" = "Select a destination folder for the imported tracks.";
 "error_reading_gpx" = "Could not read GPX data.";
 

@@ -51,6 +51,7 @@ NSNotificationName const OAMainApplicationUIReadyNotification = @"OAMainApplicat
 @implementation SceneDelegate
 {
     UIWindowScene *_windowScene;
+    NSURL *_pendingFileURL;
 }
 
 @synthesize window = _window;
@@ -106,7 +107,10 @@ NSNotificationName const OAMainApplicationUIReadyNotification = @"OAMainApplicat
         
         if (url)
         {
-            [self openURL:url];
+            if (url.isFileURL && _rootViewController.navigationController.viewIfLoaded.window)
+                _pendingFileURL = url;
+            else
+                [self openURL:url];
             
             NSString *urlDescription = [url absoluteString];
             NSString *handledMessage = [NSString stringWithFormat:@"Handled URL context: %@", urlDescription];
@@ -156,6 +160,12 @@ NSNotificationName const OAMainApplicationUIReadyNotification = @"OAMainApplicat
     // Transfer only after activation, when the scene has its final orientation and size.
     [self moveRootViewControllerToWindowIfNeeded];
     [[self appDelegate] applicationDidBecomeActive];
+    if (_pendingFileURL)
+    {
+        NSURL *url = _pendingFileURL;
+        _pendingFileURL = nil;
+        [self openURL:url];
+    }
 }
 
 - (void)sceneWillResignActive:(UIScene *)scene

@@ -948,6 +948,7 @@
 		CE7AC1AF2FE02A2600495411 /* SaveImportedGpxHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE7AC1A22FE02A2600495411 /* SaveImportedGpxHelper.swift */; };
 		CE7AC1B02FE02A2600495411 /* SaveTracksTask.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE7AC1A32FE02A2600495411 /* SaveTracksTask.swift */; };
 		CE7AC1B12FE02A2600495411 /* ImportTracksViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE7AC1A52FE02A2600495411 /* ImportTracksViewController.swift */; };
+		F3819086D5F243B79B7546F4 /* OAGPXImportDestinationViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 3DE5C360F9244EA8A81B4D1A /* OAGPXImportDestinationViewController.m */; };
 		CE7AC1B22FE02A2600495411 /* SelectPointsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE7AC1A62FE02A2600495411 /* SelectPointsViewController.swift */; };
 		CE7AC7A03008E3EE00A864B9 /* AstroWikiBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE7AC79F3008E3EE00A864B9 /* AstroWikiBridge.swift */; };
 		CE7CC392302AFE620048D36F /* CoordinatesFormatEditViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE7CC391302AFE620048D36F /* CoordinatesFormatEditViewController.swift */; };
@@ -3791,6 +3792,8 @@
 		CE7AC1A22FE02A2600495411 /* SaveImportedGpxHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaveImportedGpxHelper.swift; sourceTree = "<group>"; };
 		CE7AC1A32FE02A2600495411 /* SaveTracksTask.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaveTracksTask.swift; sourceTree = "<group>"; };
 		CE7AC1A52FE02A2600495411 /* ImportTracksViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportTracksViewController.swift; sourceTree = "<group>"; };
+		5FD938BAC02B4899ABEEDB72 /* OAGPXImportDestinationViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = OAGPXImportDestinationViewController.h; sourceTree = "<group>"; };
+		3DE5C360F9244EA8A81B4D1A /* OAGPXImportDestinationViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = OAGPXImportDestinationViewController.m; sourceTree = "<group>"; };
 		CE7AC1A62FE02A2600495411 /* SelectPointsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectPointsViewController.swift; sourceTree = "<group>"; };
 		CE7AC79F3008E3EE00A864B9 /* AstroWikiBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AstroWikiBridge.swift; sourceTree = "<group>"; };
 		CE7CC391302AFE620048D36F /* CoordinatesFormatEditViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoordinatesFormatEditViewController.swift; sourceTree = "<group>"; };
@@ -7236,6 +7239,8 @@
 				CE7AC19F2FE02A2600495411 /* MapPreviewRenderer */,
 				CE7AC1A42FE02A2600495411 /* Tasks */,
 				CE7AC1A52FE02A2600495411 /* ImportTracksViewController.swift */,
+				5FD938BAC02B4899ABEEDB72 /* OAGPXImportDestinationViewController.h */,
+				3DE5C360F9244EA8A81B4D1A /* OAGPXImportDestinationViewController.m */,
 				CE7AC1A62FE02A2600495411 /* SelectPointsViewController.swift */,
 			);
 			path = Import;
@@ -12595,6 +12600,7 @@
 				CE7AC1AF2FE02A2600495411 /* SaveImportedGpxHelper.swift in Sources */,
 				CE7AC1B02FE02A2600495411 /* SaveTracksTask.swift in Sources */,
 				CE7AC1B12FE02A2600495411 /* ImportTracksViewController.swift in Sources */,
+				F3819086D5F243B79B7546F4 /* OAGPXImportDestinationViewController.m in Sources */,
 				CE7AC1B22FE02A2600495411 /* SelectPointsViewController.swift in Sources */,
 				DA5A817926C563A700F274C7 /* OAMapButtonsHelper.m in Sources */,
 				27E316872E716901007172DA /* BaseSwitchAppModeAction.swift in Sources */,

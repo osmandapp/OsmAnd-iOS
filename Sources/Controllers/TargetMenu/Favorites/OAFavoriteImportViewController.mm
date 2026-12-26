@@ -7,6 +7,7 @@
 //
 
 #import "OAFavoriteImportViewController.h"
+#import "OARootViewController.h"
 #import "OAPointTableViewCell.h"
 #import "OAFavoriteItem.h"
 #import "OAFavoritesHelper.h"
@@ -34,11 +35,17 @@ NSNotificationName const OAFavoriteImportViewControllerDidDismissNotification = 
 
 - (instancetype)initFor:(NSURL *)url
 {
+    return [self initWithURL:url gpxFile:url.isFileURL ? [OAFavoritesHelper loadGpxFile:url.path] : nil];
+}
+
+- (instancetype)initWithURL:(NSURL *)url gpxFile:(OASGpxFile *)gpxFile
+{
     self = [super init];
     if (self)
     {
         _url = url;
-        [self postInit];
+        _gpxFile = gpxFile;
+        _handled = url.isFileURL;
     }
     return self;
 }
@@ -48,12 +55,16 @@ NSNotificationName const OAFavoriteImportViewControllerDidDismissNotification = 
     _ignoredNames = [NSMutableSet set];
 }
 
-- (void)postInit
+- (void)viewDidDisappear:(BOOL)animated
 {
-    if ([_url isFileURL])
+    [super viewDidDisappear:animated];
+    if (!OARootViewController.instance.movingBetweenWindowScenes
+        && (self.isBeingDismissed || self.navigationController.isBeingDismissed))
     {
-        _gpxFile = [OAFavoritesHelper loadGpxFile:_url.path];
-        _handled = YES;
+        [OAUtilities denyAccessToFile:_url.path removeFromInbox:YES];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [NSNotificationCenter.defaultCenter postNotificationName:OAFavoriteImportViewControllerDidDismissNotification object:nil];
+        });
     }
 }
 
@@ -152,7 +163,6 @@ NSNotificationName const OAFavoriteImportViewControllerDidDismissNotification = 
 
 - (void)onLeftNavbarButtonPressed
 {
-    [OAUtilities denyAccessToFile:_url.path removeFromInbox:YES];
     [self dismissViewController];
 }
 
@@ -168,17 +178,8 @@ NSNotificationName const OAFavoriteImportViewControllerDidDismissNotification = 
         [_ignoredNames removeAllObjects];
         _conflictedItem = nil;
         
-        [OAUtilities denyAccessToFile:_url.path removeFromInbox:YES];
         [self dismissViewController];
     }
-}
-
-- (void)dismissViewController
-{
-    [self dismissViewControllerWithAnimated:YES completion:^{
-        [[NSNotificationCenter defaultCenter] postNotificationName:
-         OAFavoriteImportViewControllerDidDismissNotification object:nil userInfo:nil];
-    }];
 }
 
 #pragma mark - Additions

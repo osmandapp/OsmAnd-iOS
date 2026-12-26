@@ -24,6 +24,7 @@
 
 NSString *const OAIAPProductsRequestSucceedNotification = @"OAIAPProductsRequestSucceedNotification";
 NSString *const OAIAPProductsRequestFailedNotification = @"OAIAPProductsRequestFailedNotification";
+NSString *const OAIAPProductsRequestStateChangedNotification = @"OAIAPProductsRequestStateChangedNotification";
 NSString *const OAIAPProductPurchasedNotification = @"OAIAPProductPurchasedNotification";
 NSString *const OAIAPProductPurchaseFailedNotification = @"OAIAPProductPurchaseFailedNotification";
 NSString *const OAIAPProductPurchaseDeferredNotification = @"OAIAPProductPurchaseDeferredNotification";
@@ -626,6 +627,14 @@ static OASubscriptionState *EXPIRED;
     return _wasProductListFetched;
 }
 
+- (BOOL)isProductsRequestInProgress
+{
+    @synchronized (self)
+    {
+        return _productsRequestInProgress;
+    }
+}
+
 - (OAProduct *) product:(NSString *)productIdentifier
 {
     return [_products getProduct:productIdentifier];
@@ -694,6 +703,7 @@ static OASubscriptionState *EXPIRED;
         _productsRequestFinishing = NO;
     }
 
+    [NSNotificationCenter.defaultCenter postNotificationName:OAIAPProductsRequestStateChangedNotification object:self];
     for (RequestProductsCompletionHandler completionHandler in completionHandlers)
         completionHandler(success);
 }
@@ -732,6 +742,7 @@ static OASubscriptionState *EXPIRED;
         _productsRequestInProgress = YES;
     }
 
+    [NSNotificationCenter.defaultCenter postNotificationName:OAIAPProductsRequestStateChangedNotification object:self];
     // Add self as transaction observer
     if (!_wasAddedToQueue)
     {

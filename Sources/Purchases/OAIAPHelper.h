@@ -13,6 +13,7 @@
 
 UIKIT_EXTERN NSString *const OAIAPProductsRequestSucceedNotification;
 UIKIT_EXTERN NSString *const OAIAPProductsRequestFailedNotification;
+UIKIT_EXTERN NSString *const OAIAPProductsRequestStateChangedNotification;
 UIKIT_EXTERN NSString *const OAIAPProductPurchasedNotification;
 UIKIT_EXTERN NSString *const OAIAPProductPurchaseFailedNotification;
 UIKIT_EXTERN NSString *const OAIAPProductPurchaseDeferredNotification;
@@ -155,6 +156,7 @@ typedef NS_ENUM(NSInteger, EOASubscriptionDuration) {
 - (NSNumber *)getInAppExpireTime:(NSString *)sku;
 
 - (BOOL)productsLoaded;
+- (BOOL)isProductsRequestInProgress;
 
 - (NSArray *)getSubscriptionStateByOrderId:(NSString *)orderId;
 /** @param answered set to YES only when the server actually replied, so that a failed

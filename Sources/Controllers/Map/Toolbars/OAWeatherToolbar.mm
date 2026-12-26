@@ -285,6 +285,24 @@ typedef NS_ENUM(NSInteger, EOAWeatherToolbarAnimationState) {
     return NO;
 }
 
+- (void)setHidden:(BOOL)hidden
+{
+    if (self.hidden == hidden)
+        return;
+
+    [super setHidden:hidden];
+    if (hidden)
+    {
+        [self stopAnimation];
+        [self.superview removeSpinner];
+    }
+    else
+    {
+        _isDownloading = OAWeatherWebClient::getActiveRequestsCount() > 0;
+        [self updateProgressBar];
+    }
+}
+
 + (CGFloat)bottomOffset
 {
     CGFloat bottomMargin = [OAUtilities getBottomMargin];
@@ -515,12 +533,10 @@ typedef NS_ENUM(NSInteger, EOAWeatherToolbarAnimationState) {
 
 - (void) onDownloadStateChanged:(NSNotification *)notification
 {
-    NSNumber *requestsCount = notification.object;
-
-    if (requestsCount)
+    if (notification.object)
     {
         dispatch_async(dispatch_get_main_queue(), ^{
-            _isDownloading = requestsCount.intValue > 0;
+            _isDownloading = OAWeatherWebClient::getActiveRequestsCount() > 0;
             [self updateProgressBar];
         });
     }
@@ -528,13 +544,16 @@ typedef NS_ENUM(NSInteger, EOAWeatherToolbarAnimationState) {
 
 - (void) updateProgressBar
 {
+    if (self.hidden)
+        return;
+
     if (_isDownloading || (_animationState != EOAWeatherToolbarAnimationStateIdle && [OAWeatherHelper.sharedInstance isProcessingTiles]))
     {
-        [[OARootViewController instance].view addSpinnerInCenterOfCurrentView:YES];
+        [self.superview addSpinnerInCenterOfCurrentView:YES];
     }
     else
     {
-        [[OARootViewController instance].view removeSpinner];
+        [self.superview removeSpinner];
     }
 }
 

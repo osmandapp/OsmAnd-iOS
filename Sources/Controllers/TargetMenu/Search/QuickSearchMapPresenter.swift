@@ -21,6 +21,7 @@ final class QuickSearchMapPresenter: NSObject {
 
     private var searchToolbarViewController: OASearchToolbarViewController?
     private var restoresSearchFromMap = false
+    private var filterToKeep: OAPOIUIFilter?
     private var clearsPoiFiltersOnToolbarClose = false
     private var showsSpatialResultsOnMap = false
     private var placesListContent: (filter: OAPOIUIFilter, searchResults: [OASearchResult]?)?
@@ -33,7 +34,7 @@ final class QuickSearchMapPresenter: NSObject {
         return viewControllers
     }
 
-    func showToolbar(_ filter: OAPOIUIFilter?, restoresSearch: Bool, clearsPoiFiltersOnClose: Bool = false) {
+    func showToolbar(_ filter: OAPOIUIFilter?, restoresSearch: Bool, clearsPoiFiltersOnClose: Bool = false, allowsKeepingFilter: Bool = false) {
         hidePlacesList()
         restoresSearchFromMap = restoresSearch
         clearsPoiFiltersOnToolbarClose = clearsPoiFiltersOnClose
@@ -49,6 +50,8 @@ final class QuickSearchMapPresenter: NSObject {
             searchToolbarViewController = toolbar
         }
         toolbar.setFilter(filter)
+        filterToKeep = allowsKeepingFilter ? filter : nil
+        toolbar.keepButtonVisible = keepableFilter(filterToKeep) != nil
         if let filter, filter.filterId != BY_NAME_FILTER_ID {
             toolbar.toolbarTitle = filter.name
         } else {
@@ -57,15 +60,29 @@ final class QuickSearchMapPresenter: NSObject {
         OARootViewController.instance().mapPanel.showToolbar(toolbar)
     }
 
+    private func keepableFilter(_ filter: OAPOIUIFilter?) -> OAPOIUIFilter? {
+        guard let filter,
+              filter.filterId != CUSTOM_FILTER_ID,
+              filter.filterId != BY_NAME_FILTER_ID,
+              !filter.isWikiFilter(),
+              let filtersHelper = OAPOIFiltersHelper.sharedInstance(),
+              let storedFilter = filtersHelper.getFilterById(filter.filterId),
+              filter.filterByName == storedFilter.savedFilterByName,
+              filter.baseType?.isAdditional() != true || filter.baseType === storedFilter.baseType,
+              !filtersHelper.isPoiFilterSelected(storedFilter) else { return nil }
+        return storedFilter
+    }
+
     func hideToolbar() {
         restoresSearchFromMap = false
+        filterToKeep = nil
         hidePlacesList()
         clearSpatialResultsOnMap()
         guard let searchToolbarViewController else { return }
         OARootViewController.instance().mapPanel.hideToolbar(searchToolbarViewController)
     }
 
-    func showOnMap(filter: OAPOIUIFilter?, spatialResults: [OASearchResult]?) {
+    func showOnMap(filter: OAPOIUIFilter?, spatialResults: [OASearchResult]?, allowsKeepingFilter: Bool) {
         if let spatialResults {
             showSpatialResultsOnMap(spatialResults)
         } else {
@@ -75,7 +92,7 @@ final class QuickSearchMapPresenter: NSObject {
             }
             OARootViewController.instance().mapPanel.mapViewController.updatePoiLayer()
         }
-        showToolbar(filter, restoresSearch: true)
+        showToolbar(filter, restoresSearch: true, allowsKeepingFilter: allowsKeepingFilter)
         if let filter {
             enablePlacesList(filter: filter, searchResults: spatialResults)
         }
@@ -170,6 +187,17 @@ extension QuickSearchMapPresenter: OASearchToolbarViewControllerProtocol {
                                                          toolbar: searchToolbarViewController)
         placesListViewController = placesList
         OARootViewController.instance().mapPanel.showScrollableHudViewController(placesList)
+    }
+
+    func searchToolbarKeepOnMap() {
+        guard let filter = keepableFilter(filterToKeep) else { return }
+        filter.removeUnsavedFilterByName()
+        OAPOIFiltersHelper.sharedInstance().addSelectedPoiFilter(filter)
+        searchToolbarClose()
+        OAUtilities.showToast("",
+                              details: String(format: localizedString("poi_filter_kept_on_map"), filter.getName()),
+                              duration: 4,
+                              in: OARootViewController.instance().view)
     }
 
     func searchToolbarClose() {

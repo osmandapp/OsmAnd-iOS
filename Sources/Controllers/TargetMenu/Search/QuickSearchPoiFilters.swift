@@ -139,9 +139,7 @@ extension QuickSearchPoiFilters: OAPOIFilterViewDelegate {
     }
 
     func remove(_ filter: OAPOIUIFilter) -> Bool {
-        guard OAPOIFiltersHelper.sharedInstance().removePoiFilter(filter) else { return false }
-        searchRunner.searchHelper?.refreshCustomPoiFilters()
-        delegate?.poiFiltersDidChangeCustomFilters(self)
+        guard remove([filter]) else { return false }
         delegate?.poiFiltersDidRemoveSelectedFilter(self)
         return true
     }
@@ -174,12 +172,22 @@ extension QuickSearchPoiFilters: OAPOIFilterViewDelegate {
 extension QuickSearchPoiFilters: OAPOIFiltersRemoveDelegate {
     func remove(_ filters: [OAPOIUIFilter]) -> Bool {
         guard let filtersHelper = OAPOIFiltersHelper.sharedInstance() else { return false }
-        var removed = true
-        for filter in filters where !filtersHelper.removePoiFilter(filter) {
-            removed = false
+        var allRemoved = true
+        var anyRemoved = false
+        for filter in filters {
+            guard filtersHelper.removePoiFilter(filter) else {
+                allRemoved = false
+                continue
+            }
+            filtersHelper.removeSelectedPoiFilter(filter)
+            filtersHelper.removeReplacedPoiFilter(filter)
+            anyRemoved = true
         }
-        searchRunner.searchHelper?.refreshCustomPoiFilters()
-        delegate?.poiFiltersDidChangeCustomFilters(self)
-        return removed
+        if anyRemoved {
+            searchRunner.searchHelper?.refreshCustomPoiFilters()
+            delegate?.poiFiltersDidChangeCustomFilters(self)
+            OARootViewController.instance().mapPanel.mapViewController.updatePoiLayer()
+        }
+        return allRemoved
     }
 }

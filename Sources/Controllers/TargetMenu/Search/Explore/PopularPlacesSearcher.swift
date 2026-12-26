@@ -11,9 +11,10 @@ import OsmAndShared
 struct PopularPlaceDetails {
     let detailedPoi: OAPOI
     let address: String?
-    let descriptionText: String?
+    private(set) var descriptionText: String?
+    private(set) var isDescriptionLoaded = false
 
-    init(poi: OAPOI, preferredLocale: String) {
+    init(poi: OAPOI) {
         let detailsObject = OAAmenitySearcher.sharedInstance().searchDetailedObject(poi)
         let detailedPoi = detailsObject?.syntheticAmenity ?? poi
         let relatedPois = [poi] + (detailsObject?.objects.compactMap { $0 as? OAPOI } ?? [])
@@ -21,8 +22,6 @@ struct PopularPlaceDetails {
         let address = [Self.streetAddress(for: detailedPoi), cityName].compactMap { $0 }.filter { !$0.isEmpty }
         self.detailedPoi = detailedPoi
         self.address = address.isEmpty ? nil : address.joined(separator: ", ")
-        descriptionText = Self.descriptionText(for: poi, preferredLocale: preferredLocale)
-            ?? (detailedPoi === poi ? nil : Self.descriptionText(for: detailedPoi, preferredLocale: preferredLocale))
     }
 
     static func preferredLocale() -> String {
@@ -38,24 +37,22 @@ struct PopularPlaceDetails {
 
     private static func descriptionText(for poi: OAPOI, preferredLocale: String) -> String? {
         let articleLocale = OAPluginsHelper.onGetMapObjectsLocale(poi, preferredLocale: preferredLocale)
-        let description = poi.getTagContent("description", lang: articleLocale) ?? ""
-        let text = description.isEmpty ? articleContent(of: poi, locale: articleLocale) ?? "" : description
+        let text = poi.articleContent(for: articleLocale) ?? poi.getTagContent("description", lang: articleLocale) ?? ""
         guard !text.isEmpty, let partialContent = OAWikiArticleHelper.getPartialContent(text), !partialContent.isEmpty else { return nil }
         return partialContent
     }
 
-    private static func articleContent(of poi: OAPOI, locale: String) -> String? {
-        guard let content = poi.localizedContent as? [String: String] else { return nil }
-        if let text = [locale, "", "en"].lazy.compactMap({ content[$0] }).first(where: { !$0.isEmpty }) {
-            return text
-        }
-        return content.values.max { $0.count < $1.count }
+    mutating func loadDescription(for poi: OAPOI, preferredLocale: String) {
+        descriptionText = Self.descriptionText(for: poi, preferredLocale: preferredLocale)
+            ?? (detailedPoi === poi ? nil : Self.descriptionText(for: detailedPoi, preferredLocale: preferredLocale))
+        isDescriptionLoaded = true
     }
 }
 
 final class PopularPlace {
     let poi: OAPOI
     fileprivate(set) var details: PopularPlaceDetails?
+    fileprivate var needsDetails: Bool { details?.isDescriptionLoaded != true }
 
     init(poi: OAPOI, details: PopularPlaceDetails? = nil) {
         self.poi = poi
@@ -172,18 +169,17 @@ final class PopularPlacesSearcher: NSObject {
         let loadingToken = LoadingToken()
         token = loadingToken
         let generation = cacheGeneration
-        let preferredLocale = PopularPlaceDetails.preferredLocale()
         let rect = KMapUtils.shared.calculateLatLonBbox(latitude: center.latitude,
                                                          longitude: center.longitude,
                                                          radiusMeters: Self.searchRadiusMeters)
-        let matcher = OAResultMatcher<OAPOI>(publishFunc: { _ in true }, cancelledFunc: { loadingToken.isCancelled })
+        let matcher = OAResultMatcher<OAPOI>(publishFunc: nil, cancelledFunc: { loadingToken.isCancelled })
         queue.async {
             filter.clearCurrentResults()
             let pois = filter.searchAmenities(rect.top, left: rect.left, bottom: rect.bottom, right: rect.right, zoom: -1, matcher: matcher, filterUnique: true)
             var places: [PopularPlace] = []
             for (index, poi) in pois.enumerated() {
                 guard !loadingToken.isCancelled else { break }
-                let details = index < detailedPlacesCount ? PopularPlaceDetails(poi: poi, preferredLocale: preferredLocale) : nil
+                let details = index < detailedPlacesCount ? PopularPlaceDetails(poi: poi) : nil
                 places.append(PopularPlace(poi: poi, details: details))
             }
             DispatchQueue.main.async { [weak self] in
@@ -242,14 +238,14 @@ final class PopularPlaceDetailsLoader {
     var onDetailsLoaded: ((PopularPlace) -> Void)?
 
     func request(_ place: PopularPlace) {
-        guard place.details == nil, !visiblePlaces.contains(where: { $0 === place }) else { return }
+        guard place.needsDetails, !visiblePlaces.contains(where: { $0 === place }) else { return }
         prefetchPlaces.removeAll { $0 === place }
         visiblePlaces.append(place)
         loadNextIfNeeded()
     }
 
     func prefetch(_ place: PopularPlace) {
-        guard place.details == nil,
+        guard place.needsDetails,
               !visiblePlaces.contains(where: { $0 === place }),
               !prefetchPlaces.contains(where: { $0 === place }) else { return }
         prefetchPlaces.append(place)
@@ -275,8 +271,8 @@ final class PopularPlaceDetailsLoader {
 
     private func loadNextIfNeeded() {
         guard !isLoading else { return }
-        visiblePlaces.removeAll { $0.details != nil }
-        prefetchPlaces.removeAll { $0.details != nil }
+        visiblePlaces.removeAll { !$0.needsDetails }
+        prefetchPlaces.removeAll { !$0.needsDetails }
         let place: PopularPlace
         if !visiblePlaces.isEmpty {
             place = visiblePlaces.removeFirst()
@@ -287,10 +283,12 @@ final class PopularPlaceDetailsLoader {
         }
         isLoading = true
         let poi = place.poi
+        let existingDetails = place.details
         let preferredLocale = PopularPlaceDetails.preferredLocale()
         queue.async { [weak self] in
-            let details = PopularPlaceDetails(poi: poi, preferredLocale: preferredLocale)
-            DispatchQueue.main.async { [weak self] in
+            var details = existingDetails ?? PopularPlaceDetails(poi: poi)
+            details.loadDescription(for: poi, preferredLocale: preferredLocale)
+            DispatchQueue.main.async { [weak self, details] in
                 place.details = details
                 guard let self else { return }
                 isLoading = false

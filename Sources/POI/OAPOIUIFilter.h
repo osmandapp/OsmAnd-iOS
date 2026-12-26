@@ -21,7 +21,12 @@ static NSString* const USER_PREFIX = @"user_";
 static NSString* const CUSTOM_FILTER_ID = @"user_custom_id";
 static NSString* const BY_NAME_FILTER_ID = @"user_by_name";
 
-@class OAPOI, OAPOIBaseType, OAPOIType, OAPOICategory, OAAmenityExtendedNameFilter, OATopIndexFilter;
+@class OAPOI, OAPOIBaseType, OAPOIType, OAPOICategory, OAAmenityExtendedNameFilter, OATopIndexFilter, OASAmenity;
+
+/** A language-only filter that can run before converting a shared amenity to OAPOI. */
+@interface OAWikiLanguageMatcher : OAResultMatcher<OAPOI *>
+- (BOOL)acceptsSharedAmenity:(OASAmenity *)amenity;
+@end
 
 @interface OAAmenityNameFilter : NSObject
 
@@ -51,7 +56,7 @@ typedef BOOL(^OAAmenityNameFilterAccept)(OAPOI * poi);
 @property (nonatomic) NSString *filterByKey;
 @property (nonatomic) NSString *savedFilterByName;
 @property (nonatomic, readonly) NSArray<OAPOI *> *currentSearchResult;
-@property (nonatomic, readonly) OAPOIBaseType *baseType;
+@property (nonatomic, readonly, nullable) OAPOIBaseType *baseType;
 @property (nonatomic, readonly) NSArray<NSNumber *> *distanceToSearchValues;
 @property (nonatomic, readonly, nullable) OATopIndexFilter *additionalFilter;
 

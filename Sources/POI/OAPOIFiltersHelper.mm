@@ -903,7 +903,12 @@ static NSString * const kFilterColTopIndexValue = @"top_index_value";
 
 - (NSSet<OAPOIUIFilter *> *) getSelectedPoiFilters
 {
-    return _overwrittenPoiFilters != nil ? _overwrittenPoiFilters : [NSSet setWithSet:_selectedPoiFilters];
+    return _overwrittenPoiFilters != nil ? _overwrittenPoiFilters : [self persistentSelectedPoiFilters];
+}
+
+- (NSSet<OAPOIUIFilter *> *)persistentSelectedPoiFilters
+{
+    return [NSSet setWithSet:_selectedPoiFilters];
 }
 
 - (void)replaceSelectedPoiFilters:(OAPOIUIFilter *)filter
@@ -985,6 +990,17 @@ static NSString * const kFilterColTopIndexValue = @"top_index_value";
 - (BOOL) isShowingAnyPoi
 {
     return _selectedPoiFilters.count > 0;
+}
+
+- (BOOL)isShowingAnyGeneralPoi
+{
+    NSString *wikiFilterId = [self getTopWikiPoiFilter].filterId;
+    for (OAPOIUIFilter *filter in _selectedPoiFilters)
+    {
+        if (![wikiFilterId isEqualToString:filter.filterId])
+            return YES;
+    }
+    return NO;
 }
 
 - (void) clearSelectedPoiFilters

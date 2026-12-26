@@ -1,4 +1,6 @@
 "OsmAnd Maps" = "OsmAnd Maps";
+"poi_filter_keep_on_map" = "Keep on map";
+"poi_filter_kept_on_map" = "%@ added to POI overlay. Turn off in Configure map → POI overlay.";
 "send_crash_log" = "Send crash logs";
 "send_crash_log_descr" = "From previous crashes";
 "no_crashes_recorded" = "No crashes recorded";
@@ -1045,7 +1047,7 @@
 "fav_group" = "Group";
 "shared_string_groups" = "Groups";
 "favorite" = "Favorite";
-"poi_overlay" = "POI Overlay";
+"poi_overlay" = "POI overlay";
 "poi_dialog_poi_type" = "POI Type";
 "my_favorites" = "My Favorites";
 "shared_string_my_places" = "My Places";
@@ -4196,23 +4198,6 @@
 • Improved performance for managing a large number of favorites\n
 • Added \"Pause spoken audio\" option to pause podcasts or audiobooks during navigation instructions\n";
 
-"ios_release_5_5" = "• CarPlay is now free for everyone, with new Map orientation and frame rate settings\n
-• Home is now one tap away in the CarPlay Navigation menu\n
-• Free version: all maps of one region instead of a limited number of downloads\n
-• New coordinate formats, including EPSG systems, Maidenhead locator, and Swiss Grid\n
-• Separate widget layouts for Portrait and Landscape, plus Wide or Compact top and bottom panels\n
-• Customizable widget panel appearance: widget size, icons, and text and background colors\n
-• Added a \"Keep screen on\" setting for each profile\n
-• Contour line labels can face uphill, as on topographic maps\n
-• Intermediate destinations are now listed in route details\n
-• Full appearance settings when editing several Favorites at once\n
-• Set the speed limit tolerance with a slider\n
-• Faster loading of large track libraries, with an indexing progress indicator\n
-• Fixed emptying the OsmAnd Cloud trash restoring deleted maps and Favorites\n
-• Fixed elevation dropping to 0 in tracks recorded in the background\n
-• Fixed OsmAnd Cloud sync conflicts after updating maps on several devices\n
-• Fixed some OBD-II Bluetooth adapters connecting without receiving data\n";
-
 "rendering_attr_showTrainRoutes_name" = "Train routes";
 "rendering_attr_showWaterwayTunnels_description" = "Increase visibility for waterway tunnels";
 "rendering_attr_natureReserves_description" = "Show nature reserve, protected areas, and national parks.";
@@ -5188,3 +5173,5 @@
 "dist_away_from_my_location" = "Search %@ away";
 "restart_search" = "Restart search";
 "favorite_folder_invalid_name" = "Folder name can't contain / or %@";
+
+"ios_release_5_5" = "Free version • All maps of one region instead of a limited number of downloads\nRedesigned Search • Explore tab, sorting and search area chips, and search results on the map\nCoordinate formats • EPSG systems, Maidenhead locator, and Swiss Grid\nPortrait and Landscape layouts • Separate widgets for each orientation, with Wide or Compact top and bottom panels\nWidget panel appearance • Widget size, icons, and text and background colors for a whole panel\nFree CarPlay • Available to everyone, with the new Map orientation setting and a map frame rate limit\nHome in CarPlay • One tap in the Navigation menu builds the route home\nKeep screen on • A setting for each profile: system timeout, during navigation only, or always\nContour line labels • Can face uphill, as on paper topographic maps\nIntermediate destinations • Listed in route details with the distance and time from the start\nEditing several Favorites • All appearance settings, not only the color\nSpeed limit tolerance • Set with a slider\nLarge track libraries • Faster loading, with an indexing progress indicator\nOsmAnd Cloud trash • Fixed deleted maps and Favorites coming back after emptying it\nBackground recording • Fixed elevation dropping to 0 in recorded tracks\nOsmAnd Cloud sync • Fixed conflicts after updating maps on several devices\nOBD-II adapters • Fixed some Bluetooth adapters connecting without receiving data";

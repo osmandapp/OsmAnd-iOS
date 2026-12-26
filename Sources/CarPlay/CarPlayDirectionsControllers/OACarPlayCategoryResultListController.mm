@@ -25,6 +25,7 @@
 #import "OsmAndApp.h"
 #import "OALocationServices.h"
 #import "OAAppSettings.h"
+#import "OsmAnd_Maps-Swift.h"
 
 #import <CarPlay/CarPlay.h>
 
@@ -65,6 +66,7 @@
 
 - (void) present
 {
+    [[CarPlayService shared] prepareSearchUICoreForIfNeeded];
     [super present];
     [self searchAndDisplayResult];
 }

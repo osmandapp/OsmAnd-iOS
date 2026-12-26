@@ -799,7 +799,8 @@ final class QuickSearchViewController: OASuperViewController {
             } else {
                 filter = lastSelectedObject as? OAPOIUIFilter
             }
-            mapPresenter.showOnMap(filter: filter, spatialResults: spatialResultsOnMap())
+            let allowsKeepingFilter = searchPhrase.isNoSelectedType() || !searchPhrase.isUnknownSearchWordPresent()
+            mapPresenter.showOnMap(filter: filter, spatialResults: spatialResultsOnMap(), allowsKeepingFilter: allowsKeepingFilter)
             searchAround.moveMapToSearchLocation()
         } else if searchPhrase.isLastWord(.favoriteGroup) {
             guard let group = searchPhrase.getLastSelectedWord()?.result?.object as? OAFavoriteGroup else { return }

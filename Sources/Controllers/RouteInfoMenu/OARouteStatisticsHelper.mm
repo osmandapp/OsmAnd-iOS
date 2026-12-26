@@ -465,7 +465,7 @@ static NSArray<NSString *> *_boundariesClass;
     NSDictionary<NSString *, NSNumber *> *renderingAttrs = [_mapViewController getRoadRenderingAttributes:attribute additionalSettings:settings];
     NSString *name = renderingAttrs.allKeys.firstObject;
     NSInteger color = renderingAttrs[name].integerValue;
-    if ([name isEqualToString:kUndefinedAttr] && color == 0xFFFFFFFF)
+    if ([name isEqualToString:kUndefinedAttr] && color == 0xFFFFFFFF && _defaultPresentationEnvironment)
     {
         // Search in the default environment
         const auto& defaultPair = _defaultPresentationEnvironment->getRoadRenderingAttributes(QString::fromNSString(attribute), [OANativeUtilities dictionaryToQHash:settings]);

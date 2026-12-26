@@ -6,12 +6,20 @@
 //
 
 #import <XCTest/XCTest.h>
+#import <objc/runtime.h>
 #import "OAAmenitySearcher.h"
 #import "OASharedAmenitySearcher.h"
+#import "OAGpxWptItem.h"
 #import "OAPOI.h"
+#import "OAPOILayer.h"
+#import "OAPOILocationType.h"
+#import "OATargetPoint.h"
+#import "OATransportStop.h"
 #import "OAPOIType.h"
 #import "OAPOICategory.h"
 #import "OAPOIHelper.h"
+#import "OAPOIFiltersHelper.h"
+#import "OAPOIUIFilter.h"
 #import "OASearchPoiTypeFilter.h"
 #import "OATopIndexFilter.h"
 #import "OAResultMatcher.h"
@@ -160,6 +168,134 @@ static OAPOI *fixturePoi;
     XCTAssertEqual([back getRoutePoint].pointB.latitude, 52.1);
 }
 
+- (void)testSharedArticleStaysCompressedUntilReadAndRespectsEdits
+{
+    OASAmenity *source = [self amenity:123 subtype:@"cafe"];
+    // OBF encoding of gzip("Berlin").
+    NSString *article = @" gz \u00bf\u012b\u00a8\u00a0\u00a0\u00a0\u00a0\u00a0\u00a2\u019f\u0113\u00ea\u00cd\u016a\u0169\u016c\u00a3\u00a0\u00bb\u00d4\u00ee\u00dc\u00a6\u00a0\u00a0\u00a0";
+    [source setAdditionalInfoTag:@"content_-_DE" value:article];
+    OAPOI *poi = [OAAmenitySearcher parsePOIBySharedAmenity:source];
+    OASAmenity *copy = [OASharedAmenitySearcher sharedAmenity:poi];
+    NSArray<NSString *> *plainValues = [copy getAdditionalInfoValuesExcludeZipped:YES];
+    XCTAssertEqual(plainValues.count, 0u);
+    XCTAssertEqualObjects([copy getAdditionalInfoKey:@"content:de"], @"Berlin");
+    XCTAssertEqualObjects([poi articleContentForLanguage:@"de"], @"Berlin");
+    XCTAssertEqualObjects(poi.localizedContent[@"de"], @"Berlin");
+    poi.localizedContent[@""] = @"New default";
+    [poi.localizedContent removeObjectForKey:@"de"];
+    OASAmenity *edited = [OASharedAmenitySearcher sharedAmenity:poi];
+    XCTAssertNil([edited getAdditionalInfoKey:@"content:de"]);
+    XCTAssertEqualObjects([edited getAdditionalInfoKey:@"content"], @"New default");
+    XCTAssertEqualObjects([source getAdditionalInfoKey:@"content_-_DE"], @"Berlin");
+
+    OAPOI *cleared = [OAAmenitySearcher parsePOIBySharedAmenity:source];
+    cleared.localizedContent = nil;
+    XCTAssertFalse([[OASharedAmenitySearcher sharedAmenity:cleared] hasAdditionalInfo]);
+}
+
+- (void)testArticlePreviewSelectsLanguageBeforeDecodingAndRespectsEdits
+{
+    OASAmenity *source = [self amenity:123 subtype:@"cafe"];
+    [source setAdditionalInfoTag:@"content_-_DE" value:@"Deutsch"];
+    [source setAdditionalInfoTag:@"content:fr" value:@"Français"];
+    OAPOI *poi = [OAAmenitySearcher parsePOIBySharedAmenity:source];
+    XCTAssertEqualObjects([poi articleContentForLanguage:@"FR"], @"Français");
+    XCTAssertEqualObjects([poi articleContentForLanguage:@"it"], @"Deutsch");
+
+    [source setAdditionalInfoTag:@"content:en" value:@"English"];
+    poi = [OAAmenitySearcher parsePOIBySharedAmenity:source];
+    XCTAssertEqualObjects([poi articleContentForLanguage:@"it"], @"English");
+    [source setAdditionalInfoTag:@"content" value:@"Default"];
+    poi = [OAAmenitySearcher parsePOIBySharedAmenity:source];
+    XCTAssertEqualObjects([poi articleContentForLanguage:@"de"], @"Deutsch");
+    XCTAssertEqualObjects([poi articleContentForLanguage:@"it"], @"Default");
+    XCTAssertNil(object_getIvar(poi, class_getInstanceVariable(OAPOI.class, "_localizedContent")));
+
+    poi.localizedContent[@"de"] = @"Edited";
+    XCTAssertEqualObjects([poi articleContentForLanguage:@"de"], @"Edited");
+    poi.localizedContent = nil;
+    XCTAssertNil([poi articleContentForLanguage:@"de"]);
+}
+
+- (void)testArticlePreviewSkipsEmptyTranslations
+{
+    OASAmenity *source = [self amenity:123 subtype:@"cafe"];
+    [source setAdditionalInfoTag:@"content:de" value:@""];
+    [source setAdditionalInfoTag:@"content" value:@""];
+    [source setAdditionalInfoTag:@"content:fr" value:@"Français"];
+    [source setAdditionalInfoTag:@"content:en" value:@"English"];
+    OAPOI *poi = [OAAmenitySearcher parsePOIBySharedAmenity:source];
+    XCTAssertEqualObjects([poi articleContentForLanguage:@"de"], @"English");
+    XCTAssertNil(object_getIvar(poi, class_getInstanceVariable(OAPOI.class, "_localizedContent")));
+
+    poi.localizedContent[@"en"] = @"";
+    XCTAssertEqualObjects([poi articleContentForLanguage:@"de"], @"Français");
+    poi.localizedContent[@"fr"] = @"";
+    XCTAssertNil([poi articleContentForLanguage:@"de"]);
+}
+
+- (void)testTopWikiSearchPreservesMatcherDecisionsAndCancellation
+{
+    // Use the fixture's POI categories with the same ranking policy as Top Wiki.
+    OAPOIUIFilter *filter = [[OAPOIUIFilter alloc] initWithName:@"Wiki" filterId:OAPOIFiltersHelper.getTopWikiPoiFilterId acceptedTypes:nil];
+    NSArray<OAPOI *> *(^search)(OAResultMatcher *) = ^NSArray *(OAResultMatcher *matcher) {
+        return [OAAmenitySearcher findPOI:filter additionalFilter:nil lat:fixturePoi.latitude lon:fixturePoi.longitude
+            radius:500 includeTravel:YES matcher:[filter wrapResultMatcher:matcher] publish:nil];
+    };
+    __block BOOL cancelled = YES;
+    OAResultMatcher *cancellation = [[OAResultMatcher alloc] initWithPublishFunc:nil cancelledFunc:^BOOL { return cancelled; }];
+    XCTAssertEqual(search(cancellation).count, 0u);
+    cancelled = NO;
+    NSArray<OAPOI *> *places = search(cancellation);
+    XCTAssertGreaterThan(places.count, 0u);
+    XCTAssertLessThanOrEqual(places.count, 1000u);
+    __block OAPOI *accepted = nil;
+    OAResultMatcher *selectOne = [[OAResultMatcher alloc] initWithPublishFunc:^BOOL(OAPOI *__autoreleasing *object) {
+        if (accepted || (*object).obfId != places.firstObject.obfId)
+            return NO;
+        accepted = *object;
+        return YES;
+    } cancelledFunc:nil];
+    NSArray<OAPOI *> *filtered = search(selectOne);
+    XCTAssertEqual(filtered.count, 1u);
+    XCTAssertEqual(filtered.firstObject, accepted);
+    XCTAssertEqual(accepted.distanceMeters, places.firstObject.distanceMeters);
+}
+
+- (void)testTopWikiLanguagesMatchSharedAndNativeTagsBeforeRanking
+{
+    OAPOIUIFilter *filter = [[OAPOIUIFilter alloc] initWithBasePoiType:OAPOIHelper.sharedInstance.getOsmwiki idSuffix:@""];
+    OASAmenity *amenity = [self amenity:123 subtype:@"cafe"];
+    [amenity setAdditionalInfoTag:@"content:de" value:@"Article"];
+    [amenity setAdditionalInfoTag:@"wiki_lang_-_en" value:@"yes"];
+    OAPOI *poi = [OAAmenitySearcher parsePOIBySharedAmenity:amenity];
+    __block BOOL cancelled = NO;
+    OAResultMatcher *token = [[OAResultMatcher alloc] initWithPublishFunc:nil cancelledFunc:^BOOL { return cancelled; }];
+    filter.filterByName = @"wiki:lang:de";
+    OAWikiLanguageMatcher *de = (OAWikiLanguageMatcher *)[filter wrapResultMatcher:token];
+    XCTAssertTrue([de isKindOfClass:OAWikiLanguageMatcher.class]);
+    XCTAssertFalse([de acceptsSharedAmenity:amenity]);
+    XCTAssertFalse([de publish:poi]);
+
+    filter.filterByName = @"wiki:lang:de wiki:lang:en";
+    OAWikiLanguageMatcher *either = (OAWikiLanguageMatcher *)[filter wrapResultMatcher:nil];
+    XCTAssertTrue([either acceptsSharedAmenity:amenity]);
+    XCTAssertTrue([either publish:poi]);
+    XCTAssertFalse([de acceptsSharedAmenity:amenity]);
+    [amenity setAdditionalInfoTag:@"wiki_lang:de" value:@"yes"];
+    XCTAssertTrue([de acceptsSharedAmenity:amenity]);
+    XCTAssertFalse(de.isCancelled);
+    cancelled = YES;
+    XCTAssertTrue(de.isCancelled);
+
+    OAResultMatcher *reject = [[OAResultMatcher alloc] initWithPublishFunc:^BOOL(OAPOI *__autoreleasing *object) {
+        return NO;
+    } cancelledFunc:nil];
+    XCTAssertFalse([[filter wrapResultMatcher:reject] publish:poi]);
+    filter.filterByName = @"wiki:lang:de Berlin";
+    XCTAssertFalse([[filter wrapResultMatcher:nil] isKindOfClass:OAWikiLanguageMatcher.class]);
+}
+
 - (void)testAreaMatcherRejectsResultsAndKeepsAcceptedObjectIdentity
 {
     __block NSUInteger rejected = 0;
@@ -237,7 +373,7 @@ static OAPOI *fixturePoi;
     OATopIndexFilter *filter = [[OATopIndexFilter alloc] initWithPoiSubType:indexedType.name value:indexedType.possibleValues.firstObject];
     NSArray *(^search)(OATopIndexFilter *) = ^NSArray *(OATopIndexFilter *additional) {
         return [OASharedAmenitySearcher searchAmenities:nil additionalFilter:additional topLatitude:85 leftLongitude:-180
-            bottomLatitude:-85 rightLongitude:180 includeTravel:NO matcher:nil publish:nil];
+            bottomLatitude:-85 rightLongitude:180 includeTravel:NO setDistance:nil matcher:nil publish:nil];
     };
     NSArray *matches = search(filter);
     XCTAssertGreaterThan(matches.count, 0u);
@@ -344,6 +480,74 @@ static OAPOI *fixturePoi;
     XCTAssertNotNil([OAAmenitySearcher.sharedInstance searchDetailedObjectWithRequest:request]);
 }
 
+- (OAPOI *)resolvedFixturePoi
+{
+    // An installed map can supply a newer name or location for the same OSM ID.
+    OAPOI *poi = [OAAmenitySearcher.sharedInstance searchDetailedObject:fixturePoi].syntheticAmenity;
+    XCTAssertEqual(poi.getOsmId, fixturePoi.getOsmId);
+    XCTAssertGreaterThan(poi.sharedAmenity.getName.length, 0u);
+    return poi;
+}
+
+- (void)testLocationPoiMatchesNameStoredOnlyInTags
+{
+    OAPOI *source = [self resolvedFixturePoi];
+    for (NSString *key in @[@"name", @"name:en"])
+    {
+        OAPOI *poi = [OAPOI new];
+        poi.latitude = source.latitude;
+        poi.longitude = source.longitude;
+        MutableOrderedDictionary *tags = [MutableOrderedDictionary new];
+        tags[key] = source.sharedAmenity.getName;
+        poi.values = tags;
+        OATargetPoint *target = [OAPOILayer getTargetPoint:poi];
+        XCTAssertTrue([poi.type isKindOfClass:OAPOILocationType.class]);
+        XCTAssertEqual(poi.name.length, 0u);
+        XCTAssertEqual(poi.localizedNames.count, 0u);
+
+        BaseDetailsObject *details = [OAAmenitySearcher.sharedInstance searchDetailedObject:target.targetObj];
+        XCTAssertEqual(details.syntheticAmenity.getOsmId, fixturePoi.getOsmId, @"%@", key);
+    }
+}
+
+- (void)testDetailedObjectOnlyGetsSearcherWhenNeeded
+{
+    OAPOI *pin = [OAPOI new];
+    pin.type = [OAPOILocationType new];
+    pin.latitude = fixturePoi.latitude;
+    pin.longitude = fixturePoi.longitude;
+    BaseDetailsObject *empty = [BaseDetailsObject new];
+    OATransportStop *stop = [OATransportStop new];
+    stop.poi = [self resolvedFixturePoi];
+
+    // Count only this thread's requests and keep the real searcher for all callers.
+    Method getter = class_getInstanceMethod(OASharedObfResources.class, @selector(amenitySearcher));
+    static auto original = (OASAmenitySearcher *(*)(id, SEL))method_getImplementation(getter);
+    static thread_local NSUInteger calls;
+    calls = 0;
+    auto countingGetter = +[](id receiver, SEL selector) -> OASAmenitySearcher * {
+        ++calls;
+        return original(receiver, selector);
+    };
+    method_setImplementation(getter, (IMP)countingGetter);
+    @try
+    {
+        XCTAssertNil([OAAmenitySearcher.sharedInstance searchDetailedObject:pin]);
+        XCTAssertNil([OAAmenitySearcher.sharedInstance searchDetailedObject:[OAGpxWptItem new]]);
+        XCTAssertEqual([OAAmenitySearcher.sharedInstance searchDetailedObject:empty], empty);
+        XCTAssertEqual(calls, 0u);
+
+        calls = 0;
+        BaseDetailsObject *details = [OAAmenitySearcher.sharedInstance searchDetailedObject:stop];
+        XCTAssertEqual(details.syntheticAmenity.getOsmId, fixturePoi.getOsmId);
+        XCTAssertEqual(calls, 1u);
+    }
+    @finally
+    {
+        method_setImplementation(getter, (IMP)original);
+    }
+}
+
 - (void)testDetailedObjectCopiesSelectedGeometry
 {
     OAPOI *poi = [OAAmenitySearcher parsePOIBySharedAmenity:fixturePoi.sharedAmenity];
@@ -364,9 +568,12 @@ static OAPOI *fixturePoi;
     OASAmenity *first = [self amenity:123 subtype:@"cafe"];
     [first setAdditionalInfoTag:@"wikidata" value:@"Q123"];
     [first setAdditionalInfoTag:@"phone" value:@"123456"];
+    [first setAdditionalInfoTag:@"content" value:@"First"];
     OASAmenity *second = [self amenity:456 subtype:@"restaurant"];
     [second setAdditionalInfoTag:@"wikidata" value:@"Q123"];
     [second setAdditionalInfoTag:@"website" value:@"https://example.org"];
+    [second setAdditionalInfoTag:@"content" value:@"Second"];
+    [second setAdditionalInfoTag:@"content:de" value:@"Artikel"];
     [second setNameLang:@"de" name:@"Kaffeehaus"];
     for (int i = 0; i < 3; i++)
     {
@@ -382,6 +589,8 @@ static OAPOI *fixturePoi;
     XCTAssertEqualObjects(poi.subType, @"cafe;restaurant");
     XCTAssertEqualObjects(poi.values[@"phone"], @"123456");
     XCTAssertEqualObjects(poi.values[@"website"], @"https://example.org");
+    XCTAssertEqualObjects(poi.localizedContent[@""], @"First");
+    XCTAssertEqualObjects(poi.localizedContent[@"de"], @"Artikel");
     XCTAssertEqualObjects(poi.localizedNames[@"de"], @"Kaffeehaus");
     XCTAssertEqual(poi.x.count, 3u);
     XCTAssertEqual(poi.distanceMeters, 42);

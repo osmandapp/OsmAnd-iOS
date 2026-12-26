@@ -7450,6 +7450,10 @@ static NSString *kOfflineKey = @"OFFLINE";
             [_profilePreferences setObject:preference forKey:key];
             [self registerPreference:preference forKey:key];
         }
+        // During background startup the main thread may be waiting for settings initialization.
+        if (!NSThread.isMainThread)
+            return preference;
+
         preference.defValue = (screenLayoutMode == ScreenLayoutModeLandscape || [OAUtilities isIPad])
             && ![OAUtilities isWindowed]
             ? PanelsLayoutModeCompact

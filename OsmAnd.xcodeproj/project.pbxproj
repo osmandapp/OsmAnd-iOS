@@ -717,6 +717,7 @@
 		C0DA57152FE9000200C0DA57 /* UITestState.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DA57132FE9000200C0DA57 /* UITestState.swift */; };
 		C0DA57162FE9000200C0DA57 /* UITestAccessibilityIdentifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DA57142FE9000200C0DA57 /* UITestAccessibilityIdentifier.swift */; };
 		C1A55E0B77300000000000A1 /* OASharedRoutingTest.mm in Sources */ = {isa = PBXBuildFile; fileRef = C1A55E0B77300000000000A2 /* OASharedRoutingTest.mm */; };
+		C2730E0B77300000000000A1 /* OAGpxTrackSelectionTest.mm in Sources */ = {isa = PBXBuildFile; fileRef = C2730E0B77300000000000A2 /* OAGpxTrackSelectionTest.mm */; };
 		C1A55E0B77300000000000B1 /* OASharedGpxApproximationTest.mm in Sources */ = {isa = PBXBuildFile; fileRef = C1A55E0B77300000000000B2 /* OASharedGpxApproximationTest.mm */; };
 		C1A55E0B77300000000000C3 /* OAMissingMapsResult.mm in Sources */ = {isa = PBXBuildFile; fileRef = C1A55E0B77300000000000C2 /* OAMissingMapsResult.mm */; };
 		C1A55E0B77300000000000D1 /* OASharedMissingMapsTest.mm in Sources */ = {isa = PBXBuildFile; fileRef = C1A55E0B77300000000000D2 /* OASharedMissingMapsTest.mm */; };
@@ -3412,6 +3413,7 @@
 		C1687F4567959C306956D92A /* kab */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = kab; path = kab.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
 		C173345D7277A340D99DE996 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = es; path = es.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
 		C1A55E0B77300000000000A2 /* OASharedRoutingTest.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = OASharedRoutingTest.mm; sourceTree = "<group>"; };
+		C2730E0B77300000000000A2 /* OAGpxTrackSelectionTest.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = OAGpxTrackSelectionTest.mm; sourceTree = "<group>"; };
 		C1A55E0B77300000000000B2 /* OASharedGpxApproximationTest.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = OASharedGpxApproximationTest.mm; sourceTree = "<group>"; };
 		C1A55E0B77300000000000C1 /* OAMissingMapsResult.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAMissingMapsResult.h; sourceTree = "<group>"; };
 		C1A55E0B77300000000000C2 /* OAMissingMapsResult.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OAMissingMapsResult.mm; sourceTree = "<group>"; };
@@ -10696,6 +10698,7 @@
 				693861DCB8D9EFE3E8E2BEE1 /* OARouteCalculationResultTest.mm */,
 				2D8C0EA34D4C77FE6AD4B4BE /* OARouteIntermediatePointsTest.mm */,
 				C1A55E0B77300000000000A2 /* OASharedRoutingTest.mm */,
+				C2730E0B77300000000000A2 /* OAGpxTrackSelectionTest.mm */,
 				C1A55E0B77300000000000B2 /* OASharedGpxApproximationTest.mm */,
 				C1A55E0B77300000000000D2 /* OASharedMissingMapsTest.mm */,
 				C1A55E0B77300000000000F2 /* OASharedRouteProgressTest.mm */,
@@ -14247,6 +14250,7 @@
 				A47DBB8A019961E55988667C /* OARouteCalculationResultTest.mm in Sources */,
 				2A8BC60B3F570E7A29CE9C16 /* OARouteIntermediatePointsTest.mm in Sources */,
 				C1A55E0B77300000000000A1 /* OASharedRoutingTest.mm in Sources */,
+				C2730E0B77300000000000A1 /* OAGpxTrackSelectionTest.mm in Sources */,
 				C1A55E0B77300000000000B1 /* OASharedGpxApproximationTest.mm in Sources */,
 				C1A55E0B77300000000000D1 /* OASharedMissingMapsTest.mm in Sources */,
 				C1A55E0B77300000000000F1 /* OASharedRouteProgressTest.mm in Sources */,

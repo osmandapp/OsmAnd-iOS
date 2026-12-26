@@ -12,6 +12,7 @@
 #import "OAColors.h"
 #import "OAApplicationMode.h"
 #import "OAGPXTrackCell.h"
+#import "OASimpleTableViewCell.h"
 #import "OAGPXDatabase.h"
 #import "OsmAndApp.h"
 #import "OARoutingHelper.h"
@@ -29,6 +30,12 @@
 #import "OsmAndSharedWrapper.h"
 #import "OsmAnd_Maps-Swift.h"
 #import "GeneratedAssetSymbols.h"
+
+static NSString * const kSegmentIndexKey = @"segmentIndex";
+static NSString * const kTrackIndexKey = @"trackIndex";
+static NSString * const kNestedKey = @"nested";
+static const CGFloat kDefaultMargin = 20.;
+static const CGFloat kNestedIndent = 28.;
 
 @interface OATrackSegmentsViewController () <UITableViewDelegate, UITableViewDataSource>
 
@@ -123,29 +130,42 @@
      }
      ];
     
-    NSInteger idx = 1;
-    for (OASTrkSegment *seg in [_gpx getNonEmptyTrkSegmentsRoutesOnly:NO])
+    NSArray<OASTrack *> *tracks = [_gpx getTracksIncludeGeneralTrack:NO];
+    BOOL groupByTracks = [self shouldGroupByTracks:tracks];
+    NSInteger segmentIndex = 0;
+    for (NSInteger trackIndex = 0; trackIndex < (NSInteger) tracks.count; trackIndex++)
     {
-        long segmentTime = [OAGPXUIHelper getSegmentTime:seg];
-        double segmentDist = [OAGPXUIHelper getSegmentDistance:seg];
+        OASTrack *track = tracks[trackIndex];
+        NSArray<OASTrkSegment *> *segments = [self getNonEmptySegments:track];
+        if (groupByTracks && segments.count > 0)
+        {
+            NSMutableDictionary *item = [self createItem:[OAGPXUIHelper getTrackName:_gpx track:track]
+                                                    icon:ACImageNameIcCustomTrip
+                                                distance:[OAGPXUIHelper getTrackDistance:track]
+                                                    time:[OAGPXUIHelper getTrackTime:track]];
+            item[kTrackIndexKey] = @(trackIndex);
+            [data addObject:item];
+        }
+        for (NSInteger i = 0; i < (NSInteger) segments.count; i++)
+        {
+            NSInteger index = segmentIndex++;
+            if (groupByTracks && segments.count == 1)
+                continue;
 
-        NSString *segmentTitle = [self getTrackSegmentTitle:seg];
-        if (!segmentTitle)
-            segmentTitle = [NSString stringWithFormat:OALocalizedString(@"segments_count"), idx];
-
-        NSMutableDictionary *item = [NSMutableDictionary new];
-        item[@"title"] = segmentTitle;
-        item[@"type"] = [OAGPXTrackCell getCellIdentifier];
-        item[@"img"] = @"ic_custom_join_segments";
-        item[@"distance"] = [OAOsmAndFormatter getFormattedDistance:segmentDist];
-        
-        if (segmentTime != 1)
-            item[@"time"] = [OAOsmAndFormatter getFormattedTimeInterval:segmentTime / 1000 shortFormat:YES];
-        
-        [data addObject:item];
-        idx++;
+            OASTrkSegment *segment = segments[i];
+            NSString *title = groupByTracks
+                ? [OAGPXUIHelper getSegmentTitle:segment segmentIdx:i]
+                : [OAGPXUIHelper buildTrackSegmentName:_gpx track:track segment:segment];
+            NSMutableDictionary *item = [self createItem:title
+                                                    icon:@"ic_custom_join_segments"
+                                                distance:[OAGPXUIHelper getSegmentDistance:segment]
+                                                    time:[OAGPXUIHelper getSegmentTime:segment]];
+            item[kSegmentIndexKey] = @(index);
+            item[kNestedKey] = @(groupByTracks);
+            [data addObject:item];
+        }
     }
-    
+
     _data = data;
 }
 
@@ -154,22 +174,43 @@
     return [NSString stringWithFormat:OALocalizedString(@"track_multiple_segments_select"), [[self getFileName] stringByAppendingPathExtension:@"gpx"]];
 }
 
-- (NSString *)getTrackSegmentTitle:(OASTrkSegment *)segment
+- (NSMutableDictionary *)createItem:(NSString *)title icon:(NSString *)icon distance:(double)distance time:(long)time
 {
-    OASTrack *track = [self getTrack:segment];
-    if (track)
-        return [OAGPXUIHelper buildTrackSegmentName:_gpx track:track segment:segment];
-    return nil;
+    NSMutableDictionary *item = [NSMutableDictionary new];
+    item[@"title"] = title;
+    item[@"type"] = [OASimpleTableViewCell getCellIdentifier];
+    item[@"img"] = icon;
+    NSString *description = [OAOsmAndFormatter getFormattedDistance:distance];
+    if (time > 1)
+        description = [NSString stringWithFormat:@"%@ • %@", description, [OAOsmAndFormatter getFormattedDuration:time / 1000]];
+    item[@"description"] = description;
+    return item;
 }
 
-- (OASTrack *)getTrack:(OASTrkSegment *)segment
+- (NSArray<OASTrkSegment *> *)getNonEmptySegments:(OASTrack *)track
 {
-    for (OASTrack *trk in _gpx.tracks)
+    NSMutableArray<OASTrkSegment *> *segments = [NSMutableArray array];
+    for (OASTrkSegment *segment in track.segments)
     {
-        if ([trk.segments containsObject:segment])
-            return trk;
+        if (segment.points.count > 0)
+            [segments addObject:segment];
     }
-    return nil;
+    return segments;
+}
+
+- (BOOL)shouldGroupByTracks:(NSArray<OASTrack *> *)tracks
+{
+    NSInteger tracksCount = 0;
+    BOOL hasMultipleSegments = NO;
+    for (OASTrack *track in tracks)
+    {
+        NSUInteger segmentsCount = [self getNonEmptySegments:track].count;
+        if (segmentsCount > 0)
+            tracksCount++;
+        if (segmentsCount > 1)
+            hasMultipleSegments = YES;
+    }
+    return tracksCount > 1 && hasMultipleSegments;
 }
 
 #pragma mark - UITableViewDataSource
@@ -195,11 +236,9 @@
         }
         if (cell)
         {
-            if (indexPath.row > 0)
-                cell.separatorInset = UIEdgeInsetsMake(0., 70., 0., 0.);
-            else
-                cell.separatorInset = UIEdgeInsetsZero;
-            
+            cell.contentView.preservesSuperviewLayoutMargins = NO;
+            cell.contentView.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(0., kDefaultMargin, 0., kDefaultMargin);
+            cell.separatorInset = UIEdgeInsetsZero;
             cell.leftIconImageView.image = [UIImage imageNamed:item[@"img"]];
             cell.titleLabel.text = item[@"title"];
             cell.distanceLabel.text = item[@"distance"];
@@ -209,6 +248,25 @@
             cell.wptLabel.text = item[@"wpt"];
             cell.wptImageView.hidden = !cell.wptLabel.text || cell.wptLabel.text.length == 0;
         }
+        return cell;
+    }
+    else if ([type isEqualToString:[OASimpleTableViewCell getCellIdentifier]])
+    {
+        OASimpleTableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:[OASimpleTableViewCell getCellIdentifier]];
+        if (!cell)
+        {
+            NSArray *nib = [[NSBundle mainBundle] loadNibNamed:[OASimpleTableViewCell getCellIdentifier] owner:self options:nil];
+            cell = (OASimpleTableViewCell *) nib[0];
+            [cell leftEditButtonVisibility:NO];
+            cell.leftIconView.tintColor = [UIColor colorNamed:ACColorNameIconColorSelected];
+        }
+        CGFloat indent = [item[kNestedKey] boolValue] ? kNestedIndent : 0.;
+        cell.contentView.preservesSuperviewLayoutMargins = NO;
+        cell.contentView.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(0., kDefaultMargin + indent, 0., kDefaultMargin);
+        cell.separatorInset = UIEdgeInsetsMake(0., 70. + indent, 0., 0.);
+        cell.leftIconView.image = [UIImage imageNamed:item[@"img"]];
+        cell.titleLabel.text = item[@"title"];
+        cell.descriptionLabel.text = item[@"description"];
         return cell;
     }
     return nil;
@@ -233,10 +291,14 @@
 
 - (void) tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath
 {
+    NSDictionary *item = _data[indexPath.row];
+    NSNumber *segmentIndex = item[kSegmentIndexKey] ?: @(-1);
+    NSNumber *trackIndex = item[kTrackIndexKey] ?: @(-1);
+    [OAAppSettings.sharedManager.gpxRouteTrack set:trackIndex.intValue];
     if (self.delegate)
-        [self.delegate onSegmentSelected:indexPath.row - 1 gpx:_gpx];
+        [self.delegate onSegmentSelected:segmentIndex.integerValue gpx:_gpx];
     if (self.startNavigationOnSelect)
-        [self startNavigation:indexPath.row - 1 gpx:_gpx];
+        [self startNavigation:segmentIndex.integerValue gpx:_gpx];
     
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
     [self dismissViewControllerAnimated:YES completion:nil];

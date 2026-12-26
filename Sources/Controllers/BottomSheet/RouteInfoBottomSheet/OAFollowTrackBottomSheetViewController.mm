@@ -148,17 +148,29 @@
     OASGpxDataItem *gpxData = [db getGPXItem:[OAUtilities getGpxShortPath:fileName]];
     
     NSString *title = [fileName.lastPathComponent stringByDeletingPathExtension];
-    BOOL isSegment = _gpx.getNonEmptySegmentsCount > 1 && params != nil && params.selectedSegment != -1;
-    if (isSegment)
+    NSArray<OASTrkSegment *> *segments = [_gpx getNonEmptyTrkSegmentsRoutesOnly:NO];
+    OASTrack *track = [params trackToFollow];
+    BOOL isSegment = !track && segments.count > 1 && params != nil && params.selectedSegment != -1;
+    if (track)
     {
-        title = [NSString stringWithFormat:@"%@, %@", [NSString stringWithFormat:OALocalizedString(@"ltr_or_rtl_combine_via_of"), [NSNumberFormatter localizedCount:@(params.selectedSegment + 1)], [NSNumberFormatter localizedCount:@(_gpx.getNonEmptySegmentsCount)]], title];
+        title = [NSString stringWithFormat:@"%@, %@", [OAGPXUIHelper getTrackName:_gpx track:track], title];
+    }
+    else if (isSegment)
+    {
+        title = [NSString stringWithFormat:@"%@, %@", [NSString stringWithFormat:OALocalizedString(@"ltr_or_rtl_combine_via_of"), [NSNumberFormatter localizedCount:@(params.selectedSegment + 1)], [NSNumberFormatter localizedCount:@(segments.count)]], title];
     }
     
     NSString *distance = gpxData ? [OAOsmAndFormatter getFormattedDistance:gpxData.totalDistance] : @"";
     NSString *time = gpxData ? [OAOsmAndFormatter getFormattedTimeInterval:gpxData.timeSpan / 1000 shortFormat:YES] : @"";
-    if (isSegment)
+    if (track)
     {
-        OASTrkSegment *seg = params.selectedSegment < _gpx.getNonEmptySegmentsCount ? [_gpx getNonEmptyTrkSegmentsRoutesOnly:NO][params.selectedSegment] : nil;
+        long trackTime = [OAGPXUIHelper getTrackTime:track];
+        distance = [OAOsmAndFormatter getFormattedDistance:[OAGPXUIHelper getTrackDistance:track]];
+        time = trackTime > 0 ? [OAOsmAndFormatter getFormattedTimeInterval:trackTime / 1000 shortFormat:YES] : @"";
+    }
+    else if (isSegment)
+    {
+        OASTrkSegment *seg = params.selectedSegment < (NSInteger) segments.count ? segments[params.selectedSegment] : nil;
         if (seg)
         {
             distance = [OAOsmAndFormatter getFormattedDistance:[OAGPXUIHelper getSegmentDistance:seg]];
@@ -173,7 +185,7 @@
 		@"title" : title,
 		@"distance" : distance,
 		@"time" : time,
-		@"wpt" : gpxData && !isSegment ? [NSString stringWithFormat:@"%d", gpxData.wptPoints] : @"",
+		@"wpt" : gpxData && !isSegment && !track ? [NSString stringWithFormat:@"%d", gpxData.wptPoints] : @"",
 		@"key" : @"gpx_route"
 	}];
 	
@@ -552,6 +564,7 @@
     if (paramsBuilder)
     {
         [paramsBuilder setSelectedSegment:position];
+        [paramsBuilder setSelectedTrack:OAAppSettings.sharedManager.gpxRouteTrack.get];
         NSArray<CLLocation *> *ps = [paramsBuilder getPoints];
         if (ps.count > 0)
         {

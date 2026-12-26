@@ -211,6 +211,7 @@
         [params setUseIntermediatePointsRTE:_settings.gpxCalculateRtept.get];
         [params setCalculateOsmAndRoute:_settings.gpxRouteCalc.get];
         [params setSelectedSegment:_settings.gpxRouteSegment.get];
+        [params setSelectedTrack:_settings.gpxRouteTrack.get];
         
         OAApplicationMode *appMode = [_routingHelper getAppMode];
         if (![doc isAttachedToRoads] && [_settings.detailedTrackGuidance get:appMode] == EOATrackApproximationAutomatic)

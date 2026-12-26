@@ -37,6 +37,10 @@ NS_ASSUME_NONNULL_BEGIN
 
 + (long) getSegmentTime:(OASTrkSegment *)segment;
 + (double) getSegmentDistance:(OASTrkSegment *)segment;
++ (long)getTrackTime:(OASTrack *)track;
++ (double)getTrackDistance:(OASTrack *)track;
++ (NSString *)getTrackName:(OASGpxFile *)gpxFile track:(OASTrack *)track;
++ (NSString *)getSegmentTitle:(OASTrkSegment *)segment segmentIdx:(NSInteger)segmentIdx;
 
 + (NSArray<OASGpxDataItem *> *)sortedGPXDataItems;
 

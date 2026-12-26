@@ -68,6 +68,7 @@ static NSString * const kOsmandPhrasePrefix = @"poi_osmand_";
     NSArray<OAPOIType *> *_textPoiAdditionals;
     NSDictionary<NSString *, NSString *> *_poiTypeOptionalIcons;
     NSDictionary<NSString *, NSString *> *_poiAdditionalCategoryIcons;
+    NSDictionary<NSString *, NSArray<OAPOIType *> *> *_iconTagValues;
     NSMapTable<NSString *, NSString *> *_deprecatedTags;
     NSMutableArray<NSString *> *_publicTransportTypes;
 
@@ -90,6 +91,7 @@ static NSString * const kOsmandPhrasePrefix = @"poi_osmand_";
         [self readPOI];
         [self findDefaultOtherCategory];
         [self updateReferences];
+        [self initIconTagValues];
         [self updatePhrases];
         [self sortPoiCategories];
         [self readKPoiTypes];
@@ -738,6 +740,66 @@ static NSString * const kOsmandPhrasePrefix = @"poi_osmand_";
         return lastCategory;
     }
     return self.otherPoiCategory;
+}
+
+// icon_tag (poi_types.xml) -> its values (poi_additional)
+- (void) initIconTagValues
+{
+    NSMutableDictionary<NSString *, OAPOIType *> *additionals = [NSMutableDictionary dictionary];
+    NSMutableSet<NSString *> *iconTags = [NSMutableSet set];
+    void (^collect)(OAPOIBaseType *) = ^(OAPOIBaseType *type) {
+        for (OAPOIType *additional in type.poiAdditionals)
+            if (!additionals[additional.name])
+                additionals[additional.name] = additional;
+    };
+    for (OAPOICategory *category in _poiCategories)
+    {
+        collect(category);
+        for (OAPOIFilter *filter in category.poiFilters)
+            collect(filter);
+        for (OAPOIType *type in category.poiTypes)
+        {
+            collect(type);
+            if (type.iconTags)
+                [iconTags addObjectsFromArray:type.iconTags];
+        }
+    }
+    NSMutableDictionary<NSString *, NSMutableArray<OAPOIType *> *> *iconTagValues = [NSMutableDictionary dictionary];
+    for (OAPOIType *additional in additionals.allValues)
+    {
+        NSString *osmTag = [additional getOsmTag];
+        if (osmTag && [iconTags containsObject:osmTag])
+        {
+            if (!iconTagValues[osmTag])
+                iconTagValues[osmTag] = [NSMutableArray array];
+            [iconTagValues[osmTag] addObject:additional];
+        }
+    }
+    _iconTagValues = iconTagValues;
+}
+
+- (NSString *) getIconTagIconName:(OAPOIType *)type hasValue:(BOOL (^)(NSString *key))hasValue
+{
+    for (NSString *tag in type.iconTags)
+    {
+        OAPOIType *found = nil;
+        for (OAPOIType *value in _iconTagValues[tag])
+        {
+            if (hasValue(value.name))
+            {
+                if (found)
+                {
+                    found = nil;
+                    break;
+                }
+                found = value;
+            }
+        }
+        NSString *icon = found ? _poiTypeOptionalIcons[found.name] : nil;
+        if (icon)
+            return [NSString stringWithFormat:@"mx_%@", icon];
+    }
+    return nil;
 }
 
 - (NSString *) getPoiTypeOptionalIcon:(NSString *)type

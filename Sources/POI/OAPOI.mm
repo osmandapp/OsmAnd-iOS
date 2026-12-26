@@ -252,25 +252,39 @@ static NSArray<NSString *> *const HIDING_EXTENSIONS_AMENITY_TAGS = @[
 
 - (UIImage *)icon
 {
-    NSString *subwayRegion = [self getAdditionalInfo][@"subway_region"];
+    NSString *subwayRegion = [self getAdditionalInfo:@"subway_region"];
     if (subwayRegion.length > 0)
-        return [UIImage svgImageNamed:[NSString stringWithFormat:@"map-icons-svg/c_mx_subway_%@", subwayRegion]];
-    else if (_mapIconName && _mapIconName.length > 0 && ![_mapIconName containsString:@"_small"])
+    {
+        // not every subway region has its own logo
+        UIImage *subwayIcon = [UIImage svgImageNamed:[NSString stringWithFormat:@"map-icons-svg/c_mx_subway_%@", subwayRegion]];
+        if (subwayIcon)
+            return subwayIcon;
+    }
+    if (_mapIconName.length > 0 && ![_mapIconName containsString:@"_small"])
         return [UIImage mapSvgImageNamed:[NSString stringWithFormat:@"mx_%@", _mapIconName]];
-    else if (_type)
-        return [_type icon];
-    else
-        return nil;
+
+    NSString *iconTagIconName = [self iconTagIconName];
+    return iconTagIconName ? [UIImage mapSvgImageNamed:iconTagIconName] : [_type icon];
 }
 
 - (NSString *)iconName
 {
     if (_mapIconName && _mapIconName.length > 0)
         return [NSString stringWithFormat:@"mx_%@", _mapIconName];
-    else if (_type)
-        return [_type iconName];
-    else
+
+    return [self iconTagIconName] ?: [_type iconName];
+}
+
+// the same icon as the POI has on the map
+- (nullable NSString *)iconTagIconName
+{
+    if (_type.iconTags.count == 0)
         return nil;
+
+    NSString *iconName = [[OAPOIHelper sharedInstance] getIconTagIconName:_type hasValue:^BOOL(NSString *key) {
+        return [self getAdditionalInfo:key].length > 0;
+    }];
+    return iconName && [OAUtilities hasMapImage:iconName] ? iconName : nil;
 }
 
 - (NSString *)gpxIcon

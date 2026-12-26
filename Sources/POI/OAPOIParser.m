@@ -300,6 +300,8 @@ static const char *kFilterOnlyAttributeName = "filter_only";
 static NSUInteger kFilterOnlyAttributeNameLength = 12;
 static const char *kIconAttributeName = "icon";
 static NSUInteger kIconAttributeNameLength = 5;
+static const char *kIconTagAttributeName = "icon_tag";
+static NSUInteger kIconTagAttributeNameLength = 9;
 static const char *kDeprecatedOfAttributeName = "deprecated_of";
 static NSUInteger kDeprecatedOfAttributeNameLength = 14;
 static const char *kHiddenAttributeName = "hidden";
@@ -645,6 +647,7 @@ defaultAttributeCount:(int)defaultAttributeCount attributes:(xmlSAX2Attributes *
     BOOL reference = NO;
     BOOL isText = NO;
     NSString *deprecatedOf = nil;
+    NSArray<NSString *> *iconTags = nil;
     NSArray<NSString *> *poiAdditionalCategories = nil;
     NSArray<NSString *> *excludedPoiAdditionalCategories = nil;
     
@@ -818,6 +821,15 @@ defaultAttributeCount:(int)defaultAttributeCount attributes:(xmlSAX2Attributes *
             if (icon)
                 [_poiTypeOptionalIcons setObject:icon forKey:name];
         }
+        else if (0 == strncmp((const char*)attributes[i].localname, kIconTagAttributeName,
+                              kIconTagAttributeNameLength))
+        {
+            int length = (int) (attributes[i].end - attributes[i].value);
+            NSString *iconTagsStr = [[NSString alloc] initWithBytes:attributes[i].value
+                                                             length:length
+                                                           encoding:NSUTF8StringEncoding];
+            iconTags = [iconTagsStr componentsSeparatedByString:@","];
+        }
     }
     
     if (deprecatedOf)
@@ -845,6 +857,8 @@ defaultAttributeCount:(int)defaultAttributeCount attributes:(xmlSAX2Attributes *
         poiType.isHidden = isHidden;
         poiType.order = order;
         poiType.isText = isText;
+        if (iconTags)
+            poiType.iconTags = iconTags;
         
         [_pTypes addObject:poiType];
         if (!reference)

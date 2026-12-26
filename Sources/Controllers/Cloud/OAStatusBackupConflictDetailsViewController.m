@@ -354,14 +354,12 @@
     {
         if (deleteOperation)
         {
-            EOASettingsItemType type = _remoteFile ? _remoteFile.item.type : _localFile.item.type;
             BOOL isLocalChanges = _recentChangesType == EOARecentChangesLocal;
             if (isLocalChanges)
             {
                 description = [NSString stringWithFormat:@"%@\n%@",
-                               [self.delegate getDescriptionForItemType:type
-                                                               fileName:fileName
-                                                                summary:OALocalizedString(@"shared_string_uploaded")],
+                               [self.delegate generateTimeString:_remoteFile.updatetimems
+                                                         summary:OALocalizedString(@"shared_string_uploaded")],
                                OALocalizedString(@"local_file_will_be_restored")
                 ];
                 deleteOperation = NO;

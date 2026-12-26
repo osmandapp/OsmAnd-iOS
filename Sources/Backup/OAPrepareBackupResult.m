@@ -45,6 +45,21 @@
     return _remoteFiles[typeWithName];
 }
 
+// Both forms of a name go to one import item, so only the newest file is imported
+- (NSArray<OARemoteFile *> *) getRemoteFilesForImport:(EOARemoteFilesType)type
+{
+    NSMutableDictionary<NSString *, OARemoteFile *> *newestFiles = [NSMutableDictionary dictionary];
+    for (OARemoteFile *file in [self getRemoteFiles:type].allValues)
+    {
+        NSString *nfcName = file.getTypeNamePath.precomposedStringWithCanonicalMapping;
+        OARemoteFile *newest = newestFiles[nfcName];
+        if (!newest || file.updatetimems > newest.updatetimems)
+            newestFiles[nfcName] = file;
+    }
+
+    return newestFiles.allValues;
+}
+
 - (void)setRemoteFilesFromArray:(NSArray<OARemoteFile *> *)remoteFiles
 {
     NSMutableDictionary<NSString *, OARemoteFile *> *remoteFilesMap = [NSMutableDictionary dictionary];

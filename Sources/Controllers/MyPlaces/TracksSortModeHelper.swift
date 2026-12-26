@@ -341,7 +341,7 @@ protocol SortableFolder {
         return getTrackDescription(track: track, sortMode: sortMode, includeFolderInfo: includeFolderInfo)
     }
 
-    private static func distanceToGPX(gpx: GpxDataItem, from referenceLocation: CLLocation?) -> CGFloat {
+    @objc(distanceToGPX:from:) static func distanceToGPX(gpx: GpxDataItem, from referenceLocation: CLLocation?) -> CGFloat {
         guard let referenceLocation else { return CGFloat.greatestFiniteMagnitude }
         guard let analysis = gpx.getAnalysis(), let start = analysis.getLatLonStart(), CLLocationCoordinate2DIsValid(CLLocationCoordinate2DMake(start.latitude, start.longitude)) else { return CGFloat.greatestFiniteMagnitude }
         

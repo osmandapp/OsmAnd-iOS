@@ -7,13 +7,11 @@
 //
 
 #import <Foundation/Foundation.h>
-#import "OAWeatherBand.h"
 
 @class OATextInfoWidget;
 
 @interface OAMapInfoWidgetsFactory : NSObject
 
 - (OATextInfoWidget *) createRulerControl;
-- (OATextInfoWidget *) createWeatherControl:(EOAWeatherBand)band;
 
 @end

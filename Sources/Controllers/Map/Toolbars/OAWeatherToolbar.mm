@@ -32,6 +32,7 @@
 #import "GeneratedAssetSymbols.h"
 
 static int kDefaultZoom = 10;
+static const NSInteger kNextDayStartHour = 9;
 
 static NSInteger kForecastMaxStepsCount = FORECAST_ANIMATION_DURATION_HOURS * [OAWeatherTimeSegmentedSlider getForecastStepsPerHour];
 
@@ -65,14 +66,14 @@ typedef NS_ENUM(NSInteger, EOAWeatherToolbarAnimationState) {
 
     OAWeatherToolbarLayersHandler *_layersHandler;
     OAWeatherToolbarDatesHandler *_datesHandler;
-    NSInteger _previousSelectedDayIndex;
     float _prevZoom;
     OsmAnd::PointI _prevTarget31;
     NSArray<OAWeatherWidget *> *_weatherWidgetControlsArray;
     
     NSInteger _lastUpdatedIndex;
-    NSDate *_currentDate;
     NSDate *_selectedDate;
+    NSDate *_forecastReferenceDate;
+    NSDate *_resolvedForecastDate;
     
     EOAWeatherToolbarAnimationState _animationState;
     NSInteger _animationStartStep;
@@ -117,22 +118,19 @@ typedef NS_ENUM(NSInteger, EOAWeatherToolbarAnimationState) {
     self.hidden = YES;
     _app = [OsmAndApp instance];
     _plugin = (OAWeatherPlugin *) [OAPluginsHelper getPlugin:OAWeatherPlugin.class];
-    _previousSelectedDayIndex = 0;
-
     _layersHandler = [[OAWeatherToolbarLayersHandler alloc] init];
     _datesHandler = [[OAWeatherToolbarDatesHandler alloc] init];
     _datesHandler.delegate = self;
 
     self.dateCollectionView.foldersDelegate = _datesHandler;
     
-    _currentDate = [NSDate now];
-    _selectedDate = _currentDate;
+    _selectedDate = [NSDate now];
     _animationState = EOAWeatherToolbarAnimationStateIdle;
     
     [self.timeSliderView commonInit];
     self.timeSliderView.datesHandler = _datesHandler;
-    [self.timeSliderView removeTarget:self action:NULL forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside];
-    [self.timeSliderView addTarget:self action:@selector(timeChanged:) forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside | UIControlEventValueChanged];
+    [self.timeSliderView addTarget:self action:@selector(timeChanged:) forControlEvents:UIControlEventValueChanged];
+    [self.timeSliderView addTarget:self action:@selector(stopAnimation) forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside];
 
     _layerChangeObservers = [NSMutableArray array];
     for (OAWeatherBand *band in [OAWeatherHelper sharedInstance].bands)
@@ -196,17 +194,21 @@ typedef NS_ENUM(NSInteger, EOAWeatherToolbarAnimationState) {
 
 - (void)resetHandlersData
 {
+    _forecastReferenceDate = [NSDate date];
+    _resolvedForecastDate = nil;
     dispatch_async(dispatch_get_main_queue(), ^{
-        _previousSelectedDayIndex = 0;
         [self.dateCollectionView setSelectedIndex:0];
         [_layersHandler updateData];
         [_datesHandler updateData];
-        NSInteger selectedTimeIndex = [self.timeSliderView getSelectedTimeIndex:[OAUtilities getCurrentTimezoneDate:[NSDate date]]];
-        self.timeSliderView.selectedMark = selectedTimeIndex;
         [self updateData:[_datesHandler getData] index:0];
         [self.dateCollectionView reloadData];
         [self configureWidgetControlsStackView];
     });
+}
+
+- (NSDate *)resolvedForecastDate
+{
+    return self.hidden && !self.needsSettingsForToolbar ? nil : _resolvedForecastDate;
 }
 
 - (void)updateLayersHandlerData
@@ -542,27 +544,22 @@ typedef NS_ENUM(NSInteger, EOAWeatherToolbarAnimationState) {
 
 - (void)timeChanged:(UISlider *)sender
 {
-    BOOL fromUser = sender != nil;
-    if (fromUser)
-        [self stopAnimation];
-        
+    [self stopAnimation];
     _selectedDate = [self.timeSliderView getSelectedDate];
-    [self updateSelectedDate:_selectedDate forAnimation:!fromUser resetPeriod:NO];
+    [self updateSelectedDate:_selectedDate forAnimation:NO resetPeriod:NO];
 }
 
 - (void) updateSliderValue
 {
-    float value = ((float)_currentStep) / ((float)[self.timeSliderView getTimeValuesCount]);
+    float value = ((float)_currentStep) / ((float)[self.timeSliderView getTimeValuesCount] - 1);
     [self.timeSliderView setValue:value animated:YES];
 }
 
 - (void) updateSelectedDate:(NSDate *)date forAnimation:(BOOL)forAnimation resetPeriod:(BOOL)resetPeriod
 {
+    _resolvedForecastDate = [OAWeatherHelper roundForecastTimeToDataStep:date referenceDate:_forecastReferenceDate];
     [_plugin setForecastDate:date forAnimation:forAnimation resetPeriod:resetPeriod];
-    if (date)
-        date = [OAWeatherHelper roundForecastTimeToHour:date];
-    
-    [self checkDateOffset:date];
+    [self.timeSliderView setNeedsLayout];
     
     // TODO: replace to widgetsPanel.setSelectedDate(date);
     [_plugin updateWidgetsInfo];
@@ -572,44 +569,20 @@ typedef NS_ENUM(NSInteger, EOAWeatherToolbarAnimationState) {
     [[OARootViewController instance].mapPanel.mapViewController.mapLayers updateWeatherLayers];
 }
 
-- (void) checkDateOffset:(NSDate *)date
-{
-    NSInteger MIN_UTC_HOURS_OFFSET = 24 * 60 * 60;
-    if (date && (([date timeIntervalSince1970] - [_currentDate timeIntervalSince1970])  >= MIN_UTC_HOURS_OFFSET))
-    {
-        NSCalendar *utcCalendar = [NSCalendar calendarWithIdentifier:NSCalendarIdentifierGregorian];
-        utcCalendar.timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0];
-        NSDateComponents *dateComponents = [utcCalendar components:NSCalendarUnitHour fromDate:date];
-        NSInteger hours = dateComponents.hour;
-        NSInteger offset = hours % 3;
-        if (offset == 2)
-            [dateComponents setHour:hours + 1];
-        else if (offset == 1)
-            [dateComponents setHour:hours - 1];
-        date = [utcCalendar dateFromComponents:dateComponents];
-    }
-}
-
 #pragma mark - OAWeatherToolbarDelegate
 
 - (void)updateData:(NSArray *)data index:(NSInteger)index
 {
-    [self.timeSliderView updateTimeValues:data[index][@"value"]];
-    [self.timeSliderView setCurrentMark:index];
-    [self.timeSliderView setNumberOfMarks:9 additionalMarksBetween:index > 0 ? 0 : 2];
-    
-    NSInteger selectedTimeIndex = self.timeSliderView.selectedMark;
-    if (_previousSelectedDayIndex == 0 && index > 0)
-        selectedTimeIndex = (NSInteger) round(selectedTimeIndex / 3);
-    else if (_previousSelectedDayIndex > 0 && index == 0)
-        selectedTimeIndex *= 3;
-    
-    self.timeSliderView.selectedMark = selectedTimeIndex;
-    [self timeChanged:nil];
-    
+    [self stopAnimation];
+    NSDate *now = index == 0 ? [NSDate date] : nil;
+    if (now && ![[OAWeatherHelper roundForecastTimeToDataStep:now referenceDate:_forecastReferenceDate] isEqualToDate:[OAWeatherHelper roundForecastTimeToDataStep:now referenceDate:now]])
+        _forecastReferenceDate = now;
+
+    [self.timeSliderView updateTimeValues:data[index][@"value"] currentDate:now forecastStartHour:kNextDayStartHour];
+    _selectedDate = [self.timeSliderView getSelectedDate];
+    [self updateSelectedDate:_selectedDate forAnimation:YES resetPeriod:NO];
     [self.dateCollectionView setValues:data withSelectedIndex:index];
     [self.dateCollectionView reloadData];
-    _previousSelectedDayIndex = index;
     [self updateWidgetsInfo];
 }
 

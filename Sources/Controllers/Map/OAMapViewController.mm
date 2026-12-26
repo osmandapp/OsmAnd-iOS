@@ -4107,6 +4107,11 @@ static char kMapSourceUpdateQueueKey;
     return [self applyWaypointChanges:items deletingItems:@[] addingItems:@[] docPath:docPath updateMap:updateMap];
 }
 
+- (BOOL)updateWpts:(NSArray<OAGpxWptItem *> *)items appearance:(WaypointsGroupAppearance *)appearance docPath:(NSString *)docPath
+{
+    return [self applyWaypointChanges:items deletingItems:@[] addingItems:@[] appearance:appearance docPath:docPath updateMap:YES];
+}
+
 - (BOOL)deleteWpts:(NSArray<OAGpxWptItem *> *)items docPath:(NSString *)docPath
 {
     return [self applyWaypointChanges:@[] deletingItems:items addingItems:@[] docPath:docPath updateMap:YES];
@@ -4147,6 +4152,11 @@ static char kMapSourceUpdateQueueKey;
 }
 
 - (BOOL)applyWaypointChanges:(NSArray<OAGpxWptItem *> *)items deletingItems:(NSArray<OAGpxWptItem *> *)deletedItems addingItems:(NSArray<OAGpxWptItem *> *)addedItems docPath:(NSString *)docPath updateMap:(BOOL)updateMap
+{
+    return [self applyWaypointChanges:items deletingItems:deletedItems addingItems:addedItems appearance:nil docPath:docPath updateMap:updateMap];
+}
+
+- (BOOL)applyWaypointChanges:(NSArray<OAGpxWptItem *> *)items deletingItems:(NSArray<OAGpxWptItem *> *)deletedItems addingItems:(NSArray<OAGpxWptItem *> *)addedItems appearance:(nullable WaypointsGroupAppearance *)appearance docPath:(NSString *)docPath updateMap:(BOOL)updateMap
 {
     if (items.count == 0 && deletedItems.count == 0 && addedItems.count == 0)
         return NO;
@@ -4226,6 +4236,7 @@ static char kMapSourceUpdateQueueKey;
     [items enumerateObjectsUsingBlock:^(OAGpxWptItem *item, NSUInteger index, BOOL *stop) {
         [self updateStoredWaypoint:[copies objectForKey:storedPoints[index]] withPoint:item.point inGpxFile:gpxFile sourceFile:item.gpxFile];
     }];
+    [appearance applyToGroupsOfPoints:[items valueForKey:@"point"] inGpxFile:gpxFile];
     if (removedPoints.count > 0)
     {
         NSMutableArray<OASWptPt *> *removedCopies = [NSMutableArray arrayWithCapacity:removedPoints.count];
@@ -4258,6 +4269,7 @@ static char kMapSourceUpdateQueueKey;
     [items enumerateObjectsUsingBlock:^(OAGpxWptItem *item, NSUInteger index, BOOL *stop) {
         [self updateStoredWaypoint:storedPoints[index] withPoint:item.point inGpxFile:gpxFile sourceFile:item.gpxFile];
     }];
+    [appearance applyToGroupsOfPoints:[items valueForKey:@"point"] inGpxFile:gpxFile];
     if (removedPoints.count > 0)
         [self removeStoredWaypoints:removedPoints inGpxFile:gpxFile];
     gpxFile.author = [OAAppVersion getFullVersionWithAppName];

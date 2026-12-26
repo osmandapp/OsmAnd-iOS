@@ -26,7 +26,6 @@
 #import "OAChangeRouteModeCommand.h"
 #import "OAReversePointsCommand.h"
 #import "OAClearPointsCommand.h"
-#import "OAEditWaypointsGroupOptionsViewController.h"
 #import "OANativeUtilities.h"
 #import "OASelectedGPXHelper.h"
 #import "OAGPXDatabase.h"
@@ -126,11 +125,10 @@ static const NSTimeInterval kRouteInfoRefreshInterval = 0.25;
 
 @end
 
-@interface OAPlanRouteEditingBridge () <OAMeasurementLayerDelegate, OAPointOptionsBottmSheetDelegate, OAGpxWptEditingHandlerDelegate, OAEditWaypointsGroupOptionsDelegate, OAGpxApproximationHelperDelegate, OASnapToRoadProgressDelegate, OAPlanningPopupDelegate, PlanRoutePoiStateRestoring>
+@interface OAPlanRouteEditingBridge () <OAMeasurementLayerDelegate, OAPointOptionsBottmSheetDelegate, OAGpxWptEditingHandlerDelegate, OAGpxApproximationHelperDelegate, OASnapToRoadProgressDelegate, OAPlanningPopupDelegate, PlanRoutePoiStateRestoring>
 {
     OASGpxFile *_draftGpxFile;
     NSString *_draftGpxPath;
-    NSString *_editingPoiGroupName;
     PlanRoutePoiStateSnapshot *_initialPoiStateSnapshot;
     PlanRoutePoiStateSnapshot *_editingPoiStateSnapshot;
     double _distanceToMapCenter;
@@ -604,11 +602,21 @@ static const NSTimeInterval kRouteInfoRefreshInterval = 0.25;
     if (presentingViewController == nil || groupName.length == 0)
         return;
     
-    _editingPoiGroupName = groupName;
-    UIColor *groupColor = UIColorFromARGB([self getPoiGroupColor:groupName]);
-    OAEditWaypointsGroupOptionsViewController *controller = [[OAEditWaypointsGroupOptionsViewController alloc] initWithScreenType:EOAEditWaypointsGroupColorScreen groupName:groupName groupColor:groupColor];
-    controller.delegate = self;
+    NSString *groupKey = [self poiGroupKeyForName:groupName];
+    OASGpxFile *gpxFile = [self editingContext].gpxData.gpxFile;
+    NSMutableArray<OASWptPt *> *points = [NSMutableArray arrayWithArray:[self poiPointsInGpx:gpxFile groupKey:groupKey]];
+    [points addObjectsFromArray:[self poiPointsInGpx:_draftGpxFile groupKey:groupKey]];
+    NSArray<OASGpxUtilitiesPointsGroup *> *groups = [[self poiGroupsInGpx:gpxFile groupKey:groupKey] arrayByAddingObjectsFromArray:[self poiGroupsInGpx:_draftGpxFile groupKey:groupKey]];
+    FavoritesChangeAppearanceViewController *controller = [[FavoritesChangeAppearanceViewController alloc] initWithWaypoints:points groups:groups];
+    __weak __typeof(self) weakSelf = self;
+    controller.onApply = ^(UIColor *color, NSString *iconName, NSString *backgroundIconName) {
+        WaypointsGroupAppearance *appearance = [[WaypointsGroupAppearance alloc] initWithColor:color iconName:iconName backgroundIconName:backgroundIconName];
+        [weakSelf executePoiStateCommandWithBeforeState:nil operation:^BOOL{
+            return [weakSelf performChangePoiGroupAppearanceForName:groupName appearance:appearance];
+        }];
+    };
     UINavigationController *navigationController = [[UINavigationController alloc] initWithRootViewController:controller];
+    navigationController.modalInPresentation = YES;
     [presentingViewController presentViewController:navigationController animated:YES completion:nil];
 }
 
@@ -697,19 +705,15 @@ static const NSTimeInterval kRouteInfoRefreshInterval = 0.25;
     return gpxChanged || draftChanged;
 }
 
-- (BOOL)performChangePoiGroupAppearanceForName:(NSString *)groupName color:(UIColor *)color
+- (BOOL)performChangePoiGroupAppearanceForName:(NSString *)groupName appearance:(WaypointsGroupAppearance *)appearance
 {
     NSString *groupKey = [self poiGroupKeyForName:groupName];
     OASGpxFile *gpxFile = [self editingContext].gpxData.gpxFile;
-    BOOL gpxChanged = [self changePoiGroupAppearanceInGpx:gpxFile groupKey:groupKey color:color].count > 0;
-    gpxChanged = [self changePoiGroupMetadataAppearanceInGpx:gpxFile groupKey:groupKey color:color] || gpxChanged;
-    BOOL draftChanged = [self changePoiGroupAppearanceInGpx:_draftGpxFile groupKey:groupKey color:color].count > 0;
-    draftChanged = [self changePoiGroupMetadataAppearanceInGpx:_draftGpxFile groupKey:groupKey color:color] || draftChanged;
+    BOOL gpxChanged = [self applyAppearance:appearance toPoiGroupWithKey:groupKey inGpx:gpxFile];
+    BOOL draftChanged = [self applyAppearance:appearance toPoiGroupWithKey:groupKey inGpx:_draftGpxFile];
     if (!gpxChanged && !draftChanged)
         return NO;
 
-    OAGPXAppearanceCollection *appearanceCollection = [OAGPXAppearanceCollection sharedInstance];
-    [appearanceCollection selectColor:[appearanceCollection getColorItemWithValue:[color toARGBNumber]]];
     if (gpxChanged && gpxFile.path.length > 0)
         [self syncActiveGpxPoiStateFromGpxFile:gpxFile];
     if (draftChanged)
@@ -870,63 +874,35 @@ static const NSTimeInterval kRouteInfoRefreshInterval = 0.25;
     return changed;
 }
 
-- (NSInteger)getPoiGroupColor:(NSString *)groupName
+- (NSArray<OASWptPt *> *)poiPointsInGpx:(nullable OASGpxFile *)gpxFile groupKey:(NSString *)groupKey
 {
-    NSString *groupKey = [self poiGroupKeyForName:groupName];
-    for (OASWptPt *point in [self editingContext].gpxData.gpxFile.getPointsList)
-    {
-        if ([[self poiGroupKeyForName:point.category] isEqualToString:groupKey])
-            return [point getColor];
-    }
-    
-    for (OASWptPt *point in _draftGpxFile.getPointsList)
-    {
-        if ([[self poiGroupKeyForName:point.category] isEqualToString:groupKey])
-            return [point getColor];
-    }
-
-    OASGpxUtilitiesPointsGroup *gpxGroup = [self editingContext].gpxData.gpxFile.pointsGroups[groupKey];
-    if (gpxGroup)
-        return gpxGroup.color;
-
-    OASGpxUtilitiesPointsGroup *draftGroup = _draftGpxFile.pointsGroups[groupKey];
-    if (draftGroup)
-        return draftGroup.color;
-    
-    return [[OADefaultFavorite getDefaultColor] toARGBNumber];
-}
-
-- (NSArray<OAGpxWptItem *> *)changePoiGroupAppearanceInGpx:(OASGpxFile *)gpxFile groupKey:(NSString *)groupKey color:(UIColor *)color
-{
-    if (gpxFile == nil || color == nil)
-        return @[];
-    
-    NSMutableArray<OAGpxWptItem *> *changedItems = [NSMutableArray array];
-    int colorValue = [color toARGBNumber];
-    OASInt *colorToSave = [[OASInt alloc] initWithInt:colorValue];
+    NSMutableArray<OASWptPt *> *points = [NSMutableArray array];
     for (OASWptPt *point in gpxFile.getPointsList)
     {
-        if ([[self poiGroupKeyForName:point.category] isEqualToString:groupKey] && [point getColor] != colorValue)
-        {
-            [point setColorColor:colorToSave];
-            [changedItems addObject:[OAGpxWptItem withGpxWpt:point]];
-        }
+        if ([[self poiGroupKeyForName:point.category] isEqualToString:groupKey])
+            [points addObject:point];
     }
-    
-    return changedItems;
+    return points;
 }
 
-- (BOOL)changePoiGroupMetadataAppearanceInGpx:(OASGpxFile *)gpxFile groupKey:(NSString *)groupKey color:(UIColor *)color
+- (NSArray<OASGpxUtilitiesPointsGroup *> *)poiGroupsInGpx:(nullable OASGpxFile *)gpxFile groupKey:(NSString *)groupKey
 {
+    NSArray<OASWptPt *> *points = [self poiPointsInGpx:gpxFile groupKey:groupKey];
+    if (points.count > 0)
+        return [WaypointsGroupAppearance groupsForPoints:points inGpxFile:gpxFile];
+
     OASGpxUtilitiesPointsGroup *group = gpxFile.pointsGroups[groupKey];
-    int colorValue = [color toARGBNumber];
-    if (group == nil || group.color == colorValue)
-        return NO;
-    
-    OASGpxUtilitiesPointsGroup *updatedGroup = [[OASGpxUtilitiesPointsGroup alloc] initWithName:group.name iconName:group.iconName backgroundType:group.backgroundType color:colorValue hidden:group.hidden];
-    updatedGroup.points = group.points;
-    gpxFile.pointsGroups[groupKey] = updatedGroup;
-    return YES;
+    return group ? @[group] : @[];
+}
+
+- (BOOL)applyAppearance:(WaypointsGroupAppearance *)appearance toPoiGroupWithKey:(NSString *)groupKey inGpx:(nullable OASGpxFile *)gpxFile
+{
+    BOOL changed = NO;
+    for (OASGpxUtilitiesPointsGroup *group in [self poiGroupsInGpx:gpxFile groupKey:groupKey])
+        changed = [appearance applyToGroup:group] || changed;
+    for (OASWptPt *point in [self poiPointsInGpx:gpxFile groupKey:groupKey])
+        changed = [appearance applyToPoint:point] || changed;
+    return changed;
 }
 
 - (PlanRouteSegmentData *)buildSegmentWithIndex:(NSInteger)segmentIndex
@@ -1667,7 +1643,7 @@ static const NSTimeInterval kRouteInfoRefreshInterval = 0.25;
     
     [sourceGpx.pointsGroups enumerateKeysAndObjectsUsingBlock:^(NSString *key, OASGpxUtilitiesPointsGroup *group, BOOL *stop) {
         if (targetGpx.pointsGroups[key] == nil)
-            targetGpx.pointsGroups[key] = [[OASGpxUtilitiesPointsGroup alloc] initWithName:group.name iconName:group.iconName backgroundType:group.backgroundType color:group.color hidden:group.hidden];
+            targetGpx.pointsGroups[key] = [[OASGpxUtilitiesPointsGroup alloc] initWithName:group.name iconName:group.iconName backgroundType:group.backgroundType color:group.color hidden:group.hidden pinned:group.pinned];
     }];
 }
 
@@ -1714,24 +1690,6 @@ static const NSTimeInterval kRouteInfoRefreshInterval = 0.25;
 
     if (_draftGpxFile.getPointsList.count > 0)
         [gpx addPointsCollection:_draftGpxFile.getPointsList];
-}
-
-#pragma mark - OAEditWaypointsGroupOptionsDelegate
-
-- (void)updateWaypointsGroup:(NSString *)groupName color:(UIColor *)color
-{
-    if (_editingPoiGroupName.length == 0 || color == nil)
-    {
-        _editingPoiGroupName = nil;
-        return;
-    }
-
-    NSString *editingGroupName = _editingPoiGroupName;
-    [self executePoiStateCommandWithBeforeState:nil operation:^BOOL{
-        return [self performChangePoiGroupAppearanceForName:editingGroupName color:color];
-    }];
-    
-    _editingPoiGroupName = nil;
 }
 
 #pragma mark - OAGpxWptEditingHandlerDelegate

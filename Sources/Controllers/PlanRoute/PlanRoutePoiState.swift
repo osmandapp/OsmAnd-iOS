@@ -29,7 +29,7 @@ final class PlanRoutePoiStateSnapshot: NSObject {
     }
 
     static func copyGroup(_ group: GpxUtilities.PointsGroup) -> GpxUtilities.PointsGroup {
-        let copy = GpxUtilities.PointsGroup(name: group.name, iconName: group.iconName, backgroundType: group.backgroundType, color: group.color, hidden: group.hidden)
+        let copy = GpxUtilities.PointsGroup(name: group.name, iconName: group.iconName, backgroundType: group.backgroundType, color: group.color, hidden: group.hidden, pinned: group.pinned)
         let points = NSMutableArray()
         for point in group.points {
             points.add(WptPt(wptPt: point as! WptPt))

@@ -18,6 +18,9 @@
 #import "OsmAndSharedWrapper.h"
 #import "OAGpxData.h"
 #import "OARouteImporter.h"
+#import "OAUtilities.h"
+#import "Localization.h"
+#import "OsmAnd_Maps-Swift.h"
 
 @protocol PlanRouteHistoryPointData <NSObject>
 @property (nonatomic, readonly) double distanceFromPrevious;
@@ -54,6 +57,11 @@
 - (void)onApplyGpxApproximation;
 - (void)onPopupDismissed;
 - (double)routeDistanceFrom:(OASWptPt *)from to:(OASWptPt *)to;
+@end
+
+@interface OAPlanRouteEditingBridge (PoiGroupAppearanceTesting)
+- (BOOL)executePoiStateCommandWithBeforeState:(PlanRoutePoiStateSnapshot *)beforeState operation:(BOOL (^)(void))operation;
+- (BOOL)performChangePoiGroupAppearanceForName:(NSString *)groupName appearance:(WaypointsGroupAppearance *)appearance;
 @end
 
 @interface OAPlanRouteHistoryLayer : OAMeasurementToolLayer
@@ -2303,6 +2311,67 @@
     }
     XCTAssertFalse([self.context isFirstPointSelected:-1 outer:NO]);
     XCTAssertFalse([self.context isLastPointSelected:8 outer:NO]);
+}
+
+- (void)assertPoiGroupInGpx:(OASGpxFile *)gpx color:(UIColor *)color icon:(NSString *)icon shape:(NSString *)shape
+{
+    OASGpxUtilitiesPointsGroup *group = gpx.pointsGroups[@"Group"];
+    XCTAssertEqual(group.color, color.toARGBNumber);
+    XCTAssertEqualObjects(group.iconName, icon);
+    XCTAssertEqualObjects(group.backgroundType, shape);
+    XCTAssertTrue(group.pinned.boolValue);
+    OASWptPt *point = gpx.getPointsList.firstObject;
+    XCTAssertEqual(point.getColor, color.toARGBNumber);
+    XCTAssertEqualObjects(point.getIconName, icon);
+    XCTAssertEqualObjects(point.getBackgroundType, shape);
+}
+
+- (void)testPoiGroupAppearanceIsSingleUndoableChange
+{
+    OASGpxFile *gpx = [[OASGpxFile alloc] initWithAuthor:@"test"];
+    gpx.pointsGroups[@"Group"] = [[OASGpxUtilitiesPointsGroup alloc] initWithName:@"Group" iconName:@"special_star" backgroundType:@"circle" color:UIColor.redColor.toARGBNumber hidden:NO pinned:[[OASBoolean alloc] initWithBool:YES]];
+    OASWptPt *point = [[OASWptPt alloc] init];
+    point.lat = 50;
+    point.lon = 20;
+    point.category = @"Group";
+    [point setColorColor:[[OASInt alloc] initWithInt:UIColor.redColor.toARGBNumber]];
+    [point setIconNameIconName:@"special_star"];
+    [point setBackgroundTypeBackType:@"circle"];
+    [gpx addPointPoint:point];
+    self.context.gpxData = [[OAGpxData alloc] initWithFile:gpx];
+
+    WaypointsGroupAppearance *appearance = [[WaypointsGroupAppearance alloc] initWithColor:UIColor.blueColor iconName:@"special_flag" backgroundIconName:@"square"];
+    XCTAssertTrue([self.bridge executePoiStateCommandWithBeforeState:nil operation:^BOOL{
+        return [self.bridge performChangePoiGroupAppearanceForName:@"Group" appearance:appearance];
+    }]);
+    [self assertPoiGroupInGpx:gpx color:UIColor.blueColor icon:@"special_flag" shape:@"square"];
+
+    [self.context.commandManager undo];
+    [self assertPoiGroupInGpx:gpx color:UIColor.redColor icon:@"special_star" shape:@"circle"];
+    XCTAssertFalse(self.context.commandManager.canUndo);
+
+    [self.context.commandManager redo];
+    [self assertPoiGroupInGpx:gpx color:UIColor.blueColor icon:@"special_flag" shape:@"square"];
+}
+
+- (void)testPoiGroupNamedAsDefaultDoesNotChangeUnnamedGroup
+{
+    NSString *name = OALocalizedString(@"shared_string_gpx_points");
+    OASGpxFile *gpx = [[OASGpxFile alloc] initWithAuthor:@"test"];
+    for (NSString *key in @[@"", name])
+        gpx.pointsGroups[key] = [[OASGpxUtilitiesPointsGroup alloc] initWithName:key iconName:@"special_star" backgroundType:@"circle" color:UIColor.redColor.toARGBNumber hidden:NO pinned:nil];
+    OASWptPt *point = [[OASWptPt alloc] init];
+    point.lat = 50;
+    point.lon = 20;
+    point.category = name;
+    [gpx addPointPoint:point];
+    self.context.gpxData = [[OAGpxData alloc] initWithFile:gpx];
+
+    WaypointsGroupAppearance *appearance = [[WaypointsGroupAppearance alloc] initWithColor:UIColor.blueColor iconName:nil backgroundIconName:nil];
+    XCTAssertTrue([self.bridge performChangePoiGroupAppearanceForName:name appearance:appearance]);
+    XCTAssertEqual(gpx.getPointsList.firstObject.getColor, UIColor.blueColor.toARGBNumber);
+    XCTAssertEqual(gpx.pointsGroups[name].color, UIColor.blueColor.toARGBNumber);
+    XCTAssertEqual(gpx.pointsGroups[@""].color, UIColor.redColor.toARGBNumber);
 }
 
 @end

@@ -724,6 +724,7 @@
 		C1A55E0B77300000000000F1 /* OASharedRouteProgressTest.mm in Sources */ = {isa = PBXBuildFile; fileRef = C1A55E0B77300000000000F2 /* OASharedRouteProgressTest.mm */; };
 		D1C639000000000000000001 /* OATransportRoutingNullRouterTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = D1C639000000000000000002 /* OATransportRoutingNullRouterTests.mm */; };
 		C2E8E311482906B2954F30E1 /* OACppRouteConverterTest.mm in Sources */ = {isa = PBXBuildFile; fileRef = E02435B064BCFE1673E2AB83 /* OACppRouteConverterTest.mm */; };
+		7A6266D12F0A41C300B7E2D1 /* WaypointsGroupAppearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A6266D22F0A41C300B7E2D1 /* WaypointsGroupAppearance.swift */; };
 		C50364FB3078C303001B6EDE /* FavoriteGroupEditorViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C50364FA3078C303001B6EDE /* FavoriteGroupEditorViewController.swift */; };
 		C503AC6B2DC4896B00F154F0 /* ShowHideCoordinatesGridAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = C503AC6A2DC4896B00F154F0 /* ShowHideCoordinatesGridAction.swift */; };
 		C503BC4E3045798E00EB704D /* FavoriteFolder.swift in Sources */ = {isa = PBXBuildFile; fileRef = C503BC4D3045798E00EB704D /* FavoriteFolder.swift */; };
@@ -3422,6 +3423,7 @@
 		D1C639000000000000000002 /* OATransportRoutingNullRouterTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = OATransportRoutingNullRouterTests.mm; sourceTree = "<group>"; };
 		C1AB8471989D79CC4F5F17A1 /* my */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = my; path = my.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
 		C390E2A13B31BA32AE26F2BF /* uz-Cyrl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = "uz-Cyrl"; path = "uz-Cyrl.lproj/Localizable.stringsdict"; sourceTree = "<group>"; };
+		7A6266D22F0A41C300B7E2D1 /* WaypointsGroupAppearance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaypointsGroupAppearance.swift; sourceTree = "<group>"; };
 		C50364FA3078C303001B6EDE /* FavoriteGroupEditorViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoriteGroupEditorViewController.swift; sourceTree = "<group>"; };
 		C503AC6A2DC4896B00F154F0 /* ShowHideCoordinatesGridAction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowHideCoordinatesGridAction.swift; sourceTree = "<group>"; };
 		C503BC4D3045798E00EB704D /* FavoriteFolder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoriteFolder.swift; sourceTree = "<group>"; };
@@ -9486,6 +9488,7 @@
 				DA5A7E6426C563A400F274C7 /* OAGpxWptEditingHandler.mm */,
 				46220B772AD70A7B006C3248 /* OAGroupEditorViewController.h */,
 				46220B782AD70AF9006C3248 /* OAGroupEditorViewController.mm */,
+				7A6266D22F0A41C300B7E2D1 /* WaypointsGroupAppearance.swift */,
 			);
 			path = PointEditing;
 			sourceTree = "<group>";
@@ -14072,6 +14075,7 @@
 				DA5A855926C563A900F274C7 /* OAMapillaryImage.mm in Sources */,
 				DA5A839D26C563A800F274C7 /* OAMapPanelViewController.mm in Sources */,
 				C50364FB3078C303001B6EDE /* FavoriteGroupEditorViewController.swift in Sources */,
+				7A6266D12F0A41C300B7E2D1 /* WaypointsGroupAppearance.swift in Sources */,
 				DA5A825B26C563A700F274C7 /* OAOsmEditingSettingsViewController.mm in Sources */,
 				B0D61F02E8A3B7B2733E2C18 /* OATrackMenuHudViewController.mm in Sources */,
 				B0D61B91977188ED34EB63FD /* OATabBar.mm in Sources */,

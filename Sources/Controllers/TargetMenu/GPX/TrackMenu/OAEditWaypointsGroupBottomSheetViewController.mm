@@ -147,14 +147,6 @@ typedef NS_ENUM(NSUInteger, EOAEditTrackScreenMode)
         }];
         [changeSectionData.subjects addObject:renameCellData];
 
-        OAGPXTableCellData *changeColorCellData = [OAGPXTableCellData withData:@{
-                kTableKey: @"change_color",
-                kCellType: [OATitleIconRoundCell getCellIdentifier],
-                kCellRightIconName: ACImageNameIcCustomAppearance,
-                kCellTitle: OALocalizedString(@"change_color")
-        }];
-        [changeSectionData.subjects addObject:changeColorCellData];
-
         OAGPXTableSectionData *copyToFavoriteSectionData = [OAGPXTableSectionData withData:@{ kTableKey: @"section_copy_to_favorites" }];
         [_tableData addObject:copyToFavoriteSectionData];
 
@@ -311,19 +303,7 @@ typedef NS_ENUM(NSUInteger, EOAEditTrackScreenMode)
         OAEditWaypointsGroupOptionsViewController *editWaypointsGroupOptions =
                 [[OAEditWaypointsGroupOptionsViewController alloc]
                         initWithScreenType:EOAEditWaypointsGroupRenameScreen
-                                 groupName:_groupName
-                                groupColor:nil];
-        editWaypointsGroupOptions.delegate = self;
-        UINavigationController *navigationController = [[UINavigationController alloc] initWithRootViewController:editWaypointsGroupOptions];
-        [self presentViewController:navigationController animated:YES completion:nil];
-    }
-    else if ([tableData.key isEqualToString:@"change_color"])
-    {
-        OAEditWaypointsGroupOptionsViewController *editWaypointsGroupOptions =
-                [[OAEditWaypointsGroupOptionsViewController alloc]
-                        initWithScreenType:EOAEditWaypointsGroupColorScreen
-                                 groupName:nil
-                                groupColor:_groupColor];
+                                 groupName:_groupName];
         editWaypointsGroupOptions.delegate = self;
         UINavigationController *navigationController = [[UINavigationController alloc] initWithRootViewController:editWaypointsGroupOptions];
         [self presentViewController:navigationController animated:YES completion:nil];
@@ -333,8 +313,7 @@ typedef NS_ENUM(NSUInteger, EOAEditTrackScreenMode)
         OAEditWaypointsGroupOptionsViewController *editWaypointsGroupOptions =
                 [[OAEditWaypointsGroupOptionsViewController alloc]
                         initWithScreenType:EOAEditWaypointsGroupCopyToFavoritesScreen
-                                 groupName:_groupName
-                                groupColor:nil];
+                                 groupName:_groupName];
         editWaypointsGroupOptions.delegate = self;
         UINavigationController *navigationController = [[UINavigationController alloc] initWithRootViewController:editWaypointsGroupOptions];
         [self presentViewController:navigationController animated:YES completion:nil];
@@ -401,13 +380,11 @@ typedef NS_ENUM(NSUInteger, EOAEditTrackScreenMode)
 #pragma mark - OAEditWaypointsGroupOptionsDelegate
 
 - (void)updateWaypointsGroup:(NSString *)name
-                       color:(UIColor *)color
 {
     if (self.trackMenuDelegate)
     {
         [self.trackMenuDelegate changeWaypointsGroup:_groupName
-                                        newGroupName:name
-                                       newGroupColor:color];
+                                        newGroupName:name];
     }
     if (name)
     {
@@ -419,9 +396,6 @@ typedef NS_ENUM(NSUInteger, EOAEditTrackScreenMode)
                               withRowAnimation:UITableViewRowAnimationNone];
         [self updateColor];
     }
-
-    if (color)
-        _groupColor = color;
 
     [self setLeftIcon];
 }

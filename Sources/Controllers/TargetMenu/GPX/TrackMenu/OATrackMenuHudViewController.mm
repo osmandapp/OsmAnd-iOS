@@ -142,7 +142,6 @@
     NSString *_exportFilePath;
     NSString *_editingWaypointsGroupName;
     
-    UIColor *_groupColor;
 
     OATrackMenuViewControllerState *_reopeningState;
     BOOL _forceHiding;
@@ -968,8 +967,7 @@
     OAEditWaypointsGroupOptionsViewController *editWaypointsGroupOptions =
             [[OAEditWaypointsGroupOptionsViewController alloc]
                     initWithScreenType:EOAEditWaypointsGroupVisibleScreen
-                             groupName:nil
-                            groupColor:nil];
+                             groupName:nil];
     editWaypointsGroupOptions.delegate = self;
     UINavigationController *navigationController = [[UINavigationController alloc] initWithRootViewController:editWaypointsGroupOptions];
     [self presentViewController:navigationController animated:YES completion:nil];
@@ -1272,7 +1270,6 @@
 
 - (void)changeWaypointsGroup:(NSString *)groupName
                 newGroupName:(NSString *)newGroupName
-               newGroupColor:(UIColor *)newGroupColor
 {
     NSMutableDictionary *dataToUpdate = [NSMutableDictionary dictionary];
     dataToUpdate[@"old_group_name_index"] = @([_waypointSortedGroupNames indexOfObject:groupName]);
@@ -1280,10 +1277,6 @@
     {
         dataToUpdate[@"new_group_name"] = newGroupName;
         dataToUpdate[@"exist_group_name_index"] = @([_waypointSortedGroupNames indexOfObject:newGroupName]);
-    }
-    else if (newGroupColor)
-    {
-        dataToUpdate[@"new_group_color"] = newGroupColor;
     }
 
     OAGPXAppearanceCollection *appearanceCollection = [OAGPXAppearanceCollection sharedInstance];
@@ -1294,13 +1287,6 @@
         if (newGroupName)
         {
            waypoint.point.category = newGroupName;
-        }
-
-        if (newGroupColor)
-        {
-            waypoint.color = newGroupColor;
-            if (!newGroupName && !self.isCurrentTrack)
-                [appearanceCollection selectColor:[appearanceCollection getColorItemWithValue:[waypoint.color toARGBNumber]]];
         }
 
         if (self.isCurrentTrack)
@@ -1392,6 +1378,77 @@
     [self updateGroupsButton];
     if (_headerView)
         [_headerView setDescription];
+}
+
+- (void)changeWaypointsGroup:(NSString *)groupName appearance:(WaypointsGroupAppearance *)appearance
+{
+    if (_waypointGroups[groupName].count == 0 || appearance.isEmpty)
+        return;
+
+    if (self.isCurrentTrack)
+        [self changeRecordingWaypointsGroup:groupName appearance:appearance];
+    else
+        [self changeTrackWaypointsGroup:groupName appearance:appearance];
+}
+
+- (void)changeTrackWaypointsGroup:(NSString *)groupName appearance:(WaypointsGroupAppearance *)appearance
+{
+    NSArray<OAGpxWptItem *> *waypoints = [_waypointGroups[groupName] copy];
+    for (OAGpxWptItem *waypoint in waypoints)
+    {
+        [waypoint prepareForEditing];
+        [appearance applyToPoint:waypoint.point];
+    }
+
+    NSString *path = [_app.gpxPath stringByAppendingPathComponent:self.gpx.gpxFilePath];
+    if ([self.mapViewController updateWpts:waypoints appearance:appearance docPath:path])
+        [appearance applyToGroupsOfPoints:[waypoints valueForKey:@"point"] inGpxFile:self.doc];
+    else
+        NSLog(@"[OATrackMenu] Failed to save waypoint group appearance to %@", path);
+    [self refreshWaypointsGroup:groupName];
+}
+
+- (void)changeRecordingWaypointsGroup:(NSString *)groupName appearance:(WaypointsGroupAppearance *)appearance
+{
+    NSArray<OASWptPt *> *points = [_waypointGroups[groupName] valueForKey:@"point"];
+    NSMutableArray<OASWptPt *> *values = [NSMutableArray arrayWithCapacity:points.count];
+    for (OASWptPt *point in points)
+    {
+        OASWptPt *value = [[OASWptPt alloc] initWithWptPt:point];
+        [appearance applyToPoint:value];
+        [values addObject:value];
+    }
+
+    OASGpxFile *gpxFile = self.doc;
+    OAMapViewController *mapViewController = self.mapViewController;
+    self.tableView.userInteractionEnabled = NO;
+    __weak __typeof(self) weakSelf = self;
+    [self.savingHelper saveWpts:points values:values completion:^(BOOL saved) {
+        weakSelf.tableView.userInteractionEnabled = YES;
+        if (!saved)
+        {
+            NSLog(@"[OATrackMenu] Failed to save recording waypoint group appearance");
+            return;
+        }
+
+        for (OASWptPt *point in points)
+            [appearance applyToPoint:point];
+        [appearance applyToGroupsOfPoints:points inGpxFile:gpxFile];
+        [mapViewController.mapLayers.gpxRecMapLayer refreshGpxWaypoints];
+        [weakSelf refreshWaypointsGroup:groupName];
+    }];
+}
+
+- (void)refreshWaypointsGroup:(NSString *)groupName
+{
+    for (OAGpxWptItem *waypoint in _waypointGroups[groupName])
+    {
+        OASGpxFile *gpxFile = waypoint.gpxFile;
+        waypoint.point = waypoint.originalPoint;
+        waypoint.gpxFile = gpxFile;
+    }
+    [_uiBuilder updateData:_tableData];
+    [self.tableView reloadData];
 }
 
 - (void)openConfirmDeleteWaypointsScreen:(NSString *)groupName
@@ -2117,7 +2174,6 @@
 {
     __weak __typeof(self) weakSelf = self;
     NSString *displayName = groupName;
-    UIColor *groupColor = UIColorFromARGB([self getWaypointsGroupColor:displayName]);
     BOOL isVisible = [self isWaypointsGroupVisible:displayName];
     
     UIAction *toggleVisibility = [UIAction actionWithTitle:OALocalizedString(isVisible ? @"shared_string_hide_from_map" : @"shared_string_show_on_map") image:[UIImage imageNamed:isVisible ? @"ic_custom_hide_outlined" : ACImageNameIcCustomMapPinOutlined] identifier:nil handler:^(__kindof UIAction * _Nonnull action) {
@@ -2126,19 +2182,19 @@
     }];
     
     UIAction *renameAction = [UIAction actionWithTitle:OALocalizedString(@"shared_string_rename") image:[UIImage imageNamed:ACImageNameIcCustomEdit] identifier:nil handler:^(__kindof UIAction * _Nonnull action) {
-        [weakSelf showRenameWaypointsGroupOptionsForName:displayName groupColor:groupColor];
+        [weakSelf showRenameWaypointsGroupOptionsForName:displayName];
     }];
     
     UIAction *changeAppearanceAction = [UIAction actionWithTitle:OALocalizedString(@"change_appearance") image:[UIImage imageNamed:ACImageNameIcCustomAppearanceOutlined] identifier:nil handler:^(__kindof UIAction * _Nonnull action) {
-        [weakSelf showAppearanceWaypointsGroupOptionsForName:displayName groupColor:groupColor];
+        [weakSelf showAppearanceForWaypointsGroup:displayName];
     }];
     
     UIAction *copyAsNewFolderAction = [UIAction actionWithTitle:OALocalizedString(@"copy_as_new_folder") image:[UIImage imageNamed:ACImageNameIcCustomFolderAddOutlined] identifier:nil handler:^(__kindof UIAction * _Nonnull action) {
-        [weakSelf copyWaypointsGroupAsNewFolderWithName:displayName groupColor:groupColor];
+        [weakSelf copyWaypointsGroupAsNewFolderWithName:displayName];
     }];
     
     UIAction *addToExistingFolderAction = [UIAction actionWithTitle:OALocalizedString(@"add_to_a_folder") image:[UIImage imageNamed:ACImageNameIcCustomFolderOpen] identifier:nil handler:^(__kindof UIAction * _Nonnull action) {
-        [weakSelf presentAddToExistingFolderForGroupName:displayName groupColor:groupColor];
+        [weakSelf presentAddToExistingFolderForGroupName:displayName];
     }];
     
     UIMenu *copyToFavoritesMenu = [UIMenu menuWithTitle:OALocalizedString(@"add_to_favorites") image:[UIImage imageNamed:ACImageNameIcCustomCopy] identifier:nil options:0 children:@[copyAsNewFolderAction, addToExistingFolderAction]];
@@ -2148,42 +2204,55 @@
     }];
     deleteAction.attributes = UIMenuElementAttributesDestructive;
     
-    return [UIMenu menuWithTitle:@"" image:nil identifier:nil options:0 children:@[toggleVisibility, renameAction, changeAppearanceAction, copyToFavoritesMenu, deleteAction]];;
+    NSMutableArray<UIMenuElement *> *menuElements = [NSMutableArray arrayWithObjects:toggleVisibility, renameAction, nil];
+    if (![self isRteGroup:displayName])
+        [menuElements addObject:changeAppearanceAction];
+    [menuElements addObjectsFromArray:@[copyToFavoritesMenu, deleteAction]];
+
+    return [UIMenu menuWithTitle:@"" image:nil identifier:nil options:0 children:menuElements];
 }
 
-- (void)showRenameWaypointsGroupOptionsForName:(NSString *)groupName groupColor:(UIColor *)groupColor
+- (void)showRenameWaypointsGroupOptionsForName:(NSString *)groupName
 {
     _editingWaypointsGroupName = groupName;
-    _groupColor = groupColor;
-    [self presentWaypointsGroupOptionsWithScreenType:EOAEditWaypointsGroupRenameScreen groupName:groupName groupColor:nil];
+    [self presentWaypointsGroupOptionsWithScreenType:EOAEditWaypointsGroupRenameScreen groupName:groupName];
 }
 
-- (void)showAppearanceWaypointsGroupOptionsForName:(NSString *)groupName groupColor:(UIColor *)groupColor
+- (void)showAppearanceForWaypointsGroup:(NSString *)groupName
+{
+    NSMutableArray<OASWptPt *> *points = [NSMutableArray array];
+    for (OAGpxWptItem *waypoint in _waypointGroups[groupName])
+        [points addObject:waypoint.point];
+
+    NSArray<OASGpxUtilitiesPointsGroup *> *groups = [WaypointsGroupAppearance groupsForPoints:points inGpxFile:self.doc];
+    FavoritesChangeAppearanceViewController *controller = [[FavoritesChangeAppearanceViewController alloc] initWithWaypoints:points groups:groups];
+    __weak __typeof(self) weakSelf = self;
+    controller.onApply = ^(UIColor *color, NSString *iconName, NSString *backgroundIconName) {
+        WaypointsGroupAppearance *appearance = [[WaypointsGroupAppearance alloc] initWithColor:color iconName:iconName backgroundIconName:backgroundIconName];
+        [weakSelf changeWaypointsGroup:groupName appearance:appearance];
+    };
+    UINavigationController *navigationController = [[UINavigationController alloc] initWithRootViewController:controller];
+    navigationController.modalInPresentation = YES;
+    [self presentViewController:navigationController animated:YES completion:nil];
+}
+
+- (void)copyWaypointsGroupAsNewFolderWithName:(NSString *)groupName
 {
     _editingWaypointsGroupName = groupName;
-    _groupColor = groupColor;
-    [self presentWaypointsGroupOptionsWithScreenType:EOAEditWaypointsGroupColorScreen groupName:groupName groupColor:groupColor];
+    [self presentWaypointsGroupOptionsWithScreenType:EOAEditWaypointsGroupCopyToFavoritesScreen groupName:groupName];
 }
 
-- (void)copyWaypointsGroupAsNewFolderWithName:(NSString *)groupName groupColor:(UIColor *)groupColor
+- (void)presentWaypointsGroupOptionsWithScreenType:(EOAEditWaypointsGroupScreen)screenType groupName:(NSString *)groupName
 {
-    _editingWaypointsGroupName = groupName;
-    _groupColor = groupColor;
-    [self presentWaypointsGroupOptionsWithScreenType:EOAEditWaypointsGroupCopyToFavoritesScreen groupName:groupName groupColor:nil];
-}
-
-- (void)presentWaypointsGroupOptionsWithScreenType:(EOAEditWaypointsGroupScreen)screenType groupName:(NSString *)groupName groupColor:(UIColor *)groupColor
-{
-    OAEditWaypointsGroupOptionsViewController *editWaypointsGroupOptions = [[OAEditWaypointsGroupOptionsViewController alloc] initWithScreenType:screenType groupName:groupName groupColor:groupColor];
+    OAEditWaypointsGroupOptionsViewController *editWaypointsGroupOptions = [[OAEditWaypointsGroupOptionsViewController alloc] initWithScreenType:screenType groupName:groupName];
     editWaypointsGroupOptions.delegate = self;
     UINavigationController *navigationController = [[UINavigationController alloc] initWithRootViewController:editWaypointsGroupOptions];
     [self presentViewController:navigationController animated:YES completion:nil];
 }
 
-- (void)presentAddToExistingFolderForGroupName:(NSString *)groupName groupColor:(UIColor *)groupColor
+- (void)presentAddToExistingFolderForGroupName:(NSString *)groupName
 {
     _editingWaypointsGroupName = groupName;
-    _groupColor = groupColor;
     NSMutableArray<NSString *> *groupNames = [NSMutableArray array];
     for (OAFavoriteGroup *group in [OAFavoritesHelper favoriteGroups])
     {
@@ -3279,11 +3348,10 @@
 
 #pragma mark - OAEditWaypointsGroupOptionsDelegate
 
-- (void)updateWaypointsGroup:(NSString *)groupName color:(UIColor *)color
+- (void)updateWaypointsGroup:(NSString *)groupName
 {
-    [self changeWaypointsGroup:_editingWaypointsGroupName newGroupName:groupName newGroupColor:color];
+    [self changeWaypointsGroup:_editingWaypointsGroupName newGroupName:groupName];
     _editingWaypointsGroupName = nil;
-    _groupColor = nil;
 }
 
 - (void)copyToFavorites:(NSString *)groupName

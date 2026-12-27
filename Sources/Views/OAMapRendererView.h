@@ -9,6 +9,8 @@
 #import <UIKit/UIKit.h>
 #import "OAMapRendererViewProtocol.h"
 
+#include <atomic>
+
 #include <OsmAndCore/QtExtensions.h>
 #include <OsmAndCore/CommonTypes.h>
 #include <OsmAndCore/Map/MapCommonTypes.h>
@@ -23,6 +25,8 @@
 #include <OsmAndCore/Map/MapRendererDebugSettings.h>
 #include <OsmAndCore/Map/IMapRenderer.h>
 #include <OsmAndCore/Map/MapRendererTypes.h>
+
+void OAMarkUploadedAfterFrameRequest(std::weak_ptr<std::atomic_bool> ready);
 
 static const float kViewportScale = 1.0f;
 static const float kViewportBottomScale = 1.5f;
@@ -62,11 +66,14 @@ typedef NS_OPTIONS(NSUInteger, OAMapRendererViewStateEntry)
 
 @class OAObservable;
 
-@protocol OAMapRendererDelegate
+@protocol OAMapRendererDelegate <NSObject>
 
 - (void) frameAnimatorsUpdated;
 - (void) frameUpdated;
 - (void) frameRendered;
+
+@optional
+- (void)applyPreparedFrameUpdates;
 
 @end
 

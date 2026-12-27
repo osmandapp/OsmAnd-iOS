@@ -40,19 +40,234 @@
 #import "OsmAndSharedWrapper.h"
 
 #include <OsmAndCore/LatLon.h>
+#include <OsmAndCore/Map/OnSurfaceVectorMapSymbol.h>
 #include <OsmAndCore/Map/VectorLineBuilder.h>
 #include <OsmAndCore/Map/MapMarkerBuilder.h>
 #include <OsmAndCore/Map/GpxAdditionalIconsProvider.h>
 #include <OsmAndCore/SingleSkImage.h>
 #import "GeneratedAssetSymbols.h"
 
+#include <map>
+#include <mutex>
+#include <optional>
+#include <vector>
 
 static const CGFloat kSpeedToHeightScale = 10.0;
 static const CGFloat kTemperatureToHeightOffset = 100.0;
 static const int START_ZOOM = 7;
+// The copy of the selected track goes below the order of every other track line, so it is drawn above them
+static const int kSelectedTrackOrderShift = 100000;
 
 namespace
 {
+    using LineGroup = OsmAnd::VectorLine::SymbolsGroup;
+    using LineSymbol = OsmAnd::OnSurfaceVectorMapSymbol;
+
+    class GPXUploadGroup final : public LineGroup
+    {
+        const std::shared_ptr<LineGroup> _source;
+        const std::shared_ptr<const std::atomic_bool> _preparing;
+        const std::function<void(const LineGroup *)> _uploaded;
+
+    public:
+        GPXUploadGroup(const std::shared_ptr<LineGroup> &source, const std::shared_ptr<const std::atomic_bool> &preparing,
+                       std::function<void(const LineGroup *)> uploaded)
+            : LineGroup(nullptr), _source(source), _preparing(preparing), _uploaded(std::move(uploaded))
+        {
+            presentationMode = source->presentationMode;
+        }
+
+        bool updatesPresent() override { return !_preparing->load() && _source->updatesPresent(); }
+
+        UpdateResult update(const OsmAnd::MapState &state) override
+        {
+            if (_preparing->load())
+                return UpdateResult::None;
+
+            const auto result = _source->update(state);
+            syncSymbol(result == UpdateResult::Primitive || result == UpdateResult::All);
+            return result;
+        }
+
+        void onUploadedToGPU() override
+        {
+            _source->onUploadedToGPU();
+            _uploaded(this);
+        }
+
+        void syncSymbol(bool geometryChanged)
+        {
+            const auto source = std::static_pointer_cast<LineSymbol>(_source->symbols.constFirst());
+            const auto symbol = std::static_pointer_cast<LineSymbol>(symbols.constFirst());
+            symbol->isHidden = source->isHidden;
+            symbol->startingDistance = source->startingDistance;
+            if (geometryChanged)
+            {
+                symbol->order = source->order;
+                symbol->allowFastCheckByFrustum = source->allowFastCheckByFrustum;
+                symbol->primitiveType = source->primitiveType;
+                symbol->scaleType = source->scaleType;
+                symbol->scale = source->scale;
+                symbol->direction = source->direction;
+                symbol->position31 = source->position31;
+                symbol->elevationScaleFactor = source->elevationScaleFactor;
+                symbol->setVerticesAndIndices(source->getVerticesAndIndices());
+            }
+        }
+    };
+
+    class GPXLines final : public OsmAnd::VectorLinesCollection
+    {
+        struct LineResource
+        {
+            std::weak_ptr<LineGroup> group;
+            bool uploaded = false;
+        };
+
+        const std::optional<OsmAnd::MapState> _preparedState;
+        const std::shared_ptr<std::atomic_bool> _preparing;
+        mutable std::mutex _resourcesLock;
+        std::map<int, LineResource> _resources;
+        int _uploadedCount = 0;
+        std::shared_ptr<std::atomic_bool> _ready = std::make_shared<std::atomic_bool>(false);
+
+        void onGroupUploaded(int lineId, const LineGroup *group)
+        {
+            std::lock_guard lock(_resourcesLock);
+            const auto resource = _resources.find(lineId);
+            if (!isPreparing() || resource == _resources.end() || resource->second.uploaded
+                || resource->second.group.lock().get() != group)
+                return;
+
+            resource->second.uploaded = true;
+            if (++_uploadedCount == getLinesCount())
+                OAMarkUploadedAfterFrameRequest(_ready);
+        }
+
+    public:
+        explicit GPXLines(bool volumetric, std::optional<OsmAnd::MapState> preparedState = std::nullopt)
+            : VectorLinesCollection(volumetric), _preparedState(std::move(preparedState)),
+              _preparing(std::make_shared<std::atomic_bool>(_preparedState.has_value()))
+        {
+        }
+
+        bool isPreparing() const { return _preparing->load(); }
+        void enableMapUpdates() { _preparing->store(false); }
+
+        bool isUploaded() const
+        {
+            std::lock_guard lock(_resourcesLock);
+            return _ready->load();
+        }
+
+        bool coversViewport(const OsmAnd::MapState &state) const
+        {
+            const auto &prepared = *_preparedState;
+            if (prepared.zoomLevel != state.zoomLevel || prepared.surfaceZoomLevel != state.surfaceZoomLevel
+                || prepared.visualZoomShift != state.visualZoomShift || prepared.flatEarth != state.flatEarth
+                || prepared.hasElevationDataProvider != state.hasElevationDataProvider
+                || prepared.hasElevationDataResources != state.hasElevationDataResources)
+                return false;
+
+            if (prepared.visibleBBoxShifted == state.visibleBBoxShifted)
+                return true;
+
+            // Core cuts vector geometry to the padded viewport in VectorLine_P::generatePrimitive.
+            constexpr int64_t worldWidth = int64_t{1} << 31;
+            const OsmAnd::AreaI64 preparedViewport(prepared.visibleBBoxShifted);
+            const auto width = preparedViewport.width();
+            const auto padding = width > INT32_MAX / 3 ? (worldWidth - width) / 2 : width;
+            auto coverage = preparedViewport.getEnlargedBy(OsmAnd::PointI64(padding, preparedViewport.height()));
+            coverage.left() = qMax<int64_t>(coverage.left(), INT32_MIN);
+            coverage.right() = qMin<int64_t>(coverage.right(), INT32_MAX);
+
+            OsmAnd::AreaI64 viewport(state.visibleBBoxShifted);
+            viewport.top() = qMax<int64_t>(viewport.top(), state.flatEarth ? INT32_MIN / 2 : INT32_MIN);
+            viewport.bottom() = qMin<int64_t>(viewport.bottom(), state.flatEarth ? INT32_MAX / 2 : INT32_MAX);
+            const OsmAnd::PointI64 wrap(worldWidth, 0);
+            return coverage.contains(viewport) || coverage.contains(viewport + wrap) || coverage.contains(viewport - wrap);
+        }
+
+        bool showUploadedLines()
+        {
+            std::lock_guard lock(_resourcesLock);
+            if (!_ready->load() || _uploadedCount != getLinesCount())
+                return false;
+
+            // Keep the actual rendered groups alive through the swap, independently of Core's update snapshot.
+            std::vector<std::shared_ptr<LineGroup>> groups;
+            groups.reserve(_resources.size());
+            for (const auto &resource : _resources)
+            {
+                auto group = resource.second.group.lock();
+                if (!group)
+                    return false;
+                groups.push_back(std::move(group));
+            }
+
+            for (const auto &line : getLines())
+                line->setIsHidden(false);
+            for (const auto &group : groups)
+                group->symbols.constFirst()->isHidden = false;
+            return true;
+        }
+
+        void setLinesHidden(int firstLineId, int endLineId, bool hidden)
+        {
+            std::lock_guard lock(_resourcesLock);
+            for (const auto &line : getLines())
+            {
+                if (line->lineId < firstLineId || line->lineId >= endLineId)
+                    continue;
+
+                line->setIsHidden(hidden);
+                const auto resource = _resources.find(line->lineId);
+                if (resource != _resources.end())
+                    if (const auto group = resource->second.group.lock())
+                        group->symbols.constFirst()->isHidden = hidden;
+            }
+        }
+
+        bool obtainData(const OsmAnd::IMapDataProvider::Request &request, std::shared_ptr<OsmAnd::IMapDataProvider::Data> &outData,
+                        std::shared_ptr<OsmAnd::Metric> *const outMetric) override
+        {
+            Request lineRequest(request);
+            if (isPreparing())
+                lineRequest.mapState = *_preparedState;
+            if (!VectorLinesCollection::obtainData(lineRequest, outData, outMetric))
+                return false;
+
+            const auto data = std::static_pointer_cast<OsmAnd::IMapKeyedSymbolsProvider::Data>(outData);
+            auto group = std::static_pointer_cast<LineGroup>(data->symbolsGroup);
+            const auto line = group->getVectorLine();
+            if (_preparedState)
+            {
+                const auto wrapped = std::make_shared<GPXUploadGroup>(group, _preparing,
+                    [owner = weak_from_this(), lineId = line->lineId](const LineGroup *uploaded) {
+                        if (const auto lines = std::static_pointer_cast<GPXLines>(owner.lock()); lines && lines->isPreparing())
+                            lines->onGroupUploaded(lineId, uploaded);
+                    });
+                // The published symbol must belong to the group reporting the upload.
+                wrapped->symbols.append(std::make_shared<LineSymbol>(wrapped));
+                wrapped->syncSymbol(true);
+                group = wrapped;
+                data->symbolsGroup = group;
+            }
+
+            std::lock_guard lock(_resourcesLock);
+            const auto symbol = std::static_pointer_cast<LineSymbol>(group->symbols.constFirst());
+            symbol->isHidden = line->isHidden() || symbol->getVerticesAndIndices()->verticesCount < 3;
+            auto &resource = _resources[line->lineId];
+            if (isPreparing() && resource.uploaded)
+            {
+                --_uploadedCount;
+                _ready = std::make_shared<std::atomic_bool>(false);
+            }
+            resource = {group, false};
+            return true;
+        }
+    };
+
     // Applies 3D track style either to a line being built or to an existing one
     template <typename Line>
     void applyRaisedLineStyle(Line &line,
@@ -158,11 +373,23 @@ namespace
     OASRTMPlugin *_plugin;
     
     NSMutableDictionary<NSString *, OASGpxFile *> *_gpxFiles;
+
+    NSString *_selectedTrackPath;
+    QHash<QString, std::pair<int, int>> _trackLineRanges;
+    std::shared_ptr<GPXLines> _selectedLinesCollection;
+    std::shared_ptr<OsmAnd::VectorLineArrowsProvider> _selectedArrowsProvider;
 }
 
 - (NSString *) layerId
 {
     return kGpxLayerId;
+}
+
+- (std::shared_ptr<OsmAnd::VectorLinesCollection>)createLinesCollection:(BOOL)volumetric
+{
+    if ([self.layerId isEqualToString:kGpxLayerId])
+        return std::make_shared<GPXLines>(volumetric);
+    return std::make_shared<OsmAnd::VectorLinesCollection>(volumetric);
 }
 
 - (void) initLayer
@@ -176,7 +403,7 @@ namespace
     _showCaptionsCache = self.showCaptions;
     _textScaleFactor = [[OAAppSettings sharedManager].textSize get];
 
-    _linesCollection = std::make_shared<OsmAnd::VectorLinesCollection>();
+    _linesCollection = [self createLinesCollection:NO];
 
     [self.mapView addKeyedSymbolsProvider:_linesCollection];
     _gpxFiles = [NSMutableDictionary dictionary];
@@ -204,8 +431,10 @@ namespace
     _displayedPointsModifiedTimes = nil;
     [self removeStartFinishProvider];
     [self.mapView removeKeyedSymbolsProvider:_linesCollection];
+    [self removeSelectedTrackLines];
 
-    _linesCollection = std::make_shared<OsmAnd::VectorLinesCollection>();
+    _linesCollection = [self createLinesCollection:NO];
+    _trackLineRanges.clear();
     [_gpxFiles removeAllObjects];
 }
 
@@ -429,15 +658,121 @@ namespace
     if (_linesCollection->hasVolumetricSymbols != hasVolumetricSymbols)
     {
         [self.mapView removeKeyedSymbolsProvider:_linesCollection];
-        _linesCollection = std::make_shared<OsmAnd::VectorLinesCollection>(hasVolumetricSymbols);
+        _linesCollection = [self createLinesCollection:hasVolumetricSymbols];
+        _trackLineRanges.clear();
     }
 
-    if (_gpxFiles.count > 0)
+    [self drawTracks:[self sortedTrackKeys] collection:_linesCollection baseOrder:self.baseOrder];
+    [self setVectorLineProvider:_linesCollection sync:YES];
+    [self drawSelectedTrackLines];
+    [self refreshGpxWaypointsIfChanged];
+    [self refreshStartFinishPoints];
+}
+
+// Tracks are drawn in the order they were shown on the map, like on Android: a later shown track lies above
+- (NSArray<NSString *> *)sortedTrackKeys
+{
+    NSArray<NSString *> *visibleGpx = [[OAAppSettings sharedManager].mapSettingVisibleGpx get];
+    NSMutableDictionary<NSString *, NSNumber *> *showIndexes = [NSMutableDictionary dictionary];
+    for (NSString *key in _gpxFiles.allKeys)
     {
-        int baseOrder = self.baseOrder;
+        NSUInteger index = [visibleGpx indexOfObject:[OAUtilities getGpxShortPath:key]];
+        showIndexes[key] = @(index == NSNotFound ? visibleGpx.count : index);
+    }
+    return [_gpxFiles.allKeys sortedArrayUsingComparator:^NSComparisonResult(NSString *key1, NSString *key2) {
+        NSComparisonResult result = [showIndexes[key1] compare:showIndexes[key2]];
+        return result != NSOrderedSame ? result : [key1 compare:key2];
+    }];
+}
+
+- (void)setSelectedTrackPath:(NSString *)path
+{
+    if (_selectedTrackPath == path || [_selectedTrackPath isEqualToString:path])
+        return;
+
+    NSString *previousPath = _selectedTrackPath;
+    _selectedTrackPath = [path copy];
+    [self.mapViewController runWithRenderSync:^{
+        if (_selectedArrowsProvider)
+            [self setBaseTrack:previousPath hidden:NO];
+        [self removeSelectedTrackLines];
+        [self drawSelectedTrackLines];
+    }];
+}
+
+- (void)setBaseTrack:(NSString *)path hidden:(BOOL)hidden
+{
+    const auto range = _trackLineRanges.constFind(QString::fromNSString(path));
+    if (range == _trackLineRanges.cend())
+        return;
+
+    if (const auto lines = std::dynamic_pointer_cast<GPXLines>(_linesCollection))
+        lines->setLinesHidden(range->first, range->second, hidden);
+}
+
+- (void)drawSelectedTrackLines
+{
+    if (!_selectedTrackPath || [_selectedTrackPath isEqualToString:kCurrentTrack] || !_gpxFiles[_selectedTrackPath])
+        return;
+
+    _selectedLinesCollection = std::make_shared<GPXLines>(_linesCollection->hasVolumetricSymbols, [self.mapView getMapState]);
+    [self drawTracks:@[_selectedTrackPath] collection:_selectedLinesCollection baseOrder:self.baseOrder - kSelectedTrackOrderShift];
+    if (_selectedLinesCollection->isEmpty())
+        [self removeSelectedTrackLines];
+}
+
+- (void)applySelectedTrackToPreparedFrame
+{
+    if (!_selectedLinesCollection || _selectedArrowsProvider || !_selectedLinesCollection->isUploaded()
+        || !_selectedLinesCollection->coversViewport([self.mapView getMapState]) || !_selectedLinesCollection->showUploadedLines())
+        return;
+
+    [self setBaseTrack:_selectedTrackPath hidden:YES];
+    _selectedArrowsProvider = _selectedLinesCollection->getVectorLineArrowsProvider();
+}
+
+- (void)onMapFrameRendered
+{
+    if (!_selectedLinesCollection || !_selectedLinesCollection->isPreparing())
+        return;
+
+    if (_selectedArrowsProvider)
+    {
+        _selectedLinesCollection->enableMapUpdates();
+        [self.mapView addKeyedSymbolsProvider:_selectedArrowsProvider];
+        [self.mapView invalidateFrame];
+    }
+    else if (_selectedLinesCollection->isUploaded() && !_selectedLinesCollection->coversViewport([self.mapView getMapState]))
+    {
+        [self removeSelectedTrackLines];
+        [self drawSelectedTrackLines];
+    }
+}
+
+- (void)removeSelectedTrackLines
+{
+    if (_selectedArrowsProvider)
+    {
+        [self.mapView removeKeyedSymbolsProvider:_selectedArrowsProvider];
+        _selectedArrowsProvider = nullptr;
+    }
+    if (_selectedLinesCollection)
+    {
+        _selectedLinesCollection->setLinesHidden(1, INT32_MAX, true);
+        [self.mapView removeKeyedSymbolsProvider:_selectedLinesCollection];
+        _selectedLinesCollection = nullptr;
+    }
+}
+
+- (void)drawTracks:(NSArray<NSString *> *)keys
+        collection:(const std::shared_ptr<OsmAnd::VectorLinesCollection> &)collection
+         baseOrder:(int)baseOrder
+{
+    if (keys.count > 0)
+    {
         int lineId = 1;
         
-        for (NSString *key in _gpxFiles.allKeys)
+        for (NSString *key in keys)
         {
             OASGpxFile *gpxFile_ = _gpxFiles[key];
 
@@ -453,6 +788,7 @@ namespace
             OASGpxFile *gpxFile = cachedTrack[@"gpxFile"];
             if (!gpx && !gpxFile)
                 continue;
+            const int firstLineId = lineId;
             GPXDataItemGPXFileWrapper *dataWrapper = [[GPXDataItemGPXFileWrapper alloc] initWithGpxDataItem:gpx gpxFile:gpxFile];
             OAColoringType *type = dataWrapper.coloringType.length > 0
                 ? [OAColoringType getNonNullTrackColoringTypeByName:dataWrapper.coloringType]
@@ -652,7 +988,7 @@ namespace
                             }
                             else
                             {
-                                [self drawLine:points gpx:gpx baseOrder:baseOrder-- lineId:lineId++ colors:segmentColors segmentWallColors:segmentWallColors colorizationScheme:[cachedTrack[@"colorization_scheme"] intValue] elevations:elevations];
+                                [self drawLine:points gpx:gpx baseOrder:baseOrder-- lineId:lineId++ colors:segmentColors segmentWallColors:segmentWallColors colorizationScheme:[cachedTrack[@"colorization_scheme"] intValue] elevations:elevations collection:collection];
                             }
                             points.clear();
                             segmentColors.clear();
@@ -669,7 +1005,7 @@ namespace
                     }
                     else
                     {
-                        [self drawLine:points gpx:gpx baseOrder:baseOrder-- lineId:lineId++ colors:segmentColors segmentWallColors:segmentWallColors colorizationScheme:[cachedTrack[@"colorization_scheme"] intValue] elevations:elevations];
+                        [self drawLine:points gpx:gpx baseOrder:baseOrder-- lineId:lineId++ colors:segmentColors segmentWallColors:segmentWallColors colorizationScheme:[cachedTrack[@"colorization_scheme"] intValue] elevations:elevations collection:collection];
                     }
                 }
             }
@@ -708,16 +1044,15 @@ namespace
                     }
                     else
                     {
-                        [self drawLine:points gpx:gpx baseOrder:baseOrder-- lineId:lineId++ colors:{} segmentWallColors:{} colorizationScheme:COLORIZATION_NONE elevations:elevations];
+                        [self drawLine:points gpx:gpx baseOrder:baseOrder-- lineId:lineId++ colors:{} segmentWallColors:{} colorizationScheme:COLORIZATION_NONE elevations:elevations collection:collection];
                     }
                 }
             }
+            if (!isCurrentTrack && collection == _linesCollection)
+                _trackLineRanges.insert(qKey, {firstLineId, lineId});
         }
-        [self.mapView addKeyedSymbolsProvider:_linesCollection];
+        [self.mapView addKeyedSymbolsProvider:collection];
     }
-    [self setVectorLineProvider:_linesCollection sync:YES];
-    [self refreshGpxWaypointsIfChanged];
-    [self refreshStartFinishPoints];
 }
 
 - (void)processGPXDataElements:(NSArray *)elements withGPX:(OASGpxDataItem *)gpx addToElevations:(NSMutableArray *)elevations
@@ -822,6 +1157,7 @@ namespace
 segmentWallColors:(const QList<OsmAnd::FColorARGB> &)segmentWallColors
 colorizationScheme:(int)colorizationScheme
        elevations:(NSArray <NSNumber *>* _Nullable)elevations
+       collection:(const std::shared_ptr<OsmAnd::VectorLinesCollection> &)collection
 {
     if (points.size() > 1)
     {
@@ -853,7 +1189,7 @@ colorizationScheme:(int)colorizationScheme
 
         OsmAnd::VectorLineBuilder builder;
         builder.setBaseOrder(baseOrder)
-            .setIsHidden(points.size() == 0)
+            .setIsHidden(collection == _selectedLinesCollection)
             .setLineId(lineId)
             .setLineWidth(lineWidth)
             .setPoints(points)
@@ -902,7 +1238,7 @@ colorizationScheme:(int)colorizationScheme
             }
         }
         
-        builder.buildAndAddToCollection(_linesCollection);
+        builder.buildAndAddToCollection(collection);
     }
 }
 

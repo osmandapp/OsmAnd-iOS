@@ -572,6 +572,11 @@ static char kMapSourceUpdateQueueKey;
 {
 }
 
+- (void)applyPreparedFrameUpdates
+{
+    [_mapLayers.gpxMapLayer applySelectedTrackToPreparedFrame];
+}
+
 - (void) frameRendered
 {
     if (_mapLayers)

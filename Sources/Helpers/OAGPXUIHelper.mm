@@ -881,6 +881,32 @@ hostViewControllerDelegate:(id)hostViewControllerDelegate
     return YES;
 }
 
+// As Android FileUtils.updateGpxMetadata: a moved OsmAnd GPX gets its new file name inside.
+// The renamed copy is written off the main thread to a temporary file. It replaces the moved file on the main thread,
+// where tracks are moved and edited, and only if the file was not changed meanwhile; otherwise the file stays as it is
+- (void)updateMovedGpxName:(NSString *)path
+{
+    NSDate *modified = [NSFileManager.defaultManager attributesOfItemAtPath:path error:nil].fileModificationDate;
+    dispatch_async(OAGPXCopyQueue(), ^{
+        OASGpxFile *gpxFile = [OASGpxUtilities.shared loadGpxFileFile:[[OASKFile alloc] initWithFilePath:path]];
+        NSString *name = path.lastPathComponent.stringByDeletingPathExtension;
+        NSString *tmpPath = [NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString];
+        BOOL renameInside = !gpxFile.error && gpxFile.isOsmAndOrigin && ![name isEqualToString:gpxFile.metadata.name];
+        if (!renameInside || ![self writeRenamedGpx:gpxFile name:name toPath:tmpPath])
+            return;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            NSDate *current = [NSFileManager.defaultManager attributesOfItemAtPath:path error:nil].fileModificationDate;
+            if (![current isEqualToDate:modified] || rename(tmpPath.fileSystemRepresentation, path.fileSystemRepresentation) != 0)
+            {
+                [NSFileManager.defaultManager removeItemAtPath:tmpPath error:nil];
+                return;
+            }
+            [OASelectedGPXHelper.instance markTrackForReload:path];
+            [OsmAndApp.instance.updateGpxTracksOnMapObservable notifyEvent];
+        });
+    });
+}
+
 - (void)copyGPXToNewFolder:(NSString *)newFolderName
            renameToNewName:(NSString *)newFileName
         deleteOriginalFile:(BOOL)deleteOriginalFile
@@ -932,6 +958,7 @@ hostViewControllerDelegate:(id)hostViewControllerDelegate
         OASKFile *newFile = [[OASKFile alloc] initWithFilePath:newStoringFullPath];
         if ([sourceFile renameToToFile:newFile])
         {
+            [self updateMovedGpxName:newStoringFullPath];
             if (![gpxDatabase renameCurrentFile:sourceFile newFile:newFile])
                 [[OASGpxDbHelper shared] renameCurrentFile:sourceFile newFile:newFile];
             OASTrackItem *movedItem = [[OASTrackItem alloc] initWithFile:newFile];

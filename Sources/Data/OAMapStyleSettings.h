@@ -102,7 +102,22 @@ typedef NS_ENUM(NSInteger, OAMapStyleValueDataType)
 
 @end
 
+@class OAApplicationMode;
+
+// A <renderingClass> of the style: a group of map objects (e.g. a route network level) that can be hidden
+@interface OAMapStyleRenderingClass : NSObject
+
+@property (nonatomic, readonly) NSString *name;
+@property (nonatomic, readonly) NSString *title;
+@property (nonatomic, readonly) BOOL enabledByDefault;
+
+- (BOOL)isEnabledForMode:(OAApplicationMode *)mode;
+
+@end
+
 @interface OAMapStyleSettings : NSObject
+
+@property (atomic, readonly) NSDictionary<NSString *, NSArray<OAMapStyleRenderingClass *> *> *renderingClassChildren;
 
 - (instancetype) initWithStyleName:(NSString *)mapStyleName mapPresetName:(NSString *)mapPresetName;
 
@@ -129,6 +144,11 @@ typedef NS_ENUM(NSInteger, OAMapStyleValueDataType)
                       onComplete:(void(^)(void))onComplete;
 
 - (NSDictionary<NSString *, NSString *> *)get3DBuildingsRendererSettings;
+
+- (OAMapStyleRenderingClass *)getRenderingClass:(NSString *)name;
+- (NSArray<OAMapStyleRenderingClass *> *)getRenderingClassChildren:(NSString *)parentName;
+- (BOOL)isRenderingClassEnabled:(OAMapStyleRenderingClass *)renderingClass;
+- (void)setRenderingClass:(OAMapStyleRenderingClass *)renderingClass enabled:(BOOL)enabled;
 
 - (BOOL)isAnyWeatherContourLinesEnabled;
 - (BOOL)isWeatherContourLinesEnabled:(NSString *)attr;

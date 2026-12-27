@@ -13,11 +13,13 @@
 typedef NS_ENUM(NSInteger, EOAClearPointsMode) {
     EOAClearPointsModeAll = 0,
     EOAClearPointsModeBefore,
-    EOAClearPointsModeAfter
+    EOAClearPointsModeAfter,
+    EOAClearPointsModeBetween
 };
 
 @interface OAClearPointsCommand : OAMeasurementModeCommand
 
 - (instancetype) initWithMeasurementLayer:(OAMeasurementToolLayer *)layer mode:(EOAClearPointsMode)mode;
+- (instancetype) initWithMeasurementLayer:(OAMeasurementToolLayer *)layer startPosition:(NSInteger)startPosition endPosition:(NSInteger)endPosition;
 
 @end

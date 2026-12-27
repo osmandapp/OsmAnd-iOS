@@ -1406,6 +1406,61 @@ static const NSTimeInterval kRouteInfoRefreshInterval = 0.25;
         self.onChange();
 }
 
+- (double)cutDistanceFromIndex:(NSInteger)from toIndex:(NSInteger)to
+{
+    NSArray<OASWptPt *> *points = [self editingContext].getPoints;
+    double distance = 0;
+    for (NSInteger i = MAX(from, 1); i <= MIN(to + 1, (NSInteger)points.count - 1); i++)
+    {
+        if (!points[i - 1].isGap)
+            distance += [self routeDistanceFrom:points[i - 1] to:points[i]];
+    }
+    return distance;
+}
+
+- (void)showCutPreviewFromIndex:(NSInteger)from toIndex:(NSInteger)to
+{
+    OAMeasurementEditingContext *ctx = [self editingContext];
+    NSArray<OASWptPt *> *points = ctx.getPoints;
+    NSMutableArray<NSArray<OASWptPt *> *> *lines = [NSMutableArray array];
+    NSMutableArray<OASWptPt *> *line = [NSMutableArray array];
+    for (NSInteger i = MAX(from, 1); i <= MIN(to + 1, (NSInteger)points.count - 1); i++)
+    {
+        OASWptPt *previous = points[i - 1];
+        if (previous.isGap)
+        {
+            [lines addObject:line];
+            line = [NSMutableArray array];
+            continue;
+        }
+        OARoadSegmentData *data = ctx.roadSegmentData[[OAWptPtPair pairWithFirst:previous second:points[i]]];
+        if (data.gpxPoints.count > 0)
+            [line addObjectsFromArray:data.gpxPoints];
+        else
+            [line addObjectsFromArray:@[previous, points[i]]];
+    }
+    [lines addObject:line];
+    [[self layer] setCutPreviewLines:lines];
+}
+
+- (void)hideCutPreview
+{
+    [[self layer] setCutPreviewLines:@[]];
+}
+
+- (void)cutPointsFromIndex:(NSInteger)from toIndex:(NSInteger)to
+{
+    OAMeasurementToolLayer *layer = [self layer];
+    OAMeasurementEditingContext *ctx = [self editingContext];
+    if (ctx == nil || from < 0 || to < from || to >= ctx.getPointsCount)
+        return;
+    [self invalidateTerrainElevationGpx];
+    [ctx.commandManager execute:[[OAClearPointsCommand alloc] initWithMeasurementLayer:layer startPosition:from - 1 endPosition:to + 1]];
+    [layer updateLayer];
+    if (self.onChange)
+        self.onChange();
+}
+
 - (void)applyPointEdit
 {
     OAMeasurementToolLayer *layer = [self layer];
@@ -2415,6 +2470,12 @@ static const NSTimeInterval kRouteInfoRefreshInterval = 0.25;
         return;
 
     NSInteger hitIndex = [layer findNearestPointToCoordinate:coordinate];
+    if (self.isCutModeActive)
+    {
+        if (hitIndex != -1 && self.onCutPointSelected)
+            self.onCutPointSelected(hitIndex);
+        return;
+    }
     if (hitIndex != -1)
     {
         [self showPointOptionsAtIndex:hitIndex];
@@ -2445,6 +2506,17 @@ static const NSTimeInterval kRouteInfoRefreshInterval = 0.25;
         [self trimBeforeIndex:idx];
     else
         [self trimAfterIndex:idx];
+}
+
+- (void)onCutPoints
+{
+    OAMeasurementEditingContext *ctx = [self editingContext];
+    if (ctx == nil)
+        return;
+    NSInteger index = ctx.selectedPointPosition;
+    ctx.selectedPointPosition = -1;
+    if (self.onCutRequested)
+        self.onCutRequested(index);
 }
 
 - (void)onAddPoints:(EOAAddPointMode)type

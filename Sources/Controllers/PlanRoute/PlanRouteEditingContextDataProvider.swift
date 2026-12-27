@@ -18,6 +18,16 @@ final class PlanRouteEditingContextDataProvider: PlanRouteDataProvider {
     var onDataChanged: (() -> Void)?
     var onRouteInfoChanged: (() -> Void)?
     var onPointEditModeRequested: ((PlanRoutePointEditMode) -> Void)?
+    var onCutRequested: ((Int) -> Void)? {
+        didSet { bridge.onCutRequested = onCutRequested }
+    }
+    var onCutPointSelected: ((Int) -> Void)? {
+        didSet { bridge.onCutPointSelected = onCutPointSelected }
+    }
+    var isCutModeActive: Bool {
+        get { bridge.isCutModeActive }
+        set { bridge.isCutModeActive = newValue }
+    }
     var onApproximationApplied: (() -> Void)? {
         didSet {
             guard onApproximationApplied != nil else {
@@ -442,6 +452,22 @@ final class PlanRouteEditingContextDataProvider: PlanRouteDataProvider {
 
     func trimAfter(index: Int) {
         bridge.trim(after: index)
+    }
+
+    func cutDistance(_ range: ClosedRange<Int>) -> Double {
+        bridge.cutDistance(from: range.lowerBound, to: range.upperBound)
+    }
+
+    func showCutPreview(_ range: ClosedRange<Int>?) {
+        guard let range else {
+            bridge.hideCutPreview()
+            return
+        }
+        bridge.showCutPreview(from: range.lowerBound, to: range.upperBound)
+    }
+
+    func cutPoints(_ range: ClosedRange<Int>) {
+        bridge.cutPoints(from: range.lowerBound, to: range.upperBound)
     }
 
     func applyPointEdit() {

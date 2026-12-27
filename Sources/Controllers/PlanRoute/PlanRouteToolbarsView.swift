@@ -37,6 +37,10 @@ final class PlanRouteTopToolbarView: TouchesPassView {
         didSet { saveButton.isHidden = !isSaveButtonVisible }
     }
 
+    var isOptionsButtonVisible = true {
+        didSet { optionsButton.isHidden = !isOptionsButtonVisible }
+    }
+
     var isSaveButtonEnabled = true {
         didSet { saveButton.isEnabled = isSaveButtonEnabled }
     }

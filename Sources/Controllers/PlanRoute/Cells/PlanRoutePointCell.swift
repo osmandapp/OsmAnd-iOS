@@ -31,6 +31,7 @@ final class PlanRoutePointCell: UITableViewCell {
     private let numberContainer = UIView()
     private let titleLabel = UILabel()
     private let subtitleLabel = UILabel()
+    private var cutRole: PlanRouteCutRole?
 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
@@ -41,7 +42,9 @@ final class PlanRoutePointCell: UITableViewCell {
         fatalError("init(coder:) has not been implemented")
     }
 
-    func configure(with point: PlanRoutePoint, tintColor: UIColor, separatorStyle: SeparatorStyle) {
+    func configure(with point: PlanRoutePoint, tintColor: UIColor, separatorStyle: SeparatorStyle, cutRole: PlanRouteCutRole? = nil) {
+        self.cutRole = cutRole
+        updateCutAppearance()
         let horizontalInset = Self.horizontalInset
         let textLeadingInset = Self.textLeadingInset
         switch separatorStyle {
@@ -61,6 +64,39 @@ final class PlanRoutePointCell: UITableViewCell {
         subtitleLabel.isAccessibilityElement = false
         titleLabel.accessibilityLabel = [numberLabel.text, titleLabel.text, subtitleLabel.text]
             .compactMap { $0 }.joined(separator: ", ")
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        guard traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) else { return }
+        updateCutAppearance()
+    }
+
+    private func updateCutAppearance() {
+        deleteButton.isHidden = cutRole != nil
+        titleLabel.accessibilityTraits = cutRole == .removed ? [.staticText, .selected] : .staticText
+        switch cutRole {
+        case .removed:
+            contentView.backgroundColor = .buttonBgColorDisruptive.withAlphaComponent(0.2)
+        case .kept:
+            contentView.backgroundColor = UIColor(patternImage: hatchImage())
+        case .unaffected, nil:
+            contentView.backgroundColor = .clear
+        }
+    }
+
+    private func hatchImage() -> UIImage {
+        let size: CGFloat = 8
+        let color = UIColor.iconColorActive.resolvedColor(with: traitCollection).withAlphaComponent(0.25)
+        return UIGraphicsImageRenderer(size: CGSize(width: size, height: size)).image { context in
+            color.setStroke()
+            context.cgContext.setLineWidth(size / 4)
+            for offset in stride(from: 0, through: 2 * size, by: size) {
+                context.cgContext.move(to: CGPoint(x: -size, y: offset + size))
+                context.cgContext.addLine(to: CGPoint(x: offset + size, y: -size))
+            }
+            context.cgContext.strokePath()
+        }
     }
 
     private func setupCell() {

@@ -49,6 +49,9 @@ typedef NS_ENUM(NSInteger, EOAPlanRouteNavigationResult) {
 @property (nonatomic, copy, nullable) void (^onRouteInfoChanged)(void);
 @property (nonatomic, copy, nullable) void (^onNewSegmentStarted)(void);
 @property (nonatomic, copy, nullable) void (^onPointEditModeRequested)(EOAPlanRoutePointEditMode mode);
+@property (nonatomic, copy, nullable) void (^onCutRequested)(NSInteger pointIndex);
+@property (nonatomic, copy, nullable) void (^onCutPointSelected)(NSInteger pointIndex);
+@property (nonatomic) BOOL isCutModeActive;
 @property (nonatomic, copy, nullable) void (^onApproximationApplied)(void);
 @property (nonatomic, copy, nullable) void (^onApproximationPopupDismissed)(void);
 @property (nonatomic, copy, nullable, getter=changeRouteTypeBeforeHandler) void (^onChangeRouteTypeBefore)(NSInteger pointIndex);
@@ -131,6 +134,10 @@ typedef NS_ENUM(NSInteger, EOAPlanRouteNavigationResult) {
 - (void)addPointAfterIndex:(NSInteger)index;
 - (void)trimBeforeIndex:(NSInteger)index;
 - (void)trimAfterIndex:(NSInteger)index;
+- (double)cutDistanceFromIndex:(NSInteger)from toIndex:(NSInteger)to;
+- (void)showCutPreviewFromIndex:(NSInteger)from toIndex:(NSInteger)to;
+- (void)hideCutPreview;
+- (void)cutPointsFromIndex:(NSInteger)from toIndex:(NSInteger)to;
 - (void)applyPointEdit;
 - (void)cancelPointEdit;
 - (void)addAnotherPoint;

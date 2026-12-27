@@ -679,7 +679,7 @@ typedef enum
     renderView.elevationAngle = newElevationAngle;
 }
 
-- (CGFloat)getZoomForBounds:(OAGpxBounds)mapBounds mapSize:(CGSize)mapSize
+- (CGFloat)zoomForBounds:(OAGpxBounds)mapBounds mapSize:(CGSize)mapSize
 {
     OAMapRendererView* renderView = (OAMapRendererView*)_mapViewController.view;
     if (mapBounds.topLeft.latitude == DBL_MAX || mapSize.width <= 0 || mapSize.height <= 0)
@@ -2081,7 +2081,7 @@ typedef enum
     bounds.center.latitude = bottomRight.latitude / 2.0 + topLeft.latitude / 2.0;
     bounds.center.longitude = bottomRight.longitude / 2.0 + topLeft.longitude / 2.0;
     
-    float currentZoom = MIN([self getZoomForBounds:bounds mapSize:[self safeScreenBBox:[self getScreenBBox]]], zoom);
+    float currentZoom = MIN([self zoomForBounds:bounds mapSize:[self safeScreenBBox:[self getScreenBBox]]], zoom);
     if (currentZoom != zoom && currentZoom < zoom - MAX_ZOOM_OUT_STEPS)
         currentZoom = zoom;
         
@@ -4308,7 +4308,7 @@ typedef enum
         float appliedTopInset = 0.0f;
         CGSize safeScreenBBox = [self safeScreenBBox:screenBBox leftInset:leftInset rightInset:0.0f topInset:topInset bottomInset:bottomInset outLeftInset:appliedLeftInset outTopInset:appliedTopInset];
         
-        _targetZoom = [self getZoomForBounds:bounds mapSize:safeScreenBBox];
+        _targetZoom = [self zoomForBounds:bounds mapSize:safeScreenBBox];
         if (maxZoom > 0 && _targetZoom > maxZoom)
             _targetZoom = maxZoom;
         _targetMode = (_targetZoom > 0.0 ? EOATargetBBOX : EOATargetPoint);

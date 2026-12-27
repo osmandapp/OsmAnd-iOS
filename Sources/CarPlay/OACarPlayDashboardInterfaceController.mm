@@ -420,6 +420,8 @@ typedef NS_ENUM(NSInteger, EOACarPlayButtonType) {
     _mapTemplate.leadingNavigationBarButtons = @[[self createBarButton:EOACarPlayButtonTypeCancelRoute]];
     
     _isInRoutePreview = YES;
+
+    [_delegate enterNavigationMode];
     
     // When mainScene exists, main iOS UI is responsible for map centering behavior
     BOOL shouldCenter =
@@ -428,9 +430,6 @@ typedef NS_ENUM(NSInteger, EOACarPlayButtonType) {
 
     if (shouldCenter)
         [self centerMapOnRoute];
-    
-    if (_delegate)
-        [_delegate enterNavigationMode];
 }
 
 - (void)exitNavigationMode
@@ -921,8 +920,11 @@ typedef NS_ENUM(NSInteger, EOACarPlayButtonType) {
     NSLog(@"[CarPlay] Starting new navigation session: %@", _navigationSession);
 
     _navigationSession = [_mapTemplate startNavigationSessionForTrip:trip];
+    [_delegate enterNavigationMode];
     [self returnTo3dMode];
     [[OARootViewController instance].mapPanel startNavigation];
+    if (_navigationSession && _routingHelper.isRouteCalculated && _routingHelper.getLastFixedLocation)
+        [self onLocationUpdate];
 }
 
 - (void)mapTemplateDidBeginPanGesture:(CPMapTemplate *)mapTemplate

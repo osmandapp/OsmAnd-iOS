@@ -80,11 +80,16 @@ final class CarPlaySceneDelegate: UIResponder {
                 mapVc = OAMapViewController()
                 OARootViewController.instance()?.mapPanel.setMap(mapVc)
             }
+            let previousController = shouldCenterOnMyLocation ? nil : carPlayMapController
             if shouldCenterOnMyLocation {
                 shouldCenterOnMyLocation = false
                 CarPlayService.shared.centerOnMyLocation(on: mapVc)
             }
-            carPlayMapController = OACarPlayMapViewController(carPlay: window, mapViewController: mapVc)
+            carPlayMapController = OACarPlayMapViewController(
+                carPlay: window,
+                mapViewController: mapVc,
+                previousController: previousController
+            )
             carPlayDashboardController = OACarPlayDashboardInterfaceController(interfaceController: interfaceController)
             carPlayDashboardController?.delegate = carPlayMapController
             carPlayMapController?.delegate = carPlayDashboardController

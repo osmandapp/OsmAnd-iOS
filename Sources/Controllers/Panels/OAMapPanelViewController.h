@@ -205,6 +205,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (BOOL) goToMyLocationIfInArea:(CLLocationCoordinate2D)topLeft
                     bottomRight:(CLLocationCoordinate2D)bottomRight;
 
+- (CGFloat)zoomForBounds:(OAGpxBounds)mapBounds mapSize:(CGSize)mapSize;
+
 - (void) displayAreaOnMap:(CLLocationCoordinate2D)topLeft
               bottomRight:(CLLocationCoordinate2D)bottomRight
               bottomInset:(float)bottomInset

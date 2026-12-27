@@ -302,6 +302,9 @@ class BaseLiveActivity {
 
     private func makeActivityContent(_ content: LiveActivityContent) -> ActivityKit.ActivityContent<LiveActivityContent> {
         var content = content
+        // Send the app's resolved localization so the widget uses the same translations as OsmAnd.
+        // Preserve script and region variants such as zh-Hant and pt-BR.
+        content.languageCode = Bundle.main.preferredLocalizations.first ?? OsmAndApp.swiftInstance().getLanguageCode()
         content.speedText = ""
         content.isLocationUnavailable = false
         // Paused activities show historical totals, which do not depend on live location updates.

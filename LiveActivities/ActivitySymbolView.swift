@@ -21,7 +21,7 @@ struct ActivitySymbolView: View {
                 maneuverSymbolView
             }
         }
-        .foregroundStyle(isDataOutdated && !state.isLocationUnavailable ? Color.secondary : Color.iconColorSelected)
+        .foregroundStyle(isDataOutdated && !state.isLocationUnavailable ? Color.secondary : LiveActivityColors.accent)
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isImage)
         .accessibilityLabel(state.accessibilityTitle(for: kind))
@@ -30,7 +30,7 @@ struct ActivitySymbolView: View {
 
     private var accessibilityDetails: String {
         let distance = kind == .navigation ? (state.isLocationUnavailable ? "" : state.turnDistanceText) : state.distanceText
-        let distanceDescription = distance.isEmpty ? "" : "\(localizedString("shared_string_distance")): \(distance)"
+        let distanceDescription = distance.isEmpty ? "" : "\(state.localizedString("shared_string_distance")): \(distance)"
         return [distanceDescription, state.displayedSubtitle].filter { !$0.isEmpty }.joined(separator: ", ")
     }
 

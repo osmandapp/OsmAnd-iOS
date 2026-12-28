@@ -7,6 +7,7 @@
 //
 
 #import "OAProfileSettingsItem.h"
+#import "OASettingsHelper.h"
 #import "OAApplicationMode.h"
 #import "OAAppSettings.h"
 #import "OsmAndApp.h"
@@ -105,6 +106,13 @@ static NSDictionary *platformCompatibilityKeysDictionary = @{
 {
     [super readFromJson:json error:error];
     NSDictionary *appModeJson = json[@"appMode"];
+    NSString *stringKey = [appModeJson isKindOfClass:NSDictionary.class] ? appModeJson[@"stringKey"] : nil;
+    if (![stringKey isKindOfClass:NSString.class] || stringKey.length == 0)
+    {
+        if (error)
+            *error = [NSError errorWithDomain:kSettingsHelperErrorDomain code:kSettingsHelperErrorCodeIllegalType userInfo:nil];
+        return;
+    }
     _modeBean = [OAApplicationModeBean fromJson:appModeJson];
     _builder = [OAApplicationMode fromModeBean:_modeBean];
     OAApplicationMode *am = _builder.am;

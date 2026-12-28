@@ -7,12 +7,14 @@
 //
 
 #import <UIKit/UIKit.h>
+#import <Accessibility/Accessibility.h>
 
-@interface OAColorsCollectionViewCell : UICollectionViewCell
+@interface OAColorsCollectionViewCell : UICollectionViewCell <AXCustomContentProvider>
 
 @property (weak, nonatomic) IBOutlet UIView *selectionView;
 @property (weak, nonatomic) IBOutlet UIImageView *backgroundImageView;
 @property (weak, nonatomic) IBOutlet UIView *colorView;
 
-@end
+@property (nonatomic, copy, null_resettable) NSArray<AXCustomContent *> *accessibilityCustomContent;
 
+@end

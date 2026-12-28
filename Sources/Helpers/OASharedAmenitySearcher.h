@@ -29,6 +29,7 @@ NS_ASSUME_NONNULL_BEGIN
                          topLatitude:(double)top leftLongitude:(double)left
                       bottomLatitude:(double)bottom rightLongitude:(double)right
                        includeTravel:(BOOL)includeTravel
+                         setDistance:(nullable void (^)(OAPOI *poi))setDistance
                              matcher:(nullable OAResultMatcher<OAPOI *> *)matcher
                              publish:(nullable BOOL (^)(OAPOI *))publish;
 + (NSArray<OAPOI *> *)searchByName:(NSString *)name

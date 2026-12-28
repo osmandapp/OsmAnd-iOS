@@ -65,7 +65,7 @@ final class StarMapMyDataViewController: UIViewController {
     private let myDataSegmentedControlContainer = UIView()
     private let myDataSegmentedControl = UISegmentedControl()
     private let sortFilterContainer = UIView()
-    private let sortFilterChipsView = StarMapSearchSortFilterChipsView()
+    private let sortFilterChipsView = SortFilterChipsView()
     private let sortFilterChipsProvider = StarMapSearchSortFilterChipsProvider()
     private let resultsContainer = UIView()
     private let searchRecycler = UITableView(frame: .zero, style: .insetGrouped)

@@ -223,9 +223,19 @@
 
 - (vector<SHARED_PTR<TransportRouteResult>>) calculateRouteImpl:(OATransportRouteCalculationParams *)params
 {
-    MAP_STR_STR paramsRes;
+    if (!params || !params.mode || !params.start || !params.end)
+        return {};
+
     auto router = [_app getRouter:params.mode];
-    string derivedProfile(params.mode.getDerivedProfile.UTF8String);
+    if (!router)
+    {
+        NSLog(@"Public transport router not found for profile '%@' (routingProfile: '%@')", params.mode.stringKey, params.mode.getRoutingProfile);
+        return {};
+    }
+
+    MAP_STR_STR paramsRes;
+    NSString *derivedProfileStr = params.mode.getDerivedProfile;
+    string derivedProfile = derivedProfileStr ? derivedProfileStr.UTF8String : "";
     auto paramsMap = router->getParameters(derivedProfile);
     for (auto it = paramsMap.begin(); it != paramsMap.end(); ++it)
     {
@@ -244,7 +254,7 @@
             NSString *defaultNumericAsString = @(pr.getDefaultString().c_str());
             OACommonString *pref = [_settings getCustomRoutingProperty:attrName defaultValue:defaultNumericAsString];
             NSString *s = [pref get:params.mode];
-            if ([s doubleValue] != 0 || pr.defaultNumeric != 0)
+            if (s.length > 0 && ([s doubleValue] != 0 || pr.defaultNumeric != 0))
             {
                 vl = [s UTF8String];
             }

@@ -96,7 +96,7 @@ final class StarMapSearchViewController: UIViewController {
     private let recentChipsScroll = UIScrollView()
     private let recentChipsContainer = UIStackView()
     private let filtersHeaderView = UIView()
-    private let sortFilterChipsView = StarMapSearchSortFilterChipsView()
+    private let sortFilterChipsView = SortFilterChipsView()
     private let sortFilterChipsProvider = StarMapSearchSortFilterChipsProvider()
     
     private var searchState = StarMapSearchState()

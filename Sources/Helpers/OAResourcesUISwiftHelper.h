@@ -20,8 +20,8 @@ typedef void (^OADownloadTaskCallback)(id<OADownloadTask> task);
 
 typedef NS_ENUM(NSInteger, EOAOAResourceSwiftItemType) {
     EOAOAResourceSwiftItemTypeUnknown = -1,
-    EOAOAResourceSwiftItemTypeMapRegion = 0,
-    EOAOAResourceSwiftItemTypeDeprecatedMap,
+    EOAOAResourceSwiftItemTypeDeprecatedMap = 0,
+    EOAOAResourceSwiftItemTypeMapRegion,
     EOAOAResourceSwiftItemTypeRoadMapRegion,
     EOAOAResourceSwiftItemTypeSrtmMapRegion,
     EOAOAResourceSwiftItemTypeDepthContourRegion,

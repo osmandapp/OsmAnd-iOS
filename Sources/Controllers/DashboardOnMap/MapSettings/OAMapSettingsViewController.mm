@@ -20,7 +20,6 @@
 #import "OAMapSettingsCategoryScreen.h"
 #import "OAMapSettingsParameterScreen.h"
 #import "OAMapSettingsSettingScreen.h"
-#import "OAMapSettingsPOIScreen.h"
 #import "OAMapSettingsOverlayUnderlayScreen.h"
 #import "OAMapSettingsLanguageScreen.h"
 #import "OAMapSettingsMapillaryScreen.h"
@@ -111,10 +110,6 @@
         case EMapSettingsScreenMain:
             if (!self.screenObj)
                 self.screenObj = [[OAMapSettingsMainScreen alloc] initWithTable:self.tableView viewController:self];
-            break;
-        case EMapSettingsScreenPOI:
-            if (!self.screenObj)
-                self.screenObj = [[OAMapSettingsPOIScreen alloc] initWithTable:self.tableView viewController:self];
             break;
         case EMapSettingsScreenMapType:
             if (!self.screenObj)

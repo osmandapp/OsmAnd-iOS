@@ -1146,6 +1146,11 @@ const static NSArray<NSNumber *> *compareStepValues = @[@(EOATopVisible),
     }
     return radius;
 }
+
+- (BOOL) isSpatialSearchRadius:(OASearchPhrase *)phrase
+{
+    return NO;
+}
     
 - (OAPOIBaseType *) getUnselectedPoiType
 {

@@ -205,6 +205,8 @@
     [self deinitProviders];
     
     OAMapRendererEnvironment *env = self.mapViewController.mapRendererEnv;
+    if (!env || !env.mapPrimitiviser)
+        return;
 
     NSDate *roundedDate = [OAWeatherHelper roundForecastTimeToHour:date];
     int64_t dateTime = roundedDate.timeIntervalSince1970 * 1000;

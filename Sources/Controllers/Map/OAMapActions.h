@@ -28,6 +28,7 @@
 
 - (void)setGPXRouteParams:(OASGpxDataItem *)result;
 - (void)setGPXRouteParamsWithDocument:(OASGpxFile *)doc path:(NSString *)path;
+- (OASGpxFile *)getGpxFileByTrackItem:(OASTrackItem *)trackItem;
 
 - (void)navigate:(OATargetPoint *)targetPoint;
 - (void)recalculateRoute;

@@ -288,7 +288,7 @@ final class PlaceDetailsViewController: OAPOIViewController {
         if targetPoint.title?.isEmpty ?? true {
             targetPoint.title = amenity.nameLocalized ?? amenity.name
         }
-        targetPoint.icon = amenity.type?.icon()
+        targetPoint.icon = amenity.icon()
 
         mapPanel.update(targetPoint)
     }

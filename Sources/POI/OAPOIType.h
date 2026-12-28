@@ -34,6 +34,9 @@
 
 @property (nonatomic) OAPOIBaseType *parentType;
 @property (nonatomic) OAPOIType *referenceType;
+/** Tags whose value picks the icon of the POI (`icon_tag` in poi_types.xml), e.g. religion for place_of_worship. */
+@property (nonatomic) NSArray<NSString *> *iconTags;
+@property (nonatomic) NSArray<NSDictionary<NSString *, NSString *> *> *iconConditions;
 
 @property (weak, nonatomic) OAPOI *parent;
 @property (nonatomic) NSString *poiAdditionalCategoryLocalized;

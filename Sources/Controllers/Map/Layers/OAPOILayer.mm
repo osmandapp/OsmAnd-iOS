@@ -1737,7 +1737,7 @@ static QuadRect *OAExpandedVisibleQuadRect(const OsmAnd::AreaI& visibleBBox31, c
         NSString *name = [OAPOIViewController getNameStr:poi name:localizedName];
         targetPoint.location = CLLocationCoordinate2DMake(poi.latitude, poi.longitude);
         targetPoint.title = !NSStringIsEmpty(name) ? name : localizedName;
-        targetPoint.icon = [poi.type icon];
+        targetPoint.icon = [poi icon];
         
         targetPoint.values = poi.values;
         targetPoint.localizedNames = poi.localizedNames;

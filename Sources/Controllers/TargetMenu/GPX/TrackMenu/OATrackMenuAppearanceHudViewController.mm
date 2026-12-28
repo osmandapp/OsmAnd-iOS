@@ -1783,6 +1783,8 @@ static const NSInteger kColorsSection = 1;
             // update data in file on disk
             OASGpxFile *gpxFile = [OASGpxUtilities.shared loadGpxFileFile:file];
             [self configureGPXWith:gpxFile];
+            if (previewLineStyle)
+                [gpxFile setLineStyleTypeLineStyleType:previewLineStyle.typeName];
             [OASGpxUtilities.shared writeGpxFileFile:file gpxFile:gpxFile];
         }
         
@@ -1811,10 +1813,6 @@ static const NSInteger kColorsSection = 1;
     }
     
     [gpxFile setShowArrowsShowArrows:self.gpx.showArrows];
-    if ([self.gpx.dataItem hasParameterParameter:OASGpxParameter.lineStyle])
-    {
-        [gpxFile setLineStyleTypeLineStyleType:[self gpxLineStyle].typeName];
-    }
     [gpxFile setShowStartFinishShowStartFinish:self.gpx.showStartFinish];
     // setVerticalExaggerationScale -> setAdditionalExaggerationAdditionalExaggeration (SharedLib)
     [gpxFile setAdditionalExaggerationAdditionalExaggeration:self.gpx.verticalExaggerationScale];

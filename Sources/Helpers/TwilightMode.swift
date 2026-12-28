@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import OsmAndShared
 
 @objc enum TwilightMode: Int32, CaseIterable {
 
@@ -14,12 +15,12 @@ import Foundation
     case nautical
     case astronomical
 
-    var zenith: Double {
+    var sunTwilight: SunTwilight {
         switch self {
-        case .sunriseSunset: OASunriseSunsetDefaultZenith
-        case .civil: 96
-        case .nautical: 102
-        case .astronomical: 108
+        case .sunriseSunset: .sunriseSunset
+        case .civil: .civil
+        case .nautical: .nautical
+        case .astronomical: .astronomical
         }
     }
 
@@ -89,8 +90,8 @@ final class TwilightModeWrapper: NSObject {
         mode(forValue: value).title
     }
 
-    static func zenith(forValue value: Int32) -> Double {
-        mode(forValue: value).zenith
+    static func sunTwilight(forValue value: Int32) -> SunTwilight {
+        mode(forValue: value).sunTwilight
     }
 
     static func dawnTitle(forValue value: Int32) -> String {

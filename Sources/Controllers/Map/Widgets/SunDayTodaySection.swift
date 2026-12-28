@@ -75,7 +75,7 @@ final class SunDayTodaySection: NSObject {
     }
 
     private static func durationString(_ duration: TimeInterval) -> String {
-        let minutes = Int(duration / 60)
+        let minutes = Int((duration / 60).rounded())
         let value = String(format: "%02d:%02d", minutes / 60, minutes % 60)
         return String(format: localizedString("ltr_or_rtl_combine_via_space"), value, localizedString("int_hour"))
     }

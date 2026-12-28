@@ -8,7 +8,6 @@
 
 #import "OASunriseSunsetWidget.h"
 #import "OASunriseSunsetWidgetState.h"
-#import "SunriseSunset.h"
 #import "OAOsmAndFormatter.h"
 #import "Localization.h"
 #import "OsmAndApp.h"
@@ -16,6 +15,7 @@
 #import "OAApplicationMode.h"
 #import "OsmAnd_Maps-Swift.h"
 #import "OAResourcesUIHelper.h"
+#import <OsmAndShared/OsmAndShared.h>
 
 static const NSTimeInterval updateInterval = 60;
 static const double locationChangeAccuracy = 0.0001;
@@ -417,13 +417,13 @@ static const double locationChangeAccuracy = 0.0001;
 - (NSTimeInterval)getNextTime
 {
     NSDate *now = [NSDate date];
-    double zenith = [TwilightModeWrapper zenithForValue:[self twilightValue]];
+    int twilight = [self twilightValue];
     EOASunPositionMode sunPositionMode = (EOASunPositionMode)[[_state getSunPositionPreference] get];
-    BOOL nextSunrise = [self isNextEventSunrise:sunPositionMode zenith:zenith date:now];
+    BOOL nextSunrise = [self isNextEventSunrise:sunPositionMode twilight:twilight date:now];
     if (OAWidgetType.sunPosition == [_state widgetType] && sunPositionMode == EOASunPositionModeSunPositionMode)
         _state.lastIsDayTime = !nextSunrise;
     
-    NSDate *nextTimeDate = [self nextEventDate:nextSunrise zenith:zenith after:now];
+    NSDate *nextTimeDate = [self nextEventDate:nextSunrise twilight:twilight after:now];
     _cachedNextTime = nextTimeDate ? nextTimeDate.timeIntervalSince1970 : 0;
     return _cachedNextTime;
 }
@@ -432,35 +432,38 @@ static const double locationChangeAccuracy = 0.0001;
 {
     [self updateCachedLocation];
     NSDate *now = [NSDate date];
-    double zenith = [TwilightModeWrapper zenithForValue:twilight];
-    return [self nextEventDate:[self isNextEventSunrise:sunPositionMode zenith:zenith date:now] zenith:zenith after:now];
+    return [self nextEventDate:[self isNextEventSunrise:sunPositionMode twilight:twilight date:now] twilight:twilight after:now];
 }
 
-- (BOOL)isNextEventSunrise:(EOASunPositionMode)sunPositionMode zenith:(double)zenith date:(NSDate *)date
+- (BOOL)isNextEventSunrise:(EOASunPositionMode)sunPositionMode twilight:(int)twilight date:(NSDate *)date
 {
     OAWidgetType *type = [_state widgetType];
     if (OAWidgetType.sunset == type || (OAWidgetType.sunPosition == type && sunPositionMode == EOASunPositionModeSunsetMode))
         return NO;
     if (OAWidgetType.sunPosition == type && sunPositionMode == EOASunPositionModeSunPositionMode)
-        return ![[self createSunriseSunset:date zenith:zenith] isDaytime];
+        return ![[self sunEventsCalculator] isSunAboveTwilight:[TwilightModeWrapper sunTwilightForValue:twilight] time:[self millisFromDate:date]];
     return YES;
 }
 
-- (nullable NSDate *)nextEventDate:(BOOL)sunrise zenith:(double)zenith after:(NSDate *)date
+- (nullable NSDate *)nextEventDate:(BOOL)sunrise twilight:(int)twilight after:(NSDate *)date
 {
-    double latitude = _cachedCenterLatLon.latitude;
-    double longitude = _cachedCenterLatLon.longitude < 0 ? 360 + _cachedCenterLatLon.longitude : _cachedCenterLatLon.longitude;
-    NSTimeZone *timeZone = [NSTimeZone localTimeZone];
-    return sunrise
-        ? [SunriseSunset nextSunriseAfter:date latitude:latitude longitude:longitude timeZone:timeZone zenith:zenith]
-        : [SunriseSunset nextSunsetAfter:date latitude:latitude longitude:longitude timeZone:timeZone zenith:zenith];
+    OASSunEventsCalculator *calculator = [self sunEventsCalculator];
+    OASSunTwilight *sunTwilight = [TwilightModeWrapper sunTwilightForValue:twilight];
+    int64_t after = [self millisFromDate:date];
+    OASLong *time = sunrise
+        ? [calculator getNextDawnTwilight:sunTwilight after:after]
+        : [calculator getNextDuskTwilight:sunTwilight after:after];
+    return time ? [NSDate dateWithTimeIntervalSince1970:time.longLongValue / 1000.0] : nil;
 }
 
-- (SunriseSunset *) createSunriseSunset:(NSDate *)date zenith:(double)zenith
+- (OASSunEventsCalculator *)sunEventsCalculator
 {
-    double longitude = _cachedCenterLatLon.longitude;
-    SunriseSunset *sunriseSunset = [[SunriseSunset alloc] initWithLatitude:_cachedCenterLatLon.latitude longitude:longitude < 0 ? 360 + longitude : longitude dateInputIn:date tzIn:[NSTimeZone localTimeZone] zenith:zenith];
-    return sunriseSunset;
+    return [[OASSunEventsCalculator alloc] initWithLatitude:_cachedCenterLatLon.latitude longitude:_cachedCenterLatLon.longitude];
+}
+
+- (int64_t)millisFromDate:(NSDate *)date
+{
+    return (int64_t) (date.timeIntervalSince1970 * 1000);
 }
 
 - (NSString *) formatTimeLeft:(NSTimeInterval)timeLeft

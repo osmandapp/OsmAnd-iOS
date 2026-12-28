@@ -6,6 +6,21 @@ import XCTest
 
 @MainActor
 final class RouteChartLegendSelectionTests: XCTestCase {
+    private final class SelectionDelegate: NSObject, ChartViewDelegate {
+        let synchronizer = RouteChartSynchronizer()
+        var clearCount = 0
+
+        func chartValueSelected(_ chartView: ChartViewBase, entry: ChartDataEntry, highlight: Highlight) {
+            guard let primary = chartView as? ElevationChart else { return }
+            synchronizer.syncHighlight(highlight, sourceChart: primary)
+        }
+
+        func chartValueNothingSelected(_ chartView: ChartViewBase) {
+            clearCount += 1
+            synchronizer.clearSynchronizedHighlights()
+        }
+    }
+
     private final class FailingBarHighlighter: HorizontalBarHighlighter {
         var failsLookup = false
 
@@ -70,11 +85,11 @@ final class RouteChartLegendSelectionTests: XCTestCase {
     private final class SelectionPanGestureRecognizer: UIPanGestureRecognizer {
         var panLocation = CGPoint.zero
         var selectionAction: Selector?
-        var isSendingPan = false
+        var panState: UIGestureRecognizer.State?
         weak var selectionTarget: NSObject?
 
         override var state: UIGestureRecognizer.State {
-            get { isSendingPan ? .changed : super.state }
+            get { panState ?? super.state }
             set { super.state = newValue }
         }
 
@@ -98,11 +113,11 @@ final class RouteChartLegendSelectionTests: XCTestCase {
             panLocation
         }
 
-        func sendPan() throws {
+        func sendPan(_ state: UIGestureRecognizer.State = .changed) throws {
             let target = try XCTUnwrap(selectionTarget)
             let action = try XCTUnwrap(selectionAction)
-            isSendingPan = true
-            defer { isSendingPan = false }
+            panState = state
+            defer { panState = nil }
             target.perform(action, with: self)
         }
     }
@@ -188,6 +203,152 @@ final class RouteChartLegendSelectionTests: XCTestCase {
         XCTAssertTrue(distance.font.fontDescriptor.symbolicTraits.contains(.traitBold))
         XCTAssertEqual(label.font, regularFont)
         XCTAssertFalse(label.accessibilityTraits.contains(.selected))
+    }
+
+    func testTapAtDragEndClearsAllChartsAndAllowsReselection() throws {
+        let synchronizer = RouteChartSynchronizer()
+        let surface = makeChart(names: ["gravel", "asphalt"])
+        let roads = makeChart(names: ["street", "footway"])
+        let tap = SelectionTapGestureRecognizer()
+        let pan = SelectionPanGestureRecognizer()
+        surface.addGestureRecognizer(tap)
+        surface.addGestureRecognizer(pan)
+        synchronizer.registerBarChart(surface)
+        synchronizer.registerBarChart(roads)
+        let asphalt = makeLegend("Asphalt")
+        let footway = UILabel()
+        synchronizer.registerLegendItem(asphalt, propertyName: "asphalt", chart: surface)
+        synchronizer.registerLegendLabel(footway, propertyName: "footway", chart: roads)
+
+        for distance in [50.0, 150, 165] {
+            pan.panLocation = surface.pixelForValues(x: distance, y: 0, axis: .left)
+            try pan.sendPan()
+        }
+        XCTAssertTrue(asphalt.isSelected)
+        XCTAssertTrue(footway.accessibilityTraits.contains(.selected))
+        tap.tapLocation = pan.panLocation
+        try tap.sendTap()
+        for chart in [surface, roads] {
+            XCTAssertTrue(chart.highlighted.isEmpty)
+            XCTAssertNil(chart.lastHighlighted)
+        }
+        XCTAssertFalse(asphalt.isSelected)
+        XCTAssertFalse(footway.accessibilityTraits.contains(.selected))
+        try tap.sendTap()
+        XCTAssertTrue(asphalt.isSelected)
+        tap.tapLocation = surface.pixelForValues(x: 125, y: 0, axis: .left)
+        try tap.sendTap()
+        XCTAssertTrue(asphalt.isSelected)
+        XCTAssertEqual(try XCTUnwrap(roads.lastHighlighted).drawX, tap.tapLocation.x, accuracy: 0.01)
+        tap.tapLocation = surface.pixelForValues(x: 99.5, y: 0, axis: .left)
+        try tap.sendTap()
+        XCTAssertFalse(asphalt.isSelected)
+        tap.tapLocation = surface.pixelForValues(x: 100.5, y: 0, axis: .left)
+        try tap.sendTap()
+        XCTAssertTrue(asphalt.isSelected)
+    }
+
+    func testReleaseTapClearsSnappedElevationWithoutClearingDuringDrag() throws {
+        let delegate = SelectionDelegate()
+        let synchronizer = delegate.synchronizer
+        let primary = ElevationChart(frame: CGRect(x: 0, y: 0, width: 360, height: 120))
+        let entries = [0.0, 60, 140, 200].map { ChartDataEntry(x: $0, y: 10) }
+        let dataSet = GpxUIHelper.OrderedLineDataSet(entries: entries,
+                                                     label: "",
+                                                     dataSetType: .altitude,
+                                                     dataSetAxisType: .distance,
+                                                     leftAxis: true)
+        primary.data = LineChartData(dataSet: dataSet)
+        primary.delegate = delegate
+        synchronizer.setPrimaryChart(primary)
+        let surface = makeChart(names: ["gravel", "asphalt"])
+        let tap = SelectionTapGestureRecognizer()
+        let pan = SelectionPanGestureRecognizer()
+        surface.addGestureRecognizer(tap)
+        surface.addGestureRecognizer(pan)
+        synchronizer.registerBarChart(surface)
+        let asphalt = makeLegend("Asphalt")
+        synchronizer.registerLegendItem(asphalt, propertyName: "asphalt", chart: surface)
+        for distance in [120.0, 80] {
+            pan.panLocation = surface.pixelForValues(x: 200 - distance, y: 0, axis: .left)
+            try pan.sendPan()
+            pan.panLocation = surface.pixelForValues(x: distance, y: 0, axis: .left)
+            try pan.sendPan(.ended)
+            XCTAssertEqual(try XCTUnwrap(primary.lastHighlighted).x, distance > 100 ? 140 : 60)
+            XCTAssertEqual(asphalt.isSelected, distance > 100)
+            tap.tapLocation = pan.panLocation
+            try tap.sendTap()
+            XCTAssertTrue(surface.highlighted.isEmpty)
+            XCTAssertTrue(primary.highlighted.isEmpty)
+            XCTAssertFalse(asphalt.isSelected)
+        }
+        XCTAssertEqual(delegate.clearCount, 2)
+    }
+
+    func testSparseElevationGapPreservesTouchedDistanceAcrossChartsAndCellReuse() throws {
+        let settings = OAAppSettings.sharedManager()
+        let previousMetricSystem = settings.metricSystem.get()
+        settings.metricSystem.set(.KILOMETERS_AND_METERS)
+        defer { settings.metricSystem.set(previousMetricSystem) }
+        let analysis = GpxTrackAnalysis()
+        analysis.setHasData(tag: GpxUtilities.shared.POINT_ELEVATION, hasData: true)
+        for index in 0...3 {
+            let point = PointAttributes(distance: index == 0 ? 0 : 100, timeDiff: 1, firstPoint: index == 2, lastPoint: index == 1)
+            point.elevation = Float(10 + index)
+            analysis.pointAttributes.add(point)
+        }
+        analysis.totalDistance = 300
+        let primary = ElevationChart(frame: CGRect(x: 0, y: 0, width: 360, height: 120))
+        GpxUIHelper.refreshRouteLineChart(chartView: primary, analysis: analysis, firstType: .altitude, secondType: .none, axisType: .distance)
+        let delegate = SelectionDelegate()
+        primary.delegate = delegate
+        let synchronizer = delegate.synchronizer
+        let chart = makeChart(names: ["street", nil, "footway"])
+        let tap = SelectionTapGestureRecognizer()
+        chart.addGestureRecognizer(tap)
+        synchronizer.registerBarChart(chart)
+        let street = makeLegend("Street")
+        let footway = makeLegend("Footway")
+        synchronizer.registerLegendItem(street, propertyName: "street", chart: chart)
+        synchronizer.registerLegendItem(footway, propertyName: "footway", chart: chart)
+        synchronizer.setPrimaryChart(primary)
+        var state: TrackChartState?
+        synchronizer.onChartStateChanged = { state = $0 }
+
+        for distance in [125.0, 175] {
+            synchronizer.syncHighlight(Highlight(x: 100, y: 11, dataSetIndex: 0), sourceChart: primary)
+            XCTAssertTrue(street.isSelected)
+            let point = primary.pixelForValues(x: distance, y: 11, axis: .left)
+            let highlight = try XCTUnwrap(primary.getHighlightByTouchPoint(point))
+            primary.highlightValue(highlight, callDelegate: true)
+            XCTAssertEqual(try XCTUnwrap(state).selectedX, distance, accuracy: 0.001)
+            let renderer = UIGraphicsImageRenderer(size: primary.bounds.size)
+            _ = renderer.image { context in
+                primary.renderer?.drawHighlighted(context: context.cgContext, indices: primary.highlighted)
+            }
+            XCTAssertEqual(try XCTUnwrap(primary.highlighted.first).drawX, point.x, accuracy: 0.01)
+            XCTAssertFalse(street.isSelected)
+            XCTAssertFalse(footway.isSelected)
+            for isVisible in [true, false] {
+                if !isVisible {
+                    synchronizer.unregisterPrimaryChart(primary)
+                }
+                synchronizer.clearSynchronizedHighlights()
+                tap.tapLocation = chart.pixelForValues(x: distance, y: 0, axis: .left)
+                try tap.sendTap()
+                XCTAssertEqual(try XCTUnwrap(state).selectedX, distance, accuracy: 0.001)
+                XCTAssertFalse(street.isSelected)
+                XCTAssertFalse(footway.isSelected)
+                synchronizer.setPrimaryChart(primary)
+                XCTAssertEqual(try XCTUnwrap(primary.lastHighlighted).x, distance, accuracy: 0.001)
+                try tap.sendTap()
+                XCTAssertNil(state)
+                XCTAssertTrue(primary.highlighted.isEmpty)
+            }
+        }
+        XCTAssertEqual(delegate.clearCount, 4)
+        synchronizer.syncHighlight(Highlight(x: 200, y: 12, dataSetIndex: 0), sourceChart: primary)
+        XCTAssertTrue(footway.isSelected)
     }
 
     func testGapClearsLegendAndFollowingStackUsesItsOwnAttribute() {

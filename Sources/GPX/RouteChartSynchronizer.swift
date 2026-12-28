@@ -58,12 +58,13 @@ final class RouteChartSynchronizer: NSObject {
     }
 
     private static let maxHighlightDistance: CGFloat = 10_000
+    private static let repeatTapTolerance: CGFloat = 4
     private static let stackBoundaryTolerance = 1e-9
 
     @nonobjc var onChartStateChanged: ((TrackChartState?) -> Void)?
 
     private let barCharts = NSHashTable<HorizontalBarChartView>.weakObjects()
-    private var primarySelectionDataSet: ChartDataSetProtocol?
+    private var primarySelectionDataSet: GpxUIHelper.OrderedLineDataSet?
     private var primaryXAxisType: GPXDataSetAxisType?
     private var primaryXAxisRange: ClosedRange<Double>?
     private var primaryXAxisDivisor: Double?
@@ -71,6 +72,7 @@ final class RouteChartSynchronizer: NSObject {
     private var legendBindings = [LegendBinding]()
     private var selectedProgress: Double?
     private var selectedXAxisValue: Double?
+    private var lastBarTouchProgress: Double?
     private var visibleProgressRange: ClosedRange<Double>?
     private var visibleXAxisRange: ClosedRange<Double>?
     private weak var primaryChart: ElevationChart?
@@ -117,6 +119,7 @@ final class RouteChartSynchronizer: NSObject {
         let dataSet = chart.lineData?.dataSets.first as? GpxUIHelper.OrderedLineDataSet
         let xAxisType = dataSet?.getDataSetAxisType()
         if primaryXAxisType != nil, primaryXAxisType != xAxisType {
+            lastBarTouchProgress = nil
             selectedXAxisValue = nil
             visibleXAxisRange = nil
         }
@@ -200,6 +203,7 @@ final class RouteChartSynchronizer: NSObject {
 
     func syncHighlight(_ highlight: Highlight, sourceChart: BarLineChartViewBase) {
         guard updateSelection(atValue: highlight.x, in: sourceChart) else { return }
+        lastBarTouchProgress = nil
         applySelectionToPrimaryChart(callDelegate: false)
         sourceChart.lastHighlighted = highlight
         applySelectionToBarCharts()
@@ -207,6 +211,7 @@ final class RouteChartSynchronizer: NSObject {
     }
 
     func syncViewPort(from sourceChart: BarLineChartViewBase) {
+        lastBarTouchProgress = nil
         let targetCharts = synchronizedCharts.filter { $0 !== sourceChart }
         if usesDistanceXAxis {
             guard let visibleRange = visibleRange(in: sourceChart) else { return }
@@ -229,6 +234,7 @@ final class RouteChartSynchronizer: NSObject {
     }
 
     func clearSynchronizedHighlights() {
+        lastBarTouchProgress = nil
         selectedProgress = nil
         selectedXAxisValue = nil
         if let primaryChart {
@@ -239,6 +245,7 @@ final class RouteChartSynchronizer: NSObject {
     }
 
     func reset() {
+        lastBarTouchProgress = nil
         selectedProgress = nil
         selectedXAxisValue = nil
         visibleProgressRange = nil
@@ -304,8 +311,10 @@ final class RouteChartSynchronizer: NSObject {
 
     private func selectPrimaryChart(atX touchX: CGFloat, sourceChart: BarLineChartViewBase) {
         guard updateSelection(atX: touchX, in: sourceChart) else { return }
+        let touchProgress = selectedProgress
         resolveSelectionWithoutPrimaryChart()
         let notifiedDelegate = applySelectionToPrimaryChart(callDelegate: true)
+        lastBarTouchProgress = touchProgress
         applySelectionToBarCharts()
         if !notifiedDelegate {
             notifyStateChanged()
@@ -417,6 +426,7 @@ final class RouteChartSynchronizer: NSObject {
               let primaryXAxisRange,
               let dataSet = primarySelectionDataSet,
               dataSet.isHighlightEnabled,
+              !dataSet.isInsideSegmentGap(at: selectedXAxisValue),
               let entry = dataSet.entryForXValue(selectedXAxisValue, closestToY: .nan, rounding: .closest),
               entry.x.isFinite else { return }
         self.selectedXAxisValue = entry.x
@@ -546,14 +556,37 @@ final class RouteChartSynchronizer: NSObject {
         onChartStateChanged?(state)
     }
 
+    private func isRepeatTap(at position: CGFloat, in chart: HorizontalBarChartView) -> Bool {
+        let repeatTapTolerance = Self.repeatTapTolerance
+        guard let cursor = touchX(in: chart), let highlight = chart.lastHighlighted else { return false }
+        let point = CGPoint(x: position, y: 1)
+        guard let tapped = chart.getHighlightByTouchPoint(point) else { return false }
+        if abs(position - cursor) <= repeatTapTolerance, tapped.stackIndex == highlight.stackIndex {
+            return true
+        }
+        guard let lastBarTouchProgress, let range = horizontalRange(for: chart) else { return false }
+        let previousValue = value(for: lastBarTouchProgress, in: range)
+        let previousPosition = chart.pixelForValues(x: previousValue, y: 0, axis: .left).x
+        return abs(position - previousPosition) <= repeatTapTolerance
+            && chart.getHighlightByTouchPoint(CGPoint(x: previousPosition, y: 1))?.stackIndex == tapped.stackIndex
+    }
+
     @objc private func onBarChartTap(_ recognizer: UITapGestureRecognizer) {
         guard recognizer.state == .ended,
               let chart = recognizer.view as? HorizontalBarChartView else { return }
-        selectPrimaryChart(atX: recognizer.location(in: chart).x, sourceChart: chart)
+        let position = recognizer.location(in: chart).x
+        if isRepeatTap(at: position, in: chart) {
+            primaryChart?.highlightValue(nil, callDelegate: true)
+            if selectedProgress != nil {
+                clearSynchronizedHighlights()
+            }
+            return
+        }
+        selectPrimaryChart(atX: position, sourceChart: chart)
     }
 
     @objc private func onBarChartPan(_ recognizer: UIPanGestureRecognizer) {
-        guard recognizer.state == .changed,
+        guard recognizer.state == .changed || recognizer.state == .ended,
               let chart = recognizer.view as? HorizontalBarChartView,
               chart.isFullyZoomedOut else { return }
         selectPrimaryChart(atX: recognizer.location(in: chart).x, sourceChart: chart)

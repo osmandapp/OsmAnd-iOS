@@ -19,6 +19,8 @@
 #import "OAQuickSearchMoreListItem.h"
 #import "OsmAndSharedWrapper.h"
 #import "OsmAndApp.h"
+#import "OALocationServices.h"
+#import "OAOsmAndFormatter.h"
 #import "Localization.h"
 #import "OsmAnd_Maps-Swift.h"
 
@@ -152,6 +154,13 @@ static UIView *visibleDescendant(UIView *view, BOOL (^matches)(UIView *))
     return nil;
 }
 
+static CLLocation *hintTestMyLocation;
+
+static CLLocation *hintTestLastKnownLocation(id object, SEL selector)
+{
+    return hintTestMyLocation;
+}
+
 @interface OASpatialSearchPresentationTest : XCTestCase
 @property (nonatomic) OASpatialPresentationTestCore *core;
 @property (nonatomic) OASearchPhrase *phrase;
@@ -283,7 +292,7 @@ static UIView *visibleDescendant(UIView *view, BOOL (^matches)(UIView *))
     moreIndex = [NSIndexPath indexPathForRow:2 inSection:0];
     more = [table itemAtIndexPath:moreIndex];
     XCTAssertTrue([more isKindOfClass:OAQuickSearchMoreListItem.class]);
-    XCTAssertEqualObjects(more.getName, OALocalizedString(@"search_POI_level_btn"));
+    XCTAssertEqualObjects(more.getName, OALocalizedString(@"increase_search_radius"));
     [table tableView:table.tableView didSelectRowAtIndexPath:moreIndex];
     XCTAssertEqual(self.core.searchCount, 1u);
     XCTAssertNil(helper.getResultCollection, @"a wider spatial search replaces the previous collection");
@@ -320,11 +329,157 @@ static UIView *visibleDescendant(UIView *view, BOOL (^matches)(UIView *))
     OASearchResultCollection *collection = [[OASearchResultCollection alloc] initWithPhrase:self.phrase];
     [helper setResultCollection:collection];
     XCTAssertFalse(collection.isSkipSorting);
+    self.core.canExpandRadius = YES;
     [self.core updateSettings:[self.core.getSearchSettings setRadiusLevel:1]];
     [controller increaseSearchRadius];
     XCTAssertEqual(self.core.searchCount, 1u);
     XCTAssertEqual(helper.getResultCollection, collection);
     XCTAssertEqual([self.core.getSearchSettings getRadiusLevel], 2);
+}
+
+- (void)testRadiusLimitRepeatsTheSearchAtTheCurrentLevel
+{
+    OAQuickSearchHelper *helper;
+    QuickSearchViewController *controller = loadSearchScreen(self.core, &helper);
+    [helper setResultCollection:[[OASearchResultCollection alloc] initWithPhrase:self.phrase]];
+    [self.core updateSettings:[self.core.getSearchSettings setRadiusLevel:3]];
+    [controller increaseSearchRadius];
+    XCTAssertEqual(self.core.searchCount, 1u);
+    XCTAssertEqual([self.core.getSearchSettings getRadiusLevel], 3, @"the engine cannot expand past its last level");
+}
+
+- (void)testHomeAndWorkSearchLeaveTracksOut
+{
+    OASearchResult *place = [self result:@"place" level:0];
+    OASSearchResult *sharedTrack = [[OASSearchResult alloc] initWithSp:((OASharedSearchPhrase *)self.phrase).shared];
+    sharedTrack.localeName = @"track";
+    sharedTrack.objectType = OASObjectType.gpxTrack;
+    sharedTrack.location = [[OASKLatLon alloc] initWithLatitude:53.55 longitude:10.005];
+    OASearchResult *track = [OASearchResult resultOfShared:sharedTrack phrase:self.phrase];
+    XCTAssertEqual(track.objectType, EOAObjectTypeGpxTrack);
+
+    OAQuickSearchHelper *helper;
+    QuickSearchViewController *controller = loadSearchScreen(self.core, &helper);
+    OAQuickSearchTableController *table = controller.tableController;
+    transitionSearchScreen(controller, YES);
+    OASearchResultCollection *collection = [self spatialCollection:@[place, track]];
+    [helper setResultCollection:collection];
+    for (NSNumber *searchType in @[@(HOME), @(WORK)])
+    {
+        controller.searchType = DESTINATION;
+        [controller updateSearchResult:collection append:NO];
+        XCTAssertEqual(waitForSearchResults(table, collection.getVisibleSpatialSearchResults), XCTWaiterResultCompleted);
+        XCTAssertTrue([searchTableResults(table) containsObject:track]);
+
+        controller.searchType = (OAQuickSearchType)searchType.integerValue;
+        XCTAssertEqualObjects(searchTableResults(table), @[place], @"switching to Home or Work drops shown tracks at once");
+    }
+
+    controller.searchType = DESTINATION;
+    [helper setResultCollection:[self spatialCollection:@[track]]];
+    XCTAssertFalse(controller.isResultEmpty);
+    controller.searchType = HOME;
+    XCTAssertTrue(controller.isResultEmpty, @"tracks alone leave Home search empty");
+}
+
+- (void)testRestartSearchSurvivesReopeningAtTheRadiusLimit
+{
+    OAQuickSearchHelper *helper;
+    QuickSearchViewController *controller = loadSearchScreen(self.core, &helper);
+    controller.searchQuery = @"restaurant ";
+    transitionSearchScreen(controller, YES);
+    XCTAssertEqual(self.core.searchCount, 1u);
+    OAQuickSearchTableController *table = controller.tableController;
+    OASearchResult *place = [self result:@"place" level:0];
+    OASearchResultCollection *collection = [self spatialCollection:@[place]];
+    [helper setResultCollection:collection];
+    [self.core updateSettings:[self.core.getSearchSettings setRadiusLevel:3]];
+    [controller updateSearchResult:collection append:NO];
+    XCTAssertEqual(waitForSearchResults(table, @[place]), XCTWaiterResultCompleted);
+
+    NSIndexPath *moreIndex = [NSIndexPath indexPathForRow:1 inSection:0];
+    for (NSInteger reopen = 0; reopen < 2; reopen++)
+    {
+        OAQuickSearchListItem *previousItem = [table itemAtIndexPath:moreIndex];
+        transitionSearchScreen(controller, NO);
+        transitionSearchScreen(controller, YES);
+        XCTNSPredicateExpectation *restartShown = [[XCTNSPredicateExpectation alloc] initWithPredicate:
+            [NSPredicate predicateWithBlock:^BOOL(id object, NSDictionary *bindings) {
+                OAQuickSearchListItem *currentItem = [table itemAtIndexPath:moreIndex];
+                return currentItem != previousItem && [currentItem.getName isEqualToString:OALocalizedString(@"restart_search")];
+            }] object:nil];
+        XCTAssertEqual([XCTWaiter waitForExpectations:@[restartShown] timeout:5], XCTWaiterResultCompleted, @"reopen %ld keeps Restart search", (long)reopen + 1);
+    }
+    XCTAssertEqual(self.core.searchCount, 1u, @"reopening does not start a new search");
+
+    [table tableView:table.tableView didSelectRowAtIndexPath:moreIndex];
+    XCTAssertEqual(self.core.searchCount, 2u);
+    XCTAssertEqualObjects(self.core.lastSearchText, @"restaurant ");
+    XCTAssertEqual([self.core.getSearchSettings getRadiusLevel], 3, @"Restart search keeps the radius");
+}
+
+- (void)testClearingTheQueryDropsShownResults
+{
+    OAQuickSearchHelper *helper;
+    QuickSearchViewController *controller = loadSearchScreen(self.core, &helper);
+    controller.searchQuery = @"restaurant ";
+    transitionSearchScreen(controller, YES);
+    OAQuickSearchTableController *table = controller.tableController;
+    OASearchResult *place = [self result:@"place" level:0];
+    OASearchResultCollection *collection = [self spatialCollection:@[place]];
+    [helper setResultCollection:collection];
+    [controller updateSearchResult:collection append:NO];
+    XCTAssertEqual(waitForSearchResults(table, @[place]), XCTWaiterResultCompleted);
+
+    UISearchController *searchController = controller.navigationItem.searchController;
+    searchController.searchBar.text = @"";
+    [(id<UISearchResultsUpdating>)controller updateSearchResultsForSearchController:searchController];
+    XCTAssertEqualObjects(searchTableResults(table), @[], @"a later search type must not reveal rows of a cleared query");
+    XCTAssertNil([helper getResultCollection], @"reopening search must not restore results of a cleared query");
+}
+
+- (void)testSearchBarHintMatchesAndroid
+{
+    QuickSearchViewController *controller = loadSearchScreen(self.core, nil);
+    UISearchBar *searchBar = controller.navigationItem.searchController.searchBar;
+    Method method = class_getInstanceMethod(OALocationServices.class, @selector(lastKnownLocation));
+    IMP original = method_setImplementation(method, (IMP)hintTestLastKnownLocation);
+    @try
+    {
+        hintTestMyLocation = [[CLLocation alloc] initWithLatitude:53.55 longitude:10.0];
+        transitionSearchScreen(controller, YES);
+        XCTAssertEqualObjects(searchBar.placeholder, OALocalizedString(@"search_poi_category_hint"));
+
+        CLLocation *mapCenter = [[CLLocation alloc] initWithLatitude:53.65 longitude:10.0];
+        controller.searchNearMapCenter = YES;
+        controller.searchLocation = mapCenter.coordinate;
+        transitionSearchScreen(controller, NO);
+        transitionSearchScreen(controller, YES);
+        NSString *distance = [OAOsmAndFormatter getFormattedDistance:[hintTestMyLocation distanceFromLocation:mapCenter]];
+        NSString *distanceHint = [NSString stringWithFormat:OALocalizedString(@"dist_away_from_my_location"), distance];
+        XCTAssertEqualObjects(searchBar.placeholder, distanceHint);
+
+        UISearchController *searchController = controller.navigationItem.searchController;
+        searchBar.text = @"cafe";
+        [(id<UISearchResultsUpdating>)controller updateSearchResultsForSearchController:searchController];
+        XCTAssertEqualObjects(searchBar.placeholder, OALocalizedString(@"search_poi_category_hint"));
+        searchBar.text = @"";
+        [(id<UISearchResultsUpdating>)controller updateSearchResultsForSearchController:searchController];
+        XCTAssertEqualObjects(searchBar.placeholder, distanceHint, @"clearing the query shows the distance again");
+
+        hintTestMyLocation = nil;
+        transitionSearchScreen(controller, NO);
+        transitionSearchScreen(controller, YES);
+        XCTAssertEqualObjects(searchBar.placeholder, OALocalizedString(@"search_poi_category_hint"), @"the distance needs my location");
+
+        controller.tabIndex = 2;
+        XCTAssertEqualObjects(searchBar.placeholder, OALocalizedString(@"type_address"));
+    }
+    @finally
+    {
+        method_setImplementation(method, original);
+        hintTestMyLocation = nil;
+    }
 }
 
 - (void)testApiPublicationKeepsLevelsWhenAppResultsArriveFirst

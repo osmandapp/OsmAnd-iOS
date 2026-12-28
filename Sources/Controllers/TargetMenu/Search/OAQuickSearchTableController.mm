@@ -567,9 +567,12 @@
             OASGpxDataItem *dataItem = (OASGpxDataItem *)searchResult.relatedObject;
             if (dataItem)
             {
-                auto trackItem = [[OASTrackItem alloc] initWithFile:dataItem.file];
-                trackItem.dataItem = dataItem;
-                [[OARootViewController instance].mapPanel openTargetViewWithGPX:trackItem];
+                if (searchType == OAQuickSearchType::REGULAR)
+                {
+                    auto trackItem = [[OASTrackItem alloc] initWithFile:dataItem.file];
+                    trackItem.dataItem = dataItem;
+                    [[OARootViewController instance].mapPanel openTargetViewWithGPX:trackItem];
+                }
                 
                 if (delegate)
                     [delegate didShowOnMap:searchResult];
@@ -647,7 +650,7 @@
             return favorite ? [[[OAFavoriteItem alloc] initWithFavorite:favorite] getCompositeIcon] : nil;
         }
         case EOAObjectTypeWpt:
-            return [[OAGpxWptItem withGpxWpt:(OASWptPt *)searchResult.object] getCompositeIcon];
+            return [[OAGpxWptItem withGpxWpt:(OASWptPt *)searchResult.object] compositeIconWithDefaultColor];
         case EOAObjectTypeCity:
         case EOAObjectTypeVillage:
         case EOAObjectTypePostcode:
@@ -714,6 +717,11 @@
     if (streetName.length == 0)
         return title;
     return title.length > 0 ? [NSString stringWithFormat:@"%@, %@", title, streetName] : streetName;
+}
+
++ (BOOL)isInterpolatedBuildingSearchResult:(OASearchResult *)searchResult
+{
+    return [searchResult.object isKindOfClass:OABuilding.class] && ((OABuilding *)searchResult.object).isInterpolation;
 }
 
 + (NSString *)addressDescriptionForSearchResult:(OASearchResult *)searchResult
@@ -1091,7 +1099,7 @@
                 OAFavoriteGroup *group = (OAFavoriteGroup *)res.object;
                 OASimpleTableViewCell *cell = [OAQuickSearchTableController getIconTextDescCell:[item getName]
                     tableView:self.tableView typeName:[OAQuickSearchListItem getTypeName:res]
-                    icon:[UIImage imageNamed:ACImageNameIcCustomFavorites]];
+                    icon:[UIImage templateImageNamed:[OAQuickSearchListItem getIconName:res]]];
                 cell.leftIconView.tintColor = group.color;
                 return cell;
             }
@@ -1129,6 +1137,8 @@
                 else if ([res.object isKindOfClass:[OATopIndexFilter class]])
                 {
                     NSString *name = [item getName];
+                    if (res.alternateName.length > 0 && ![res.alternateName isEqualToString:name])
+                        name = [NSString stringWithFormat:@"%@ (%@)", name, res.alternateName];
                     NSString *typeName = [((OATopIndexFilter *)res.object) getName];
                     UIImage *icon = [UIImage imageNamed:[((OATopIndexFilter *)res.object) getIconResource]];
                     OASimpleTableViewCell *cell = [OAQuickSearchTableController getIconTextDescCell:name tableView:self.tableView typeName:typeName icon:icon];

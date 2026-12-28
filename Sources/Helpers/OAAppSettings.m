@@ -2290,10 +2290,7 @@ static NSString * const unfoldedScreenModeKey = @"unfolded_screen_mode";
 - (NSString *) get:(OAApplicationMode *)mode
 {
     NSObject *value = [self getValue:mode];
-    if (value)
-        return (NSString *)value;
-    else
-        return self.defValue;
+    return [value isKindOfClass:NSString.class] ? (NSString *)value : self.defValue;
 }
 
 - (void) set:(nullable NSString *)string
@@ -2304,6 +2301,13 @@ static NSString * const unfoldedScreenModeKey = @"unfolded_screen_mode";
 - (void) set:(nullable NSString *)string mode:(OAApplicationMode *)mode
 {
     [self setValue:string mode:mode];
+}
+
+- (void)restoreProfileString:(NSString *)value mode:(OAApplicationMode *)mode
+{
+    // A storage format migration must not mark the profile as edited or notify observers.
+    [NSUserDefaults.standardUserDefaults setObject:value forKey:[self getKey:mode]];
+    [self.cachedValues setObject:value forKey:mode];
 }
 
 - (void) resetToDefault
@@ -7400,7 +7404,7 @@ static NSString *kOfflineKey = @"OFFLINE";
         _useSharedRouting = [[[OACommonBoolean withKey:useSharedRoutingKey defValue:NO] makeGlobal] makeShared];
         [_globalPreferences setObject:_useSharedRouting forKey:@"use_shared_routing"];
 
-        _useSharedSearch = [[[OACommonBoolean withKey:useSharedSearchKey defValue:NO] makeGlobal] makeShared];
+        _useSharedSearch = [[[OACommonBoolean withKey:useSharedSearchKey defValue:YES] makeGlobal] makeShared];
         [_globalPreferences setObject:_useSharedSearch forKey:@"use_shared_search"];
 
         _simulateOBDData = [[[OACommonBoolean withKey:simulateOBDDataKey defValue:NO] makeGlobal] makeShared];
@@ -7449,6 +7453,10 @@ static NSString *kOfflineKey = @"OFFLINE";
             [_profilePreferences setObject:preference forKey:key];
             [self registerPreference:preference forKey:key];
         }
+        // During background startup the main thread may be waiting for settings initialization.
+        if (!NSThread.isMainThread)
+            return preference;
+
         preference.defValue = (screenLayoutMode == ScreenLayoutModeLandscape || [OAUtilities isIPad])
             && ![OAUtilities isWindowed]
             ? PanelsLayoutModeCompact

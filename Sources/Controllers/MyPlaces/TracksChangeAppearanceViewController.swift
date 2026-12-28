@@ -1411,7 +1411,7 @@ extension TracksChangeAppearanceViewController: OACollectionCellDelegate {
             data.setParameter(.colorPalette, value: picked.id)
         }
         if collectionView != nil {
-            updateSection(containingRowKey: .coloringRowKey)
+            updateSection(containingRowKey: shouldDismiss ? .coloringRowKey : .applyExistingTracksRowKey)
         }
     }
     
@@ -1524,6 +1524,7 @@ extension TracksChangeAppearanceViewController: ColorCollectionViewControllerDel
 
 extension TracksChangeAppearanceViewController: UIColorPickerViewControllerDelegate {
     func colorPickerViewControllerDidFinish(_ viewController: UIColorPickerViewController) {
-        addAndGetNewColorItem(viewController.selectedColor)
+        let colorItem = addAndGetNewColorItem(viewController.selectedColor)
+        getColorHandler()?.moveAccessibilityFocus(to: colorItem, afterDismissing: viewController)
     }
 }

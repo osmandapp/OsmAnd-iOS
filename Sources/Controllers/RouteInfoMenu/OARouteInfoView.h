@@ -8,7 +8,7 @@
 
 #import <Foundation/Foundation.h>
 
-@class OAApplicationMode;
+@class OAApplicationMode, OASGpxFile;
 
 @interface OARouteInfoView : UIView<UITableViewDelegate, UITableViewDataSource>
 
@@ -32,6 +32,7 @@
 - (void) addWaypoint;
 
 - (void)selectAppMode:(OAApplicationMode *)appMode;
+- (void)selectTrack:(OASGpxFile *)gpx;
 - (void) update;
 - (void) updateMenu;
 

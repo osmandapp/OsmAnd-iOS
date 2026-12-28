@@ -33,6 +33,7 @@ final class MigrationManager: NSObject {
         case migrateLegacyRouteWidgets
         case migrateTerrainTransparencyToAlpha255
         case migrateLastUsedFavoriteIcons
+        case migrateWidgetVisibilityArrays
     }
     
     private enum LegacyWidgetPanelOrder {
@@ -70,6 +71,10 @@ final class MigrationManager: NSObject {
         if isFirstLaunch {
             MigrationKey.allCases.forEach { defaults.set(true, forKey: $0.rawValue) }
         } else {
+            if !defaults.bool(forKey: MigrationKey.migrateWidgetVisibilityArrays.rawValue) {
+                migrateWidgetVisibilityArrays(OAApplicationMode.allPossibleValues())
+                defaults.set(true, forKey: MigrationKey.migrateWidgetVisibilityArrays.rawValue)
+            }
 
             /*  Migration 1, sync with android
 
@@ -229,6 +234,24 @@ final class MigrationManager: NSObject {
                     }
                     preference.resetMode(toDefault: appMode)
                 }
+            }
+        }
+    }
+
+    @nonobjc
+    func migrateWidgetVisibilityArrays(_ modes: [OAApplicationMode]) {
+        let preferences = [settings.mapInfoControls] + ScreenLayoutMode.allCases.map {
+            settings.mapInfoControls(NSNumber(value: $0.rawValue))
+        }
+        for mode in modes {
+            for preference in preferences where preference.isSet(for: mode) {
+                guard let entries = preference.getPrefValue(mode) as? [Any] else { continue }
+                // Older imports split semicolon-separated IDs into arrays of arrays.
+                let ids = entries.flatMap { entry in
+                    (entry as? [Any] ?? [entry]).compactMap { $0 as? String }
+                }
+                let visibility = ids.filter { !$0.isEmpty }.joined(separator: SETTINGS_SEPARATOR)
+                preference.restoreProfileString(visibility, mode: mode)
             }
         }
     }
@@ -896,11 +919,12 @@ final class MigrationManager: NSObject {
 
     // MARK: - Import old versions
 
-    func changeJsonMigrationToV2(_ json: [String: String]) -> [String: String] {
+    func changeJsonMigrationToV2(_ json: [String: Any]) -> [String: String]? {
 
         // change keys inside old json import file after "Migration 1"
 
         let changeSettingKeys = [
+            "mapInfoControls": "map_info_controls",
             "top_widget_panel_order": "widget_top_panel_order",
             "bottom_widget_panel_order": "widget_bottom_panel_order",
             "shared_string_automatic": "driving_region_automatic",
@@ -934,7 +958,18 @@ final class MigrationManager: NSObject {
             "map_info_controls"
         ]
         
-        let json = changeRouteRecalculationValuesForJson(json)
+        var settings = json
+        let visibilityKeys = ["mapInfoControls", "map_info_controls"] + ScreenLayoutMode.allCases.map {
+            "\($0.key)_map_info_controls"
+        }
+        for key in visibilityKeys where !(settings[key] is String) {
+            settings.removeValue(forKey: key)
+        }
+        if settings["map_info_controls"] != nil {
+            settings.removeValue(forKey: "mapInfoControls")
+        }
+        guard let stringSettings = settings as? [String: String] else { return nil }
+        let json = changeRouteRecalculationValuesForJson(stringSettings)
         let replacedKeys = Set(json.keys.compactMap { changeSettingKeys[$0] })
 
         return Dictionary(uniqueKeysWithValues: json.filter { !replacedKeys.contains($0.key) }.map {

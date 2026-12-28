@@ -126,6 +126,31 @@ static const NSArray<NSString *> *kPrefixTags = @[@"start_date"];
     [self applyTopToolbarTargetTitle];
 }
 
++ (NSString *) getNameStr:(OAPOI *)amenity lang:(NSString *)lang transliterate:(BOOL)transliterate
+{
+    return [self getNameStr:amenity name:[amenity getName:lang transliterate:transliterate]];
+}
+
+// Matches Android's AmenityMenuController.getNameStr().
++ (NSString *) getNameStr:(OAPOI *)amenity name:(NSString *)name
+{
+    name = amenity.nameFromType ? nil : name;
+    NSString *ref = [amenity getRef];
+    if (!NSStringIsEmpty(ref) && ![ref isEqualToString:name])
+        return [OASKAlgorithms.shared isBlankS:name] ? ref : [NSString stringWithFormat:@"%@ (%@)", name, ref];
+    name = [self getNameOrOperator:name subType:amenity.subType operatorName:[amenity getAdditionalInfo:OPERATOR_TAG]];
+    if (NSStringIsEmpty(name) && [amenity isRouteTrack])
+        name = [amenity getAdditionalInfo:ROUTE_ID];
+    return name;
+}
+
+// Matches Android's AmenityMenuController.getNameOrOperator().
++ (NSString *) getNameOrOperator:(NSString *)name subType:(NSString *)subType operatorName:(NSString *)operatorName
+{
+    BOOL isAtm = subType && [subType caseInsensitiveCompare:@"atm"] == NSOrderedSame;
+    return NSStringIsEmpty(name) && isAtm && !NSStringIsEmpty(operatorName) ? operatorName : name;
+}
+
 + (NSString *) getTypeStrFor:(OAPOI *)amenity
 {
     OAClickableWayHelper *clickableWayHelper = [[OAClickableWayHelper alloc] init];

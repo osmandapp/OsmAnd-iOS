@@ -14,6 +14,7 @@
 #include <OsmAndCore.h>
 #include <OsmAndCore/PointsAndAreas.h>
 #include <OsmAndCore/Data/ObfMapObject.h>
+#include <OsmAndCore/Data/ObfSectionInfo.h>
 #include <OsmAndCore/Map/IMapRenderer.h>
 #include <OsmAndCore/Map/BillboardRasterMapSymbol.h>
 #include <OsmAndCore/Utilities.h>
@@ -75,7 +76,7 @@
         }
         
         NSMutableDictionary *names = [NSMutableDictionary dictionary];
-        NSString *nameLocalized = [OAPOIHelper processLocalizedNames:obfMapObject->getCaptionsInAllLanguages() nativeName:obfMapObject->getCaptionInNativeLanguage() names:names];
+        NSString *nameLocalized = [OAPOIHelper processLocalizedNames:obfMapObject->getCaptionsInAllLanguages() nativeName:obfMapObject->getCaptionInNativeLanguage() region:(obfMapObject->obfSection ? obfMapObject->obfSection->name : QString()) names:names];
         if (nameLocalized && nameLocalized.length > 0)
             renderedObject.name = nameLocalized;
         if (!renderedObject.name)

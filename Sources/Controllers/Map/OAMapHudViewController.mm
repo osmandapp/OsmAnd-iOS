@@ -1043,6 +1043,9 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
     NSSet<NSString *> *preferenceKeys = notification.userInfo[kPreferenceKeysUserInfoKey];
     if (preferenceKeys.count == 0)
         return;
+
+    if ([preferenceKeys containsObject:_settings.showCompassControlRuler.key])
+        [_mapInfoController updateRuler];
     
     OAMapButtonsHelper *mapButtonsHelper = [OAMapButtonsHelper sharedInstance];
     CompassButtonState *compassButtonState = [mapButtonsHelper getCompassButtonState];

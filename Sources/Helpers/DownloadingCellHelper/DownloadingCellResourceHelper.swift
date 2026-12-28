@@ -148,6 +148,38 @@ class DownloadingCellResourceHelper: DownloadingCellBaseHelper {
         OsmAndApp.swiftInstance().downloadsManager.downloadTasks(withKey: "resource:" + resourceId).first as? OADownloadTask
     }
     
+    @nonobjc
+    func resolveTitle(for resourceItem: OAResourceSwiftItem,
+                      resourceId: String,
+                      withResourceType includeResourceType: Bool) -> String {
+        if let title = resourceItem.title(), !title.isEmpty {
+            return title
+        }
+        let worldRegion = resourceItem.worldRegion()
+        if let title = OAResourcesUISwiftHelper.title(ofResourceType: resourceItem.resourceType(),
+                                                      in: worldRegion,
+                                                      withRegionName: true,
+                                                      withResourceType: includeResourceType),
+           !title.isEmpty {
+            return title
+        }
+        if let downloadTask = resourceItem.downloadTask() {
+            if let taskTitle = downloadTask.title, !taskTitle.isEmpty {
+                return taskTitle
+            }
+            if let taskName = downloadTask.name, !taskName.isEmpty {
+                return taskName
+            }
+        }
+        if let regionName = worldRegion?.name, !regionName.isEmpty {
+            return regionName
+        }
+        if let itemResourceId = resourceItem.resourceId(), !itemResourceId.isEmpty {
+            return itemResourceId
+        }
+        return resourceId
+    }
+
     // MARK: - Cell setup methods
     
     @discardableResult override func setupCell(_ resourceId: String) -> DownloadingCell? {
@@ -160,13 +192,7 @@ class DownloadingCellResourceHelper: DownloadingCellBaseHelper {
                 subtitle = String(format: "%@  •  %@", resourceItem.type(), resourceItem.formatedSizePkg())
             }
 
-            var title = resourceItem.title() ?? ""
-            if title.isEmpty {
-                title = OAResourcesUISwiftHelper.title(ofResourceType: resourceItem.resourceType(),
-                                                       in: resourceItem.worldRegion(),
-                                                       withRegionName: true,
-                                                       withResourceType: true)
-            }
+            let title = resolveTitle(for: resourceItem, resourceId: resourceId, withResourceType: true)
             let isDownloading = isDownloading(resourceId)
             
             // get cell with default settings

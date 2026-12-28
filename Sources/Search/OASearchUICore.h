@@ -86,6 +86,7 @@ typedef void (^OASearchUICoreRunnable)();
 - (BOOL) isSearchMoreAvailable:(OASearchPhrase *)phrase;
 - (int) getMinimalSearchRadius:(OASearchPhrase *)phrase;
 - (int) getNextSearchRadius:(OASearchPhrase *)phrase;
+- (BOOL) isSpatialSearchRadius:(OASearchPhrase *)phrase;
 
 - (OAPOIBaseType *) getUnselectedPoiType;
 - (NSString *) getCustomNameFilter;

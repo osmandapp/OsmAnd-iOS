@@ -836,9 +836,10 @@
     QString attr = QString::fromNSString(_routeInfoAttribute);
     if (mapSourceResource->type == OsmAnd::ResourcesManager::ResourceType::MapStyle)
     {
-        const auto& unresolvedMapStyle = std::static_pointer_cast<const OsmAnd::ResourcesManager::MapStyleMetadata>(mapSourceResource->metadata)->mapStyle;
-        if (unresolvedMapStyle == nullptr)
+        const auto mapStyleMetadata = std::dynamic_pointer_cast<const OsmAnd::ResourcesManager::MapStyleMetadata>(mapSourceResource->metadata);
+        if (!mapStyleMetadata || !mapStyleMetadata->mapStyle)
             return res;
+        const auto& unresolvedMapStyle = mapStyleMetadata->mapStyle;
         
         for (const auto& param : unresolvedMapStyle->attributes)
         {
@@ -851,11 +852,18 @@
         }
     }
     OAMapPresentationEnvironment *env = self.mapViewController.mapPresentationEnv;
+    std::shared_ptr<OsmAnd::MapPresentationEnvironment> mapEnv;
+    if (env)
+        mapEnv = env.mapPresentationEnvironment;
     const auto defaultEnv = app.defaultRenderer;
+    if (!mapEnv && !defaultEnv)
+        return res;
     for (const auto& subnode : subnodes)
     {
-        auto pair = env.mapPresentationEnvironment->getRoadRenderingAttributes(attr, subnode->values);
-        if (pair.first == QStringLiteral("undefined") && pair.second == 0xFFFFFFFF)
+        QPair<QString, uint32_t> pair(QStringLiteral("undefined"), 0xFFFFFFFF);
+        if (mapEnv)
+            pair = mapEnv->getRoadRenderingAttributes(attr, subnode->values);
+        if (pair.first == QStringLiteral("undefined") && pair.second == 0xFFFFFFFF && defaultEnv)
         {
             // Search in the default environment
             pair = defaultEnv->getRoadRenderingAttributes(attr, subnode->values);

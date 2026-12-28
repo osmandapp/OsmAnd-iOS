@@ -64,7 +64,13 @@ final class PlaceDetailsViewController: OAPOIViewController {
     }
     
     override func getNameStr() -> String? {
-        let name = provider.nameOnlyString()
+        let tags = renderedObject?.isKind(of: OARenderedObject.self) == true
+            ? renderedObject?.tags : nil
+        let name = OAPOIViewController.getNameOrOperator(
+            provider.nameOnlyString(),
+            subType: tags?["amenity"] as? String,
+            operatorName: tags?[OPERATOR_TAG] as? String
+        ) ?? ""
         
         if !name.isEmpty {
             return name

@@ -407,7 +407,8 @@ struct DrawPathData
 {
     int __block lineId = 0;
     CGFloat lineWidth = [self getLineWidth];
-    UIColor *color = _routeLineColor == kDefaultRouteLineDayColor || _routeLineColor == kDefaultRouteLineNightColor
+    BOOL isSolidStyleColor = colors.isEmpty() && ![_routeColoringType isCustomColor];
+    UIColor *color = isSolidStyleColor || _routeLineColor == kDefaultRouteLineDayColor || _routeLineColor == kDefaultRouteLineNightColor
         ? UIColorFromARGB(_routeLineColor)
         : UIColorFromRGB(_routeLineColor);
     OsmAnd::ColorARGB lineColor = walk ? OsmAnd::ColorARGB(0) : [color toColorARGB];

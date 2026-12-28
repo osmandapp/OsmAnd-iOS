@@ -271,7 +271,8 @@
                        .setOutlineColor(kOutlineColor);
             }
 
-            UIColor *color = _routeLineColor == kDefaultRouteLineDayColor || _routeLineColor == kDefaultRouteLineNightColor
+            BOOL isSolidStyleColor = colors.isEmpty() && ![_routeColoringType isCustomColor];
+            UIColor *color = isSolidStyleColor || _routeLineColor == kDefaultRouteLineDayColor || _routeLineColor == kDefaultRouteLineNightColor
                     ? UIColorFromARGB(_routeLineColor)
                     : UIColorFromRGB(_routeLineColor);
 

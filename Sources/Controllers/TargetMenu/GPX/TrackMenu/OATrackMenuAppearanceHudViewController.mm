@@ -1792,7 +1792,10 @@ static const NSInteger kColorsSection = 1;
     }
     
     [gpxFile setShowArrowsShowArrows:self.gpx.showArrows];
-    [gpxFile setLineStyleTypeLineStyleType:[self gpxLineStyle].typeName];
+    if ([self.gpx.dataItem hasParameterParameter:OASGpxParameter.lineStyle])
+    {
+        [gpxFile setLineStyleTypeLineStyleType:[self gpxLineStyle].typeName];
+    }
     [gpxFile setShowStartFinishShowStartFinish:self.gpx.showStartFinish];
     // setVerticalExaggerationScale -> setAdditionalExaggerationAdditionalExaggeration (SharedLib)
     [gpxFile setAdditionalExaggerationAdditionalExaggeration:self.gpx.verticalExaggerationScale];

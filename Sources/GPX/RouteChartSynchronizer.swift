@@ -50,6 +50,26 @@ private final class RouteStatisticsYAxisRenderer: YAxisRendererHorizontalBarChar
 
 @objcMembers
 final class RouteChartSynchronizer: NSObject {
+    private final class ClearTapGestureRecognizer: UITapGestureRecognizer, UIGestureRecognizerDelegate {
+        weak var highlightToClear: Highlight?
+
+        override func reset() {
+            super.reset()
+            highlightToClear = nil
+        }
+
+        override func shouldRequireFailure(of otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+            guard let tap = otherGestureRecognizer as? UITapGestureRecognizer else { return false }
+            return tap.view === view && tap.numberOfTapsRequired == 2
+        }
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                               shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+            guard let tap = otherGestureRecognizer as? UITapGestureRecognizer else { return false }
+            return tap.view === view && tap.numberOfTapsRequired == 1
+        }
+    }
+
     private struct LegendBinding {
         let propertyName: String
         let updateSelection: (Bool) -> Void
@@ -76,6 +96,7 @@ final class RouteChartSynchronizer: NSObject {
     private var visibleProgressRange: ClosedRange<Double>?
     private var visibleXAxisRange: ClosedRange<Double>?
     private weak var primaryChart: ElevationChart?
+    private weak var primaryTapChart: ElevationChart?
 
     private var synchronizedCharts: [BarLineChartViewBase] {
         var charts = barCharts.allObjects.map { $0 as BarLineChartViewBase }
@@ -129,6 +150,7 @@ final class RouteChartSynchronizer: NSObject {
         primaryXAxisDivisor = dataSet?.getDivX()
         primaryIncludesSegmentGaps = dataSet?.includesSegmentGaps == true
         primaryChart = chart
+        updatePrimaryTapChart(usesDistanceXAxis && primaryIncludesSegmentGaps ? chart : nil)
         chart.lineData?.dataSets
             .compactMap { $0 as? LineChartDataSetProtocol }
             .forEach { $0.highlightColor = .chartSliderLine }
@@ -149,6 +171,7 @@ final class RouteChartSynchronizer: NSObject {
 
     func unregisterPrimaryChart(_ chart: ElevationChart) {
         guard primaryChart === chart else { return }
+        updatePrimaryTapChart(nil)
         primaryChart = nil
     }
 
@@ -253,6 +276,7 @@ final class RouteChartSynchronizer: NSObject {
         if let primaryChart {
             clearHighlight(in: primaryChart)
         }
+        updatePrimaryTapChart(nil)
         primaryChart = nil
         primarySelectionDataSet = nil
         primaryXAxisType = nil
@@ -329,22 +353,44 @@ final class RouteChartSynchronizer: NSObject {
         }
     }
 
-    private func installSelectionGestureTargets(in chart: HorizontalBarChartView) {
-        chart.gestureRecognizers?.forEach { recognizer in
-            if let tapRecognizer = recognizer as? UITapGestureRecognizer,
-               tapRecognizer.numberOfTapsRequired == 1 {
-                tapRecognizer.removeTarget(self, action: #selector(onBarChartTap(_:)))
-                tapRecognizer.addTarget(self, action: #selector(onBarChartTap(_:)))
-            } else if let panRecognizer = recognizer as? UIPanGestureRecognizer {
-                panRecognizer.removeTarget(self, action: #selector(onBarChartPan(_:)))
-                panRecognizer.addTarget(self, action: #selector(onBarChartPan(_:)))
-            }
+    private func updatePrimaryTapChart(_ chart: ElevationChart?) {
+        guard primaryTapChart !== chart else { return }
+        if let primaryTapChart {
+            removeSelectionGestureTargets(from: primaryTapChart)
+            primaryTapChart.highlightPerTapEnabled = true
+        }
+        primaryTapChart = nil
+        guard let chart, chart.highlightPerTapEnabled else { return }
+        primaryTapChart = chart
+        chart.highlightPerTapEnabled = false
+        installSelectionGestureTargets(in: chart)
+    }
+
+    private func installSelectionGestureTargets(in chart: BarLineChartViewBase) {
+        let recognizers = chart.gestureRecognizers ?? []
+        for case let tap as UITapGestureRecognizer in recognizers where tap.numberOfTapsRequired == 1 {
+            tap.removeTarget(self, action: #selector(onChartTap(_:)))
+            tap.addTarget(self, action: #selector(onChartTap(_:)))
+        }
+        if chart.doubleTapToZoomEnabled {
+            let clearTap = ClearTapGestureRecognizer(target: self, action: #selector(onClearTap(_:)))
+            clearTap.delegate = clearTap
+            chart.addGestureRecognizer(clearTap)
+        }
+        guard chart is HorizontalBarChartView else { return }
+        for case let pan as UIPanGestureRecognizer in recognizers {
+            pan.removeTarget(self, action: #selector(onBarChartPan(_:)))
+            pan.addTarget(self, action: #selector(onBarChartPan(_:)))
         }
     }
 
-    private func removeSelectionGestureTargets(from chart: HorizontalBarChartView) {
+    private func removeSelectionGestureTargets(from chart: BarLineChartViewBase) {
         chart.gestureRecognizers?.forEach { recognizer in
-            recognizer.removeTarget(self, action: #selector(onBarChartTap(_:)))
+            if recognizer is ClearTapGestureRecognizer {
+                chart.removeGestureRecognizer(recognizer)
+                return
+            }
+            recognizer.removeTarget(self, action: #selector(onChartTap(_:)))
             recognizer.removeTarget(self, action: #selector(onBarChartPan(_:)))
         }
     }
@@ -426,7 +472,7 @@ final class RouteChartSynchronizer: NSObject {
               let primaryXAxisRange,
               let dataSet = primarySelectionDataSet,
               dataSet.isHighlightEnabled,
-              !dataSet.isInsideSegmentGap(at: selectedXAxisValue),
+              dataSet.segmentGapIndex(at: selectedXAxisValue) == nil,
               let entry = dataSet.entryForXValue(selectedXAxisValue, closestToY: .nan, rounding: .closest),
               entry.x.isFinite else { return }
         self.selectedXAxisValue = entry.x
@@ -571,18 +617,54 @@ final class RouteChartSynchronizer: NSObject {
             && chart.getHighlightByTouchPoint(CGPoint(x: previousPosition, y: 1))?.stackIndex == tapped.stackIndex
     }
 
-    @objc private func onBarChartTap(_ recognizer: UITapGestureRecognizer) {
-        guard recognizer.state == .ended,
-              let chart = recognizer.view as? HorizontalBarChartView else { return }
-        let position = recognizer.location(in: chart).x
-        if isRepeatTap(at: position, in: chart) {
-            primaryChart?.highlightValue(nil, callDelegate: true)
-            if selectedProgress != nil {
-                clearSynchronizedHighlights()
-            }
-            return
+    private func isRepeatTap(_ highlight: Highlight, at position: CGFloat, in chart: ElevationChart) -> Bool {
+        guard let previous = chart.lastHighlighted else { return false }
+        if previous == highlight { return true }
+        let previousX = chart.pixelForValues(x: previous.x, y: 0, axis: .left).x
+        guard abs(previousX - position) <= Self.repeatTapTolerance,
+              let dataSet = primarySelectionDataSet,
+              let gap = dataSet.segmentGapIndex(at: previous.x) else { return false }
+        return gap == dataSet.segmentGapIndex(at: highlight.x)
+    }
+
+    private func clearSelectionFromTap() {
+        primaryChart?.lastHighlighted = nil
+        primaryChart?.highlightValue(nil, callDelegate: true)
+        if selectedProgress != nil {
+            clearSynchronizedHighlights()
         }
-        selectPrimaryChart(atX: position, sourceChart: chart)
+    }
+
+    @objc private func onChartTap(_ recognizer: UITapGestureRecognizer) {
+        guard recognizer.state == .ended,
+              let chart = recognizer.view as? BarLineChartViewBase else { return }
+        let point = recognizer.location(in: chart)
+        if let barChart = chart as? HorizontalBarChartView {
+            if !isRepeatTap(at: point.x, in: barChart) {
+                selectPrimaryChart(atX: point.x, sourceChart: barChart)
+                return
+            }
+        } else if let primaryTapChart, chart === primaryTapChart {
+            if let highlight = chart.getHighlightByTouchPoint(point),
+               !isRepeatTap(highlight, at: point.x, in: primaryTapChart) {
+                chart.lastHighlighted = highlight
+                chart.highlightValue(highlight, callDelegate: true)
+                return
+            }
+        }
+        if let clearTap = chart.gestureRecognizers?.first(where: { $0 is ClearTapGestureRecognizer }) as? ClearTapGestureRecognizer {
+            clearTap.highlightToClear = chart.lastHighlighted
+        } else {
+            clearSelectionFromTap()
+        }
+    }
+
+    @objc private func onClearTap(_ recognizer: ClearTapGestureRecognizer) {
+        guard recognizer.state == .ended,
+              let chart = recognizer.view as? BarLineChartViewBase,
+              let highlight = recognizer.highlightToClear,
+              chart.lastHighlighted === highlight else { return }
+        clearSelectionFromTap()
     }
 
     @objc private func onBarChartPan(_ recognizer: UIPanGestureRecognizer) {

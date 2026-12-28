@@ -208,6 +208,7 @@ final class RouteChartLegendSelectionTests: XCTestCase {
     func testTapAtDragEndClearsAllChartsAndAllowsReselection() throws {
         let synchronizer = RouteChartSynchronizer()
         let surface = makeChart(names: ["gravel", "asphalt"])
+        surface.doubleTapToZoomEnabled = false
         let roads = makeChart(names: ["street", "footway"])
         let tap = SelectionTapGestureRecognizer()
         let pan = SelectionPanGestureRecognizer()
@@ -262,6 +263,7 @@ final class RouteChartLegendSelectionTests: XCTestCase {
         primary.delegate = delegate
         synchronizer.setPrimaryChart(primary)
         let surface = makeChart(names: ["gravel", "asphalt"])
+        surface.doubleTapToZoomEnabled = false
         let tap = SelectionTapGestureRecognizer()
         let pan = SelectionPanGestureRecognizer()
         surface.addGestureRecognizer(tap)
@@ -285,25 +287,109 @@ final class RouteChartLegendSelectionTests: XCTestCase {
         XCTAssertEqual(delegate.clearCount, 2)
     }
 
+    func testNearbyElevationTapClearsOnlyWithinTheSameGap() throws {
+        let primary = makeElevationChartWithGap()
+        primary.doubleTapToZoomEnabled = false
+        let tap = SelectionTapGestureRecognizer()
+        primary.addGestureRecognizer(tap)
+        let delegate = SelectionDelegate()
+        primary.delegate = delegate
+        let synchronizer = delegate.synchronizer
+        synchronizer.setPrimaryChart(primary)
+        let roads = makeChart(names: ["street", nil, "footway"])
+        synchronizer.registerBarChart(roads)
+        let middle = primary.pixelForValues(x: primary.chartXMax / 2, y: 11, axis: .left)
+        for offset in [2.0, -4.0] {
+            tap.tapLocation = middle
+            try tap.sendTap()
+            XCTAssertFalse(roads.highlighted.isEmpty)
+            tap.tapLocation.x += offset
+            try tap.sendTap()
+            XCTAssertNil(primary.lastHighlighted)
+            XCTAssertTrue(primary.highlighted.isEmpty)
+            XCTAssertTrue(roads.highlighted.isEmpty)
+        }
+        XCTAssertEqual(delegate.clearCount, 2)
+        tap.tapLocation = middle
+        try tap.sendTap()
+        tap.tapLocation.x += 6
+        try tap.sendTap()
+        let moved = try XCTUnwrap(primary.lastHighlighted)
+        XCTAssertEqual(primary.pixelForValues(x: moved.x, y: 0, axis: .left).x, tap.tapLocation.x, accuracy: 0.01)
+        tap.tapLocation = primary.pixelForValues(x: primary.chartXMax / 3, y: 11, axis: .left)
+        tap.tapLocation.x += 1
+        try tap.sendTap()
+        tap.tapLocation.x -= 2
+        try tap.sendTap()
+        XCTAssertEqual(try XCTUnwrap(primary.lastHighlighted).x, primary.chartXMax / 3, accuracy: 0.001)
+        try tap.sendTap()
+        XCTAssertNil(primary.lastHighlighted)
+        synchronizer.unregisterPrimaryChart(primary)
+        XCTAssertTrue(primary.highlightPerTapEnabled)
+        XCTAssertNil(tap.selectionTarget)
+    }
+
+    func testNearbyTapsInDifferentGapsMoveTheCursor() throws {
+        let primary = makeElevationChartWithGap(distances: [0, 100, 100, 1, 100, 100])
+        primary.doubleTapToZoomEnabled = false
+        let tap = SelectionTapGestureRecognizer()
+        primary.addGestureRecognizer(tap)
+        let delegate = SelectionDelegate()
+        primary.delegate = delegate
+        delegate.synchronizer.setPrimaryChart(primary)
+        let middle = primary.pixelForValues(x: primary.chartXMax / 2, y: 11, axis: .left)
+        tap.tapLocation = CGPoint(x: middle.x - 1, y: middle.y)
+        try tap.sendTap()
+        let first = try XCTUnwrap(primary.lastHighlighted)
+        tap.tapLocation.x += 2
+        try tap.sendTap()
+        let second = try XCTUnwrap(primary.lastHighlighted)
+        XCTAssertGreaterThan(second.x, first.x)
+        XCTAssertEqual(delegate.clearCount, 0)
+        delegate.synchronizer.reset()
+        XCTAssertTrue(primary.highlightPerTapEnabled)
+        XCTAssertNil(tap.selectionTarget)
+    }
+
+    func testBarDoubleTapZoomPreservesSelection() throws {
+        let synchronizer = RouteChartSynchronizer()
+        let chart = makeChart(names: ["street", "footway"])
+        let footway = makeLegend("Footway")
+        let tap = SelectionTapGestureRecognizer()
+        chart.addGestureRecognizer(tap)
+        let recognizers = chart.gestureRecognizers ?? []
+        let doubleTap = try XCTUnwrap(recognizers.compactMap { $0 as? UITapGestureRecognizer }.first { $0.numberOfTapsRequired == 2 })
+        synchronizer.registerBarChart(chart)
+        synchronizer.registerLegendItem(footway, propertyName: "footway", chart: chart)
+        tap.tapLocation = chart.pixelForValues(x: 150, y: 0, axis: .left)
+        try tap.sendTap()
+        XCTAssertTrue(footway.isSelected)
+        try tap.sendTap()
+        XCTAssertTrue(footway.isSelected)
+        let clearTap = try XCTUnwrap(chart.gestureRecognizers?.first { !recognizers.contains($0) } as? UITapGestureRecognizer)
+        XCTAssertTrue(clearTap.shouldRequireFailure(of: doubleTap))
+        XCTAssertFalse(clearTap.shouldRequireFailure(of: tap))
+        clearTap.reset()
+        chart.zoomToCenter(scaleX: 1.4, scaleY: 1)
+        synchronizer.syncViewPort(from: chart)
+        XCTAssertFalse(chart.isFullyZoomedOut)
+        XCTAssertTrue(footway.isSelected)
+        XCTAssertFalse(chart.highlighted.isEmpty)
+        synchronizer.unregisterBarChart(chart)
+        XCTAssertNil(clearTap.view)
+    }
+
     func testSparseElevationGapPreservesTouchedDistanceAcrossChartsAndCellReuse() throws {
         let settings = OAAppSettings.sharedManager()
         let previousMetricSystem = settings.metricSystem.get()
         settings.metricSystem.set(.KILOMETERS_AND_METERS)
         defer { settings.metricSystem.set(previousMetricSystem) }
-        let analysis = GpxTrackAnalysis()
-        analysis.setHasData(tag: GpxUtilities.shared.POINT_ELEVATION, hasData: true)
-        for index in 0...3 {
-            let point = PointAttributes(distance: index == 0 ? 0 : 100, timeDiff: 1, firstPoint: index == 2, lastPoint: index == 1)
-            point.elevation = Float(10 + index)
-            analysis.pointAttributes.add(point)
-        }
-        analysis.totalDistance = 300
-        let primary = ElevationChart(frame: CGRect(x: 0, y: 0, width: 360, height: 120))
-        GpxUIHelper.refreshRouteLineChart(chartView: primary, analysis: analysis, firstType: .altitude, secondType: .none, axisType: .distance)
+        let primary = makeElevationChartWithGap()
         let delegate = SelectionDelegate()
         primary.delegate = delegate
         let synchronizer = delegate.synchronizer
         let chart = makeChart(names: ["street", nil, "footway"])
+        chart.doubleTapToZoomEnabled = false
         let tap = SelectionTapGestureRecognizer()
         chart.addGestureRecognizer(tap)
         synchronizer.registerBarChart(chart)
@@ -704,6 +790,23 @@ final class RouteChartLegendSelectionTests: XCTestCase {
 
     private func descendants(of view: UIView) -> [UIView] {
         view.subviews.flatMap { [$0] + descendants(of: $0) }
+    }
+
+    private func makeElevationChartWithGap(distances: [Float] = [0, 100, 100, 100]) -> ElevationChart {
+        let analysis = GpxTrackAnalysis()
+        analysis.setHasData(tag: GpxUtilities.shared.POINT_ELEVATION, hasData: true)
+        for (index, distance) in distances.enumerated() {
+            let point = PointAttributes(distance: distance,
+                                        timeDiff: 1,
+                                        firstPoint: index > 0 && index.isMultiple(of: 2),
+                                        lastPoint: index < distances.count - 1 && !index.isMultiple(of: 2))
+            point.elevation = Float(10 + index)
+            analysis.pointAttributes.add(point)
+        }
+        analysis.totalDistance = distances.reduce(0, +)
+        let primary = ElevationChart(frame: CGRect(x: 0, y: 0, width: 360, height: 120))
+        GpxUIHelper.refreshRouteLineChart(chartView: primary, analysis: analysis, firstType: .altitude, secondType: .none, axisType: .distance)
+        return primary
     }
 
     private func makeChart(names: [String?]) -> HorizontalBarChartView {

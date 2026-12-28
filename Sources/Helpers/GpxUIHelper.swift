@@ -245,8 +245,8 @@ class GpxUIHelper: NSObject {
             leftAxis
         }
 
-        func isInsideSegmentGap(at axisValue: Double) -> Bool {
-            guard dataSetAxisType == .distance, includesSegmentGaps, axisValue.isFinite else { return false }
+        func segmentGapIndex(at axisValue: Double) -> Int? {
+            guard dataSetAxisType == .distance, includesSegmentGaps, axisValue.isFinite else { return nil }
             let distance = axisValue * divX
             let tolerance = GpxUIHelper.gapPositionTolerance
             var lower = segmentGaps.startIndex
@@ -259,10 +259,10 @@ class GpxUIHelper: NSObject {
                 } else if distance <= gap.endDistance - gap.distance + tolerance {
                     upper = middle
                 } else {
-                    return true
+                    return middle
                 }
             }
-            return false
+            return nil
         }
     }
 
@@ -271,7 +271,7 @@ class GpxUIHelper: NSObject {
     private final class RouteChartHighlighter: ChartHighlighter {
         override func getHighlight(xValue: Double, x: CGFloat, y: CGFloat) -> Highlight? {
             guard let dataSet = chart?.data?.dataSets.first as? OrderedLineDataSet,
-                  dataSet.isHighlightEnabled, dataSet.isInsideSegmentGap(at: xValue) else {
+                  dataSet.isHighlightEnabled, dataSet.segmentGapIndex(at: xValue) != nil else {
                 return super.getHighlight(xValue: xValue, x: x, y: y)
             }
             return RouteGapHighlight(x: xValue, y: 0, dataSetIndex: 0)

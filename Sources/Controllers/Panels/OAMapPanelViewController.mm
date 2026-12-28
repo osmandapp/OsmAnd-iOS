@@ -3482,6 +3482,9 @@ typedef enum
     BOOL showCurrentTrack = item.isShowCurrentTrack;
 
     [_mapViewController hidePolygonHighlight];
+
+    if (trackHudMode != EOATrackAppearanceHudMode || !state.openedFromTrackMenu)
+        [_mapViewController.mapLayers.gpxMapLayer discardLineStylePreview];
     
     if (_dashboard)
         [self closeDashboard];

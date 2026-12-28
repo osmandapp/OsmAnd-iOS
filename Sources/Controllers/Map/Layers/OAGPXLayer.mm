@@ -128,6 +128,7 @@ namespace
 @interface OAGPXLayer () <OASPaletteRepositoryListener>
 
 @property (nonatomic) OAGPXAppearanceCollection *appearanceCollection;
+@property (atomic, copy) NSDictionary<NSString *, OASGpxLineStyleType *> *previewLineStyles;
 
 @end
 
@@ -467,6 +468,7 @@ namespace
             if (!gpx && !gpxFile)
                 continue;
             GPXDataItemGPXFileWrapper *dataWrapper = [[GPXDataItemGPXFileWrapper alloc] initWithGpxDataItem:gpx gpxFile:gpxFile];
+            dataWrapper.previewLineStyle = [self previewLineStyleForPath:key];
             OAColoringType *type = dataWrapper.coloringType.length > 0
                 ? [OAColoringType getNonNullTrackColoringTypeByName:dataWrapper.coloringType]
                 : OAColoringType.TRACK_SOLID;
@@ -1806,6 +1808,25 @@ colorizationScheme:(int)colorizationScheme
     if (dataWrapper.lineStyle == OASGpxLineStyleType.dotted)
         return {0.6, interval};
     return {};
+}
+
+- (OASGpxLineStyleType *)previewLineStyleForPath:(NSString *)path
+{
+    return self.previewLineStyles[path.decomposedStringWithCanonicalMapping];
+}
+
+- (void)setPreviewLineStyle:(OASGpxLineStyleType *)lineStyle forPath:(NSString *)path
+{
+    self.previewLineStyles = lineStyle ? @{ path.decomposedStringWithCanonicalMapping: lineStyle } : nil;
+}
+
+- (void)discardLineStylePreview
+{
+    if (!self.previewLineStyles)
+        return;
+
+    self.previewLineStyles = nil;
+    [self.app.updateGpxTracksOnMapObservable notifyEvent];
 }
 
 - (void)updateCachedGpxItem:(NSString *)filePath

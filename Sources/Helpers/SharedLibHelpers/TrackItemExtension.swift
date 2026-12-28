@@ -307,7 +307,8 @@ extension TrackItem {
         dataItem?.gpxFileNameWithoutExtension ?? (gpxFileName as NSString).deletingPathExtension
     }
     
-    func resetAppearanceToOriginal() {
+    @discardableResult
+    func resetAppearanceToOriginal() -> GpxFile? {
         var gpx: GpxFile?
         if isShowCurrentTrack {
             gpx = OASavingTrackHelper.sharedInstance().currentTrack
@@ -324,7 +325,6 @@ extension TrackItem {
             gradientPaletteName = gpx.getGradientColorPalette()
             width = gpx.getWidth(defaultWidth: nil) ?? ""
             showArrows = gpx.isShowArrows()
-            lineStyle = gpx.getLineStyleType()
             showStartFinish = gpx.isShowStartFinish()
             verticalExaggerationScale = Double(gpx.getAdditionalExaggeration())
             elevationMeters = Double(gpx.getElevationMeters())
@@ -335,6 +335,7 @@ extension TrackItem {
         } else {
             debugPrint("resetAppearanceToOriginal -> gpx is empty")
         }
+        return gpx
     }
     
     private func convertTimestampToDate(_ timestamp: TimeInterval) -> Date {

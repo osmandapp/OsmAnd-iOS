@@ -14,7 +14,7 @@
 
 #define kCurrentTrack @"current_track"
 
-@class OASGpxFile;
+@class OASGpxFile, OASGpxLineStyleType;
 
 @interface OAGPXLayer : OABaseVectorLinesLayer<OAContextMenuProvider, OAMoveObjectProvider>
 
@@ -25,5 +25,8 @@
 - (void)refreshGpxWaypoints;
 - (CGFloat)getLineWidth:(NSString *)gpxWidth;
 - (void)updateCachedGpxItem:(NSString *)filePath;
+- (OASGpxLineStyleType *)previewLineStyleForPath:(NSString *)path;
+- (void)setPreviewLineStyle:(OASGpxLineStyleType *)lineStyle forPath:(NSString *)path;
+- (void)discardLineStylePreview;
 
 @end

@@ -29,6 +29,7 @@
 #import "OsmAndApp.h"
 #import "OAMapPanelViewController.h"
 #import "OAMapViewController.h"
+#import "OAMapLayers.h"
 #import "OAIAPHelper.h"
 #import "OAProducts.h"
 #import "OAPluginPopupViewController.h"
@@ -53,7 +54,6 @@ static const NSInteger kColorsSection = 1;
 @property (nonatomic) BOOL joinSegments;
 @property (nonatomic) BOOL showArrows;
 @property (nonatomic) OASGpxLineStyleType *lineStyle;
-@property (nonatomic) NSString *ownLineStyleTypeName;
 @property (nonatomic) NSString *width;
 @property (nonatomic) NSString *coloringType;
 @property (nonatomic) NSString *gradientPaletteName;
@@ -233,8 +233,7 @@ static const NSInteger kColorsSection = 1;
 {
     _backupGpxItem = [[OABackupGpx alloc] init];
     _backupGpxItem.showArrows = [self getGPXShowArrows];
-    _backupGpxItem.lineStyle = [self gpxLineStyle];
-    _backupGpxItem.ownLineStyleTypeName = [self.gpx.dataItem getParameterParameter:OASGpxParameter.lineStyle];
+    _backupGpxItem.lineStyle = [self savedLineStyle];
     _backupGpxItem.showStartFinish = [self getGPXShowStartFinish];
     _backupGpxItem.verticalExaggerationScale = [self getGPXVerticalExaggerationScale];
     _backupGpxItem.elevationMeters = [self getGPXElevationMeters];
@@ -256,8 +255,6 @@ static const NSInteger kColorsSection = 1;
         {
             OABackupGpx *backupItem = [[OABackupGpx alloc] init];
             backupItem.showArrows = track.showArrows;
-            backupItem.lineStyle = track.lineStyle;
-            backupItem.ownLineStyleTypeName = [track getParameterParameter:OASGpxParameter.lineStyle];
             backupItem.showStartFinish = track.showStartFinish;
             backupItem.verticalExaggerationScale = track.verticalExaggerationScale;
             backupItem.elevationMeters = track.elevationMeters;
@@ -321,7 +318,7 @@ static const NSInteger kColorsSection = 1;
     else
     {
         self.gpx.showArrows = _backupGpxItem.showArrows;
-        [self restoreLineStyleOfDataItem:self.gpx.dataItem backup:_backupGpxItem];
+        [[self gpxLayer] discardLineStylePreview];
         self.gpx.showStartFinish = _backupGpxItem.showStartFinish;
         self.gpx.verticalExaggerationScale = _backupGpxItem.verticalExaggerationScale;
         self.gpx.elevationMeters = _backupGpxItem.elevationMeters;
@@ -345,7 +342,6 @@ static const NSInteger kColorsSection = 1;
             OASGpxDataItem *track = _wholeFolderTracks[i];
             OABackupGpx *bakupItem = _backupGpxItems[i];
             track.showArrows = bakupItem.showArrows;
-            [self restoreLineStyleOfDataItem:track backup:bakupItem];
             track.showStartFinish = bakupItem.showStartFinish;
             track.verticalExaggerationScale = bakupItem.verticalExaggerationScale;
             track.elevationMeters = bakupItem.elevationMeters;
@@ -420,15 +416,24 @@ static const NSInteger kColorsSection = 1;
     : self.gpx.showArrows;
 }
 
-- (void)restoreLineStyleOfDataItem:(OASGpxDataItem *)dataItem backup:(OABackupGpx *)backup
+- (OAGPXLayer *)gpxLayer
 {
-    if (backup.ownLineStyleTypeName || [dataItem hasParameterParameter:OASGpxParameter.lineStyle])
-        [dataItem setParameterParameter:OASGpxParameter.lineStyle value:backup.ownLineStyleTypeName ?: backup.lineStyle.typeName];
+    return self.mapViewController.mapLayers.gpxMapLayer;
+}
+
+- (OASGpxLineStyleType *)savedLineStyle
+{
+    return [[GPXDataItemGPXFileWrapper alloc] initWithGpxDataItem:self.gpx.dataItem gpxFile:self.doc].lineStyle;
 }
 
 - (OASGpxLineStyleType *)gpxLineStyle
 {
-    return [[GPXDataItemGPXFileWrapper alloc] initWithGpxDataItem:self.gpx.dataItem gpxFile:self.doc].lineStyle;
+    return [[self gpxLayer] previewLineStyleForPath:self.gpx.path] ?: [self savedLineStyle];
+}
+
+- (void)previewLineStyle:(OASGpxLineStyleType *)lineStyle
+{
+    [[self gpxLayer] setPreviewLineStyle:lineStyle == _backupGpxItem.lineStyle ? nil : lineStyle forPath:self.gpx.path];
 }
 
 - (BOOL)isLineStyleAvailable
@@ -1656,6 +1661,15 @@ static const NSInteger kColorsSection = 1;
     }];
 }
 
+- (void)hide:(BOOL)animated duration:(NSTimeInterval)duration onComplete:(void (^)(void))onComplete
+{
+    BOOL isHiddenBySwipe = !onComplete;
+    if (isHiddenBySwipe)
+        [[self gpxLayer] discardLineStylePreview];
+
+    [super hide:animated duration:duration onComplete:onComplete];
+}
+
 - (void)forceHide
 {
     _forceHiding = YES;
@@ -1706,6 +1720,13 @@ static const NSInteger kColorsSection = 1;
 {
     // Nothing changed: keep the file as it is instead of writing the default appearance into it
     BOOL hasChanges = [self hasChanges];
+    OASGpxLineStyleType *previewLineStyle = [[self gpxLayer] previewLineStyleForPath:self.gpx.path];
+    if (previewLineStyle)
+    {
+        self.gpx.lineStyle = previewLineStyle;
+        [[self gpxLayer] setPreviewLineStyle:nil forPath:self.gpx.path];
+    }
+
     __weak __typeof(self) weakSelf = self;
     [self hide:YES duration:.2 onComplete:^{
         if ([weakSelf isSelectedTypeSolid])
@@ -2568,12 +2589,6 @@ static const NSInteger kColorsSection = 1;
         if ([value isKindOfClass:NSNumber.class])
         {
             OASGpxLineStyleType *lineStyle = ((OAGPXTableCellData *) tableData).values[@"array_value"][[value intValue]];
-            if (_wholeFolderTracks)
-            {
-                for (OASGpxDataItem *track in _wholeFolderTracks)
-                    track.lineStyle = lineStyle;
-            }
-
             if (self.isCurrentTrack)
             {
                 [self.doc setLineStyleTypeLineStyleType:lineStyle.typeName];
@@ -2581,7 +2596,7 @@ static const NSInteger kColorsSection = 1;
             }
             else
             {
-                self.gpx.lineStyle = lineStyle;
+                [self previewLineStyle:lineStyle];
                 [[_app updateGpxTracksOnMapObservable] notifyEvent];
             }
         }
@@ -2822,7 +2837,9 @@ static const NSInteger kColorsSection = 1;
             [self.doc setColorColor:color];
             [self.doc setJoinSegmentIsJoinSegment:[self.settings.currentTrackIsJoinSegments get]];
         }
-        [self.gpx resetAppearanceToOriginal];
+        OASGpxFile *originalGpxFile = [self.gpx resetAppearanceToOriginal];
+        if (!self.isCurrentTrack && originalGpxFile)
+            [self previewLineStyle:[originalGpxFile getLineStyleType]];
 
         [self updateAllValues];
         

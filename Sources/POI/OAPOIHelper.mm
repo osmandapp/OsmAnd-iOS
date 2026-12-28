@@ -780,6 +780,14 @@ static NSString * const kOsmandPhrasePrefix = @"poi_osmand_";
 
 - (NSString *) getIconTagIconName:(OAPOIType *)type hasValue:(BOOL (^)(NSString *key))hasValue
 {
+    for (NSDictionary<NSString *, NSString *> *condition in type.iconConditions)
+    {
+        BOOL matches = YES;
+        for (NSString *key in [condition[@"if"] componentsSeparatedByString:@","])
+            matches = matches && hasValue(key);
+        if (matches)
+            return [NSString stringWithFormat:@"mx_%@", condition[@"icon"]];
+    }
     for (NSString *tag in type.iconTags)
     {
         OAPOIType *found = nil;

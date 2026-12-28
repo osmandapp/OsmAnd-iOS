@@ -198,7 +198,7 @@ static NSArray<NSString *> *const HIDING_EXTENSIONS_AMENITY_TAGS = @[
 // the same icon as the POI has on the map
 - (nullable NSString *)iconTagIconName
 {
-    if (_type.iconTags.count == 0)
+    if (_type.iconTags.count == 0 && _type.iconConditions.count == 0)
         return nil;
 
     NSString *iconName = [[OAPOIHelper sharedInstance] getIconTagIconName:_type hasValue:^BOOL(NSString *key) {

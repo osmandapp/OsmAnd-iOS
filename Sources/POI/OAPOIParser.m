@@ -257,6 +257,8 @@ static const char *kPoiReferenceElementName = "poi_reference";
 static NSUInteger kPoiReferenceElementNameLength = 14;
 static const char *kPoiAdditionalElementName = "poi_additional";
 static NSUInteger kPoiAdditionalElementNameLength = 15;
+static const char *kPoiIconElementName = "poi_icon";
+static NSUInteger kPoiIconElementNameLength = 9;
 static const char *kPoiAdditionalCategoryElementName = "poi_additional_category";
 static NSUInteger kPoiAdditionalCategoryElementNameLength = 24;
 
@@ -490,6 +492,18 @@ defaultAttributeCount:(int)defaultAttributeCount attributes:(xmlSAX2Attributes *
              0 == strncmp((const char *)localname, kPoiReferenceElementName, kPoiReferenceElementNameLength))
     {
         _currentPOIType = [self parsePoiType:localname attributeCount:attributeCount attributes:attributes];
+    }
+    else if (0 == strncmp((const char *)localname, kPoiIconElementName, kPoiIconElementNameLength))
+    {
+        NSMutableDictionary<NSString *, NSString *> *condition = [NSMutableDictionary dictionary];
+        for (int i = 0; i < attributeCount; i++)
+        {
+            int length = (int) (attributes[i].end - attributes[i].value);
+            condition[@((const char *)attributes[i].localname)] = [[NSString alloc] initWithBytes:attributes[i].value
+                                                                                           length:length
+                                                                                         encoding:NSUTF8StringEncoding];
+        }
+        _currentPOIType.iconConditions = [_currentPOIType.iconConditions ?: @[] arrayByAddingObject:condition];
     }
     else if (0 == strncmp((const char *)localname, kPoiAdditionalCategoryElementName, kPoiAdditionalCategoryElementNameLength))
     {

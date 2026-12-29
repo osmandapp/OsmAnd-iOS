@@ -166,15 +166,30 @@
     OASRouteSegmentResult *rs = [routingHelper getCurrentSegmentResult];
     if (rs)
     {
-        _text = [self.class getRouteSegmentStreetName:routingHelper rs:rs includeRef:NO];
+        NSString *nextDestination = [self getSilentTurnDestination:routingHelper];
+        _text = [self.class getRouteSegmentStreetName:routingHelper rs:rs includeRef:NO nextDestination:nil];
         _showMarker = YES;
         _shields = [RoadShield createShields:[rs getObject]];
-        if (_text.length == 0 && _shields.count == 0)
-            _text = [self.class getRouteSegmentStreetName:routingHelper rs:rs includeRef:YES];
+        BOOL includeRef = _text.length == 0 && _shields.count == 0;
+        if (includeRef || nextDestination.length > 0)
+            _text = [self.class getRouteSegmentStreetName:routingHelper rs:rs includeRef:includeRef nextDestination:nextDestination];
         
         return _text.length > 0 || _shields.count > 0;
     }
     return NO;
+}
+
+- (NSString *)getSilentTurnDestination:(OARoutingHelper *)routingHelper
+{
+    OANextDirectionInfo *info = [routingHelper getNextRouteDirectionInfo:[[OANextDirectionInfo alloc] init] toSpeak:NO];
+    OASTurnType *turnType = info.directionInfo.turnType;
+    if (!turnType || info.distanceTo <= 0 || !turnType.isSkipToSpeak)
+        return nil;
+
+    OAAnnounceTimeDistances *timeDistances = [[routingHelper getVoiceRouter] getAnnounceTimeDistances];
+    if ([timeDistances tooFarToDisplayLanes:turnType.isSkipToSpeak distanceTo:info.distanceTo])
+        return nil;
+    return info.directionInfo.destinationName;
 }
 
 - (void)setupNextRoadStreetName:(OARoutingHelper *)routingHelper
@@ -182,13 +197,13 @@
     OASRouteSegmentResult *rs = [routingHelper getNextStreetSegmentResult];
     if (rs)
     {
-        _text = [self.class getRouteSegmentStreetName:routingHelper rs:rs includeRef:NO];
+        _text = [self.class getRouteSegmentStreetName:routingHelper rs:rs includeRef:NO nextDestination:nil];
         _turnType = [OASTurnType.companion valueOfValue:OASTurnType.companion.C leftSide:NO];
         _shields = [RoadShield createShields:[rs getObject]];
     }
 }
 
-+ (NSString *)getRouteSegmentStreetName:(OARoutingHelper *)routingHelper rs:(OASRouteSegmentResult *)rs includeRef:(BOOL)includeRef
++ (NSString *)getRouteSegmentStreetName:(OARoutingHelper *)routingHelper rs:(OASRouteSegmentResult *)rs includeRef:(BOOL)includeRef nextDestination:(NSString *)nextDestination
 {
     OAAppSettings *settings = OAAppSettings.sharedManager;
     NSString *lang = [OAAppSettings sharedManager].settingPrefMapLanguage.get;
@@ -199,7 +214,9 @@
     OASRouteDataObject *object = [rs getObject];
     NSString *nm = [object getNameLang:lang transliterate:transliterate];
     NSString *rf = [object getRefLang:lang transliterate:transliterate direction:[rs isForwardDirection]];
-    NSString *dn = [object getDestinationNameLang:lang transliterate:transliterate direction:[rs isForwardDirection]];
+    NSString *dn = nextDestination.length > 0
+        ? nextDestination
+        : [object getDestinationNameLang:lang transliterate:transliterate direction:[rs isForwardDirection]];
     return [OARoutingHelperUtils formatStreetName:nm ref:includeRef ? rf : nil destination:dn towards:@"»"];
 }
 

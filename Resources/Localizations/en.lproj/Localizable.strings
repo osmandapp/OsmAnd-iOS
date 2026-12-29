@@ -5173,5 +5173,12 @@
 "dist_away_from_my_location" = "Search %@ away";
 "restart_search" = "Restart search";
 "favorite_folder_invalid_name" = "Folder name can't contain / or %@";
+"gpx_line_style" = "Line style";
+"gpx_line_style_solid" = "Solid";
+"gpx_line_style_dashed" = "Dashed";
+"gpx_line_style_dotted" = "Dotted";
+"gpx_line_style_desc_unavailable_for_color" = "Dashed and dotted line styles are not available for non-solid track color.";
+"gpx_line_style_desc_unavailable_for_3d" = "Dashed and dotted line styles are not available for a 3D track.";
+"gpx_color_desc_unavailable_for_style" = "Only solid track color is available for a dashed or dotted line style.";
 
 "ios_release_5_5" = "Free version • All maps of one region instead of a limited number of downloads\nRedesigned Search • Explore tab, sorting and search area chips, and search results on the map\nCoordinate formats • EPSG systems, Maidenhead locator, and Swiss Grid\nPortrait and Landscape layouts • Separate widgets for each orientation, with Wide or Compact top and bottom panels\nWidget panel appearance • Widget size, icons, and text and background colors for a whole panel\nFree CarPlay • Available to everyone, with the new Map orientation setting and a map frame rate limit\nHome in CarPlay • One tap in the Navigation menu builds the route home\nKeep screen on • A setting for each profile: system timeout, during navigation only, or always\nContour line labels • Can face uphill, as on paper topographic maps\nIntermediate destinations • Listed in route details with the distance and time from the start\nEditing several Favorites • All appearance settings, not only the color\nSpeed limit tolerance • Set with a slider\nLarge track libraries • Faster loading, with an indexing progress indicator\nOsmAnd Cloud trash • Fixed deleted maps and Favorites coming back after emptying it\nBackground recording • Fixed elevation dropping to 0 in recorded tracks\nOsmAnd Cloud sync • Fixed conflicts after updating maps on several devices\nOBD-II adapters • Fixed some Bluetooth adapters connecting without receiving data";

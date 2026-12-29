@@ -2828,8 +2828,6 @@ static char kMapSourceUpdateQueueKey;
     }
 
     BOOL shouldShowRecTrack = !hasTempGpxTrack && [OAAppSettings sharedManager].mapSettingShowRecordingTrack.get;
-    BOOL gpxListLoading = [_selectedGpxHelper buildGpxList];
-    BOOL shouldInitGpxTracks = !gpxListLoading && (_selectedGpxHelper.activeGpx.allKeys.count != 0 || hasTempGpxTrack);
     OASRTMPlugin *srtmPlugin = (OASRTMPlugin *) [OAPluginsHelper getPlugin:OASRTMPlugin.class];
     OASRTMPlugin *enabledSrtmPlugin = (OASRTMPlugin *) [OAPluginsHelper getEnabledPlugin:OASRTMPlugin.class];
     BOOL hasSrtmPlugin = srtmPlugin != nil;
@@ -2883,6 +2881,7 @@ static char kMapSourceUpdateQueueKey;
         _obfMapRasterLayerProvider = obfMapRasterLayerProvider;
         _obfMapObjectsProvider = obfMapObjectsProvider;
         _mapPresentationEnvironment = mapPresentationEnvironment;
+        [[OAGPXAppearanceCollection sharedInstance] onUpdateMapSource:self];
         _mapPrimitiviser = mapPrimitiviser;
         _mapPrimitivesProvider = mapPrimitivesProvider;
         _obfMapSymbolsProvider = obfMapSymbolsProvider;
@@ -2952,10 +2951,12 @@ static char kMapSourceUpdateQueueKey;
     [OAWeatherHelper.sharedInstance updateMapPresentationEnvironment:[[OAMapPresentationEnvironment alloc] initWithEnvironment:mapPresentationEnvironment]];
     if (shouldApplyWeatherBandSettings)
         _app.resourcesManager->getWeatherResourcesManager()->setBandSettings(OAWeatherHelper.sharedInstance.getBandSettings);
-    [[OAGPXAppearanceCollection sharedInstance] onUpdateMapSource:self];
 
     if (shouldShowRecTrack)
         [self showRecGpxTrack:YES];
+
+    BOOL gpxListLoading = [_selectedGpxHelper buildGpxList];
+    BOOL shouldInitGpxTracks = !gpxListLoading && (_selectedGpxHelper.activeGpx.allKeys.count != 0 || hasTempGpxTrack);
     if (shouldInitGpxTracks)
         [self initRendererWithGpxTracks];
 

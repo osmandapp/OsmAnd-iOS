@@ -61,6 +61,9 @@ final class ChangeTracksAppearanceTask: NSObject {
         if let showArrows: Bool = data.getParameter(for: GpxParameter.showArrows) {
             settings.currentTrackShowArrows.set(showArrows)
         }
+        if let lineStyle: String = data.getParameter(for: GpxParameter.lineStyle) {
+            settings.currentTrackLineStyle.set(GpxLineStyleType.companion.getLineStyleType(typeName: lineStyle).typeName)
+        }
         if let showStartFinish: Bool = data.getParameter(for: GpxParameter.showStartFinish) {
             settings.currentTrackShowStartFinish.set(showStartFinish)
         }
@@ -76,13 +79,21 @@ final class ChangeTracksAppearanceTask: NSObject {
     private func updateTrackAppearance(item: GpxDataItem, gpxFile: GpxFile?) {
         for parameter in GpxParameter.companion.getAppearanceParameters() {
             if data.shouldResetParameter(parameter), let gpxFile = gpxFile {
-                item.readGpxAppearanceParameter(gpxFile: gpxFile, parameter: parameter)
+                resetToOriginal(item: item, gpxFile: gpxFile, parameter: parameter)
             } else if let value = data.rawParameter(for: parameter) {
                 item.setParameter(parameter: parameter, value: value)
             }
         }
         
         gpxDbHelper?.updateDataItem(item: item)
+    }
+    
+    private func resetToOriginal(item: GpxDataItem, gpxFile: GpxFile, parameter: GpxParameter) {
+        if parameter == .lineStyle {
+            item.lineStyle = gpxFile.getLineStyleType()
+        } else {
+            item.readGpxAppearanceParameter(gpxFile: gpxFile, parameter: parameter)
+        }
     }
     
     private func onPostExecute() {

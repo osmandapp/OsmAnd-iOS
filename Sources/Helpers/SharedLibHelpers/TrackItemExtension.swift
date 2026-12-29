@@ -177,6 +177,15 @@ extension TrackItem {
         }
     }
 
+    var lineStyle: GpxLineStyleType {
+        get {
+            dataItem?.lineStyle ?? .solid
+        }
+        set {
+            dataItem?.lineStyle = newValue
+        }
+    }
+
     var showStartFinish: Bool {
         get {
             dataItem?.showStartFinish ?? false
@@ -298,7 +307,8 @@ extension TrackItem {
         dataItem?.gpxFileNameWithoutExtension ?? (gpxFileName as NSString).deletingPathExtension
     }
     
-    func resetAppearanceToOriginal() {
+    @discardableResult
+    func resetAppearanceToOriginal() -> GpxFile? {
         var gpx: GpxFile?
         if isShowCurrentTrack {
             gpx = OASavingTrackHelper.sharedInstance().currentTrack
@@ -325,6 +335,7 @@ extension TrackItem {
         } else {
             debugPrint("resetAppearanceToOriginal -> gpx is empty")
         }
+        return gpx
     }
     
     private func convertTimestampToDate(_ timestamp: TimeInterval) -> Date {

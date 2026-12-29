@@ -186,8 +186,12 @@
 
 - (void)onUpdateMapSource:(OAMapViewController *)mapViewController
 {
-    _defaultWidthValues = [mapViewController getGpxWidth];
-    _availableWidth = nil;
+    NSDictionary<NSString *, NSArray<NSNumber *> *> *defaultWidthValues = [mapViewController getGpxWidth];
+    @synchronized (self)
+    {
+        _defaultWidthValues = defaultWidthValues;
+        _availableWidth = nil;
+    }
 }
 
 - (OASPaletteSolidCollection *)getSolidPalette
@@ -346,55 +350,55 @@
 
 - (NSArray<OAGPXTrackWidth *> *)getAvailableWidth
 {
-    if (_availableWidth && [_availableWidth count] > 0)
-        return _availableWidth;
-
-    NSMutableArray<NSString *> *possibleTrackWidthKeys = [NSMutableArray new];
-    OAMapStyleParameter *currentTrackWidth = [[OAMapStyleSettings sharedInstance] getParameter:CURRENT_TRACK_WIDTH_ATTR];
-    if (currentTrackWidth && _defaultWidthValues)
+    @synchronized (self)
     {
-        NSArray<OAMapStyleParameterValue *> *currentTrackWidthParameters = currentTrackWidth.possibleValuesUnsorted;
-        [currentTrackWidthParameters enumerateObjectsUsingBlock:^(OAMapStyleParameterValue *parameter, NSUInteger ids, BOOL *stop) {
-            if (ids != 0)
-                [possibleTrackWidthKeys addObject:parameter.name];
-        }];
+        if (_availableWidth && [_availableWidth count] > 0)
+            return _availableWidth;
 
-        NSMutableArray<OAGPXTrackWidth *> *result = [NSMutableArray new];
-        [_defaultWidthValues enumerateKeysAndObjectsUsingBlock:^(NSString *_Nonnull key, NSArray<NSNumber *> *_Nonnull obj, BOOL *_Nonnull stop) {
-            NSString *originalKey = [key substringToIndex:[key indexOf:@"_"]];
-            if ([possibleTrackWidthKeys containsObject:originalKey]) {
-                OAGPXTrackWidth *existWidth = _availableWidth ? [self getWidthForValue:originalKey] : nil;
-                if (existWidth) {
-                    NSMutableArray *existValues = [existWidth.allValues mutableCopy];
-                    [existValues addObject:obj];
-                    existWidth.allValues = existValues;
-                } else {
-                    [result addObject:[[OAGPXTrackWidth alloc] initWithKey:originalKey value:obj]];
-                    _availableWidth = result;
+        NSMutableArray<NSString *> *possibleTrackWidthKeys = [NSMutableArray new];
+        OAMapStyleParameter *currentTrackWidth = [[OAMapStyleSettings sharedInstance] getParameter:CURRENT_TRACK_WIDTH_ATTR];
+        if (currentTrackWidth && _defaultWidthValues)
+        {
+            NSArray<OAMapStyleParameterValue *> *currentTrackWidthParameters = currentTrackWidth.possibleValuesUnsorted;
+            [currentTrackWidthParameters enumerateObjectsUsingBlock:^(OAMapStyleParameterValue *parameter, NSUInteger ids, BOOL *stop) {
+                if (ids != 0)
+                    [possibleTrackWidthKeys addObject:parameter.name];
+            }];
+
+            NSMutableArray<OAGPXTrackWidth *> *result = [NSMutableArray new];
+            [_defaultWidthValues enumerateKeysAndObjectsUsingBlock:^(NSString *_Nonnull key, NSArray<NSNumber *> *_Nonnull obj, BOOL *_Nonnull stop) {
+                NSString *originalKey = [key substringToIndex:[key indexOf:@"_"]];
+                if ([possibleTrackWidthKeys containsObject:originalKey]) {
+                    OAGPXTrackWidth *existWidth = _availableWidth ? [self getWidthForValue:originalKey] : nil;
+                    if (existWidth) {
+                        NSMutableArray *existValues = [existWidth.allValues mutableCopy];
+                        [existValues addObject:obj];
+                        existWidth.allValues = existValues;
+                    } else {
+                        [result addObject:[[OAGPXTrackWidth alloc] initWithKey:originalKey value:obj]];
+                        _availableWidth = result;
+                    }
                 }
-            }
-        }];
+            }];
 
-        [result addObject:[OAGPXTrackWidth getDefault]];
+            [result addObject:[OAGPXTrackWidth getDefault]];
 
-        _availableWidth = [result sortedArrayUsingComparator:^NSComparisonResult(OAGPXTrackWidth *obj1, OAGPXTrackWidth *obj2) {
-            return [@([possibleTrackWidthKeys indexOfObject:obj1.key]) compare:@([possibleTrackWidthKeys indexOfObject:obj2.key])];
-        }];
+            _availableWidth = [result sortedArrayUsingComparator:^NSComparisonResult(OAGPXTrackWidth *obj1, OAGPXTrackWidth *obj2) {
+                return [@([possibleTrackWidthKeys indexOfObject:obj1.key]) compare:@([possibleTrackWidthKeys indexOfObject:obj2.key])];
+            }];
+        }
+        else
+        {
+            _availableWidth = [NSArray array];
+        }
+
+        return _availableWidth;
     }
-    else
-    {
-        _availableWidth = [NSArray array];
-    }
-
-    return _availableWidth;
 }
 
 - (OAGPXTrackWidth *)getWidthForValue:(NSString *)value
 {
-    if (!_availableWidth || [_availableWidth count] == 0)
-        [self getAvailableWidth];
-
-    for (OAGPXTrackWidth *width in _availableWidth)
+    for (OAGPXTrackWidth *width in [self getAvailableWidth])
     {
         if (value.intValue > 0 && [width isCustom])
         {

@@ -90,4 +90,5 @@ enum QuickActionIds: Int {
     case showHideWeatherLayersActionId = 80
     case showHideWindAnimationLayerActionId = 81
     case navRouteLineColorActionId = 90
+    case navRouteOverviewActionId = 91
 }

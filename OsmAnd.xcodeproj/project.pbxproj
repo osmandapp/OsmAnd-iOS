@@ -471,6 +471,7 @@
 		46BD939B2B763CC8004BC4F5 /* FFCircularProgressView+Extension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46BD939A2B763CC8004BC4F5 /* FFCircularProgressView+Extension.swift */; };
 		46BE1FFE2AF0317D005F952E /* ScreenOrientationHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46BE1FFD2AF0317D005F952E /* ScreenOrientationHelper.swift */; };
 		15398A000000000000000005 /* OANavRouteLineColorAction.mm in Sources */ = {isa = PBXBuildFile; fileRef = 15398A000000000000000004 /* OANavRouteLineColorAction.mm */; };
+		15398A000000000000000007 /* NavRouteOverviewAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15398A000000000000000006 /* NavRouteOverviewAction.swift */; };
 		46BF38DC2CA44C090056D2C2 /* TerrainColorSchemeAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46BF38DB2CA44C090056D2C2 /* TerrainColorSchemeAction.swift */; };
 		46C2FD8D28B3AD9A00771E6E /* OABaseButtonsViewController.xib in Resources */ = {isa = PBXBuildFile; fileRef = 46C2FD8C28B3AD9A00771E6E /* OABaseButtonsViewController.xib */; };
 		46C49509291E57DA005A9D70 /* OANauticalDepthParametersViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 46C49508291E57DA005A9D70 /* OANauticalDepthParametersViewController.m */; };
@@ -3023,6 +3024,7 @@
 		46BE1FFD2AF0317D005F952E /* ScreenOrientationHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenOrientationHelper.swift; sourceTree = "<group>"; };
 		15398A000000000000000002 /* OANavRouteLineColorAction.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = OANavRouteLineColorAction.h; sourceTree = "<group>"; };
 		15398A000000000000000004 /* OANavRouteLineColorAction.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = OANavRouteLineColorAction.mm; sourceTree = "<group>"; };
+		15398A000000000000000006 /* NavRouteOverviewAction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavRouteOverviewAction.swift; sourceTree = "<group>"; };
 		46BF38DB2CA44C090056D2C2 /* TerrainColorSchemeAction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerrainColorSchemeAction.swift; sourceTree = "<group>"; };
 		46C2FD8C28B3AD9A00771E6E /* OABaseButtonsViewController.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = OABaseButtonsViewController.xib; sourceTree = "<group>"; };
 		46C49507291E57CA005A9D70 /* OANauticalDepthParametersViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = OANauticalDepthParametersViewController.h; sourceTree = "<group>"; };
@@ -8053,6 +8055,7 @@
 				323F04C72C6577340058DD78 /* ShowHideWhitewaterSportsAction.swift */,
 				46132FAF2C904D1A00C9F364 /* DisplayPositionAction.swift */,
 				46BF38DB2CA44C090056D2C2 /* TerrainColorSchemeAction.swift */,
+				15398A000000000000000006 /* NavRouteOverviewAction.swift */,
 				15398A000000000000000004 /* OANavRouteLineColorAction.mm */,
 				15398A000000000000000002 /* OANavRouteLineColorAction.h */,
 				FA882EF12CDCFE98001F3814 /* LockScreenAction.swift */,
@@ -14059,6 +14062,7 @@
 				DA5A836226C563A800F274C7 /* OATitleDescriptionCollapsableCell.m in Sources */,
 				DA5A815826C563A700F274C7 /* OAOsmEditingPlugin.mm in Sources */,
 				46BF38DC2CA44C090056D2C2 /* TerrainColorSchemeAction.swift in Sources */,
+				15398A000000000000000007 /* NavRouteOverviewAction.swift in Sources */,
 				15398A000000000000000005 /* OANavRouteLineColorAction.mm in Sources */,
 				DA5A845A26C563A900F274C7 /* OAGPXRecLayer.mm in Sources */,
 				DA5A837826C563A800F274C7 /* OARouteSettingsBaseViewController.mm in Sources */,

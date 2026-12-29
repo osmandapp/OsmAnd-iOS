@@ -28,6 +28,8 @@
 - (void)backToLocationWithConditions;
 - (void)backToLocationImpl;
 - (void)backToLocationImpl:(int)zoom forceZoom:(BOOL)forceZoom;
+- (BOOL)isRouteOverviewShown;
+- (void)showRouteOverview;
 
 - (void)setMapViewController:(OAMapViewController *)mapViewController;
 - (void)switchToRoutePlanningMode;

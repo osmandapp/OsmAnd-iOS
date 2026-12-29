@@ -410,6 +410,7 @@ static QuickActionType *TYPE_INTERFACE;
     [allTypes addObject:OANavRemoveNextDestination.getQuickActionType];
     [allTypes addObject:OANavAutoZoomMapAction.getQuickActionType];
     [allTypes addObject:OANavRouteLineColorAction.getQuickActionType];
+    [allTypes addObject:NavRouteOverviewAction.getQuickActionType];
     [allTypes addObject:OANavVoiceAction.getQuickActionType];
     
     // settings

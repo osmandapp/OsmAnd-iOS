@@ -16,6 +16,7 @@
 #import "OASwitchableAction.h"
 #import "OASimpleTableViewCell.h"
 #import "OAMapStyleAction.h"
+#import "OANavRouteLineColorAction.h"
 #import "OAIndexConstants.h"
 #import "OAMapSource.h"
 #import "OAAutoObserverProxy.h"
@@ -172,6 +173,19 @@
             }];
         }
     }
+    else if (vwController.type == EOAQASelectionTypeRouteLineColor)
+    {
+        for (NSString *key in params)
+        {
+            NSDictionary *item = [(OANavRouteLineColorAction *) _action getColoringItem:key];
+            [arr addObject:@{
+                @"type" : [OASimpleTableViewCell reuseIdentifier],
+                @"title" : item[@"title"],
+                @"param" : @[key],
+                @"img" : item[@"icon"]
+            }];
+        }
+    }
     else
     {
         for (NSArray *pair in params)
@@ -290,6 +304,11 @@
                     OASRTMPlugin *plugin = (OASRTMPlugin *) [OAPluginsHelper getPlugin:OASRTMPlugin.class];
                     NSArray<NSString *> *param = item[@"param"];
                     isActive = plugin && param.firstObject && [[plugin getTerrainMode] isIdentifiedBy:param.firstObject];
+                    break;
+                }
+                case EOAQASelectionTypeRouteLineColor:
+                {
+                    isActive = [[_action selectedItem] isEqualToString:[item[@"param"] firstObject]];
                     break;
                 }
                 default:

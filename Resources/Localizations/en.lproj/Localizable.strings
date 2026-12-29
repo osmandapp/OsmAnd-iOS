@@ -1,4 +1,6 @@
 "OsmAnd Maps" = "OsmAnd Maps";
+"quick_action_route_line_color" = "Route line color";
+"quick_action_route_line_color_unavailable" = "This route line color is not available for the current route.";
 "poi_filter_keep_on_map" = "Keep on map";
 "poi_filter_kept_on_map" = "%@ added to POI overlay. Turn off in Configure map → POI overlay.";
 "send_crash_log" = "Send crash logs";

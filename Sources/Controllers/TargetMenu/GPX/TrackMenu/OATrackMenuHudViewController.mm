@@ -2204,8 +2204,9 @@
     }];
     deleteAction.attributes = UIMenuElementAttributesDestructive;
     
+    BOOL containsRoutePoints = [self isRteGroup:displayName] && [self.doc hasRtePt];
     NSMutableArray<UIMenuElement *> *menuElements = [NSMutableArray arrayWithObjects:toggleVisibility, renameAction, nil];
-    if (![self isRteGroup:displayName])
+    if (!containsRoutePoints)
         [menuElements addObject:changeAppearanceAction];
     [menuElements addObjectsFromArray:@[copyToFavoritesMenu, deleteAction]];
 

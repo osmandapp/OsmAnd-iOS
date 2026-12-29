@@ -27,6 +27,7 @@
 @interface OATrackMenuHudViewController (WaypointGroupAppearanceTesting)
 - (void)updateWaypointsData;
 - (void)changeWaypointsGroup:(NSString *)groupName appearance:(WaypointsGroupAppearance *)appearance;
+- (UIMenu *)createWaypointsGroupMenuForGroupName:(NSString *)groupName;
 @end
 
 @interface OAWaypointGroupSelectionTest : XCTestCase
@@ -401,6 +402,43 @@
     XCTAssertEqual(reloaded.pointsGroups[@""].color, UIColor.redColor.toARGBNumber);
     for (OASWptPt *point in reloaded.getPointsList)
         XCTAssertEqual(point.getColor, ([point.category isEqualToString:name] ? UIColor.blueColor : UIColor.redColor).toARGBNumber);
+}
+
+- (NSArray<NSString *> *)menuTitlesForGroupNamed:(NSString *)name waypoints:(NSArray<OASWptPt *> *)waypoints routePoints:(NSArray<OASWptPt *> *)routePoints
+{
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSUUID.UUID.UUIDString stringByAppendingPathExtension:@"gpx"]];
+    [self addTeardownBlock:^{
+        [NSFileManager.defaultManager removeItemAtPath:path error:nil];
+    }];
+    OASGpxFile *file = [[OASGpxFile alloc] initWithAuthor:@"test"];
+    for (OASWptPt *point in waypoints)
+    {
+        point.category = name;
+        [file addPointPoint:point];
+    }
+    if (routePoints.count > 0)
+        [file addRoutePointsPoints:routePoints addRoute:YES];
+    OASKFile *storage = [[OASKFile alloc] initWithFilePath:path];
+    XCTAssertNil([OASGpxUtilities.shared writeGpxFileFile:storage gpxFile:file]);
+
+    OATrackMenuHudViewController *controller = [[OATrackMenuHudViewController alloc] initWithGpx:[[OASTrackItem alloc] initWithFile:storage]];
+    XCTAssertEqual(controller.doc.getPointsList.count, waypoints.count);
+    XCTAssertEqual(controller.doc.getRoutePoints.count, routePoints.count);
+    [controller updateWaypointsData];
+    return [[controller createWaypointsGroupMenuForGroupName:name].children valueForKey:@"title"];
+}
+
+- (void)testAppearanceActionIsHiddenOnlyForRoutePoints
+{
+    NSString *name = OALocalizedString(@"route_points");
+    NSString *action = OALocalizedString(@"change_appearance");
+    OASWptPt *waypoint = [self pointWithName:@"Waypoint" latitude:50 color:UIColor.redColor icon:@"special_star" shape:@"circle"];
+    OASWptPt *routePoint = [self pointWithName:@"Route point" latitude:51 color:UIColor.redColor icon:@"special_star" shape:@"circle"];
+
+    XCTAssertTrue([[self menuTitlesForGroupNamed:name waypoints:@[waypoint] routePoints:@[]] containsObject:action]);
+    XCTAssertFalse([[self menuTitlesForGroupNamed:name waypoints:@[] routePoints:@[routePoint]] containsObject:action]);
+    XCTAssertFalse([[self menuTitlesForGroupNamed:name waypoints:@[waypoint] routePoints:@[routePoint]] containsObject:action]);
+    XCTAssertTrue([[self menuTitlesForGroupNamed:@"Group" waypoints:@[waypoint] routePoints:@[routePoint]] containsObject:action]);
 }
 
 - (void)waitForRecordingSave:(OASavingTrackHelper *)helper

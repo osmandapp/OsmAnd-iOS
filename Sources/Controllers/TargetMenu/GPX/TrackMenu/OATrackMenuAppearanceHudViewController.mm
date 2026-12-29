@@ -329,7 +329,7 @@ static NSString * const kSpeedRangeKey = @"speed_range";
     else
     {
         self.gpx.showArrows = _backupGpxItem.showArrows;
-        [[self gpxLayer] discardLineStylePreview];
+        [[self gpxLayer] setPreviewLineStyle:nil forPath:self.gpx.path];
         self.gpx.showStartFinish = _backupGpxItem.showStartFinish;
         self.gpx.verticalExaggerationScale = _backupGpxItem.verticalExaggerationScale;
         self.gpx.elevationMeters = _backupGpxItem.elevationMeters;

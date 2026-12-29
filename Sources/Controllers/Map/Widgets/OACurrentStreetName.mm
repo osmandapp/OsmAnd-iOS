@@ -81,7 +81,7 @@
         else
             _shields = [RoadShield createShields:info.directionInfo.routeDataObject];
         
-        if (_shields.count == 0)
+        if (_shields.count == 0 || !_useDestination)
             destinationName = [info.directionInfo getDestinationRefAndName];
         
         _text = [OARoutingHelperUtils formatStreetName:name ref:ref destination:destinationName towards:@"" shields:_shields];

@@ -227,9 +227,13 @@
                 NSString *nm = self.localizedNames[lang];
                 if (nm.length > 0)
                     return nm;
-                
-                if (transliterate)
-                    return OsmAnd::ICU::transliterateToLatin(QString::fromNSString(self.name)).toNSString();
+            }
+            if (transliterate)
+            {
+                // a Latin name of the map (name:en, or the generator's romanisation) beats a transliteration
+                NSString *enName = [self getEnName:YES];
+                if (enName.length > 0)
+                    return enName;
             }
         }
     }
@@ -237,12 +241,17 @@
     return self.name;
 }
 
+- (nullable NSString *)getTransliterationRegion
+{
+    return nil;
+}
+
 - (NSString *)getEnName:(BOOL)transliterate
 {
     if (!NSStringIsEmpty(self.enName))
         return self.enName;
     else if (!NSStringIsEmpty(self.name) && transliterate)
-        return OsmAnd::ICU::transliterateToLatin(QString::fromNSString(self.name)).toNSString();
+        return OsmAnd::ICU::transliterateToLatinForRegion(QString::fromNSString(self.name), QString::fromNSString([self getTransliterationRegion])).toNSString();
     return @"";
 }
 

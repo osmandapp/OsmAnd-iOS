@@ -80,6 +80,7 @@ final class WidgetPanelColorViewController: OABaseScrollableHudViewController {
     private var sortedColorItems: [PaletteItemSolid] = []
     private var currentDayColorItem: PaletteItemSolid?
     private var currentNightColorItem: PaletteItemSolid?
+    private var addedColorItemOnMac: PaletteItemSolid?
 
     private var isNightColorMode: Bool
     private var didRestoreNavigation = false
@@ -92,6 +93,11 @@ final class WidgetPanelColorViewController: OABaseScrollableHudViewController {
 
     private var currentColorItem: PaletteItemSolid? {
         isNightColorMode ? currentNightColorItem : currentDayColorItem
+    }
+
+    private var paletteColorHandler: OAColorCollectionHandler? {
+        let cell = tableView.cellForRow(at: IndexPath(row: Row.palette.rawValue, section: 0)) as? OACollectionSingleLineTableViewCell
+        return cell?.getCollectionHandler() as? OAColorCollectionHandler
     }
 
     private var navigationTopInset: CGFloat {
@@ -528,8 +534,9 @@ final class WidgetPanelColorViewController: OABaseScrollableHudViewController {
               let handler = cell.getCollectionHandler() as? OAColorCollectionHandler,
               let currentColorItem else { return }
         let index = appearanceCollection.index(ofColorItem: currentColorItem, items: sortedColorItems)
-        if index != NSNotFound {
-            handler.setSelectedIndexPath(IndexPath(row: index, section: 0))
+        let selectedIndexPath = IndexPath(row: index, section: 0)
+        if index != NSNotFound, handler.getSelectedIndexPath() != selectedIndexPath {
+            handler.setSelectedIndexPath(selectedIndexPath)
             cell.collectionView.reloadData()
         }
     }
@@ -555,8 +562,10 @@ final class WidgetPanelColorViewController: OABaseScrollableHudViewController {
 
     @objc private func onAddColorPressed(_ sender: UIButton) {
         guard let activeItem = currentColorItem else { return }
-        let colorPicker = UIColorPickerViewController()
+        addedColorItemOnMac = nil
+        let colorPicker = OAColorPickerViewController()
         colorPicker.delegate = self
+        colorPicker.closingDelegete = self
         colorPicker.selectedColor = UIColor(argb: Int(activeItem.colorInt))
         colorPicker.supportsAlpha = target == .background
         colorPicker.popoverPresentationController?.sourceView = sender
@@ -751,8 +760,11 @@ extension WidgetPanelColorViewController: ColorCollectionViewControllerDelegate 
             return appearanceCollection.defaultLineColorItem()
         }
         sortedColorItems.insert(item, at: 0)
-        setSelectedColorItem(item)
-        tableView.reloadRows(at: [IndexPath(row: Row.palette.rawValue, section: 0)], with: .none)
+        if let handler = paletteColorHandler {
+            handler.addAndSelectColor(IndexPath(row: 0, section: 0), newItem: item)
+        } else {
+            setSelectedColorItem(item)
+        }
         return item
     }
 
@@ -777,18 +789,27 @@ extension WidgetPanelColorViewController: ColorCollectionViewControllerDelegate 
         guard index != NSNotFound else { return }
         appearanceCollection.deleteColor(colorItem)
         sortedColorItems.remove(at: index)
-        tableView.reloadRows(at: [IndexPath(row: Row.palette.rawValue, section: 0)], with: .none)
+        paletteColorHandler?.removeColorItem(colorItem)
     }
 }
 
 extension WidgetPanelColorViewController: UIColorPickerViewControllerDelegate {
     func colorPickerViewController(_: UIColorPickerViewController, didSelect color: UIColor, continuously _: Bool) {
         guard OAUtilities.isiOSAppOnMac() else { return }
-        addAndGetNewColorItem(color)
+        addedColorItemOnMac = addAndGetNewColorItem(color)
     }
 
     func colorPickerViewControllerDidFinish(_ viewController: UIColorPickerViewController) {
-        addAndGetNewColorItem(viewController.selectedColor)
+        let colorItem = addAndGetNewColorItem(viewController.selectedColor)
+        paletteColorHandler?.moveAccessibilityFocus(to: colorItem, afterDismissing: viewController)
+    }
+}
+
+extension WidgetPanelColorViewController: OAColorPickerViewControllerDelegate {
+    func onColorPickerDisappear(_ colorPicker: OAColorPickerViewController) {
+        guard let colorItem = addedColorItemOnMac else { return }
+        addedColorItemOnMac = nil
+        paletteColorHandler?.moveAccessibilityFocus(to: colorItem, afterDismissing: colorPicker)
     }
 }
 

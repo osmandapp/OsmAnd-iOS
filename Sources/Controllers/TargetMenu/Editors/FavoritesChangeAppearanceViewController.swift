@@ -351,10 +351,7 @@ extension FavoritesChangeAppearanceViewController: OACollectionCellDelegate {
     func collectionView(_ collectionView: UICollectionView, willDisplay cell: UICollectionViewCell, forItemAt indexPath: IndexPath) {
         let label: String
         let isSelected: Bool
-        if let colorCell = cell as? OAColorsCollectionViewCell, let color = colorCell.colorView.backgroundColor {
-            label = color.accessibilityName
-            isSelected = indexPath == colorHandler.getSelectedIndexPath()
-        } else if collectionView === iconHandler.getCollectionView() {
+        if collectionView === iconHandler.getCollectionView() {
             label = PoiIconCollectionHandler.iconAccessibilityLabel(iconHandler.iconNamesData[indexPath.section][indexPath.item])
             isSelected = indexPath == iconHandler.getSelectedIndexPath()
         } else if collectionView === shapeHandler.getCollectionView() {

@@ -666,12 +666,7 @@ static NSString * const kBackgroundsKey = @"kBackgroundsKey";
 {
     NSString *label;
     BOOL isSelected = NO;
-    if (collectionView == [_colorCollectionHandler getCollectionView] && [cell isKindOfClass:OAColorsCollectionViewCell.class])
-    {
-        label = ((OAColorsCollectionViewCell *)cell).colorView.backgroundColor.accessibilityName;
-        isSelected = [indexPath isEqual:[_colorCollectionHandler getSelectedIndexPath]];
-    }
-    else if (collectionView == [_poiIconCollectionHandler getCollectionView])
+    if (collectionView == [_poiIconCollectionHandler getCollectionView])
     {
         label = [PoiIconCollectionHandler iconAccessibilityLabel:_poiIconCollectionHandler.iconNamesData[indexPath.section][indexPath.item]];
         isSelected = [indexPath isEqual:[_poiIconCollectionHandler getSelectedIndexPath]];

@@ -55,14 +55,11 @@
     return OALocalizedString(@"delete_custom_categories");
 }
 
-- (NSString *)getLeftNavbarButtonTitle
+- (UIBarButtonItem *)systemLeftBarButtonItem
 {
-    return OALocalizedString(@"shared_string_cancel");
-}
-
-- (EOABaseNavbarColorScheme)getNavbarColorScheme
-{
-    return EOABaseNavbarColorSchemeOrange;
+    UIBarButtonItem *closeButton = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"xmark"] style:UIBarButtonItemStylePlain target:self action:@selector(onLeftNavbarButtonPressed)];
+    closeButton.accessibilityLabel = OALocalizedString(@"shared_string_cancel");
+    return closeButton;
 }
 
 - (NSString *)getBottomButtonTitle
@@ -187,7 +184,9 @@
             [_selectedItems removeObject:filter];
         else
             [_selectedItems addObject:filter];
-        [self.tableView headerViewForSection:indexPath.section].textLabel.text = [[NSString stringWithFormat:OALocalizedString(@"selected_of"), (int) _selectedItems.count, _items.count] upperCase];
+        UITableViewHeaderFooterView *header = [self.tableView headerViewForSection:indexPath.section];
+        header.textLabel.text = [NSString stringWithFormat:OALocalizedString(@"selected_of"), (int) _selectedItems.count, _items.count];
+        [header setNeedsLayout];
         [self.tableView endUpdates];
         [self.tableView reloadRowsAtIndexPaths:@[[NSIndexPath indexPathForRow:0 inSection:indexPath.section], indexPath] withRowAnimation:UITableViewRowAnimationNone];
     }
@@ -260,7 +259,9 @@
             [self.tableView deselectRowAtIndexPath:[NSIndexPath indexPathForRow:i inSection:0] animated:NO];
     }
     [self.tableView beginUpdates];
-    [self.tableView headerViewForSection:0].textLabel.text = [[NSString stringWithFormat:OALocalizedString(@"selected_of"), (int)_selectedItems.count, _items.count] upperCase];
+    UITableViewHeaderFooterView *header = [self.tableView headerViewForSection:0];
+    header.textLabel.text = [NSString stringWithFormat:OALocalizedString(@"selected_of"), (int)_selectedItems.count, _items.count];
+    [header setNeedsLayout];
     [self.tableView endUpdates];
     [self.tableView reloadSections:[NSIndexSet indexSetWithIndex:0] withRowAnimation:UITableViewRowAnimationNone];
     [self updateBottomButtons];

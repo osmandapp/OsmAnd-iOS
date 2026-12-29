@@ -25,6 +25,7 @@
 @property (strong, nonatomic) IBOutlet NSLayoutConstraint *collectionViewNoLabelsTopConstraint;
 
 @property (nonatomic) NSArray *dataArray;
+@property (nonatomic) NSArray<NSString *> *colorAccessibilityLabels;
 @property (nonatomic) NSInteger currentColor;
 
 @property (nonatomic, weak) id<OAColorsTableViewCellDelegate> delegate;

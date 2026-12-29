@@ -1903,27 +1903,7 @@ typedef NS_ENUM(NSInteger, EOARouteInfoMenuState)
         }
         else if ([obj isKindOfClass:OASGpxFile.class])
         {
-            OASGpxFile *gpx = (OASGpxFile *) obj;
-            
-            OAApplicationMode *mode = [self getRouteProfile:gpx];
-            if (mode)
-            {
-                [_routingHelper setAppMode:mode];
-                [_app initVoiceCommandPlayer:mode warningNoneProvider:YES showDialog:NO force:NO];
-            }
-            
-            if (gpx.getNonEmptySegmentsCount > 1)
-            {
-                OATrackSegmentsViewController *segmentsController = [[OATrackSegmentsViewController alloc] initWithFile:gpx];
-                segmentsController.delegate = self;
-                [OARootViewController.instance presentViewController:segmentsController animated:YES completion:nil];
-            }
-            else
-            {
-                [[OARootViewController instance].mapPanel.mapActions setGPXRouteParamsWithDocument:gpx path:gpx.path];
-                [_routingHelper recalculateRouteDueToSettingsChange];
-                [[OATargetPointsHelper sharedInstance] updateRouteAndRefresh:YES];
-            }
+            [self selectTrack:(OASGpxFile *) obj];
         }
         else if ([obj isKindOfClass:OAHistoryItem.class])
         {
@@ -1932,6 +1912,29 @@ typedef NS_ENUM(NSInteger, EOARouteInfoMenuState)
             [self updateData];
             [_tableView reloadData];
         }
+    }
+}
+
+- (void)selectTrack:(OASGpxFile *)gpx
+{
+    OAApplicationMode *mode = [self getRouteProfile:gpx];
+    if (mode)
+    {
+        [_routingHelper setAppMode:mode];
+        [_app initVoiceCommandPlayer:mode warningNoneProvider:YES showDialog:NO force:NO];
+    }
+
+    if (gpx.getNonEmptySegmentsCount > 1)
+    {
+        OATrackSegmentsViewController *segmentsController = [[OATrackSegmentsViewController alloc] initWithFile:gpx];
+        segmentsController.delegate = self;
+        [OARootViewController.instance presentViewController:segmentsController animated:YES completion:nil];
+    }
+    else
+    {
+        [[OARootViewController instance].mapPanel.mapActions setGPXRouteParamsWithDocument:gpx path:gpx.path];
+        [_routingHelper recalculateRouteDueToSettingsChange];
+        [[OATargetPointsHelper sharedInstance] updateRouteAndRefresh:YES];
     }
 }
 

@@ -126,8 +126,8 @@ sk_sp<SkImage> OACoreResourcesAmenityIconProvider::getCachedIcon(const QString& 
 {
     {
         QReadLocker scopedLocker(&_iconsCacheLock);
-        const auto bitmapIt = _iconsCache.find(iconId);
-        if (bitmapIt != _iconsCache.end())
+        const auto bitmapIt = _iconsCache.constFind(iconId);
+        if (bitmapIt != _iconsCache.constEnd())
             return bitmapIt.value();
     }
     const auto bitmap = createIcon();

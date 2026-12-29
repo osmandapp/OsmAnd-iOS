@@ -48,6 +48,7 @@
 #include <OsmAndCore/Data/TransportStop.h>
 #include <OsmAndCore/Search/TransportStopsInAreaSearch.h>
 #include <OsmAndCore/ObfDataInterface.h>
+#include <OsmAndCore/Data/ObfSectionInfo.h>
 #include <OsmAndCore/Map/BillboardRasterMapSymbol.h>
 #include <OsmAndCore/SingleSkImage.h>
 #include <OsmAndCore/Map/VectorLineBuilder.h>
@@ -851,7 +852,7 @@
     }
     
     NSMutableDictionary *localizedNames = [NSMutableDictionary dictionary];
-    renderedObject.nameLocalized = [OAPOIHelper processLocalizedNames:obfMapObject->getCaptionsInAllLanguages() nativeName:obfMapObject->getCaptionInNativeLanguage() names:localizedNames];
+    renderedObject.nameLocalized = [OAPOIHelper processLocalizedNames:obfMapObject->getCaptionsInAllLanguages() nativeName:obfMapObject->getCaptionInNativeLanguage() region:(obfMapObject->obfSection ? obfMapObject->obfSection->name : QString()) names:localizedNames];
     if (!renderedObject.nameLocalized || renderedObject.nameLocalized.length == 0)
         renderedObject.nameLocalized = renderedObject.name;
     

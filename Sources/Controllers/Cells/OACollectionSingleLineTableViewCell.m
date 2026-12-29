@@ -89,7 +89,8 @@
         [self.collectionView setCollectionViewLayout:layout animated:!_disableAnimationsOnStart];
 
         NSIndexPath *selectedIndexPath = [_collectionHandler getSelectedIndexPath];
-        if (selectedIndexPath.row != NSNotFound
+        if (selectedIndexPath
+            && selectedIndexPath.row != NSNotFound
             && (_forceScrollOnStart || ![self.collectionView.indexPathsForVisibleItems containsObject:selectedIndexPath])
             && selectedIndexPath.section < [collectionHandler sectionsCount]
             && selectedIndexPath.row < [collectionHandler itemsCount:selectedIndexPath.section])
@@ -162,6 +163,34 @@
 - (void)configureBottomOffset:(CGFloat)bottom
 {
     self.bottomMarginStackView.spacing = bottom;
+}
+
+#pragma mark - Accessibility
+
+- (BOOL)isAccessibilityElement
+{
+    return NO;
+}
+
+- (NSArray *)accessibilityElements
+{
+    NSMutableArray *elements = [NSMutableArray array];
+    [self collectAccessibilityElementsFromView:self.contentView into:elements];
+    return [elements copy];
+}
+
+- (void)collectAccessibilityElementsFromView:(UIView *)view into:(NSMutableArray *)elements
+{
+    for (UIView *subview in view.subviews)
+    {
+        if (subview.hidden || subview.accessibilityElementsHidden)
+            continue;
+
+        if (subview == self.collectionView || subview.isAccessibilityElement)
+            [elements addObject:subview];
+        else
+            [self collectAccessibilityElementsFromView:subview into:elements];
+    }
 }
 
 #pragma mark - UIView

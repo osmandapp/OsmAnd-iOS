@@ -730,7 +730,8 @@ static NSString *searchRulesDir()
 - (void) setResourcesForSearchUICore
 {
     OsmAndAppInstance app = [OsmAndApp instance];
-    BOOL isCarPlayAppActive = UIApplication.sharedApplication.isCarPlayAppActive;
+    // Background startup holds dispatch_once; CarPlay updates search resources on the main thread when needed.
+    BOOL isCarPlayAppActive = NSThread.isMainThread && UIApplication.sharedApplication.isCarPlayAppActive;
     if ([_core isKindOfClass:OASharedSearchUICore.class])
     {
         [(OASharedSearchUICore *) _core updateSearchResourcesIncludingTravel:!isCarPlayAppActive regions:app.worldRegion];
@@ -815,9 +816,21 @@ static NSString *searchRulesDir()
         OASKLatLon *location = [amenity getLocation];
         if (!location)
             return NO;
+        NSString *name = localeName;
+        if (![matcher matchesName:localeName])
+        {
+            for (NSString *otherName in [amenity getOtherNamesTransliterate:YES])
+            {
+                if ([matcher matchesName:otherName])
+                {
+                    name = [NSString stringWithFormat:OALocalizedString(@"ltr_or_rtl_combine_with_brackets"), localeName, otherName];
+                    break;
+                }
+            }
+        }
         OASearchResult *city = [[OASearchResult alloc] initWithPhrase:nil];
         city.object = amenity;
-        city.localeName = localeName;
+        city.localeName = name;
         city.location = [[CLLocation alloc] initWithLatitude:location.latitude longitude:location.longitude];
         [cities addObject:city];
         return NO;

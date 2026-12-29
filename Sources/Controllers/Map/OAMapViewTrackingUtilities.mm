@@ -285,7 +285,7 @@ static double const TILT_ANIMATION_TIME = 0.4;
         else if (zoom > kMaxZoomLimit)
             zoom = kMaxZoomLimit;
         
-        return 90 - (zoom - 2) * 5;
+        return MAX(kMinAutoElevationAngle, 90 - (zoom - 2) * 5);
     }
 }
 

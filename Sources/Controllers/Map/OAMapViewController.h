@@ -26,6 +26,7 @@ static const int kMinZoomLevelToAjustCameraTilt = 3;
 static const int kMaxZoomLimit = 17;
 
 static const float kDefaultElevationAngle = 90.0f;
+static const float kMinAutoElevationAngle = 20.0f;
 static const float kElevationGestureMaxThreshold = 50.0f;
 static const float kMapModeFollowDefaultZoom = 18.0f;
 static const float kMapModeFollowDefaultElevationAngle = 30.0;

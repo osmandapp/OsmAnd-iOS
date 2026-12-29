@@ -890,53 +890,56 @@ static NSString * const kOsmandPhrasePrefix = @"poi_osmand_";
     }
 }
 
++ (QString)localizedName:(const QHash<QString, QString> &)localizedNames nativeName:(const QString &)nativeName region:(const QString &)region lang:(const QString &)lang transliterate:(BOOL)transliterate
+{
+    const auto nameForLang = [&localizedNames](const QString &langId) -> QString
+    {
+        const QString name = localizedNames.value(langId);
+        return name.isEmpty() ? localizedNames.value(QStringLiteral("name:") + langId) : name;
+    };
+
+    if (!lang.isEmpty())
+    {
+        QString name = nameForLang(lang);
+        if (!name.isEmpty())
+            return name;
+
+        for (const auto& fallbackLang : OsmAnd::ICU::getFallbackLanguages(lang))
+        {
+            name = nameForLang(fallbackLang);
+            if (!name.isEmpty())
+                return name;
+        }
+    }
+
+    if (!transliterate)
+        return nativeName;
+
+    const QString enName = nameForLang(QStringLiteral("en"));
+    if (!enName.isEmpty())
+        return enName;
+
+    return nativeName.isEmpty() ? nativeName : OsmAnd::ICU::transliterateToLatinForRegion(nativeName, region);
+}
+
 + (NSString *)processLocalizedNames:(const QHash<QString, QString> &)localizedNames nativeName:(const QString &)nativeName region:(const QString &)region names:(NSMutableDictionary *)names
 {
     NSString *prefLang = [OAAppSettings sharedManager].settingPrefMapLanguage.get;
     BOOL transliterate = [OAAppSettings sharedManager].settingMapLanguageTranslit.get;
 
-    const QString lang = (prefLang ? QString::fromNSString(prefLang) : QString());
-    QString nameLocalized;
-    BOOL hasEnName = NO;
-    QString enName;
-    for(const auto& entry : OsmAnd::rangeOf(OsmAnd::constOf(localizedNames)))
+    QHash<QString, QString> normalizedNames;
+    for (const auto& entry : OsmAnd::rangeOf(OsmAnd::constOf(localizedNames)))
     {
-        QString key = OANormalizeLocalizedNameKey(entry.key());
-
-        if (!lang.isNull() && key == lang)
-            nameLocalized = entry.value();
-        
+        const QString key = OANormalizeLocalizedNameKey(entry.key());
+        normalizedNames.insert(key, entry.value());
         [names setObject:entry.value().toNSString() forKey:key.toNSString()];
-        if (!hasEnName && key == QStringLiteral("en"))
-        {
-            hasEnName = YES;
-            enName = entry.value();
-        }
-    }
-    
-    for (const auto& fallbackLang : OsmAnd::ICU::getFallbackLanguages(lang))
-    {
-        if (!nameLocalized.isNull())
-            break;
-        NSString *fallbackName = names[fallbackLang.toNSString()];
-        if (fallbackName.length > 0)
-            nameLocalized = QString::fromNSString(fallbackName);
     }
 
-    if (!hasEnName && !nativeName.isEmpty())
-        [names setObject:OsmAnd::ICU::transliterateToLatinForRegion(nativeName, region).toNSString() forKey:@"en"];
-    
-    if (nameLocalized.isNull())
-        nameLocalized = nativeName;
-    
     if (![names objectForKey:@""] && !nativeName.isEmpty())
         [names setObject:nativeName.toNSString() forKey:@""];
-    
-    if (transliterate && hasEnName)
-        nameLocalized = enName;
-    else if (transliterate && !nameLocalized.isNull() )
-        nameLocalized = OsmAnd::ICU::transliterateToLatinForRegion(nameLocalized, region);
-    
+
+    const QString lang = prefLang ? QString::fromNSString(prefLang) : QString();
+    const QString nameLocalized = [self localizedName:normalizedNames nativeName:nativeName region:region lang:lang transliterate:transliterate];
     return nameLocalized.isNull() ? @"" : nameLocalized.toNSString();
 }
 

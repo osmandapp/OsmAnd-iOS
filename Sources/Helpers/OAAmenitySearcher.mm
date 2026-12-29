@@ -1236,7 +1236,7 @@ static std::shared_ptr<const OsmAnd::Amenity> OAGetAmenityFromSearchResult(const
         __block OAPOI *found;
         [self findPOI:OASearchPoiTypeFilter.acceptAllPoiTypeFilter additionalFilter:nil lat:lat lon:lon
             radius:15 includeTravel:YES matcher:nil publish:^BOOL(OAPOI *poi) {
-                if ([poi.name isEqualToString:name] || [poi.localizedNames.allValues containsObject:name])
+                if ([poi.name isEqualToString:name] || [poi.localizedNames.allValues containsObject:name] || [[poi getEnName:YES] isEqualToString:name])
                     found = poi;
                 return found != nil;
             }];

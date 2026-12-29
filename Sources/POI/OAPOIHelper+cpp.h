@@ -28,6 +28,7 @@ static inline QString OANormalizeLocalizedNameKey(const QString &nameKey)
 
 + (void) fetchValuesContentPOIByAmenity:(const std::shared_ptr<const OsmAnd::Amenity> &)amenity poi:(OAPOI *)poi;
 
++ (QString)localizedName:(const QHash<QString, QString> &)localizedNames nativeName:(const QString &)nativeName region:(const QString &)region lang:(const QString &)lang transliterate:(BOOL)transliterate;
 + (NSString *) processLocalizedNames:(const QHash<QString, QString> &)localizedNames nativeName:(const QString &)nativeName region:(const QString &)region names:(NSMutableDictionary *)names;
 + (void) processDecodedValues:(const QList<OsmAnd::Amenity::DecodedValue> &)decodedValues content:(nullable MutableOrderedDictionary *)content values:(nullable MutableOrderedDictionary *)values;
 

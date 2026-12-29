@@ -18,6 +18,8 @@
 #import "OsmAnd_Maps-Swift.h"
 #import "OsmAndSharedWrapper.h"
 
+#include <OsmAndCore/ICU.h>
+
 NSString * const TYPE = @"type";
 NSString * const POI_NAME = @"name";
 NSString * const COLLAPSABLE_PREFIX = @"collapsable_";
@@ -859,7 +861,10 @@ static NSArray<NSString *> *const HIDING_EXTENSIONS_AMENITY_TAGS = @[
 
 - (NSString *)toStringEn
 {
-    NSString *nameEn = self.localizedNames[@"en"] ? self.localizedNames[@"en"] : @"";
+    NSString *nameEn = self.enName ?: @"";
+    NSString *nativeName = self.localizedNames[@""];
+    if (nameEn.length == 0 && nativeName.length > 0 && !self.nameFromType)
+        nameEn = OsmAnd::ICU::transliterateToLatinForRegion(QString::fromNSString(nativeName), QString::fromNSString([self getTransliterationRegion])).toNSString();
     NSString *type = self.type.category.name ? self.type.category.name : @"";
     NSString *subType = self.type.name ? self.type.name : @"";
     if (nameEn.length == 0 && type.length == 0 && subType.length == 0)

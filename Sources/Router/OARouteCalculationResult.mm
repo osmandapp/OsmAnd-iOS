@@ -1559,21 +1559,16 @@
                     NSString *destRef = [currentObject getDestinationRefLang:lang transliterate:transliterate direction:currentForward];
                     ref = ref.length > 0 ? ref : nil;
                     destRef = destRef.length > 0 ? destRef : nil;
-                    rdoWithoutShield = currentObject;
-                    if (ref && ![ref isEqualToString:destRef])
+                    rdoWithoutShield = nil;
+                    if (ref)
                     {
-                        info.ref = ref;
+                        if (![ref isEqualToString:destRef])
+                            info.ref = ref;
+                        rdoWithoutShield = currentObject;
                         rdoWithShield = [current getObjectWithShieldList:list routeInd:lind];
                     }
                 }
-                
-                if (info.ref)
-                {
-                    if (rdoWithShield)
-                        info.routeDataObject = rdoWithShield;
-                    else
-                        info.routeDataObject = rdoWithoutShield;
-                }
+                info.routeDataObject = rdoWithShield ?: rdoWithoutShield;
             }
             
             NSString *description = [[NSString stringWithFormat:@"%@ %@", [self.class toString:turn shortName:false], [OARoutingHelperUtils formatStreetName:info.streetName ref:info.ref destination:[info getDestinationRefAndName] towards:OALocalizedString(@"towards")]] trim];

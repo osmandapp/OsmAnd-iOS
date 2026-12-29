@@ -20,6 +20,7 @@
 @property (nonatomic) BOOL leftSide;
 @property (nonatomic) BOOL imminent;
 @property (nonatomic) BOOL boldStroke;
+@property (nonatomic) NSString *changeLanes;
 
 @property (nonatomic, readonly) CGFloat height;
 @property (nonatomic, readonly) CGFloat width;

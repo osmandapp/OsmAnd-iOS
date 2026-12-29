@@ -34,6 +34,7 @@
 @property (nonatomic) NSString* destinationName;
 @property (nonatomic) OASRouteDataObject *routeDataObject;
 @property (nonatomic) OAExitInfo *exitInfo;
+@property (nonatomic) NSString *changeLanes;
 @property (nonatomic) NSString* destinationRef;
 
 - (instancetype)initWithAverageSpeed:(float)averageSpeed turnType:(OASTurnType *)turnType;

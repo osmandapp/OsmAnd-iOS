@@ -13,5 +13,6 @@
 
 + (OAWeatherBand * _Nullable)weatherBandForIndex:(EOAWeatherBand)bandIndex;
 + (BOOL)allLayersAreDisabled;
++ (void)updateWeatherSource;
 
 @end

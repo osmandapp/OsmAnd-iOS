@@ -17,6 +17,7 @@
 #import "OAAppData.h"
 #import "OANativeUtilities.h"
 #import "OAWeatherHelper.h"
+#import "OAWeatherToolbar.h"
 
 #include <OsmAndCore/Map/WeatherTileResourcesManager.h>
 
@@ -37,10 +38,13 @@
     OsmAnd::ZoomLevel _cachedZoom;
     NSDate *_cachedDate;
     NSString *_cachedWeatherSource;
+    NSUInteger _cachedWeatherSourceGeneration;
+    NSUInteger _requestGeneration;
     CGSize _cachedViewFrame;
     
     NSMeasurementFormatter *_formatter;
     NSString *_cachedBandUnit;
+    NSString *_displayedBandUnit;
     
     OsmAndAppInstance _app;
 }
@@ -75,22 +79,31 @@
     OsmAnd::PointI fixedPixel = mapCtrl.mapView.fixedPixel;
     OsmAnd::PointI centerPixel = mapCtrl.mapView.getCenterPixel;
     OsmAnd::ZoomLevel zoom = mapCtrl.mapView.zoomLevel;
-    NSDate *date = [OAWeatherHelper roundForecastTimeToHour:mapCtrl.mapLayers.weatherDate];
+    OAMapHudViewController *hud = [OARootViewController instance].mapPanel.hudViewController;
+    BOOL weatherToolbarVisible = hud.mapInfoController.weatherToolbarVisible;
+    NSDate *date = weatherToolbarVisible ? hud.weatherToolbar.resolvedForecastDate : nil;
+    if (!date)
+        date = [OAWeatherHelper roundForecastTimeToDataStep:weatherToolbarVisible ? mapCtrl.mapLayers.weatherDate : [NSDate date]];
+
     NSString *bandUnit = [_formatter displayStringFromUnit:[[OAWeatherBand withWeatherBand:_band] getBandUnit]];
     BOOL needToUpdate = ![_cachedBandUnit isEqualToString:bandUnit];
     CGSize viewFrame = mapCtrl.view.frame.size;
     BOOL frameChanged = !CGSizeEqualToSize(_cachedViewFrame, viewFrame);
     BOOL centerPixelChanged = _cachedCenterPixel != centerPixel;
-    NSString *currentWeatherSource = [OsmAndApp instance].data.weatherSource;
-    BOOL weatherSourceChanged = ![_cachedWeatherSource isEqualToString:currentWeatherSource];
+    NSUInteger weatherSourceGeneration = _app.data.weatherSourceGeneration;
+    NSString *currentWeatherSource = _app.data.weatherSource;
+    BOOL weatherSourceChanged = _cachedWeatherSourceGeneration != weatherSourceGeneration || ![_cachedWeatherSource isEqualToString:currentWeatherSource];
 
     if (_cachedTarget31 == target31 && _cachedFixedPixel == fixedPixel && !centerPixelChanged && _cachedZoom == zoom && !frameChanged && _cachedDate && [_cachedDate isEqualToDate:date] && !needToUpdate && !weatherSourceChanged)
         return false;
 
+    NSUInteger requestGeneration = ++_requestGeneration;
     if ([currentWeatherSource isEqualToString:@"ecmwf"])
     {
         if (_band == WEATHER_BAND_CLOUD || _band == WEATHER_BAND_WIND_SPEED)
         {
+            _cachedWeatherSource = nil;
+            _cachedValue = _undefined;
             [self setText:@"-" subtext:nil];
             return NO;
         }
@@ -104,6 +117,7 @@
     _cachedBandUnit = bandUnit;
     _cachedViewFrame = viewFrame;
     _cachedWeatherSource = currentWeatherSource;
+    _cachedWeatherSourceGeneration = weatherSourceGeneration;
 
     OsmAnd::PointI elevated31 = [OANativeUtilities get31FromElevatedPixel:centerPixel];
 
@@ -119,7 +133,7 @@
     __weak OAWeatherWidget *selfWeak = self;
     
     OsmAnd::WeatherTileResourcesManager::ObtainValueAsyncCallback _callback =
-        [selfWeak, needToUpdate, bandUnit]
+        [selfWeak, requestGeneration, weatherSourceGeneration, bandUnit]
         (const bool succeeded,
             OsmAnd::PointI requestedPoint31,
             int64_t requestedTime,
@@ -127,33 +141,38 @@
             const std::shared_ptr<OsmAnd::Metric>& metric)
         {
             dispatch_async(dispatch_get_main_queue(), ^{
+                OAWeatherWidget *widget = selfWeak;
+                if (!widget || widget->_requestGeneration != requestGeneration || widget->_app.data.weatherSourceGeneration != weatherSourceGeneration)
+                    return;
+
                 if (succeeded)
                 {
-                    if (selfWeak.cachedValue != value || needToUpdate)
+                    if (widget.cachedValue != value || ![widget->_displayedBandUnit isEqualToString:bandUnit])
                     {
-                        selfWeak.cachedValue = value;
-                        const auto bandValue = [OsmAndApp instance].resourcesManager->getWeatherResourcesManager()->getConvertedBandValue(selfWeak.band, value);
-                        const auto bandValueStr = [OsmAndApp instance].resourcesManager->getWeatherResourcesManager()->getFormattedBandValue(selfWeak.band, bandValue, true);
+                        widget.cachedValue = value;
+                        widget->_displayedBandUnit = bandUnit;
+                        const auto bandValue = [OsmAndApp instance].resourcesManager->getWeatherResourcesManager()->getConvertedBandValue(widget.band, value);
+                        const auto bandValueStr = [OsmAndApp instance].resourcesManager->getWeatherResourcesManager()->getFormattedBandValue(widget.band, bandValue, true);
 
-                        BOOL unitsWithBigFont = selfWeak.band == WEATHER_BAND_TEMPERATURE;
-                        if (unitsWithBigFont && !selfWeak.shouldAlwaysSeparateValueAndUnitText)
+                        BOOL unitsWithBigFont = widget.band == WEATHER_BAND_TEMPERATURE;
+                        if (unitsWithBigFont && !widget.shouldAlwaysSeparateValueAndUnitText)
                         {
                             NSString *fullText = [NSString stringWithFormat:@"%@ %@", bandValueStr.toNSString(), bandUnit];
-                            [selfWeak setText:fullText subtext:nil];
+                            [widget setText:fullText subtext:nil];
                         }
                         else
                         {
-                            [selfWeak setText:bandValueStr.toNSString() subtext:bandUnit];
+                            [widget setText:bandValueStr.toNSString() subtext:bandUnit];
                         }
                     }
                 }
-                else if (selfWeak.cachedValue != selfWeak.undefined)
+                else if (widget.cachedValue != widget.undefined)
                 {
-                    selfWeak.cachedValue = selfWeak.undefined;
-                    if (selfWeak.useDashSymbolWhenTextIsEmpty)
-                        [selfWeak setText:@"-" subtext:nil];
+                    widget.cachedValue = widget.undefined;
+                    if (widget.useDashSymbolWhenTextIsEmpty)
+                        [widget setText:@"-" subtext:nil];
                     else
-                        [selfWeak setText:nil subtext:nil];
+                        [widget setText:nil subtext:nil];
                 }
             });
         };

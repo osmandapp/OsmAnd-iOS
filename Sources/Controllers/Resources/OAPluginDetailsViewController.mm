@@ -13,7 +13,6 @@
 #import "Localization.h"
 #import "OAPluginPopupViewController.h"
 #import "OAPurchasesViewController.h"
-#import <AFNetworking/AFNetworkReachabilityManager.h>
 #import "OASizes.h"
 #import "OARootViewController.h"
 #import "OAChoosePlanHelper.h"
@@ -104,14 +103,9 @@ typedef NS_ENUM(NSInteger, EOAPluginScreenType) {
 {
     [self addNotification:OAIAPProductPurchasedNotification selector:@selector(productPurchased:)];
     if (_screenType == EOAPluginScreenTypeProduct)
-    {
         [self addNotification:OAIAPProductsRequestStateChangedNotification selector:@selector(productsRequested:)];
-        [self addNotification:kReachabilityChangedNotification selector:@selector(productsRequested:)];
-    }
     else
-    {
         [self addNotification:OAIAPProductsRequestSucceedNotification selector:@selector(productsRequested:)];
-    }
 }
 
 #pragma mark - Base UI
@@ -252,11 +246,6 @@ typedef NS_ENUM(NSInteger, EOAPluginScreenType) {
     _horizontalLineDesc.frame = CGRectMake(_detailsView.safeAreaInsets.left + 15.0, 70.0, contentWidth - 30.0, [SeparatorAppearance thicknessForView:self.view]);
 }
 
-- (BOOL)isRefreshingProductsOnline
-{
-    return AFNetworkReachabilityManager.sharedManager.isReachable && [_iapHelper isProductsRequestInProgress];
-}
-
 - (void) updatePurchaseButton
 {
     NSString *desc = nil;
@@ -293,7 +282,7 @@ typedef NS_ENUM(NSInteger, EOAPluginScreenType) {
     {
         purchased = [_product isPurchased];
         disabled = _product.disabled;
-        self.priceButton.enabled = purchased || ![self isRefreshingProductsOnline];
+        self.priceButton.enabled = purchased || ![_iapHelper isProductsRequestInProgress];
     }
     else if (_screenType == EOAPluginScreenTypeCustomPlugin)
     {
@@ -429,7 +418,7 @@ typedef NS_ENUM(NSInteger, EOAPluginScreenType) {
             return;
         }
         
-        if (![self isRefreshingProductsOnline])
+        if (![_iapHelper isProductsRequestInProgress])
             [OAChoosePlanHelper showChoosePlanScreenWithProduct:_product navController:self.navigationController];
     }
     else if (_screenType == EOAPluginScreenTypeOnlinePlugin)

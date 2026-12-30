@@ -18,10 +18,12 @@
 
 #define IMG_BORDER 2.0
 #define IMG_MIN_DELTA 16.0
+#define DASHES_COUNT 3
 
 @implementation OALanesDrawable
 {
     vector<int> _lanes;
+    vector<bool> _solidLines;
     NSMapTable<OATurnResource *, UIBezierPath *> *_pathsCache;
     UIColor *_routeDirectionColor;
     UIColor *_secondTurnColor;
@@ -64,8 +66,36 @@
         _lanes.push_back([lanes getIndex:i]);
 }
 
+- (void) updateSolidLines
+{
+    _solidLines.clear();
+    NSArray<NSString *> *changes = [_changeLanes componentsSeparatedByString:@"|"];
+    if (changes.count != _lanes.size())
+        return;
+
+    NSArray<NSString *> *changeRight = @[@"", @"yes", @"not_left", @"only_right"];
+    NSArray<NSString *> *changeLeft = @[@"", @"yes", @"not_right", @"only_left"];
+    for (int i = 0; i + 1 < _lanes.size(); i++)
+    {
+        BOOL toRight = [changeRight containsObject:changes[i].trim];
+        BOOL toLeft = [changeLeft containsObject:changes[i + 1].trim];
+        BOOL leftActive = (_lanes[i] & 1) == 1;
+        BOOL rightActive = (_lanes[i + 1] & 1) == 1;
+        if (leftActive == rightActive)
+            _solidLines.push_back(!toRight && !toLeft);
+        else
+            _solidLines.push_back(rightActive ? !toRight : !toLeft);
+    }
+}
+
+- (CGFloat) separatorWidth
+{
+    return IMG_BORDER * _scaleCoefficient;
+}
+
 - (void) updateBounds
 {
+    [self updateSolidLines];
     CGFloat w = 0;
     CGFloat h = 0;
     CGFloat delta = IMG_MIN_DELTA;
@@ -109,11 +139,12 @@
 
         if (boundsArr.count > 1)
         {
+            CGFloat margin = _solidLines.empty() ? IMG_BORDER * 2 : [self separatorWidth] * 4;
             for (int i = 1; i < boundsArr.count; i++)
             {
                 CGRect b1 = [boundsArr[i - 1] CGRectValue];
                 CGRect b2 = [boundsArr[i] CGRectValue];
-                CGFloat d = CGRectGetMaxX(b1) + IMG_BORDER * 2 - CGRectGetMinX(b2);
+                CGFloat d = CGRectGetMaxX(b1) + margin - CGRectGetMinX(b2);
                 if (delta < d)
                     delta = d;
             }
@@ -150,6 +181,7 @@
         float coef = _scaleCoefficient / _miniCoeff;
         CGContextSaveGState(context);
         // canvas.translate((int) (16 * scaleCoefficient), 0);
+        CGFloat previousRight = 0;
         for (int i = 0; i < _lanes.size(); i++)
         {
             if ((_lanes[i] & 1) == 1)
@@ -193,6 +225,10 @@
             
             if (thirdTurnPath || secondTurnPath || firstTurnPath)
             {
+                CGFloat right = CGRectGetMaxX(imgBounds) - LANE_IMG_HALF_SIZE - _delta;
+                if (i > 0 && !_solidLines.empty())
+                    [self drawSeparator:context x:(previousRight + CGRectGetMinX(imgBounds) - LANE_IMG_HALF_SIZE) / 2 solid:_solidLines[i - 1]];
+                previousRight = right;
                 if (i == 0)
                 {
                     imgBounds = CGRectMake(imgBounds.origin.x - 2, imgBounds.origin.y, imgBounds.size.width + 2, imgBounds.size.height);
@@ -241,6 +277,20 @@
             }
         }
         CGContextRestoreGState(context);
+    }
+}
+
+- (void) drawSeparator:(CGContextRef)context x:(CGFloat)x solid:(BOOL)solid
+{
+    CGFloat width = [self separatorWidth];
+    int dashes = solid ? 1 : DASHES_COUNT;
+    CGFloat step = (_height - 4.0) / (dashes * 2 - 1);
+    CGContextSetFillColorWithColor(context, _secondTurnColor.CGColor);
+    for (int i = 0; i < dashes; i++)
+    {
+        UIBezierPath *dash = [UIBezierPath bezierPathWithRect:CGRectMake(x - width / 2, i * step * 2, width, step)];
+        [dash stroke];
+        [dash fill];
     }
 }
 

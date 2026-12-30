@@ -1404,6 +1404,16 @@
     return @"";
 }
 
++ (NSString *) changeLanes:(OASRouteSegmentResult *)segment
+{
+    OASRouteDataObject *road = [segment getObject];
+    NSString *direction = @"";
+    if ([road getOneway] == 0)
+        direction = [segment isForwardDirection] ? @":forward" : @":backward";
+    BOOL hasTurnLanes = [road getValueTag:[@"turn:lanes" stringByAppendingString:direction]] != nil;
+    return hasTurnLanes ? [road getValueTag:[@"change:lanes" stringByAppendingString:direction]] : nil;
+}
+
 /**
  * PREPARATION
  */
@@ -1496,6 +1506,8 @@
             NSString *currentExitRef = nil;
             NSString *currentExitName = nil;
             OARouteDirectionInfo *info = [[OARouteDirectionInfo alloc] initWithAverageSpeed:[s getSegmentSpeed] turnType:turn];
+            if (routeInd > 0)
+                info.changeLanes = [self.class changeLanes:list[routeInd - 1]];
             if (routeInd < (int) list.count)
             {
                 int lind = routeInd;

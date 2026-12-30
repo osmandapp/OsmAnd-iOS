@@ -238,6 +238,7 @@ static NSString * const kShowMinorTurnsRowKey = @"show_minor_turns";
     BOOL visible = [OAWidgetsVisibilityHelper.sharedInstance shouldShowTopLanesWidget];
     int locimminent = -1;
     vector<int> loclanes;
+    NSString *changeLanes = nil;
     int dist = 0;
     // TurnType primary = null;
     if ((![_rh isFollowingMode] || [OARoutingHelper isDeviatedFromRoute] || [_rh getCurrentGPXRoute]) && [_trackingUtilities isMapLinkedToLocation])
@@ -264,6 +265,7 @@ static NSString * const kShowMinorTurnsRowKey = @"show_minor_turns";
             if (r && r.directionInfo && r.directionInfo.turnType)
             {
                 loclanes = toLanes(r.directionInfo.turnType.lanes);
+                changeLanes = r.directionInfo.changeLanes;
                 // primary = r.directionInfo.getTurnType();
                 locimminent = r.imminent;
                 // Do not show too far
@@ -282,6 +284,7 @@ static NSString * const kShowMinorTurnsRowKey = @"show_minor_turns";
                 if (next)
                 {
                     loclanes = toLanes(next.turnType.lanes);
+                    changeLanes = next.changeLanes;
                     // primary = next.getTurnType();
                 }
             }
@@ -297,10 +300,11 @@ static NSString * const kShowMinorTurnsRowKey = @"show_minor_turns";
         BOOL needFrameUpdate = NO;
         //[_lanesDrawable setLanes:vector<int>()]; // TEST
         auto& drawableLanes = [_lanesDrawable getLanes];
-        if (drawableLanes.size() != loclanes.size() || (drawableLanes.size() > 0 && !std::equal(drawableLanes.begin(), drawableLanes.end(), loclanes.begin())) || (locimminent == 0) != _lanesDrawable.imminent)
+        if (drawableLanes.size() != loclanes.size() || (drawableLanes.size() > 0 && !std::equal(drawableLanes.begin(), drawableLanes.end(), loclanes.begin())) || !(_lanesDrawable.changeLanes == changeLanes || [_lanesDrawable.changeLanes isEqualToString:changeLanes]) || (locimminent == 0) != _lanesDrawable.imminent)
         {
             _lanesDrawable.imminent = locimminent == 0;
             [_lanesDrawable setLanes:loclanes];
+            _lanesDrawable.changeLanes = changeLanes;
             [_lanesDrawable updateBounds];
             needFrameUpdate = YES;
         }

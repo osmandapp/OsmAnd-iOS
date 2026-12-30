@@ -1158,6 +1158,7 @@ typedef NS_ENUM(NSInteger, EOACarPlayButtonType) {
                 if (lanes != nil && lanes.size > 0)
                 {
                     [strongSelf.lanesDrawable setTurnLanes:lanes];
+                    strongSelf.lanesDrawable.changeLanes = nextDirInfo.directionInfo.changeLanes;
                     strongSelf.lanesDrawable.imminent = locimminent == 0;
                     [strongSelf.lanesDrawable updateBounds];
                     strongSelf.lanesDrawable.frame = CGRectMake(0, 0, strongSelf.lanesDrawable.width, strongSelf.lanesDrawable.height);
@@ -1173,7 +1174,7 @@ typedef NS_ENUM(NSInteger, EOACarPlayButtonType) {
                     {
                         [userInfo addObject:@([lanes getIndex:i])];
                     }
-                    secondaryManeuver.userInfo = @{ @"lanes": userInfo };
+                    secondaryManeuver.userInfo = @{ @"lanes": userInfo, @"changeLanes": strongSelf.lanesDrawable.changeLanes ?: @"" };
                 }
             }
 

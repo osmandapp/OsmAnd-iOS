@@ -32,6 +32,9 @@
 #import "CLLocation+Extension.h"
 
 #include <binaryRead.h>
+#import "OACurrentPositionHelper.h"
+#import "OAWorldRegion.h"
+#include "PermisAPlusRules.hpp"
 
 #define NOT_ANNOUNCED 0
 #define ANNOUNCED_ONCE 1
@@ -135,9 +138,79 @@
     return _locationPoints[type];
 }
 
++ (BOOL)isProbationaryModeEnabled
+{
+    if (![[NSUserDefaults standardUserDefaults] boolForKey:@"permisAPlusFrance"])
+        return NO;
+    OARoutingHelper *router = [OARoutingHelper sharedInstance];
+    OAApplicationMode *mode = [router isFollowingMode] ? [router getAppMode] : [OAAppSettings sharedManager].applicationMode.get;
+    return mode && [mode.stringKey isEqualToString:[OAApplicationMode CAR].stringKey];
+}
+
+- (nullable OAAlarmInfo *)probationaryLimitAtLocation:(nullable CLLocation *)location whenExceeded:(BOOL)whenExceeded
+{
+    // Do not infer a limit from a stale location, a missing speed or an unverified country.
+    if (!location || [OAAppSettings sharedManager].speedSystem.get != KILOMETERS_PER_HOUR
+        || !std::isfinite(location.speed) || location.speed < 0
+        || !std::isfinite(location.speedAccuracy) || location.speedAccuracy < 0 || location.speedAccuracy > 2
+        || !std::isfinite(location.horizontalAccuracy) || location.horizontalAccuracy <= 0 || location.horizontalAccuracy > 25
+        || std::abs(location.timestamp.timeIntervalSinceNow) > 5)
+        return nil;
+    OAWorldRegion *region = [OsmAndApp.instance.worldRegion findAtLat:location.coordinate.latitude lon:location.coordinate.longitude];
+    OAWorldRegion *country = [region countryRegion];
+    if (![region.regionId isEqualToString:kFranceRegionId] && ![country.regionId isEqualToString:kFranceRegionId])
+        return nil;
+
+    auto road = [[OACurrentPositionHelper instance] getLastKnownRouteSegment:location];
+    if (!road || [OACurrentPositionHelper getOrthogonalDistance:road loc:location] > 15)
+        return nil;
+    // Do not interpret explicit conditional, variable, or lane-specific restrictions.
+    for (const char *tag : {"maxspeed:conditional", "maxspeed:forward:conditional", "maxspeed:backward:conditional",
+                             "maxspeed:lanes", "maxspeed:lanes:forward", "maxspeed:lanes:backward", "maxspeed:variable"})
+        if (!road->getValue(tag).empty()) return nil;
+
+    const auto baseTag = road->getValue("maxspeed");
+    const auto forwardTag = road->getValue("maxspeed:forward");
+    const auto backwardTag = road->getValue("maxspeed:backward");
+    const int forward = permis_a_plus::explicitKmh(forwardTag.empty() ? baseTag : forwardTag);
+    const int backward = permis_a_plus::explicitKmh(backwardTag.empty() ? baseTag : backwardTag);
+    const bool hasCourse = std::isfinite(location.course) && location.course >= 0 && location.course < 360
+                           && location.courseAccuracy >= 0 && location.courseAccuracy <= 30 && location.speed >= 3;
+    if (!hasCourse && (forward != backward || forward == 0)) return nil;
+    const bool direction = hasCourse ? road->bearingVsRouteDirection(location.course) : true;
+    const int posted = direction ? forward : backward;
+    if (!posted) return nil;
+    // Cross-check the explicit tag against the map engine's directional speed.
+    const float mapSpeed = road->getMaximumSpeed(direction, [[OAApplicationMode CAR] getRouteTypeProfile]);
+    if (!std::isfinite(mapSpeed) || std::abs(mapSpeed * 3.6 - posted) > 0.6)
+        return nil;
+    const auto threshold = permis_a_plus::estimate(posted, road->getHighway(), road->getValue("dual_carriageway"));
+    if (!threshold.kmh || (whenExceeded && location.speed * 3.6 <= threshold.kmh))
+        return nil;
+    return [OAAlarmInfo createSpeedLimit:threshold.kmh coordinate:location.coordinate speedMetersPerSecond:threshold.kmh / 3.6f];
+}
+
 - (void) locationChanged:(CLLocation *)location
 {
     [self announceVisibleLocations];
+    // Independent of whether the speedometer/alarm widget is visible.
+    // The existing navigation voice player is used, not a second audio session.
+    OAVoiceRouter *router = [[OARoutingHelper sharedInstance] getVoiceRouter];
+    if ([self.class isProbationaryModeEnabled])
+    {
+        OAAlarmInfo *limit = [self probationaryLimitAtLocation:location whenExceeded:NO];
+        const int kmh = limit ? limit.intValue : 0;
+        const float speed = location ? location.speed : -1;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [router announceProbationaryLimit:kmh speed:speed];
+        });
+    }
+    else
+    {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [router announceProbationaryLimit:0 speed:-1];
+        });
+    }
 }
 
 - (int) getRouteDistance:(OALocationPointWrapper *)point
@@ -321,6 +394,8 @@
 - (nullable OAAlarmInfo *)getSpeedLimitAlarm:(EOASpeedConstant)constants
                                 whenExceeded:(BOOL)whenExceeded
 {
+    if ([self.class isProbationaryModeEnabled])
+        return [self probationaryLimitAtLocation:OsmAndApp.instance.locationServices.lastKnownLocation whenExceeded:whenExceeded];
     OARoutingHelper *routingHelper = [OARoutingHelper sharedInstance];
     CLLocation *lastProjection = [routingHelper getLastProjection];
     if (_route)
@@ -344,6 +419,8 @@
     CLLocation *lastKnownLocation = OsmAndApp.instance.locationServices.lastKnownLocation;
     if (lastKnownLocation)
     {
+        if ([self.class isProbationaryModeEnabled])
+            return [self probationaryLimitAtLocation:lastKnownLocation whenExceeded:whenExceeded];
         // The direction argument has always been YES here: the call passed a location pointer where
         // a direction was expected, and a pointer that is there is true. Kept as it was.
         float maxSpeed = object->getMaximumSpeed(true, [_appMode getRouteTypeProfile]);
@@ -360,6 +437,8 @@
     CLLocation *lastKnownLocation = OsmAndApp.instance.locationServices.lastKnownLocation;
     if (lastKnownLocation)
     {
+        if ([self.class isProbationaryModeEnabled])
+            return [self probationaryLimitAtLocation:lastKnownLocation whenExceeded:whenExceeded];
         float maxSpeed = [object getMaximumSpeedDirection:YES profile:[_appMode getRouteTypeProfile]];
         return [self speedLimitAlarm:maxSpeed location:lastKnownLocation constants:constants whenExceeded:whenExceeded];
     }
@@ -555,8 +634,11 @@
     CLLocation *lastProjection = [[OARoutingHelper sharedInstance] getLastProjection];
     float mxspeed = [_route getCurrentMaxSpeed:[_appMode getRouteTypeProfile]];
     float delta = [[OAAppSettings sharedManager].speedLimitExceedKmh get] / 3.6f;
-    OAAlarmInfo *speedAlarm = [self.class createSpeedAlarm:sc mxspeed:mxspeed loc:lastProjection delta:delta];
-    if (speedAlarm)
+    BOOL probationary = [self.class isProbationaryModeEnabled];
+    OAAlarmInfo *speedAlarm = probationary
+        ? [self probationaryLimitAtLocation:OsmAndApp.instance.locationServices.lastKnownLocation whenExceeded:YES]
+        : [self.class createSpeedAlarm:sc mxspeed:mxspeed loc:lastProjection delta:delta];
+    if (speedAlarm && !probationary)
         [[self getVoiceRouter] announceSpeedAlarm:speedAlarm.intValue speed:lastProjection.speed];
     
     OAAlarmInfo *mostImportant = speedAlarm;
@@ -942,10 +1024,14 @@
     OAAppSettings *settings = [OAAppSettings sharedManager];
     float mxspeed = ro->getMaximumSpeed(ro->bearingVsRouteDirection(loc.course), [_appMode getRouteTypeProfile]);
     float delta = [settings.speedLimitExceedKmh get] / 3.6f;
-    OAAlarmInfo *speedAlarm = [self.class createSpeedAlarm:sc mxspeed:mxspeed loc:loc delta:delta];
+    BOOL probationary = [self.class isProbationaryModeEnabled];
+    OAAlarmInfo *speedAlarm = probationary
+        ? [self probationaryLimitAtLocation:loc whenExceeded:YES]
+        : [self.class createSpeedAlarm:sc mxspeed:mxspeed loc:loc delta:delta];
     if (speedAlarm)
     {
-        [[self getVoiceRouter] announceSpeedAlarm:speedAlarm.intValue speed:loc.speed];
+        if (!probationary)
+            [[self getVoiceRouter] announceSpeedAlarm:speedAlarm.intValue speed:loc.speed];
         return speedAlarm;
     }
     float speed = loc.speed >= 0 ? loc.speed : 0;

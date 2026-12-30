@@ -59,11 +59,19 @@
     _routingHelper = [OARoutingHelper sharedInstance];
 }
 
++ (BOOL)probationaryModeEnabled
+{
+    return [OAWaypointHelper isProbationaryModeEnabled];
+}
+
 - (SpeedLimitData *)speedLimitData
 {
     OAAlarmInfo *alarm = [self speedLimitAlarm];
     if (!alarm)
         return [[SpeedLimitData alloc] initWithValue:-1 text:nil];
+
+    if ([self.class probationaryModeEnabled])
+        return [[SpeedLimitData alloc] initWithValue:alarm.intValue text:[NSString stringWithFormat:@"≈%d", alarm.intValue]];
 
     NSString *text = nil;
     if (alarm.floatValue > 0)
@@ -79,6 +87,8 @@
 
 - (nullable OAAlarmInfo *)speedLimitAlarm
 {
+    if ([self.class probationaryModeEnabled])
+        return [_wh probationaryLimitAtLocation:OsmAndApp.instance.locationServices.lastKnownLocation whenExceeded:NO];
     EOASpeedConstant speedFormat = [_settings.speedSystem get];
     BOOL whenExceeded = [_settings.showSpeedLimitWarning get] == EOASpeedLimitWarningStateWhenExceeded;
     

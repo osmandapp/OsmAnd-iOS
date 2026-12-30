@@ -18,6 +18,7 @@ NS_ASSUME_NONNULL_BEGIN
 @end
 
 @interface SpeedLimitWrapper : NSObject
+@property(class, nonatomic, readonly) BOOL probationaryModeEnabled;
 
 - (SpeedLimitData *)speedLimitData;
 

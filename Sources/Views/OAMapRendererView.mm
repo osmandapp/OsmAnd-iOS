@@ -1687,6 +1687,9 @@ static void OAMapRendererView_installGLDebugCallback(const char* which)
     // Resume GPU worker
     _renderer->resumeGpuWorker();
 
+    if (self.rendererDelegate)
+        [self.rendererDelegate renderingStateChanged];
+
     OALog(@"[OAMapRendererView %p] Rendering resumed", self);
 
     return TRUE;
@@ -1713,6 +1716,9 @@ static void OAMapRendererView_installGLDebugCallback(const char* which)
 
     _displayLink = nil;
     self.displayLinkFrameRate = 0;
+
+    if (self.rendererDelegate)
+        [self.rendererDelegate renderingStateChanged];
 
     OALog(@"[OAMapRendererView %p] Rendering suspended", self);
 

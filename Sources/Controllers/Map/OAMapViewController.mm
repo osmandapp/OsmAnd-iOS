@@ -340,7 +340,7 @@ static char kMapSourceUpdateQueueKey;
                                                             andObserve:_app.updateGpxTracksOnMapObservable];
 
     _updateRecTrackObserver = [[OAAutoObserverProxy alloc] initWith:self
-                                                         withHandler:@selector(onUpdateRecTrack)
+                                                         withHandler:@selector(onUpdateRecTrack:withKey:)
                                                           andObserve:_app.updateRecTrackOnMapObservable];
 
     _trackRecordingObserver = [[OAAutoObserverProxy alloc] initWith:self
@@ -562,6 +562,11 @@ static char kMapSourceUpdateQueueKey;
 
 #pragma mark - OAMapRendererDelegate
 
+- (void) renderingStateChanged
+{
+    [self updateSunPosition];
+}
+
 - (void) frameAnimatorsUpdated
 {
     if (_mapLayers)
@@ -708,7 +713,6 @@ static char kMapSourceUpdateQueueKey;
     {
         // Resume rendering
         [_mapView resumeRendering];
-        [self updateSunPosition];
     }
 }
 
@@ -2364,7 +2368,7 @@ static char kMapSourceUpdateQueueKey;
     });
 }
 
-- (void) onUpdateRecTrack
+- (void)onUpdateRecTrack:(id)observable withKey:(NSNumber *)fullRefresh
 {
     dispatch_async(dispatch_get_main_queue(), ^{
         if (!self.mapViewLoaded)
@@ -2373,10 +2377,20 @@ static char kMapSourceUpdateQueueKey;
             return;
         }
 
-        if ([[OAAppSettings sharedManager].mapSettingShowRecordingTrack get])
+        BOOL showRecordingTrack = [OAAppSettings sharedManager].mapSettingShowRecordingTrack.get;
+        if (fullRefresh && !fullRefresh.boolValue)
+        {
+            if (showRecordingTrack && _recTrackShowing && !_tempTrackShowing)
+                [_mapLayers.gpxRecMapLayer refreshGpxTracks];
+        }
+        else if (showRecordingTrack)
+        {
             [self showRecGpxTrack:YES];
+        }
         else
+        {
             [self hideRecGpxTrack];
+        }
     });
 }
 
@@ -3057,6 +3071,9 @@ static char kMapSourceUpdateQueueKey;
 - (void)updateSunPosition
 {
     [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(updateSunPosition) object:nil];
+    if (!self.mapViewLoaded || _mapView.isRenderingSuspended)
+        return;
+
     OASRTMPlugin *plugin = (OASRTMPlugin *) [OAPluginsHelper getPlugin:OASRTMPlugin.class];
     NSString *mode = [plugin.sunLightModePref get];
     BOOL isLive = [mode isEqualToString:sunLightModeLive];

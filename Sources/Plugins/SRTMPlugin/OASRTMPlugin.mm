@@ -16,7 +16,6 @@
 #import "OARootViewController.h"
 #import "OAMapPanelViewController.h"
 #import "OAMapViewController.h"
-#import "OAMapLayers.h"
 #import "OAMapRendererView.h"
 #import "OAContourLinesAction.h"
 #import "OATerrainAction.h"
@@ -268,7 +267,7 @@ NSString * const sunLightModeManual = @"MANUAL";
 {
     [_enable3dMapsPref set:enabled];
     [[[OsmAndApp instance] updateGpxTracksOnMapObservable] notifyEvent];
-    [OARootViewController.instance.mapPanel.mapViewController.mapLayers.gpxRecMapLayer refreshGpxTracks];
+    [[[OsmAndApp instance] updateRecTrackOnMapObservable] notifyEventWithKey:@(NO)];
 }
 
 - (BOOL)isHillshadeMode

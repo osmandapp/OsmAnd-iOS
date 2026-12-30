@@ -20,10 +20,14 @@
 @property (nonatomic) BOOL leftSide;
 @property (nonatomic) BOOL imminent;
 @property (nonatomic) BOOL boldStroke;
+@property (nonatomic, copy) NSString *turnLanesTag;
+@property (nonatomic, copy) NSArray<NSNumber *> *busLanes;
 
 @property (nonatomic, readonly) CGFloat height;
 @property (nonatomic, readonly) CGFloat width;
 @property (nonatomic, readonly) CGFloat delta;
+
++ (NSArray<NSNumber *> *) busLanesForDirection:(NSString *)direction roadValue:(NSString *(^)(NSString *tag))roadValue;
 
 - (instancetype) initWithScaleCoefficient:(float)scaleCoefficient;
 

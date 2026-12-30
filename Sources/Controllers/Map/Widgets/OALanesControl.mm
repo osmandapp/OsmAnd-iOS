@@ -238,6 +238,8 @@ static NSString * const kShowMinorTurnsRowKey = @"show_minor_turns";
     BOOL visible = [OAWidgetsVisibilityHelper.sharedInstance shouldShowTopLanesWidget];
     int locimminent = -1;
     vector<int> loclanes;
+    NSString *turnLanesTag = nil;
+    NSArray<NSNumber *> *busLanes = nil;
     int dist = 0;
     // TurnType primary = null;
     if ((![_rh isFollowingMode] || [OARoutingHelper isDeviatedFromRoute] || [_rh getCurrentGPXRoute]) && [_trackingUtilities isMapLinkedToLocation])
@@ -253,6 +255,13 @@ static NSString * const kShowMinorTurnsRowKey = @"show_minor_turns";
                 loclanes = parseTurnLanes(ro, degree / 180 * M_PI);
                 if (loclanes.empty())
                     loclanes = parseLanes(ro, degree / 180 * M_PI);
+                string direction;
+                if (ro->getOneway() == 0)
+                    direction = abs(alignAngleDifference(degree / 180 * M_PI - ro->directionRoute(0, true))) < M_PI / 2 ? ":forward" : ":backward";
+                turnLanesTag = [NSString stringWithUTF8String:ro->getValue("turn:lanes" + direction).c_str()];
+                busLanes = [OALanesDrawable busLanesForDirection:[NSString stringWithUTF8String:direction.c_str()] roadValue:^(NSString *tag) {
+                    return [NSString stringWithUTF8String:ro->getValue(tag.UTF8String).c_str()];
+                }];
             }
         }
     }
@@ -264,6 +273,8 @@ static NSString * const kShowMinorTurnsRowKey = @"show_minor_turns";
             if (r && r.directionInfo && r.directionInfo.turnType)
             {
                 loclanes = toLanes(r.directionInfo.turnType.lanes);
+                turnLanesTag = r.directionInfo.turnLanesTag;
+                busLanes = r.directionInfo.busLanes;
                 // primary = r.directionInfo.getTurnType();
                 locimminent = r.imminent;
                 // Do not show too far
@@ -282,6 +293,8 @@ static NSString * const kShowMinorTurnsRowKey = @"show_minor_turns";
                 if (next)
                 {
                     loclanes = toLanes(next.turnType.lanes);
+                    turnLanesTag = next.turnLanesTag;
+                    busLanes = next.busLanes;
                     // primary = next.getTurnType();
                 }
             }
@@ -291,16 +304,20 @@ static NSString * const kShowMinorTurnsRowKey = @"show_minor_turns";
             }
         }
     }
+    if (![_settings.showMinorTurns get])
+        turnLanesTag = nil;
     visible &= !loclanes.empty();
     if (visible)
     {
         BOOL needFrameUpdate = NO;
         //[_lanesDrawable setLanes:vector<int>()]; // TEST
         auto& drawableLanes = [_lanesDrawable getLanes];
-        if (drawableLanes.size() != loclanes.size() || (drawableLanes.size() > 0 && !std::equal(drawableLanes.begin(), drawableLanes.end(), loclanes.begin())) || (locimminent == 0) != _lanesDrawable.imminent)
+        if (drawableLanes.size() != loclanes.size() || (drawableLanes.size() > 0 && !std::equal(drawableLanes.begin(), drawableLanes.end(), loclanes.begin())) || !(_lanesDrawable.turnLanesTag == turnLanesTag || [_lanesDrawable.turnLanesTag isEqualToString:turnLanesTag]) || !(_lanesDrawable.busLanes == busLanes || [_lanesDrawable.busLanes isEqualToArray:busLanes]) || (locimminent == 0) != _lanesDrawable.imminent)
         {
             _lanesDrawable.imminent = locimminent == 0;
             [_lanesDrawable setLanes:loclanes];
+            _lanesDrawable.turnLanesTag = turnLanesTag;
+            _lanesDrawable.busLanes = busLanes;
             [_lanesDrawable updateBounds];
             needFrameUpdate = YES;
         }

@@ -13,18 +13,53 @@
 #import "OATurnPathHelper.h"
 #import "OsmAndSharedWrapper.h"
 #import "OAUtilities.h"
+#import "OAColors.h"
+#import "OAApplicationMode.h"
 #import "GeneratedAssetSymbols.h"
 #import "OsmAnd_Maps-Swift.h"
 
 #define IMG_BORDER 2.0
 #define IMG_MIN_DELTA 16.0
+#define BUS_BADGE_SIZE 14.0
+#define BUS_BADGE_BOTTOM 34.0
+#define BUS_ICON_SIZE 11.0
 
 @implementation OALanesDrawable
 {
     vector<int> _lanes;
+    vector<int> _mergeTurns;
     NSMapTable<OATurnResource *, UIBezierPath *> *_pathsCache;
     UIColor *_routeDirectionColor;
     UIColor *_secondTurnColor;
+}
+
++ (NSArray<NSNumber *> *) busLanesForDirection:(NSString *)direction roadValue:(NSString *(^)(NSString *tag))roadValue
+{
+    NSArray<NSString *> *(^laneValues)(NSString *) = ^(NSString *tag) {
+        return [roadValue([NSString stringWithFormat:@"%@:lanes%@", tag, direction]) componentsSeparatedByString:@"|"];
+    };
+    NSMutableArray<NSString *> *access = nil;
+    for (NSString *tag in @[@"motorcar", @"motor_vehicle", @"vehicle", @"access"])
+    {
+        NSArray<NSString *> *values = laneValues(tag);
+        if (values.count < 2)
+            continue;
+        if (!access)
+            access = [values mutableCopy];
+        for (NSUInteger i = 0; values.count == access.count && i < access.count; i++)
+        {
+            if (access[i].length == 0)
+                access[i] = values[i];
+        }
+    }
+    NSArray<NSString *> *bus = laneValues(@"bus");
+    NSMutableArray<NSNumber *> *busLanes = access ? [NSMutableArray array] : nil;
+    for (NSUInteger i = 0; i < access.count; i++)
+    {
+        BOOL busAllowed = bus.count == access.count && [@[@"yes", @"designated"] containsObject:bus[i]];
+        [busLanes addObject:@([@[@"bus", @"psv"] containsObject:access[i]] || (busAllowed && [access[i] isEqualToString:@"no"]))];
+    }
+    return busLanes;
 }
 
 - (instancetype) initWithScaleCoefficient:(float)scaleCoefficient
@@ -64,36 +99,123 @@
         _lanes.push_back([lanes getIndex:i]);
 }
 
+- (void) updateMergeTurns
+{
+    _mergeTurns.clear();
+    NSArray<NSString *> *tags = [_turnLanesTag componentsSeparatedByString:@"|"];
+    if (tags.count != _lanes.size() || ![[OAAppSettings sharedManager].showMinorTurns get])
+        return;
+
+    for (NSString *tag in tags)
+    {
+        NSArray<NSString *> *turns = [tag componentsSeparatedByString:@";"];
+        BOOL left = [turns containsObject:@"merge_to_left"];
+        BOOL right = [turns containsObject:@"merge_to_right"];
+        BOOL merge = left != right && ![turns containsObject:@"through"] && ![turns containsObject:@"none"];
+        _mergeTurns.push_back(!merge ? 0 : left ? OASTurnType.companion.TSLL : OASTurnType.companion.TSLR);
+    }
+}
+
+- (BOOL) isBusLane:(int)lane
+{
+    return _busLanes.count == _lanes.size() && _busLanes[lane].boolValue
+        && [[[OAAppSettings sharedManager].applicationMode get] isDerivedRoutingFrom:OAApplicationMode.CAR];
+}
+
+- (BOOL) isActiveLane:(int)lane
+{
+    if ((_lanes[lane] & 1) == 0 || ![self isBusLane:lane])
+        return (_lanes[lane] & 1) == 1;
+
+    for (int i = 0; i < _lanes.size(); i++)
+    {
+        if ((_lanes[i] & 1) == 1 && ![self isBusLane:i])
+            return NO;
+    }
+    return YES;
+}
+
+- (void) drawBusBadge
+{
+    CGRect badge = CGRectMake((LANE_IMG_SIZE - BUS_BADGE_SIZE) / 2, BUS_BADGE_BOTTOM - BUS_BADGE_SIZE, BUS_BADGE_SIZE, BUS_BADGE_SIZE);
+    UIBezierPath *path = [UIBezierPath bezierPathWithRoundedRect:badge cornerRadius:3.0];
+    [UIColorFromRGB(color_active_light) setFill];
+    [path fill];
+    [path stroke];
+    CGFloat inset = (BUS_BADGE_SIZE - BUS_ICON_SIZE) / 2;
+    UIImage *icon = [[UIImage imageNamed:@"ic_action_bus_dark"] imageWithTintColor:UIColor.whiteColor];
+    [icon drawInRect:CGRectInset(badge, inset, inset)];
+}
+
+- (BOOL) isSameSide:(int)turn merge:(int)merge
+{
+    return merge == OASTurnType.companion.TSLL
+        ? [OASTurnType.companion isLeftTurnNoUTurnType:turn]
+        : [OASTurnType.companion isRightTurnNoUTurnType:turn];
+}
+
+- (array<int, 3>) shownTurns:(int)lane
+{
+    array<int, 3> turns = {
+        [OASTurnType.companion getPrimaryTurnLaneValue:_lanes[lane]],
+        [OASTurnType.companion getSecondaryTurnLaneValue:_lanes[lane]],
+        [OASTurnType.companion getTertiaryTurnLaneValue:_lanes[lane]]
+    };
+    int merge = _mergeTurns.empty() ? 0 : _mergeTurns[lane];
+    if (merge == 0)
+        return turns;
+
+    BOOL turnActive = (_lanes[lane] & 1) == 1 && [self isSameSide:turns[0] merge:merge];
+    array<int, 3> shown = {0, 0, 0};
+    int count = 0;
+    for (int turn : turns)
+    {
+        BOOL hidden = turnActive ? turn == OASTurnType.companion.C : [self isSameSide:turn merge:merge];
+        if (!hidden)
+            shown[count++] = turn;
+    }
+    return shown;
+}
+
+- (UIBezierPath *) turnPath:(int)lane turns:(array<int, 3>)turns turnIndex:(int)turnIndex
+{
+    int merge = _mergeTurns.empty() ? 0 : _mergeTurns[lane];
+    if (merge != 0 && turns[turnIndex - 1] == OASTurnType.companion.C)
+        return [OATurnPathHelper getMergePath:merge == OASTurnType.companion.TSLL centered:turns[1] != 0 size:LANE_IMG_SIZE smallArrow:YES boldStroke:_boldStroke];
+
+    return [OATurnPathHelper getPathFromTurnType:_pathsCache firstTurn:turns[0] secondTurn:turns[1] thirdTurn:turns[2] turnIndex:turnIndex coef:_scaleCoefficient / _miniCoeff leftSide:_leftSide smallArrow:YES boldStroke:_boldStroke];
+}
+
 - (void) updateBounds
 {
+    [self updateMergeTurns];
     CGFloat w = 0;
     CGFloat h = 0;
     CGFloat delta = IMG_MIN_DELTA;
-    float coef = _scaleCoefficient / _miniCoeff;
     if (!_lanes.empty())
     {
         NSMutableArray *boundsArr = [NSMutableArray arrayWithCapacity:_lanes.size()];
         for (int i = 0; i < _lanes.size(); i++)
         {
-            int turnType = [OASTurnType.companion getPrimaryTurnLaneValue:_lanes[i]];
-            int secondTurnType = [OASTurnType.companion getSecondaryTurnLaneValue:_lanes[i]];
-            int thirdTurnType = [OASTurnType.companion getTertiaryTurnLaneValue:_lanes[i]];
+            array<int, 3> turns = [self shownTurns:i];
+            int secondTurnType = turns[1];
+            int thirdTurnType = turns[2];
             
             CGRect imgBounds = CGRectZero;
             
             if (thirdTurnType > 0)
             {
-                UIBezierPath *p = [OATurnPathHelper getPathFromTurnType:_pathsCache firstTurn:turnType secondTurn:secondTurnType thirdTurn:thirdTurnType turnIndex:THIRD_TURN coef:coef leftSide:_leftSide smallArrow:YES boldStroke:_boldStroke];
+                UIBezierPath *p = [self turnPath:i turns:turns turnIndex:THIRD_TURN];
                 if (!p.empty)
                     imgBounds = CGRectIsEmpty(imgBounds) ? p.bounds : CGRectUnion(imgBounds, p.bounds);
             }
             if (secondTurnType > 0)
             {
-                UIBezierPath *p = [OATurnPathHelper getPathFromTurnType:_pathsCache firstTurn:turnType secondTurn:secondTurnType thirdTurn:thirdTurnType turnIndex:SECOND_TURN coef:coef leftSide:_leftSide smallArrow:YES boldStroke:_boldStroke];
+                UIBezierPath *p = [self turnPath:i turns:turns turnIndex:SECOND_TURN];
                 if (!p.empty)
                     imgBounds = CGRectIsEmpty(imgBounds) ? p.bounds : CGRectUnion(imgBounds, p.bounds);
             }
-            UIBezierPath *p = [OATurnPathHelper getPathFromTurnType:_pathsCache firstTurn:turnType secondTurn:secondTurnType thirdTurn:thirdTurnType turnIndex:FIRST_TURN coef:coef leftSide:_leftSide smallArrow:YES boldStroke:_boldStroke];
+            UIBezierPath *p = [self turnPath:i turns:turns turnIndex:FIRST_TURN];
             if (!p.empty)
                 imgBounds = CGRectIsEmpty(imgBounds) ? p.bounds : CGRectUnion(imgBounds, p.bounds);
 
@@ -147,19 +269,18 @@
     //to change color immediately when needed
     if (!_lanes.empty())
     {
-        float coef = _scaleCoefficient / _miniCoeff;
         CGContextSaveGState(context);
         // canvas.translate((int) (16 * scaleCoefficient), 0);
         for (int i = 0; i < _lanes.size(); i++)
         {
-            if ((_lanes[i] & 1) == 1)
+            if ([self isActiveLane:i])
                 _routeDirectionColor = [UIColor colorNamed:_imminent ? ACColorNameNavArrowImminentColor : ACColorNameNavArrowColor].appMapThemeColor;
             else
                 _routeDirectionColor = [UIColor colorNamed:ACColorNameNavArrowDistantColor].appMapThemeColor;
 
-            int turnType = [OASTurnType.companion getPrimaryTurnLaneValue:_lanes[i]];
-            int secondTurnType = [OASTurnType.companion getSecondaryTurnLaneValue:_lanes[i]];
-            int thirdTurnType = [OASTurnType.companion getTertiaryTurnLaneValue:_lanes[i]];
+            array<int, 3> turns = [self shownTurns:i];
+            int secondTurnType = turns[1];
+            int thirdTurnType = turns[2];
 
             CGRect imgBounds = CGRectZero;
             UIBezierPath *thirdTurnPath;
@@ -168,7 +289,7 @@
             
             if (thirdTurnType > 0)
             {
-                UIBezierPath *p = [OATurnPathHelper getPathFromTurnType:_pathsCache firstTurn:turnType secondTurn:secondTurnType thirdTurn:thirdTurnType turnIndex:THIRD_TURN coef:coef leftSide:_leftSide smallArrow:YES boldStroke:_boldStroke];
+                UIBezierPath *p = [self turnPath:i turns:turns turnIndex:THIRD_TURN];
                 if (!p.empty)
                 {
                     imgBounds = CGRectIsEmpty(imgBounds) ? p.bounds : CGRectUnion(imgBounds, p.bounds);
@@ -177,14 +298,14 @@
             }
             if (secondTurnType > 0)
             {
-                UIBezierPath *p = [OATurnPathHelper getPathFromTurnType:_pathsCache firstTurn:turnType secondTurn:secondTurnType thirdTurn:thirdTurnType turnIndex:SECOND_TURN coef:coef leftSide:_leftSide smallArrow:YES boldStroke:_boldStroke];
+                UIBezierPath *p = [self turnPath:i turns:turns turnIndex:SECOND_TURN];
                 if (!p.empty)
                 {
                     imgBounds = CGRectIsEmpty(imgBounds) ? p.bounds : CGRectUnion(imgBounds, p.bounds);
                     secondTurnPath = p;
                 }
             }
-            UIBezierPath *p = [OATurnPathHelper getPathFromTurnType:_pathsCache firstTurn:turnType secondTurn:secondTurnType thirdTurn:thirdTurnType turnIndex:FIRST_TURN coef:coef leftSide:_leftSide smallArrow:YES boldStroke:_boldStroke];
+            UIBezierPath *p = [self turnPath:i turns:turns turnIndex:FIRST_TURN];
             if (!p.empty)
             {
                 imgBounds = CGRectIsEmpty(imgBounds) ? p.bounds : CGRectUnion(imgBounds, p.bounds);
@@ -237,6 +358,8 @@
                     CGContextSetFillColorWithColor(context, _routeDirectionColor.CGColor);
                     [firstTurnPath fill];
                 }
+                if ([self isBusLane:i])
+                    [self drawBusBadge];
                 CGContextTranslateCTM(context, LANE_IMG_HALF_SIZE + _delta, 0);
             }
         }

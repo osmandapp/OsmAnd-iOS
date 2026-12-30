@@ -1778,6 +1778,8 @@ static BOOL OAProfilesContain(OASKotlinArray<NSString *> *profiles, NSString *pr
             {
                 OARouteDirectionInfo *ch = [[OARouteDirectionInfo alloc] initWithAverageSpeed:info.averageSpeed turnType:info.turnType];
                 ch.routePointOffset = info.routePointOffset - startI.intValue;
+                ch.turnLanesTag = info.turnLanesTag;
+                ch.busLanes = info.busLanes;
                 if (info.routeEndPointOffset != 0)
                     ch.routeEndPointOffset = info.routeEndPointOffset - startI.intValue;
                 

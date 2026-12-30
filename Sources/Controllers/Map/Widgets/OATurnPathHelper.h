@@ -27,4 +27,6 @@
 
 + (UIBezierPath *)getPathFromTurnType:(NSMapTable<OATurnResource *, UIBezierPath *> *)cache firstTurn:(int)firstTurn secondTurn:(int)secondTurn thirdTurn:(int)thirdTurn turnIndex:(int)turnIndex coef:(float)coef leftSide:(BOOL)leftSide smallArrow:(BOOL)smallArrow boldStroke:(BOOL)boldStroke;
 
++ (UIBezierPath *)getMergePath:(BOOL)left centered:(BOOL)centered size:(CGFloat)size smallArrow:(BOOL)smallArrow boldStroke:(BOOL)boldStroke;
+
 @end

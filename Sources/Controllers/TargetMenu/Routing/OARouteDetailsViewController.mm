@@ -281,6 +281,8 @@ typedef NS_ENUM(NSInteger, EOAOARouteDetailsViewControllerMode)
         OALanesDrawable *_lanesDrawable = [[OALanesDrawable alloc] initWithScaleCoefficient:1];
         _lanesDrawable.boldStroke = NO;
         [_lanesDrawable setTurnLanes:lanes];
+        _lanesDrawable.turnLanesTag = model.turnLanesTag;
+        _lanesDrawable.busLanes = model.busLanes;
         [_lanesDrawable updateBounds];
         _lanesDrawable.frame = CGRectMake(0, 0, _lanesDrawable.width, _lanesDrawable.height);
         [_lanesDrawable setNeedsDisplay];

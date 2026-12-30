@@ -135,9 +135,19 @@
     return YES;
 }
 
+- (CGRect) busBadgeRect
+{
+    return CGRectMake((LANE_IMG_SIZE - BUS_BADGE_SIZE) / 2, BUS_BADGE_BOTTOM - BUS_BADGE_SIZE, BUS_BADGE_SIZE, BUS_BADGE_SIZE);
+}
+
+- (CGRect) laneBounds:(CGRect)bounds lane:(int)lane
+{
+    return [self isBusLane:lane] ? CGRectUnion(bounds, CGRectInset([self busBadgeRect], -1.0, -1.0)) : bounds;
+}
+
 - (void) drawBusBadge
 {
-    CGRect badge = CGRectMake((LANE_IMG_SIZE - BUS_BADGE_SIZE) / 2, BUS_BADGE_BOTTOM - BUS_BADGE_SIZE, BUS_BADGE_SIZE, BUS_BADGE_SIZE);
+    CGRect badge = [self busBadgeRect];
     UIBezierPath *path = [UIBezierPath bezierPathWithRoundedRect:badge cornerRadius:3.0];
     [UIColorFromRGB(color_active_light) setFill];
     [path fill];
@@ -218,6 +228,7 @@
             UIBezierPath *p = [self turnPath:i turns:turns turnIndex:FIRST_TURN];
             if (!p.empty)
                 imgBounds = CGRectIsEmpty(imgBounds) ? p.bounds : CGRectUnion(imgBounds, p.bounds);
+            imgBounds = [self laneBounds:imgBounds lane:i];
 
             if (imgBounds.size.width > 0)
             {
@@ -312,6 +323,7 @@
                 firstTurnPath = p;
             }
             
+            imgBounds = [self laneBounds:imgBounds lane:i];
             if (thirdTurnPath || secondTurnPath || firstTurnPath)
             {
                 if (i == 0)

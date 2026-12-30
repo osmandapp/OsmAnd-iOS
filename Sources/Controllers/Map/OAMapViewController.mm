@@ -2081,7 +2081,7 @@ static char kMapSourceUpdateQueueKey;
     
     _mapView.mapAnimator->resume();
     
-    if (adjustTiltAngle)
+    if (adjustTiltAngle && _map3DModeElevationAngle >= kDefaultElevationAngle)
     {
         [self adjustTiltAngle:zoom previousZoom:previousZoom];
     }
@@ -2104,7 +2104,7 @@ static char kMapSourceUpdateQueueKey;
 - (int) getAdjustedTiltAngle:(int)baseZoom
 {
     int angle = 90 - (baseZoom - 2) * 5;
-    return MAX(kMinAllowedElevationAngle, MIN(angle, kDefaultElevationAngle));
+    return MAX(kMinAutoElevationAngle, MIN(angle, kDefaultElevationAngle));
 }
 
 - (void) animatedPanUp

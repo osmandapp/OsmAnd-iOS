@@ -4038,8 +4038,6 @@
 "obd_alt_battery_voltage_desc" = "Zobrazuje úroveň napětí na adaptéru OBD";
 "visualization" = "Vizualizace";
 "terrain_shadows" = "Stínování terénu";
-"terrain_shadows_descr" = "Dynamické stínování v reálném čase pro 3D terén. Zvýrazňuje geometrii krajiny s minimálním dopadem na výkon.";
-"terrain_shadows_footer_descr" = "3D reliéf je automaticky povolen, protože je nutný pro vykreslení stínů terénu";
 "pause_spoken_audio" = "Pozastavit mluvený zvuk";
 "add_palette" = "Přidat paletu";
 "gradient_no_data_point_summary" = "Použití barev při chybějících nebo nedefinovaných datech.";

@@ -517,6 +517,7 @@ namespace
 
     if (_gpxFiles.count > 0)
     {
+        const BOOL use3DMaps = [self is3DMapsEnabled];
         int baseOrder = self.baseOrder;
         int lineId = 1;
         
@@ -668,7 +669,7 @@ namespace
                 NSArray<OASTrack *> *tracksWithoutGeneralTrack = [gpxFile getTracksIncludeGeneralTrack:NO];
                 if ([self isSensorLineVisualizationType:dataWrapper.visualization3dByType])
                 {
-                    [self processGPXDataElements:gpxFile.tracks withGPX:gpx addToElevations:elevations];
+                    [self processGPXDataElements:gpxFile.tracks withGPX:gpx use3DMaps:use3DMaps addToElevations:elevations];
                 }
                 for (OASTrack *track in tracksWithoutGeneralTrack)
                 {
@@ -684,10 +685,10 @@ namespace
                                     [elevations addObject:@(pt.ele)];
                                     break;
                                 case EOAGPX3DLineVisualizationByTypeSpeed:
-                                    [elevations addObject:@([self is3DMapsEnabled] ? (pt.speed * kSpeedToHeightScale) + elevationValue : pt.speed * kSpeedToHeightScale)];
+                                    [elevations addObject:@(use3DMaps ? (pt.speed * kSpeedToHeightScale) + elevationValue : pt.speed * kSpeedToHeightScale)];
                                     break;
                                 case EOAGPX3DLineVisualizationByTypeFixedHeight:
-                                    [elevations addObject:@([self is3DMapsEnabled] ? elevationValue + dataWrapper.elevationMeters : dataWrapper.elevationMeters)];
+                                    [elevations addObject:@(use3DMaps ? elevationValue + dataWrapper.elevationMeters : dataWrapper.elevationMeters)];
                                     break;
                                 default:
                                     break;
@@ -763,7 +764,7 @@ namespace
                 NSMutableArray *elevations = [NSMutableArray array];
                 if ([self isSensorLineVisualizationType:dataWrapper.visualization3dByType])
                 {
-                    [self processGPXDataElements:gpxFile.routes withGPX:gpx addToElevations:elevations];
+                    [self processGPXDataElements:gpxFile.routes withGPX:gpx use3DMaps:use3DMaps addToElevations:elevations];
                 }
                 for (OASRoute *route in gpxFile_.routes)
                 {
@@ -778,10 +779,10 @@ namespace
                                 [elevations addObject:@(pt.ele)];
                                 break;
                             case EOAGPX3DLineVisualizationByTypeSpeed:
-                                [elevations addObject:@([self is3DMapsEnabled] ? (pt.speed * kSpeedToHeightScale) + elevationValue : pt.speed * kSpeedToHeightScale)];
+                                [elevations addObject:@(use3DMaps ? (pt.speed * kSpeedToHeightScale) + elevationValue : pt.speed * kSpeedToHeightScale)];
                                 break;
                             case EOAGPX3DLineVisualizationByTypeFixedHeight:
-                                [elevations addObject:@([self is3DMapsEnabled] ? elevationValue + dataWrapper.elevationMeters : dataWrapper.elevationMeters)];
+                                [elevations addObject:@(use3DMaps ? elevationValue + dataWrapper.elevationMeters : dataWrapper.elevationMeters)];
                                 break;
                             default:
                                 break;
@@ -805,7 +806,7 @@ namespace
     [self refreshStartFinishPoints];
 }
 
-- (void)processGPXDataElements:(NSArray *)elements withGPX:(OASGpxDataItem *)gpx addToElevations:(NSMutableArray *)elevations
+- (void)processGPXDataElements:(NSArray *)elements withGPX:(OASGpxDataItem *)gpx use3DMaps:(BOOL)use3DMaps addToElevations:(NSMutableArray *)elevations
 {
     for (id element in elements)
     {
@@ -814,18 +815,18 @@ namespace
         {
             for (OASTrkSegment *segment in [(OASTrack *)element segments])
             {
-                [self evaluateSensorDataForPoints:segment.points withGPX:gpx addToElevations:elevations];
+                [self evaluateSensorDataForPoints:segment.points withGPX:gpx use3DMaps:use3DMaps addToElevations:elevations];
             }
         }
         else if ([element isKindOfClass:[OASRoute class]])
         {
             points = [(OASRoute *)element points];
-            [self evaluateSensorDataForPoints:points withGPX:gpx addToElevations:elevations];
+            [self evaluateSensorDataForPoints:points withGPX:gpx use3DMaps:use3DMaps addToElevations:elevations];
         }
     }
 }
 
-- (void)evaluateSensorDataForPoints:(NSArray *)points withGPX:(OASGpxDataItem *)gpx addToElevations:(NSMutableArray *)elevations
+- (void)evaluateSensorDataForPoints:(NSArray *)points withGPX:(OASGpxDataItem *)gpx use3DMaps:(BOOL)use3DMaps addToElevations:(NSMutableArray *)elevations
 {
     for (OASWptPt *point in points)
     {
@@ -839,7 +840,7 @@ namespace
                 case EOAGPX3DLineVisualizationByTypeTemperatureA:
                 case EOAGPX3DLineVisualizationByTypeTemperatureW:
                 case EOAGPX3DLineVisualizationByTypeSpeedSensor:
-                    [elevations addObject:@([self processSensorData:point forType:gpx.visualization3dByType])];
+                    [elevations addObject:@([self processSensorData:point forType:gpx.visualization3dByType use3DMaps:use3DMaps])];
                     break;
                 default:
                     break;
@@ -850,11 +851,16 @@ namespace
 
 - (float)processSensorData:(OASWptPt *)point forType:(EOAGPX3DLineVisualizationByType)visualizationType
 {
+    return [self processSensorData:point forType:visualizationType use3DMaps:[self is3DMapsEnabled]];
+}
+
+- (float)processSensorData:(OASWptPt *)point forType:(EOAGPX3DLineVisualizationByType)visualizationType use3DMaps:(BOOL)use3DMaps
+{
     double pointElevation = [self getValidElevation:point.ele];
     double elevation = [self getSensorAttribute:point
                                            type:visualizationType
                                      attributes:point.attributes];
-    return [self is3DMapsEnabled] && !isnan(elevation)
+    return use3DMaps && !isnan(elevation)
             ? elevation + pointElevation
             : elevation;
 }
@@ -2221,7 +2227,7 @@ colorizationScheme:(int)colorizationScheme
 
 - (BOOL)is3DMapsEnabled
 {
-    return _plugin && [_plugin is3DMapsEnabled] && [_plugin isTerrainLayerEnabled];
+    return [_plugin isEnabled] && [_plugin is3DMapsEnabled];
 }
 
 #pragma mark - OAContextMenuProvider

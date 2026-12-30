@@ -102,6 +102,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void) showTerrainScreen;
 - (void) showCoordinatesGridScreen;
 - (void)showBuildings3DScreen;
+- (void)showRelief3DScreen;
 
 
 - (void) addWaypoint;

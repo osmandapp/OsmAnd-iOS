@@ -137,6 +137,7 @@ static const float ZONE_2_ZOOM_THRESHOLD = 1.5f;
 static const CGFloat kDistanceBetweenFingers = 50.0;
 static const NSInteger kDetailedMapZoom = 9;
 static const NSTimeInterval kRenderSyncSlowBlockThreshold = 0.05;
+static const NSTimeInterval kSunPositionUpdateInterval = 60.0;
 static char kMapSourceUpdateQueueKey;
 
 @interface OATouchLocation : NSObject
@@ -338,7 +339,7 @@ static char kMapSourceUpdateQueueKey;
                                                             andObserve:_app.updateGpxTracksOnMapObservable];
 
     _updateRecTrackObserver = [[OAAutoObserverProxy alloc] initWith:self
-                                                         withHandler:@selector(onUpdateRecTrack)
+                                                         withHandler:@selector(onUpdateRecTrack:withKey:)
                                                           andObserve:_app.updateRecTrackOnMapObservable];
 
     _trackRecordingObserver = [[OAAutoObserverProxy alloc] initWith:self
@@ -559,6 +560,11 @@ static char kMapSourceUpdateQueueKey;
 }
 
 #pragma mark - OAMapRendererDelegate
+
+- (void) renderingStateChanged
+{
+    [self updateSunPosition];
+}
 
 - (void) frameAnimatorsUpdated
 {
@@ -2361,7 +2367,7 @@ static char kMapSourceUpdateQueueKey;
     });
 }
 
-- (void) onUpdateRecTrack
+- (void)onUpdateRecTrack:(id)observable withKey:(NSNumber *)fullRefresh
 {
     dispatch_async(dispatch_get_main_queue(), ^{
         if (!self.mapViewLoaded)
@@ -2370,10 +2376,20 @@ static char kMapSourceUpdateQueueKey;
             return;
         }
 
-        if ([[OAAppSettings sharedManager].mapSettingShowRecordingTrack get])
+        BOOL showRecordingTrack = [OAAppSettings sharedManager].mapSettingShowRecordingTrack.get;
+        if (fullRefresh && !fullRefresh.boolValue)
+        {
+            if (showRecordingTrack && _recTrackShowing && !_tempTrackShowing)
+                [_mapLayers.gpxRecMapLayer refreshGpxTracks];
+        }
+        else if (showRecordingTrack)
+        {
             [self showRecGpxTrack:YES];
+        }
         else
+        {
             [self hideRecGpxTrack];
+        }
     });
 }
 
@@ -2833,15 +2849,16 @@ static char kMapSourceUpdateQueueKey;
     BOOL hasSrtmPlugin = srtmPlugin != nil;
     float buildings3DAlpha = hasSrtmPlugin ? (float) [srtmPlugin.buildings3dAlphaPref get] : 0.0f;
     int buildings3DDetalization = hasSrtmPlugin ? (int) [srtmPlugin.buildings3dViewDistancePref get] : 0;
-    BOOL heightmapSupported = enabledSrtmPlugin && [enabledSrtmPlugin is3DMapsEnabled] && [enabledSrtmPlugin isTerrainLayerEnabled];
+    BOOL heightmapSupported = enabledSrtmPlugin && [enabledSrtmPlugin is3DMapsEnabled];
     std::shared_ptr<OsmAnd::IMapElevationDataProvider> heightmapProvider;
     if (heightmapSupported)
         heightmapProvider = std::make_shared<OsmAnd::SqliteHeightmapTileProvider>(_geoTiffCollection, elevationDataTileSize);
 
     OsmAnd::ElevationConfiguration elevationConfiguration;
-    if (enabledSrtmPlugin && [enabledSrtmPlugin isTerrainLayerEnabled] && [enabledSrtmPlugin isTerrainShadowsMode])
+    elevationConfiguration.setZScaleFactor(_app.data.verticalExaggerationScale);
+    if (enabledSrtmPlugin && [enabledSrtmPlugin isTerrainShadowsEnabled])
     {
-        elevationConfiguration.setVisualizationAlpha([enabledSrtmPlugin terrainShadowsOpacity] / 255.0);
+        elevationConfiguration.setVisualizationAlpha([enabledSrtmPlugin terrainShadowsIntensity] / 100.0);
     }
     else
     {
@@ -2892,6 +2909,8 @@ static char kMapSourceUpdateQueueKey;
         else
             [_mapView resetElevationDataProvider:YES];
         [_mapView setElevationConfiguration:elevationConfiguration forcedUpdate:YES];
+        [self updateShadows];
+        [self updateSunPosition];
 
         if (shouldSetVisualZoomShift)
             [_mapView setVisualZoomShift:mapDensity];
@@ -2977,7 +2996,7 @@ static char kMapSourceUpdateQueueKey;
 - (void) recreateHeightmapProvider
 {
     OASRTMPlugin *plugin = (OASRTMPlugin *) [OAPluginsHelper getEnabledPlugin:OASRTMPlugin.class];
-    if (!plugin || ![plugin is3DMapsEnabled] || ![plugin isTerrainLayerEnabled])
+    if (!plugin || ![plugin is3DMapsEnabled])
     {
         _mapView.heightmapSupported = NO;
         [_mapView resetElevationDataProvider:YES];
@@ -3050,15 +3069,45 @@ static char kMapSourceUpdateQueueKey;
 {
     OASRTMPlugin *plugin = (OASRTMPlugin *) [OAPluginsHelper getEnabledPlugin:OASRTMPlugin.class];
     OsmAnd::ElevationConfiguration elevationConfiguration;
-    if (plugin && [plugin isTerrainLayerEnabled] && [plugin isTerrainShadowsMode])
+    elevationConfiguration.setZScaleFactor(_app.data.verticalExaggerationScale);
+    if (plugin && [plugin isTerrainShadowsEnabled])
     {
-        elevationConfiguration.setVisualizationAlpha([plugin terrainShadowsOpacity] / 255.0);
+        elevationConfiguration.setVisualizationAlpha([plugin terrainShadowsIntensity] / 100.0);
     }
     else
     {
         elevationConfiguration.setVisualizationStyle(OsmAnd::ElevationConfiguration::VisualizationStyle::None);
     }
     [_mapView setElevationConfiguration:elevationConfiguration forcedUpdate:YES];
+}
+
+- (void)updateShadows
+{
+    OASRTMPlugin *plugin = (OASRTMPlugin *) [OAPluginsHelper getPlugin:OASRTMPlugin.class];
+    [_mapView castShadows:[plugin.castShadowsPref get] && ![plugin isReliefShadedByHillshade]];
+}
+
+- (void)updateSunPosition
+{
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(updateSunPosition) object:nil];
+    if (!self.mapViewLoaded || _mapView.isRenderingSuspended)
+        return;
+
+    OASRTMPlugin *plugin = (OASRTMPlugin *) [OAPluginsHelper getPlugin:OASRTMPlugin.class];
+    NSString *mode = [plugin.sunLightModePref get];
+    BOOL isLive = [mode isEqualToString:sunLightModeLive];
+    if (isLive || [mode isEqualToString:sunLightModeDate])
+    {
+        [_mapView setSunTime:[plugin sunTime]];
+        if (isLive)
+            [self performSelector:@selector(updateSunPosition) withObject:nil afterDelay:kSunPositionUpdateInterval];
+    }
+    else
+    {
+        [_mapView setSunTime:-1];
+        _mapView.sunAngle = [plugin.hillshadeSunAnglePref get];
+        _mapView.sunAzimuth = [plugin.hillshadeSunAzimuthPref get];
+    }
 }
 
 - (void) updateRasterLayerProviderAlpha

@@ -4293,8 +4293,6 @@
 "add_to" = "Aggiungi a";
 "visualization" = "Visualizzazione";
 "terrain_shadows" = "Ombre del terreno";
-"terrain_shadows_descr" = "Ombreggiatura dinamica in tempo reale per il terreno 3D. Evidenzia la geometria del paesaggio con un impatto minimo sulle prestazioni.";
-"terrain_shadows_footer_descr" = "Il Rilievo 3D viene attivato automaticamente, poiché è necessario per il rendering delle Ombre del terreno";
 "ble_scanner" = "Scanner BLE";
 "x" = "X (ex Twitter)";
 "shared_string_int_name" = "Nome internazionale";

@@ -31,6 +31,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 @property (nonatomic, readonly) OAFeature *selectedFeature;
 @property (nonatomic, weak) id<OAChoosePlanDelegate> delegate;
+@property (nonatomic) BOOL showsCloseButton;
 
 @end
 

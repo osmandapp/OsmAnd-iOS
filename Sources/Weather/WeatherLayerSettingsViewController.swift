@@ -9,7 +9,7 @@
 import Foundation
 
 @objcMembers
-final class WeatherLayerSettingsViewController: OABaseNavbarViewController {
+final class WeatherLayerSettingsViewController: OABaseNavbarViewController, UIAdaptivePresentationControllerDelegate {
     
     private static let weatherLayerKey = "weatherLayer"
     private static let selectedKey = "isSelected"
@@ -44,7 +44,10 @@ final class WeatherLayerSettingsViewController: OABaseNavbarViewController {
     }
     
     override func onLeftNavbarButtonPressed() {
-        super.onLeftNavbarButtonPressed()
+        dismissWith(animated: true, completion: onCloseAction)
+    }
+
+    func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
         onCloseAction?()
     }
     

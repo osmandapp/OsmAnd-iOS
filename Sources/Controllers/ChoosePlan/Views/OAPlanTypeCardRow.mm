@@ -9,7 +9,6 @@
 #import "OAPlanTypeCardRow.h"
 #import "OAProducts.h"
 #import "OAIAPHelper.h"
-#import "OAAppSettings.h"
 #import "OAChoosePlanHelper.h"
 #import "OAColors.h"
 #import "Localization.h"
@@ -150,22 +149,6 @@
     }
 }
 
-- (OAProductDiscount *)getDiscountOffer
-{
-    OAProductDiscount *discountOffer = nil;
-    OAAppSettings *settings = [OAAppSettings sharedManager];
-    if (settings.eligibleForIntroductoryPrice)
-    {
-        discountOffer = _subscription.introductoryPrice;
-    }
-    else if (settings.eligibleForSubscriptionOffer)
-    {
-        if (_subscription.discounts && _subscription.discounts.count > 0)
-            discountOffer = _subscription.discounts[0];
-    }
-    return discountOffer;
-}
-
 - (void)updateInfo:(OAProduct *)subscription selectedFeature:(OAFeature *)selectedFeature selected:(BOOL)selected
 {
     _subscription = subscription;
@@ -206,7 +189,11 @@
         }
         case EOAPlanTypeChooseSubscription:
         {
-            OAProductDiscount * discountOffer = [self getDiscountOffer];
+            self.badgeViewContainer.hidden = YES;
+            self.badgeLabel.attributedText = nil;
+            self.tertiaryDescrLabel.hidden = YES;
+            self.tertiaryDescrLabel.text = nil;
+            OAProductDiscount *discountOffer = _subscription.eligibleDiscountOffer;
             
             BOOL hasSpecialOffer = discountOffer != nil;
             
@@ -268,7 +255,7 @@
         case EOAPlanTypePurchase:
         {
             self.labelTitle.text = OALocalizedString(@"complete_purchase");
-            OAProductDiscount *discount = [self getDiscountOffer];
+            OAProductDiscount *discount = _subscription.eligibleDiscountOffer;
             NSString *price = discount ? discount.getFormattedDescription.string : _subscription.formattedPrice;
             self.labelDescription.text = price;
 
@@ -290,7 +277,7 @@
         [self rtlApplication];
     
     CGFloat newWidth = width - kPrimarySpaceMargin * 2 - [OAUtilities getLeftMargin] * 2;
-    CGFloat textVerticalOffset = kSecondarySpaceMargin;
+    CGFloat textVerticalOffset = self.compact ? 4 : kSecondarySpaceMargin;
     CGFloat leftSideOffset = _type == EOAPlanTypeChoosePlan ? kSecondarySpaceMargin : kPrimarySpaceMargin;
     CGFloat rightSideOffset = _type == EOAPlanTypePurchase ? kPrimarySpaceMargin : kSecondarySpaceMargin;
     CGFloat iconMargin = kIconSize + kPrimarySpaceMargin;

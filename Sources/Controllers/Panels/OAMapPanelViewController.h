@@ -109,7 +109,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (BOOL) isTopToolbarActive;
 - (BOOL) isTopToolbarSearchVisible;
-- (BOOL) isTopToolbarDiscountVisible;
 - (BOOL) isTargetMapRulerNeeds;
 - (BOOL) isTargetBackButtonVisible;
 - (CGFloat) getTargetToolbarHeight;

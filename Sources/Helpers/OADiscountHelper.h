@@ -9,6 +9,8 @@
 #import <Foundation/Foundation.h>
 #import "OAIAPHelper.h"
 
+extern NSNotificationName const OADiscountInfoUpdatedNotification;
+
 @protocol OACondition <NSObject>
 
 - (NSString *) getId;
@@ -54,8 +56,17 @@
 
 @interface OADiscountHelper : NSObject
 
+@property (nonatomic, readonly) NSString *currentSaleTitle;
+@property (nonatomic, readonly) NSString *currentSaleDiscount;
+@property (nonatomic, readonly) NSString *currentProSaleDiscount;
+@property (nonatomic, readonly) NSString *currentUnlimitedMapDownloadsDiscount;
+@property (nonatomic, readonly) NSString *currentSalePlan;
+@property (nonatomic, readonly) BOOL shouldShowCurrentSaleInMenu;
+
 + (OADiscountHelper *)instance;
 
-- (void) checkAndDisplay;
+- (void)checkAndDisplay;
+- (void)retryDeferredPresentation;
+- (void)openCurrentSale;
 
 @end

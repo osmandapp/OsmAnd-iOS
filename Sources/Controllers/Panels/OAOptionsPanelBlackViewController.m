@@ -24,6 +24,7 @@
 #import "OAAutoObserverProxy.h"
 #import "GeneratedAssetSymbols.h"
 #import "OAPluginsHelper.h"
+#import "OADiscountHelper.h"
 
 #import "InitialRoutePlanningBottomSheetViewController.h"
 
@@ -77,6 +78,8 @@
     NSArray<UIButton *> *_menuButtonsArray;
 
     OAAutoObserverProxy *_weatherChangeObserver;
+    UIButton *_menuButtonSale;
+    SaleBadgeLabel *_saleBadge;
 }
 
 - (void) viewWillLayoutSubviews
@@ -196,12 +199,42 @@
         self.menuButtonExternalSensors.hidden = YES;
     }
     
+    OADiscountHelper *discount = OADiscountHelper.instance;
+    _menuButtonSale.hidden = !discount.shouldShowCurrentSaleInMenu;
+    if (!_menuButtonSale.hidden)
+    {
+        [_menuButtonSale setTitle:discount.currentSaleTitle forState:UIControlStateNormal];
+        [_menuButtonSale setImage:[UIImage imageNamed:[discount.currentSalePlan isEqualToString:@"pro"]
+                                  ? ACImageNameIcCustomOsmandProLogoColored : ACImageNameIcCustomOsmandMapsPlus]
+                        forState:UIControlStateNormal];
+        _saleBadge.text = discount.currentSaleDiscount;
+        _saleBadge.hidden = discount.currentSaleDiscount.length == 0;
+        [_saleBadge sizeToFit];
+        [topButtons insertObject:_menuButtonSale atIndex:0];
+    }
+
     NSArray<UIButton *> *bottomButtons = [self bottomButtons];
     
     CALayer *bottomDiv = isExternalSensorsPluginEnabled ? _menuButtonExternalSensorsDiv : (isAstronomyPluginEnabled ? _menuButtonStarMapDiv : (isWeatherPluginEnabled ? _menuButtonWeatherDiv : _menuButtonPlanRouteDiv));
     
-    NSInteger buttonsCount = topButtons.count + bottomButtons.count;
-    CGFloat buttonsHeight = buttonHeight * buttonsCount;
+    CGFloat topButtonsHeight = 0;
+    for (UIButton *button in topButtons)
+    {
+        [self adjustButtonInsets:button];
+        CGFloat height = buttonHeight;
+        if (button == _menuButtonSale)
+        {
+            UIButtonConfiguration *configuration = button.configuration;
+            CGFloat titleWidth = MAX(1, width - configuration.contentInsets.leading - configuration.contentInsets.trailing
+                                     - button.currentImage.size.width - configuration.imagePadding);
+            CGSize titleSize = [OAUtilities calculateTextBounds:button.currentTitle width:titleWidth font:button.titleLabel.font];
+            height = MAX(height, ceil(titleSize.height) + 24);
+            height = MAX(height, _saleBadge.bounds.size.height + 24);
+        }
+        button.frame = CGRectMake(0, topButtonsHeight, width, height);
+        topButtonsHeight += height;
+    }
+    CGFloat buttonsHeight = topButtonsHeight + buttonHeight * bottomButtons.count;
 
     CGFloat scrollHeight = self.view.bounds.size.height - topY;
 
@@ -209,12 +242,6 @@
     self.scrollView.contentSize = CGSizeMake(width, buttonsHeight < scrollHeight ? scrollHeight : buttonsHeight);
     if (buttonsHeight < scrollHeight)
     {
-        for (NSInteger i = 0; i < topButtons.count; i++)
-        {
-            UIButton *btn = topButtons[i];
-            btn.frame = CGRectMake(0, buttonHeight * i, width, buttonHeight);
-            [self adjustButtonInsets:btn];
-        }
         CGFloat lastIndex = (CGFloat) bottomButtons.count - 1;
         CGFloat bottomMargin = [OAUtilities getBottomMargin];
         for (NSInteger i = 0; i <= lastIndex; i++)
@@ -230,12 +257,11 @@
     }
     else
     {
-        NSArray *buttons = [topButtons arrayByAddingObjectsFromArray:bottomButtons];
-        CGFloat lastIndex = buttons.count - 1;
+        CGFloat lastIndex = bottomButtons.count - 1;
         for (NSInteger i = 0; i <= lastIndex; i++)
         {
-            UIButton *btn = buttons[i];
-            btn.frame = CGRectMake(0, buttonHeight * i, width, buttonHeight);
+            UIButton *btn = bottomButtons[i];
+            btn.frame = CGRectMake(0, topButtonsHeight + buttonHeight * i, width, buttonHeight);
             [self adjustButtonInsets:btn];
             if (i == lastIndex)
                 [self adjustContentBy:0.0 btn:btn];
@@ -243,6 +269,11 @@
         bottomDiv.hidden = YES;
     }
     
+    CGSize badgeSize = _saleBadge.bounds.size;
+    _saleBadge.frame = CGRectMake([self.scrollView isDirectionRTL] ? 16 : width - badgeSize.width - 16,
+                                 (_menuButtonSale.bounds.size.height - badgeSize.height) / 2,
+                                 badgeSize.width, badgeSize.height);
+
     CGFloat divX = ([self.scrollView isDirectionRTL]) ? 0 : 60.0;
     CGFloat divY = 49.5;
     CGFloat divW = width - 60;
@@ -296,6 +327,8 @@
         contentInsets.trailing = 0;
     }
     
+    if (btn == _menuButtonSale && !_saleBadge.hidden)
+        contentInsets.trailing = _saleBadge.bounds.size.width + 24;
     config.contentInsets = contentInsets;
     btn.configuration = config;
 }
@@ -327,6 +360,10 @@
 
     self.scrollView.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
     self.navigationController.delegate = self;
+    _menuButtonSale = [self createMenuButtonWithAction:@selector(saleButtonClicked)];
+    [self.scrollView addSubview:_menuButtonSale];
+    _saleBadge = [SaleBadgeLabel new];
+    [_menuButtonSale addSubview:_saleBadge];
     self.menuButtonStarMap = [self createMenuButtonWithAction:@selector(starMapButtonClicked:)];
     [self.scrollView addSubview:self.menuButtonStarMap];
     [[NSNotificationCenter defaultCenter] addObserver:self
@@ -362,7 +399,8 @@
                             _menuButtonExternalSensorsDiv,
                             _menuButtonStarMapDiv];
     
-    _menuButtonsArray = @[_menuButtonMaps,
+    _menuButtonsArray = @[_menuButtonSale,
+                            _menuButtonMaps,
                             _menuButtonMyData,
                             _menuButtonMyWaypoints,
                             _menuButtonMapsAndResources,
@@ -441,9 +479,10 @@
         BOOL isBottom = [buttons containsObject:button];
         UIButtonConfiguration *config = [UIButtonConfiguration plainButtonConfiguration];
         config.imagePadding = 19;
-        config.titleLineBreakMode = NSLineBreakByTruncatingMiddle;
+        config.titleLineBreakMode = button == _menuButtonSale ? NSLineBreakByWordWrapping : NSLineBreakByTruncatingMiddle;
         
         button.configuration = config;
+        button.titleLabel.numberOfLines = button == _menuButtonSale ? 0 : 1;
         button.configurationUpdateHandler = ^(UIButton *button) {
             UIButtonConfiguration *updatedConfig = button.configuration;
             UIBackgroundConfiguration *backgroundConfig = [UIBackgroundConfiguration listPlainCellConfiguration];
@@ -468,6 +507,12 @@
 {
     [super didReceiveMemoryWarning];
     // Dispose of any resources that can be recreated.
+}
+
+- (void)saleButtonClicked
+{
+    [self.sidePanelController toggleLeftPanel:self];
+    [OADiscountHelper.instance openCurrentSale];
 }
 
 - (IBAction) mapsButtonClicked:(id)sender

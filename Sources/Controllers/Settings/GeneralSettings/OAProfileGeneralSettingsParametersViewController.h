@@ -11,7 +11,9 @@
 
 @class OAApplicationMode;
 
-@interface OAProfileGeneralSettingsParametersViewController : OABaseSettingsViewController
+@interface OAProfileGeneralSettingsParametersViewController : OABaseSettingsViewController <UIAdaptivePresentationControllerDelegate>
+
+@property (nonatomic, copy) void (^onCloseAction)(void);
 
 - (instancetype) initWithType:(EOAProfileGeneralSettingsParameter)settingsType applicationMode:(OAApplicationMode *)applicationMode;
 - (instancetype) initMapOrientationFromMap;

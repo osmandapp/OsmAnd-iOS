@@ -37,6 +37,7 @@
 - (void)setUsingExtraThumbInset:(BOOL)isUsing;
 
 - (NSString *)getSelectingMarkTitleTextAtIndex:(NSInteger)index;
+- (NSString *)customMarkAtIndex:(NSInteger)index value:(CGFloat *)value;
 - (NSInteger)getMarksCount;
 
 @end

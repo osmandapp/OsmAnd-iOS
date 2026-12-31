@@ -34,6 +34,7 @@ final class MigrationManager: NSObject {
         case migrateTerrainTransparencyToAlpha255
         case migrateLastUsedFavoriteIcons
         case migrateWidgetVisibilityArrays
+        case migrateTerrainShadowsToRelief3D
     }
     
     private enum LegacyWidgetPanelOrder {
@@ -64,6 +65,7 @@ final class MigrationManager: NSObject {
     let defaults = UserDefaults.standard
     private let settings = OAAppSettings.sharedManager()
     private let routeRecalculationDisableMode = -1.0
+    private let terrainShadowsMode = "terrainShadows"
 
     private override init() {}
 
@@ -164,6 +166,10 @@ final class MigrationManager: NSObject {
             if !defaults.bool(forKey: MigrationKey.migrateCoordinateGridFormatIds.rawValue) {
                 migrateCoordinateGridFormatIds()
                 defaults.set(true, forKey: MigrationKey.migrateCoordinateGridFormatIds.rawValue)
+            }
+            if !defaults.bool(forKey: MigrationKey.migrateTerrainShadowsToRelief3D.rawValue) {
+                migrateTerrainShadowsToRelief3D()
+                defaults.set(true, forKey: MigrationKey.migrateTerrainShadowsToRelief3D.rawValue)
             }
             if !defaults.bool(forKey: MigrationKey.migrateTerrainTransparencyToAlpha255.rawValue) {
                 migrateTerrainTransparencyToAlpha255()
@@ -287,6 +293,30 @@ final class MigrationManager: NSObject {
                 defaults.set(true, forKey: MigrationKey.migrateLegacyRouteWidgets.rawValue)
             }
         }
+    }
+
+    // Terrain shadows were a Terrain mode, now they belong to 3D Relief and have their own intensity in percent.
+    // Runs before migrateTerrainTransparencyToAlpha255: its flag tells if the old value is in percent or 0-255.
+    private func migrateTerrainShadowsToRelief3D() {
+        guard let plugin = OAPluginsHelper.getPlugin(OASRTMPlugin.self) as? OASRTMPlugin else { return }
+        let isAlpha255 = defaults.bool(forKey: MigrationKey.migrateTerrainTransparencyToAlpha255.rawValue)
+        let transparencyPref = OACommonInteger.withKey(terrainShadowsMode + "_transparency", defValue: isAlpha255 ? 255 : 100).makeProfile()
+        for mode in OAApplicationMode.allPossibleValues() where plugin.terrainModeTypePref.get(mode) == terrainShadowsMode {
+            let transparency = transparencyPref.get(mode)
+            let shadows = terrainShadowsSettings(transparency: transparency, isAlpha255: isAlpha255, terrainEnabled: plugin.terrainEnabledPref.get(mode))
+            plugin.terrainShadowsIntensityPref.set(shadows.intensity, mode: mode)
+            if shadows.enableRelief {
+                plugin.terrainEnabledPref.set(false, mode: mode)
+                plugin.enable3dMapsPref.set(true, mode: mode)
+            }
+
+            plugin.terrainModeTypePref.resetMode(toDefault: mode)
+        }
+    }
+    
+    private func terrainShadowsSettings(transparency: Int32, isAlpha255: Bool, terrainEnabled: Bool) -> (intensity: Int32, enableRelief: Bool) {
+        let intensity = isAlpha255 ? Int32((Double(transparency) / 2.55).rounded()) : transparency
+        return (intensity, terrainEnabled && OAIAPHelper.isOsmAndProAvailable())
     }
 
     // Terrain transparency was stored in percent, now it is 0-255 alpha like on Android.
@@ -969,8 +999,9 @@ final class MigrationManager: NSObject {
             settings.removeValue(forKey: "mapInfoControls")
         }
         guard let stringSettings = settings as? [String: String] else { return nil }
-        let json = changeRouteRecalculationValuesForJson(stringSettings)
+        var json = changeRouteRecalculationValuesForJson(stringSettings)
         let replacedKeys = Set(json.keys.compactMap { changeSettingKeys[$0] })
+        migrateTerrainShadows(in: &json, replacedKeys: replacedKeys)
 
         return Dictionary(uniqueKeysWithValues: json.filter { !replacedKeys.contains($0.key) }.map {
             var settingKey = $0
@@ -1058,6 +1089,26 @@ final class MigrationManager: NSObject {
         })
     }
     
+    private func migrateTerrainShadows(in json: inout [String: String], replacedKeys: Set<String>) {
+        guard json["terrain_mode"] == terrainShadowsMode else { return }
+        let transparency = json.removeValue(forKey: terrainShadowsMode + "_transparency").flatMap(Int32.init) ?? 255
+        let isAlpha255 = transparency > 100 || TerrainMode.TerrainType.allCases.contains { type in
+            let value = json[type.name + "_transparency"].flatMap(Int32.init) ?? 0
+            return value > 100 || replacedKeys.contains { $0.hasPrefix(type.name + "_") }
+        }
+        
+        let shadows = terrainShadowsSettings(transparency: transparency, isAlpha255: isAlpha255, terrainEnabled: (json["terrain_layer"] ?? "true") == "true")
+        json["terrain_mode"] = TerrainMode.TerrainType.hillshade.name
+        if json["terrain_shadows_intensity"] == nil {
+            json["terrain_shadows_intensity"] = String(min(max(shadows.intensity, 0), 100))
+        }
+        
+        if shadows.enableRelief {
+            json["terrain_layer"] = "false"
+            json["enable_3d_maps"] = "true"
+        }
+    }
+
     private func changeRouteRecalculationValuesForJson(_ json: [String: String]) -> [String: String] {
         var json = json
         if let disableOffrouteRecalc = json["disable_offroute_recalc"],

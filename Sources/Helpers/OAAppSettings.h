@@ -1557,6 +1557,7 @@ typedef NS_ENUM(NSInteger, EOAWikiDataSourceType)
 @property (nonatomic) OACommonString *currentTrackGradientPalette;
 @property (nonatomic) OACommonString *currentTrackWidth;
 @property (nonatomic) OACommonBoolean *currentTrackShowArrows;
+@property (nonatomic) OACommonString *currentTrackLineStyle;
 @property (nonatomic) OACommonBoolean *currentTrackShowStartFinish;
 @property (nonatomic) OACommonBoolean *currentTrackIsJoinSegments;
 @property (nonatomic) OACommonDouble *currentTrackVerticalExaggerationScale;

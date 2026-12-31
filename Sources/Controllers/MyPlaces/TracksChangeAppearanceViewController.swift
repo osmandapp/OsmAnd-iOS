@@ -31,6 +31,10 @@ private enum RowKey: String {
     case customWidthModesRowKey
     case customSplitIntervalRowKey
     case widthDescrRowKey
+    case lineStyleRowKey
+    case lineStyleModesRowKey
+    case lineStyleDescrRowKey
+    case coloringLineStyleDescrRowKey
     case splitIntervalRowKey
     case splitIntervalDescrRowKey
     case splitIntervalNoneDescrRowKey
@@ -55,6 +59,7 @@ final class TracksChangeAppearanceViewController: OABaseNavbarViewController {
     private var sortedPaletteColorItems = OAConcurrentArray<PaletteItemGradient>()
     private var selectedShowArrows: Bool?
     private var selectedShowStartFinish: Bool?
+    private var selectedLineStyle: GpxLineStyleType?
     private var selectedColorType: ColoringType?
     private var selectedRouteAttributesString: String?
     private var selectedColorItem: PaletteItemSolid?
@@ -115,6 +120,7 @@ final class TracksChangeAppearanceViewController: OABaseNavbarViewController {
         configureShowStartFinish()
         configureColorType()
         configureWidth()
+        configureLineStyle()
         configureSplitInterval()
         updateData()
     }
@@ -200,6 +206,12 @@ final class TracksChangeAppearanceViewController: OABaseNavbarViewController {
             allColorsRow.key = RowKey.allColorsRowKey.rawValue
             allColorsRow.title = localizedString("shared_string_all_colors")
             allColorsRow.iconTintColor = .iconColorActive
+            if isSolidColorSelected && isLineStyleNonSolid() {
+                let lineStyleDescrRow = coloringSection.createNewRow()
+                lineStyleDescrRow.cellType = OASimpleTableViewCell.reuseIdentifier
+                lineStyleDescrRow.key = RowKey.coloringLineStyleDescrRowKey.rawValue
+                lineStyleDescrRow.title = localizedString("gpx_color_desc_unavailable_for_style")
+            }
         } else {
             let coloringDescrRow = coloringSection.createNewRow()
             coloringDescrRow.cellType = OASimpleTableViewCell.reuseIdentifier
@@ -230,6 +242,23 @@ final class TracksChangeAppearanceViewController: OABaseNavbarViewController {
             widthDescrRow.cellType = OASimpleTableViewCell.reuseIdentifier
             widthDescrRow.key = RowKey.widthDescrRowKey.rawValue
             widthDescrRow.title = localizedString("unchanged_parameter_summary")
+        }
+        
+        let lineStyleSection = tableData.createNewSection()
+        let lineStyleRow = lineStyleSection.createNewRow()
+        lineStyleRow.cellType = OAButtonTableViewCell.reuseIdentifier
+        lineStyleRow.key = RowKey.lineStyleRowKey.rawValue
+        lineStyleRow.title = localizedString("gpx_line_style")
+        if selectedLineStyle != nil {
+            let lineStyleModesRow = lineStyleSection.createNewRow()
+            lineStyleModesRow.cellType = SegmentImagesTableViewCell.reuseIdentifier
+            lineStyleModesRow.key = RowKey.lineStyleModesRowKey.rawValue
+        }
+        if selectedLineStyle == nil || !isColorSolid() {
+            let lineStyleDescrRow = lineStyleSection.createNewRow()
+            lineStyleDescrRow.cellType = OASimpleTableViewCell.reuseIdentifier
+            lineStyleDescrRow.key = RowKey.lineStyleDescrRowKey.rawValue
+            lineStyleDescrRow.title = localizedString(selectedLineStyle == nil ? "unchanged_parameter_summary" : "gpx_line_style_desc_unavailable_for_color")
         }
         
         let splitIntervalSection = tableData.createNewSection()
@@ -290,6 +319,7 @@ final class TracksChangeAppearanceViewController: OABaseNavbarViewController {
             cell.setCustomLeftSeparatorInset(false)
             let selectedKeys = [
                 (key: RowKey.widthRowKey.rawValue, isSelected: isWidthSelected),
+                (key: RowKey.lineStyleRowKey.rawValue, isSelected: selectedLineStyle != nil),
                 (key: RowKey.splitIntervalRowKey.rawValue, isSelected: isSplitIntervalSelected),
                 (key: RowKey.coloringRowKey.rawValue, isSelected: isColorSelected)
             ]
@@ -381,6 +411,10 @@ final class TracksChangeAppearanceViewController: OABaseNavbarViewController {
             cell.selectionStyle = .none
             cell.backgroundColor = .groupBg
             cell.separatorInset = UIEdgeInsets(top: 0, left: CGFLOAT_MAX, bottom: 0, right: 0)
+            if item.key == RowKey.lineStyleModesRowKey.rawValue {
+                configureLineStyleSegments(in: cell)
+                return cell
+            }
             cell.setSegmentedControlBottomSpacing(isCustomWidthSelected ? 8 : 20)
             cell.configureSegmentedControl(icons: [.icCustomTrackLineThin, .icCustomTrackLineMedium, .icCustomTrackLineBold, .icCustomParameters], selectedSegmentIndex: selectedWidthIndex)
             cell.didSelectSegmentIndex = { [weak self] index in
@@ -711,6 +745,75 @@ final class TracksChangeAppearanceViewController: OABaseNavbarViewController {
         isCustomWidthSelected = width.isCustom()
     }
     
+    private func configureLineStyle() {
+        let typeName: String?
+        if folder != nil {
+            typeName = data.getParameter(for: .lineStyle)
+        } else {
+            typeName = preselectParameter(in: tracks) { $0.dataItem?.getParameter(parameter: .lineStyle) as? String }
+            initialData.setParameter(.lineStyle, value: typeName)
+            data.setParameter(.lineStyle, value: typeName)
+        }
+        selectedLineStyle = typeName.map { GpxLineStyleType.companion.getLineStyleType(typeName: $0) }
+    }
+    
+    private func configureLineStyleSegments(in cell: SegmentImagesTableViewCell) {
+        let styles = GpxLineStyleType.entries
+        let isColorSolid = isColorSolid()
+        cell.setSegmentedControlBottomSpacing(isColorSolid ? 20 : 8)
+        cell.configureSegmentedControl(icons: styles.map { lineStyleIcon($0) }, selectedSegmentIndex: selectedLineStyle.flatMap { styles.firstIndex(of: $0) } ?? 0)
+        for (index, style) in styles.enumerated() {
+            cell.setSegmentEnabled(style == .solid || isColorSolid, at: index)
+        }
+        cell.didSelectSegmentIndex = { [weak self] index in
+            guard let self else { return }
+            self.selectLineStyle(styles[index])
+            if #available(iOS 26.0, *) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                    self.updateSection(containingRowKey: .coloringRowKey, .lineStyleRowKey)
+                }
+            } else {
+                self.updateSection(containingRowKey: .coloringRowKey, .lineStyleRowKey)
+            }
+        }
+    }
+    
+    private func lineStyleIcon(_ style: GpxLineStyleType) -> UIImage {
+        let icon: UIImage
+        switch style {
+        case .dashed:
+            icon = .icCustomLineStyleDashed
+        case .dotted:
+            icon = .icCustomLineStyleDotted
+        default:
+            icon = .icCustomLineStyleSolid
+        }
+        icon.accessibilityLabel = style.getDisplayName()
+        return icon
+    }
+    
+    private func selectLineStyle(_ style: GpxLineStyleType) {
+        selectedLineStyle = style
+        data.setParameter(.lineStyle, value: style.typeName)
+        if style != .solid && selectedColorType != .trackSolid {
+            data.setParameter(.coloringType, value: ColoringType.trackSolid.id)
+            data.setParameter(.colorPalette, value: PaletteConstants.shared.DEFAULT_NAME)
+            selectedColorType = .trackSolid
+            sortedColorItems = Array(appearanceCollection.getAvailableColorsSortingByLastUsed() ?? [])
+            selectedColorItem = intValue(for: .color).flatMap { appearanceCollection.getColorItem(withValue: Int32($0)) }
+            resetColorSelectionFlags()
+            isColorSelectionEnabled(true, solid: true)
+        }
+    }
+    
+    private func isColorSolid() -> Bool {
+        selectedColorType?.isTrackSolid() ?? true
+    }
+    
+    private func isLineStyleNonSolid() -> Bool {
+        selectedLineStyle.map { $0 != .solid } ?? false
+    }
+    
     private func configureSplitInterval() {
         let splitInterval: Double?
         if folder != nil {
@@ -820,6 +923,9 @@ final class TracksChangeAppearanceViewController: OABaseNavbarViewController {
     private func hasAppearanceChanges() -> Bool {
         guard folder != nil else { return data != initialData }
         for parameter in GpxParameter.companion.getAppearanceParameters() {
+            if initialData.shouldResetParameter(parameter) != data.shouldResetParameter(parameter) {
+                return true
+            }
             switch (initialData.rawParameter(for: parameter), data.rawParameter(for: parameter)) {
             case (nil, nil):
                 continue
@@ -852,6 +958,8 @@ final class TracksChangeAppearanceViewController: OABaseNavbarViewController {
             return createColoringMenu()
         case RowKey.widthRowKey.rawValue:
             return createWidthMenu()
+        case RowKey.lineStyleRowKey.rawValue:
+            return createLineStyleMenu()
         case RowKey.splitIntervalRowKey.rawValue:
             return createSplitIntervalMenu()
         default:
@@ -864,14 +972,14 @@ final class TracksChangeAppearanceViewController: OABaseNavbarViewController {
         tableView.reloadData()
     }
     
-    private func updateSection(containingRowKey key: RowKey) {
+    private func updateSection(containingRowKey keys: RowKey...) {
         generateData()
         var sectionsToReload = IndexSet()
         for section in 0..<tableData.sectionCount() {
             let sectionData = tableData.sectionData(for: section)
             let hasUpdatedRow = (0..<sectionData.rowCount()).contains {
                 let rowKey = sectionData.getRow($0).key
-                return rowKey == key.rawValue || (folder != nil && rowKey == RowKey.applyExistingTracksRowKey.rawValue)
+                return keys.contains { $0.rawValue == rowKey } || (folder != nil && rowKey == RowKey.applyExistingTracksRowKey.rawValue)
             }
             if hasUpdatedRow {
                 sectionsToReload.insert(Int(section))
@@ -1050,7 +1158,8 @@ extension TracksChangeAppearanceViewController {
         let isReset = data.shouldResetParameter(.coloringType)
         let isRouteInfoAttribute = selectedColorType?.isRouteInfoAttribute() ?? false
         let isOriginal = isReset || (folder != nil && selectedColorType == nil)
-        let unchangedAction = UIAction(title: localizedString("shared_string_unchanged"), state: !isReset && selectedColorType == nil ? .on : .off) { [weak self] _ in
+        let attributes: UIMenuElement.Attributes = isLineStyleNonSolid() ? .disabled : []
+        let unchangedAction = UIAction(title: localizedString("shared_string_unchanged"), attributes: attributes, state: !isReset && selectedColorType == nil ? .on : .off) { [weak self] _ in
             guard let self else { return }
             self.data.setParameter(.coloringType, value: nil)
             self.data.setParameter(.color, value: nil)
@@ -1058,9 +1167,9 @@ extension TracksChangeAppearanceViewController {
             self.selectedColorType = nil
             self.isRouteAttributeTypeSelected = false
             self.resetColorSelectionFlags()
-            self.updateSection(containingRowKey: .coloringRowKey)
+            self.updateColoringSection()
         }
-        let originalAction = UIAction(title: localizedString("simulate_location_movement_speed_original"), state: isOriginal ? .on : .off) { [weak self] _ in
+        let originalAction = UIAction(title: localizedString("simulate_location_movement_speed_original"), attributes: attributes, state: isOriginal ? .on : .off) { [weak self] _ in
             guard let self else { return }
             self.data.resetParameter(.coloringType)
             self.data.resetParameter(.color)
@@ -1068,7 +1177,7 @@ extension TracksChangeAppearanceViewController {
             self.selectedColorType = nil
             self.isRouteAttributeTypeSelected = false
             self.resetColorSelectionFlags()
-            self.updateSection(containingRowKey: .coloringRowKey)
+            self.updateColoringSection()
         }
         let unchangedOriginalMenu = inlineMenu(withActions: folder == nil ? [unchangedAction, originalAction] : [originalAction])
         
@@ -1079,49 +1188,49 @@ extension TracksChangeAppearanceViewController {
             self.configureLineColors(updateAppearanceData: self.folder == nil)
             self.resetColorSelectionFlags()
             self.isColorSelectionEnabled(true, solid: true)
-            self.updateSection(containingRowKey: .coloringRowKey)
+            self.updateColoringSection()
         }
         let solidColorMenu = inlineMenu(withActions: [solidColorAction])
         
-        let altitudeAction = UIAction(title: localizedString("altitude"), state: !isReset && selectedColorType == .altitude ? .on : .off) { [weak self] _ in
+        let altitudeAction = UIAction(title: localizedString("altitude"), attributes: attributes, state: !isReset && selectedColorType == .altitude ? .on : .off) { [weak self] _ in
             guard let self else { return }
             self.data.setParameter(.coloringType, value: ColoringType.altitude.id)
             self.selectedColorType = .altitude
             self.configureGradientColors(updateAppearanceData: self.folder == nil)
             self.resetColorSelectionFlags()
             self.isColorSelectionEnabled(true, solid: false)
-            self.updateSection(containingRowKey: .coloringRowKey)
+            self.updateColoringSection()
         }
-        let speedAction = UIAction(title: localizedString("shared_string_speed"), state: !isReset && selectedColorType == .speed ? .on : .off) { [weak self] _ in
+        let speedAction = UIAction(title: localizedString("shared_string_speed"), attributes: attributes, state: !isReset && selectedColorType == .speed ? .on : .off) { [weak self] _ in
             guard let self else { return }
             self.data.setParameter(.coloringType, value: ColoringType.speed.id)
             self.selectedColorType = .speed
             self.configureGradientColors(updateAppearanceData: self.folder == nil)
             self.resetColorSelectionFlags()
             self.isColorSelectionEnabled(true, solid: false)
-            self.updateSection(containingRowKey: .coloringRowKey)
+            self.updateColoringSection()
         }
-        let slopeAction = UIAction(title: localizedString("shared_string_slope"), state: !isReset && selectedColorType == .slope ? .on : .off) { [weak self] _ in
+        let slopeAction = UIAction(title: localizedString("shared_string_slope"), attributes: attributes, state: !isReset && selectedColorType == .slope ? .on : .off) { [weak self] _ in
             guard let self else { return }
             self.data.setParameter(.coloringType, value: ColoringType.slope.id)
             self.selectedColorType = .slope
             self.configureGradientColors(updateAppearanceData: self.folder == nil)
             self.resetColorSelectionFlags()
             self.isColorSelectionEnabled(true, solid: false)
-            self.updateSection(containingRowKey: .coloringRowKey)
+            self.updateColoringSection()
         }
         let gradientColorMenu = inlineMenu(withActions: [altitudeAction, speedAction, slopeAction])
         
         let proColorActions = ColoringType.routeStatisticsAttributesStrings.map { attribute in
-            return createProColorAction(titleKey: attribute + "_name", parameterValue: attribute, selectedString: attribute, isRouteInfoAttribute: isRouteInfoAttribute)
+            return createProColorAction(titleKey: attribute + "_name", parameterValue: attribute, selectedString: attribute, isRouteInfoAttribute: isRouteInfoAttribute, attributes: attributes)
         }
         let proColorMenu = inlineMenu(withActions: proColorActions)
         
         return UIMenu(title: "", options: .singleSelection, children: [unchangedOriginalMenu, solidColorMenu, gradientColorMenu, proColorMenu])
     }
     
-    private func createProColorAction(titleKey: String, parameterValue: String, selectedString: String, isRouteInfoAttribute: Bool) -> UIAction {
-        return UIAction(title: localizedString(titleKey), image: OAIAPHelper.isOsmAndProAvailable() ? nil : .icCustomProLogoOutlined, state: isRouteInfoAttribute && (selectedRouteAttributesString == selectedString) ? .on : .off) { [weak self] _ in
+    private func createProColorAction(titleKey: String, parameterValue: String, selectedString: String, isRouteInfoAttribute: Bool, attributes: UIMenuElement.Attributes) -> UIAction {
+        return UIAction(title: localizedString(titleKey), image: OAIAPHelper.isOsmAndProAvailable() ? nil : .icCustomProLogoOutlined, attributes: attributes, state: isRouteInfoAttribute && (selectedRouteAttributesString == selectedString) ? .on : .off) { [weak self] _ in
             guard let self else { return }
             if OAIAPHelper.isOsmAndProAvailable() {
                 self.data.setParameter(.coloringType, value: parameterValue)
@@ -1129,14 +1238,22 @@ extension TracksChangeAppearanceViewController {
                 self.selectedRouteAttributesString = selectedString
                 self.resetColorSelectionFlags()
                 self.isRouteAttributeTypeSelected = true
+                self.updateColoringSection()
             } else {
                 if let navigationController {
                     OAChoosePlanHelper.showChoosePlanScreen(with: OAFeature.advanced_WIDGETS(), navController: navigationController)
                 }
+                self.updateSection(containingRowKey: .coloringRowKey)
             }
-            
-            self.updateSection(containingRowKey: .coloringRowKey)
         }
+    }
+    
+    private func updateColoringSection() {
+        if !isColorSolid() && selectedLineStyle != .solid {
+            selectedLineStyle = .solid
+            data.setParameter(.lineStyle, value: GpxLineStyleType.solid.typeName)
+        }
+        updateSection(containingRowKey: .coloringRowKey, .lineStyleRowKey)
     }
     
     private func resetColorSelectionFlags() {
@@ -1190,6 +1307,36 @@ extension TracksChangeAppearanceViewController {
         let customWidthMenu = inlineMenu(withActions: [customAction])
         
         return UIMenu(title: "", options: .singleSelection, children: [unchangedOriginalMenu, widthMenu, customWidthMenu])
+    }
+    
+    private func createLineStyleMenu() -> UIMenu {
+        let isReset = data.shouldResetParameter(.lineStyle)
+        let isOriginal = isReset || (folder != nil && selectedLineStyle == nil)
+        let attributes: UIMenuElement.Attributes = isColorSolid() ? [] : .disabled
+        let unchangedAction = UIAction(title: localizedString("shared_string_unchanged"), attributes: attributes, state: !isReset && selectedLineStyle == nil ? .on : .off) { [weak self] _ in
+            guard let self else { return }
+            self.data.setParameter(.lineStyle, value: nil)
+            self.selectedLineStyle = nil
+            self.updateSection(containingRowKey: .coloringRowKey, .lineStyleRowKey)
+        }
+        let originalAction = UIAction(title: localizedString("simulate_location_movement_speed_original"), attributes: attributes, state: isOriginal ? .on : .off) { [weak self] _ in
+            guard let self else { return }
+            self.data.resetParameter(.lineStyle)
+            self.selectedLineStyle = nil
+            self.updateSection(containingRowKey: .coloringRowKey, .lineStyleRowKey)
+        }
+        let unchangedOriginalMenu = inlineMenu(withActions: folder == nil ? [unchangedAction, originalAction] : [originalAction])
+        
+        let styleActions = GpxLineStyleType.entries.map { style in
+            UIAction(title: style.getDisplayName(), attributes: style == .solid ? [] : attributes, state: !isReset && selectedLineStyle == style ? .on : .off) { [weak self] _ in
+                guard let self else { return }
+                self.selectLineStyle(style)
+                self.updateSection(containingRowKey: .coloringRowKey, .lineStyleRowKey)
+            }
+        }
+        let lineStyleMenu = inlineMenu(withActions: styleActions)
+        
+        return UIMenu(title: "", options: .singleSelection, children: [unchangedOriginalMenu, lineStyleMenu])
     }
     
     private func createSplitIntervalMenu() -> UIMenu {

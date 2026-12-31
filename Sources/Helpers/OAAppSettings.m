@@ -406,6 +406,7 @@ static NSString * const currentTrackColoringTypeKey = @"currentTrackColoringType
 static NSString * const currentTrackGradientPaletteKey = @"current_track_gradient_palette";
 static NSString * const currentTrackWidthKey = @"currentTrackWidth";
 static NSString * const currentTrackShowArrowsKey = @"currentTrackShowArrows";
+static NSString * const currentTrackLineStyleKey = @"current_track_line_style";
 static NSString * const currentTrackShowStartFinishKey = @"currentTrackShowStartFinish";
 static NSString * const currentTrackIsJoinSegmentsKey = @"currentTrackIsJoinSegments";
 
@@ -7224,6 +7225,7 @@ static NSString *kOfflineKey = @"OFFLINE";
         _currentTrackWidth = [[[OACommonString withKey:currentTrackWidthKey defValue:@""] makeGlobal] makeShared];
         
         _currentTrackShowArrows = [[[OACommonBoolean withKey:currentTrackShowArrowsKey defValue:NO] makeGlobal] makeShared];
+        _currentTrackLineStyle = [[[OACommonString withKey:currentTrackLineStyleKey defValue:OASGpxLineStyleType.solid.typeName] makeGlobal] makeShared];
         
         _currentTrackShowStartFinish = [[[OACommonBoolean withKey:currentTrackShowStartFinishKey defValue:YES] makeGlobal] makeShared];
         
@@ -7255,6 +7257,7 @@ static NSString *kOfflineKey = @"OFFLINE";
         [_globalPreferences setObject:_currentTrackGradientPalette forKey:currentTrackGradientPaletteKey];
         [_globalPreferences setObject:_currentTrackWidth forKey:@"current_track_width"];
         [_globalPreferences setObject:_currentTrackShowArrows forKey:@"current_track_show_arrows"];
+        [_globalPreferences setObject:_currentTrackLineStyle forKey:currentTrackLineStyleKey];
         [_globalPreferences setObject:_currentTrackShowStartFinish forKey:@"current_track_show_start_finish"];
         
         [_globalPreferences setObject:_currentTrackIsJoinSegments forKey:@"current_track_is_join_segments"];

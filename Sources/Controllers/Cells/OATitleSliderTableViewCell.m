@@ -13,6 +13,8 @@
 - (void)awakeFromNib
 {
     [super awakeFromNib];
+    if ([self isDirectionRTL])
+        self.valueLabel.textAlignment = NSTextAlignmentLeft;
 }
 
 - (void)setSelected:(BOOL)selected animated:(BOOL)animated

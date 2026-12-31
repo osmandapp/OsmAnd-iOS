@@ -23,12 +23,14 @@
 #import "OADividerCell.h"
 #import "Localization.h"
 #import "OAColors.h"
-#import "OAOsmAndFormatter.h"
 #import "OAGPXDatabase.h"
+#import "OASavingTrackHelper.h"
+#import "OAAutoObserverProxy.h"
 #import "OAGPXAppearanceCollection.h"
 #import "OsmAndApp.h"
 #import "OAMapPanelViewController.h"
 #import "OAMapViewController.h"
+#import "OAMapLayers.h"
 #import "OAIAPHelper.h"
 #import "OAProducts.h"
 #import "OAPluginPopupViewController.h"
@@ -43,6 +45,7 @@
 #import "OsmAndSharedWrapper.h"
 
 static const NSInteger kColorsSection = 1;
+static NSString * const kSpeedRangeKey = @"speed_range";
 
 @interface OABackupGpx : NSObject
 
@@ -52,6 +55,7 @@ static const NSInteger kColorsSection = 1;
 @property (nonatomic) NSInteger elevationMeters;
 @property (nonatomic) BOOL joinSegments;
 @property (nonatomic) BOOL showArrows;
+@property (nonatomic) OASGpxLineStyleType *lineStyle;
 @property (nonatomic) NSString *width;
 @property (nonatomic) NSString *coloringType;
 @property (nonatomic) NSString *gradientPaletteName;
@@ -113,7 +117,6 @@ static const NSInteger kColorsSection = 1;
 @property (nonatomic) NSIndexPath *colorsCollectionIndexPath;
 @property (nonatomic) OAConcurrentArray<OASPaletteItemGradient *> *sortedPaletteColorItems;
 @property (nonatomic) NSIndexPath *paletteLegendIndexPath;
-@property (nonatomic) NSIndexPath *paletteNameIndexPath;
 @property (nonatomic) NSArray<OAGPXTableSectionData *> *tableData;
 
 @end
@@ -121,6 +124,8 @@ static const NSInteger kColorsSection = 1;
 @implementation OATrackMenuAppearanceHudViewController
 {
     OATrackAppearanceItem *_selectedItem;
+    OASGpxTrackAnalysis *_recordingSpeedAnalysis;
+    OAAutoObserverProxy *_recordingObserver;
     NSArray<OATrackAppearanceItem *> *_availableColoringTypes;
 
     NSMutableArray<OASPaletteItemSolid *> *_sortedColorItems;
@@ -137,6 +142,8 @@ static const NSInteger kColorsSection = 1;
     OAAppSettings *_settings;
     
     NSInteger _widthDataSectionIndex;
+    NSInteger _lineStyleDataSectionIndex;
+    NSInteger _track3DDataSectionIndex;
     NSInteger _splitDataSectionIndex;
     
     NSArray<OASGpxDataItem *> *_wholeFolderTracks;
@@ -211,6 +218,13 @@ static const NSInteger kColorsSection = 1;
     [self setOldValues];
     [self updateAllValues];
 
+    if (self.isCurrentTrack)
+    {
+        OASavingTrackHelper *recorder = OASavingTrackHelper.sharedInstance;
+        [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(onRecordingAnalysisChanged:) name:OARecordingTrackAnalysisUpdatedNotification object:recorder];
+        _recordingObserver = [[OAAutoObserverProxy alloc] initWith:self withHandler:@selector(onRecordingAnalysisChanged:) andObserve:self.app.trackRecordingObservable];
+    }
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(onProfileSettingSet:) name:kNotificationSetProfileSetting object:nil];
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(productPurchased:)
                                                  name:OAIAPProductPurchasedNotification
@@ -230,6 +244,7 @@ static const NSInteger kColorsSection = 1;
 {
     _backupGpxItem = [[OABackupGpx alloc] init];
     _backupGpxItem.showArrows = [self getGPXShowArrows];
+    _backupGpxItem.lineStyle = [self savedLineStyle];
     _backupGpxItem.showStartFinish = [self getGPXShowStartFinish];
     _backupGpxItem.verticalExaggerationScale = [self getGPXVerticalExaggerationScale];
     _backupGpxItem.elevationMeters = [self getGPXElevationMeters];
@@ -275,6 +290,7 @@ static const NSInteger kColorsSection = 1;
     {
         [self.settings.currentTrackWidth set:_backupGpxItem.width];
         [self.settings.currentTrackShowArrows set:_backupGpxItem.showArrows];
+        [self.settings.currentTrackLineStyle set:_backupGpxItem.lineStyle.typeName];
         [self.settings.currentTrackShowStartFinish set:_backupGpxItem.showStartFinish];
         [self.settings.currentTrackIsJoinSegments set:_backupGpxItem.joinSegments];
         [self.settings.currentTrackVerticalExaggerationScale set:_backupGpxItem.verticalExaggerationScale];
@@ -291,6 +307,7 @@ static const NSInteger kColorsSection = 1;
         
         [self.doc setWidthWidth:_backupGpxItem.width];
         [self.doc setShowArrowsShowArrows:_backupGpxItem.showArrows];
+        [self.doc setLineStyleTypeLineStyleType:_backupGpxItem.lineStyle.typeName];
         [self.doc setShowStartFinishShowStartFinish:_backupGpxItem.showStartFinish];
         // setVerticalExaggerationScale -> setAdditionalExaggerationAdditionalExaggeration (SharedLib)
         [self.doc setAdditionalExaggerationAdditionalExaggeration:_backupGpxItem.verticalExaggerationScale];
@@ -312,6 +329,7 @@ static const NSInteger kColorsSection = 1;
     else
     {
         self.gpx.showArrows = _backupGpxItem.showArrows;
+        [[self gpxLayer] setPreviewLineStyle:nil forPath:self.gpx.path];
         self.gpx.showStartFinish = _backupGpxItem.showStartFinish;
         self.gpx.verticalExaggerationScale = _backupGpxItem.verticalExaggerationScale;
         self.gpx.elevationMeters = _backupGpxItem.elevationMeters;
@@ -407,6 +425,36 @@ static const NSInteger kColorsSection = 1;
     return self.isCurrentTrack
     ? [self.doc isShowArrows]
     : self.gpx.showArrows;
+}
+
+- (OAGPXLayer *)gpxLayer
+{
+    return self.mapViewController.mapLayers.gpxMapLayer;
+}
+
+- (OASGpxLineStyleType *)savedLineStyle
+{
+    return [[GPXDataItemGPXFileWrapper alloc] initWithGpxDataItem:self.gpx.dataItem gpxFile:self.doc].lineStyle;
+}
+
+- (OASGpxLineStyleType *)gpxLineStyle
+{
+    return [[self gpxLayer] previewLineStyleForPath:self.gpx.path] ?: [self savedLineStyle];
+}
+
+- (void)previewLineStyle:(OASGpxLineStyleType *)lineStyle
+{
+    [[self gpxLayer] setPreviewLineStyle:lineStyle == _backupGpxItem.lineStyle ? nil : lineStyle forPath:self.gpx.path];
+}
+
+- (BOOL)isLineStyleAvailable
+{
+    return [_selectedItem.coloringType isTrackSolid] && [self getGPXVisualization3dByType] == EOAGPX3DLineVisualizationByTypeNone;
+}
+
+- (OASGpxLineStyleType *)drawnLineStyle
+{
+    return [self isLineStyleAvailable] ? [self gpxLineStyle] : OASGpxLineStyleType.solid;
 }
 
 - (BOOL)getGPXShowStartFinish
@@ -632,6 +680,20 @@ static const NSInteger kColorsSection = 1;
 
 - (OAGPXTableCellData *)generateDescriptionCellData
 {
+    if ([self isSelectedTypeSpeed] && self.gradientAnalysis)
+    {
+        NSArray<NSString *> *headlines = [GradientFormatter speedHeadlinesWithAnalysis:self.gradientAnalysis profileSpeed:self.legendProfileSpeed];
+        if (headlines.count == 2)
+        {
+            NSString *format = OALocalizedString(@"ltr_or_rtl_combine_via_colon");
+            return [OAGPXTableCellData withData:@{
+                kTableKey: kSpeedRangeKey,
+                kCellType: [OAValueTableViewCell getCellIdentifier],
+                kCellTitle: [NSString stringWithFormat:format, OALocalizedString(@"shared_string_min"), headlines.firstObject],
+                kTableValues: @{@"string_value": [NSString stringWithFormat:format, OALocalizedString(@"shared_string_max"), headlines.lastObject]}
+            }];
+        }
+    }
     if ([self isSelectedTypeAttribute])
         return [self generateDescriptionCellData:@"color_attribute_description" description:OALocalizedString(@"white_color_undefined")];
     return nil;
@@ -1057,6 +1119,9 @@ static const NSInteger kColorsSection = 1;
 
 - (BOOL)shouldAvailableItem:(OAColoringType *)type attributeName:(NSString *)attributeName
 {
+    if (![type isTrackSolid] && [self drawnLineStyle] != OASGpxLineStyleType.solid)
+        return NO;
+
     for (OATrackAppearanceItem *item in _availableColoringTypes)
     {
         if (![item.coloringType.name isEqualToString:type.name])
@@ -1101,8 +1166,10 @@ static const NSInteger kColorsSection = 1;
 
 - (void)generateColorsSection:(OAGPXTableSectionData *)section
 {
+    if (self.isCurrentTrack && [self isSelectedTypeSpeed])
+        _recordingSpeedAnalysis = [OASavingTrackHelper.sharedInstance getCurrentTrackAnalysis];
+
     _paletteLegendIndexPath = nil;
-    _paletteNameIndexPath = nil;
     _colorsCollectionIndexPath = nil;
     NSMutableArray<OAGPXTableCellData *> *colorsCells = section.subjects;
 
@@ -1125,13 +1192,44 @@ static const NSInteger kColorsSection = 1;
             [colorsCells addObject:[self generateGradientLegendCellData]];
             _paletteLegendIndexPath = [NSIndexPath indexPathForRow:colorsCells.count - 1 inSection:kColorsSection];
             [colorsCells addObject:[self generatePaletteNameCellData]];
-            _paletteNameIndexPath = [NSIndexPath indexPathForRow:colorsCells.count - 1 inSection:kColorsSection];
         }
         [colorsCells addObject:[self generateGridCellData]];
         _colorsCollectionIndexPath = [NSIndexPath indexPathForRow:colorsCells.count - 1 inSection:kColorsSection];
         if ([self isSelectedTypeSolid] || [self isSelectedTypeGradient])
             [colorsCells addObject:[self generateAllColorsCellData]];
     }
+    if ([self drawnLineStyle] != OASGpxLineStyleType.solid)
+        [colorsCells addObject:[self generateDescriptionCellData:@"color_line_style_description" description:OALocalizedString(@"gpx_color_desc_unavailable_for_style")]];
+}
+
+- (NSMutableArray<OAGPXTableCellData *> *)generateLineStyleCells
+{
+    NSMutableArray<OAGPXTableCellData *> *cells = [NSMutableArray array];
+    [cells addObject:[OAGPXTableCellData withData:@{
+        kTableKey: @"line_style_title",
+        kCellType: [OAValueTableViewCell getCellIdentifier],
+        kTableValues: @{ @"string_value": [[self drawnLineStyle] getDisplayName] },
+        kCellTitle: OALocalizedString(@"gpx_line_style")
+    }]];
+    [cells addObject:[OAGPXTableCellData withData:@{
+        kTableKey: @"line_style_value",
+        kCellType: [OASegmentedControlCell getCellIdentifier],
+        kTableValues: @{ @"array_value": @[OASGpxLineStyleType.solid, OASGpxLineStyleType.dashed, OASGpxLineStyleType.dotted] }
+    }]];
+    if ([self isLineStyleAvailable])
+    {
+        [cells addObject:[OAGPXTableCellData withData:@{
+            kTableKey: @"line_style_empty_space",
+            kCellType: [OADividerCell getCellIdentifier],
+            kTableValues: @{ @"float_value": @14.0 }
+        }]];
+    }
+    else
+    {
+        NSString *description = [_selectedItem.coloringType isTrackSolid] ? @"gpx_line_style_desc_unavailable_for_3d" : @"gpx_line_style_desc_unavailable_for_color";
+        [cells addObject:[self generateDescriptionCellData:@"line_style_description" description:OALocalizedString(description)]];
+    }
+    return cells;
 }
 
 - (void)generateData
@@ -1199,6 +1297,13 @@ static const NSInteger kColorsSection = 1;
 
     _widthDataSectionIndex = appearanceSections.count;
     [appearanceSections addObject:widthSectionData];
+
+    _lineStyleDataSectionIndex = appearanceSections.count;
+    [appearanceSections addObject:[OAGPXTableSectionData withData:@{
+        kTableKey: @"line_style_section",
+        kTableSubjects: [self generateLineStyleCells],
+        kSectionHeaderHeight: @36.
+    }]];
     
     NSMutableArray *track3DSectionItems = [NSMutableArray array];
     
@@ -1271,6 +1376,7 @@ static const NSInteger kColorsSection = 1;
             }
     }
 
+    _track3DDataSectionIndex = appearanceSections.count;
     [appearanceSections addObject:[OAGPXTableSectionData withData:@{
         kTableKey:@"3d_track_section",
         kSectionHeader:[OALocalizedString(@"track_3d") upperCase],
@@ -1362,24 +1468,107 @@ static const NSInteger kColorsSection = 1;
     }];
 }
 
-- (NSString *) generateDescription
+- (OASGpxTrackAnalysis *)gradientAnalysis
 {
-    if ([self isSelectedTypeSpeed])
-        return [OAOsmAndFormatter getFormattedSpeed:0.0];
-    else if ([self isSelectedTypeAltitude])
-        return [OAOsmAndFormatter getFormattedAlt:self.analysis.minElevation];
-    return @"";
+    return [self isSelectedTypeSpeed] && _recordingSpeedAnalysis ? _recordingSpeedAnalysis : self.analysis;
 }
 
-- (NSString *) generateExtraDescription
+- (double)legendProfileSpeed
 {
-    if ([self isSelectedTypeSpeed])
-        return [OAOsmAndFormatter getFormattedSpeed:
-                MAX(self.analysis.maxSpeed, [[OAAppSettings sharedManager].applicationMode.get getMaxSpeed])];
-    else if ([self isSelectedTypeAltitude])
-        return [OAOsmAndFormatter getFormattedAlt:
-                MAX(self.analysis.maxElevation, self.analysis.minElevation + 50)];
-    return @"";
+    return _selectedPaletteColorItem.isFixed ? 0 : _settings.defaultSpeed.get;
+}
+
+- (void)updateValueCell:(OAValueTableViewCell *)cell data:(OAGPXTableCellData *)cellData
+{
+    cell.titleLabel.text = cellData.title;
+    cell.valueLabel.text = cellData.values[@"string_value"];
+
+    cell.accessibilityLabel = cell.titleLabel.text;
+    cell.accessibilityValue = cell.valueLabel.text;
+}
+
+- (void)updateGradientLegendCell:(GradientChartCell *)cell
+{
+    if (!cell)
+        return;
+
+    OASColorPalette *colorPalette = [_selectedPaletteColorItem getColorPalette];
+    if (!colorPalette)
+        return;
+
+    OASGradientFileType *fileType = _selectedPaletteColorItem.properties.fileType;
+    OASGpxTrackAnalysis *analysis = self.gradientAnalysis;
+    if ([_selectedPaletteColorItem isFixed])
+        colorPalette = [GradientFormatter getAdjustedPaletteWithOriginalPalette:colorPalette analysis:analysis fileType:fileType];
+
+    id<ChartAxisValueFormatter> formatter = [GradientFormatter axisFormatterWithFileType:fileType analysis:analysis profileSpeed:self.legendProfileSpeed];
+    cell.chartView.data = [GpxUIHelper buildGradientChartWithChart:cell.chartView colorPalette:colorPalette valueFormatter:formatter];
+    [cell.chartView notifyDataSetChanged];
+    [cell.chartView setNeedsDisplay];
+}
+
+- (void)onRecordingAnalysisChanged:(id)sender
+{
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (!_paletteLegendIndexPath || ![self isSelectedTypeSpeed])
+            return;
+        OASGpxTrackAnalysis *analysis = [OASavingTrackHelper.sharedInstance getCurrentTrackAnalysis];
+        if (analysis && (_recordingSpeedAnalysis ?: self.analysis).maxSpeed != analysis.maxSpeed)
+        {
+            _recordingSpeedAnalysis = analysis;
+            [self refreshRecordingSpeedRows];
+        }
+    });
+}
+
+- (void)refreshRecordingSpeedRows
+{
+    NSInteger section = _paletteLegendIndexPath.section;
+    NSInteger legendRow = _paletteLegendIndexPath.row;
+    OAGPXTableSectionData *colors = _tableData[section];
+    BOOL hasSpeedRange = [colors.subjects[legendRow - 1].key isEqualToString:kSpeedRangeKey];
+    OAGPXTableCellData *speedRange = [self generateDescriptionCellData];
+    NSInteger speedRangeRow = hasSpeedRange ? legendRow - 1 : legendRow;
+    NSIndexPath *speedRangeIndexPath = [NSIndexPath indexPathForRow:speedRangeRow inSection:section];
+    if (hasSpeedRange && speedRange)
+    {
+        colors.subjects[speedRangeRow] = speedRange;
+        OAValueTableViewCell *cell = (OAValueTableViewCell *)[self.tableView cellForRowAtIndexPath:speedRangeIndexPath];
+        [self updateValueCell:cell data:speedRange];
+    }
+    else if (hasSpeedRange || speedRange)
+    {
+        NSInteger rowChange = speedRange ? 1 : -1;
+        _paletteLegendIndexPath = [NSIndexPath indexPathForRow:legendRow + rowChange inSection:section];
+        _colorsCollectionIndexPath = [NSIndexPath indexPathForRow:_colorsCollectionIndexPath.row + rowChange inSection:section];
+        if (speedRange)
+        {
+            [colors.subjects insertObject:speedRange atIndex:speedRangeRow];
+            [self.tableView insertRowsAtIndexPaths:@[speedRangeIndexPath] withRowAnimation:UITableViewRowAnimationNone];
+        }
+        else
+        {
+            [colors.subjects removeObjectAtIndex:speedRangeRow];
+            [self.tableView deleteRowsAtIndexPaths:@[speedRangeIndexPath] withRowAnimation:UITableViewRowAnimationNone];
+        }
+    }
+    GradientChartCell *legendCell = (GradientChartCell *)[self.tableView cellForRowAtIndexPath:_paletteLegendIndexPath];
+    [self updateGradientLegendCell:legendCell];
+}
+
+- (void)onProfileSettingSet:(NSNotification *)notification
+{
+    NSSet<NSString *> *keys = notification.userInfo[kPreferenceKeysUserInfoKey];
+    if (!_paletteLegendIndexPath || ![self isSelectedTypeSpeed])
+        return;
+    if ([keys containsObject:_settings.defaultSpeed.key] || [keys containsObject:_settings.applicationMode.key] || [keys containsObject:_settings.speedSystem.key])
+        [self reloadColorsSection];
+}
+
+- (void)reloadColorsSection
+{
+    [self updateData:_tableData[kColorsSection]];
+    [self.tableView reloadSections:[NSIndexSet indexSetWithIndex:kColorsSection] withRowAnimation:UITableViewRowAnimationNone];
 }
 
 - (OAGPXTableCellData *)generateDataForWidthCustomSliderCellData
@@ -1469,11 +1658,6 @@ static const NSInteger kColorsSection = 1;
     return [_selectedItem.coloringType isSpeed];
 }
 
-- (BOOL)isSelectedTypeAltitude
-{
-    return [_selectedItem.coloringType isAltitude];
-}
-
 - (BOOL)isSelectedTypeGradient
 {
     return [_selectedItem.coloringType isGradient];
@@ -1489,6 +1673,9 @@ static const NSInteger kColorsSection = 1;
     if ([self getGPXShowArrows] != _backupGpxItem.showArrows)
         return YES;
     
+    if ([self gpxLineStyle] != _backupGpxItem.lineStyle)
+        return YES;
+
     if ([self getGPXShowStartFinish] != _backupGpxItem.showStartFinish)
         return YES;
     
@@ -1578,6 +1765,15 @@ static const NSInteger kColorsSection = 1;
     }];
 }
 
+- (void)hide:(BOOL)animated duration:(NSTimeInterval)duration onComplete:(void (^)(void))onComplete
+{
+    BOOL isHiddenBySwipe = !onComplete;
+    if (isHiddenBySwipe)
+        [[self gpxLayer] discardLineStylePreview];
+
+    [super hide:animated duration:duration onComplete:onComplete];
+}
+
 - (void)forceHide
 {
     _forceHiding = YES;
@@ -1646,6 +1842,13 @@ static const NSInteger kColorsSection = 1;
 {
     // Nothing changed: keep the file as it is instead of writing the default appearance into it
     BOOL hasChanges = [self hasChanges];
+    OASGpxLineStyleType *previewLineStyle = [[self gpxLayer] previewLineStyleForPath:self.gpx.path];
+    if (previewLineStyle)
+    {
+        self.gpx.lineStyle = previewLineStyle;
+        [[self gpxLayer] setPreviewLineStyle:nil forPath:self.gpx.path];
+    }
+
     __weak __typeof(self) weakSelf = self;
     [self hide:YES duration:.2 onComplete:^{
         if ([weakSelf isSelectedTypeSolid])
@@ -1657,6 +1860,7 @@ static const NSInteger kColorsSection = 1;
         {
             [weakSelf.settings.currentTrackWidth set:[weakSelf getGPXWidth]];
             [weakSelf.settings.currentTrackShowArrows set:[weakSelf getGPXShowArrows]];
+            [weakSelf.settings.currentTrackLineStyle set:[weakSelf gpxLineStyle].typeName];
             [weakSelf.settings.currentTrackShowStartFinish set:[weakSelf getGPXShowStartFinish]];
             [weakSelf.settings.currentTrackIsJoinSegments set:[weakSelf getGPXShowJoinSegments]];
             [weakSelf.settings.currentTrackVerticalExaggerationScale set:[weakSelf getGPXVerticalExaggerationScale]];
@@ -1682,6 +1886,8 @@ static const NSInteger kColorsSection = 1;
             // update data in file on disk
             OASGpxFile *gpxFile = [OASGpxUtilities.shared loadGpxFileFile:file];
             [self configureGPXWith:gpxFile];
+            if (previewLineStyle)
+                [gpxFile setLineStyleTypeLineStyleType:previewLineStyle.typeName];
             [OASGpxUtilities.shared writeGpxFileFile:file gpxFile:gpxFile];
         }
         
@@ -1778,11 +1984,7 @@ static const NSInteger kColorsSection = 1;
                 : UITableViewCellAccessoryNone;
             cell.selectionStyle = cell.accessoryType == UITableViewCellAccessoryDisclosureIndicator ? UITableViewCellSelectionStyleDefault : UITableViewCellSelectionStyleNone;
 
-            cell.titleLabel.text = cellData.title;
-            cell.valueLabel.text = cellData.values[@"string_value"];
-
-            cell.accessibilityLabel = cell.titleLabel.text;
-            cell.accessibilityValue = cell.valueLabel.text;
+            [self updateValueCell:cell data:cellData];
         }
         return cell;
     }
@@ -1928,6 +2130,17 @@ static const NSInteger kColorsSection = 1;
                     else
                         [cell.segmentedControl setImage:icon forSegmentAtIndex:i++];
                 }
+                else if ([value isKindOfClass:OASGpxLineStyleType.class])
+                {
+                    OASGpxLineStyleType *lineStyle = (OASGpxLineStyleType *) value;
+                    UIImage *icon = [UIImage templateImageNamed:[@"ic_custom_line_style_" stringByAppendingString:lineStyle.typeName]];
+                    icon.accessibilityLabel = [lineStyle getDisplayName];
+                    if (i == cell.segmentedControl.numberOfSegments)
+                        [cell.segmentedControl insertSegmentWithImage:icon atIndex:i animated:NO];
+                    else
+                        [cell.segmentedControl setImage:icon forSegmentAtIndex:i];
+                    [cell.segmentedControl setEnabled:lineStyle == OASGpxLineStyleType.solid || [self isLineStyleAvailable] forSegmentAtIndex:i++];
+                }
                 else if (!cellData.toggle && [value isKindOfClass:OAGPXTrackSplitInterval.class])
                 {
                     if (i == cell.segmentedControl.numberOfSegments)
@@ -1942,6 +2155,8 @@ static const NSInteger kColorsSection = 1;
                 selectedIndex = [arrayValue indexOfObject:_selectedWidth];
             else if ([cellData.key isEqualToString:@"split_value"])
                 selectedIndex = [arrayValue indexOfObject:_selectedSplit];
+            else if ([cellData.key isEqualToString:@"line_style_value"])
+                selectedIndex = [arrayValue indexOfObject:[self drawnLineStyle]];
             [cell.segmentedControl setSelectedSegmentIndex:selectedIndex];
 
             cell.segmentedControl.tag = indexPath.section << 10 | indexPath.row;
@@ -2107,17 +2322,7 @@ static const NSInteger kColorsSection = 1;
                                   xAxisGridColor:[UIColor colorNamed:ACColorNameChartAxisGridLine]
                                      labelsColor:[UIColor colorNamed:ACColorNameTextColorSecondary]];
 
-        OASColorPalette *colorPalette = [_selectedPaletteColorItem getColorPalette];
-        if (!colorPalette)
-            return cell;
-
-        OASGradientFileType *fileType = _selectedPaletteColorItem.properties.fileType;
-        if ([_selectedPaletteColorItem isFixed])
-            colorPalette = [GradientFormatter getAdjustedPaletteWithOriginalPalette:colorPalette analysis:self.analysis fileType:fileType];
-
-        cell.chartView.data = [GpxUIHelper buildGradientChartWithChart:cell.chartView colorPalette:colorPalette valueFormatter:[GradientFormatter getAxisFormatterWithFileType:fileType analysis:self.analysis]];
-        [cell.chartView notifyDataSetChanged];
-        [cell.chartView setNeedsDisplay];
+        [self updateGradientLegendCell:cell];
         return cell;
     }
 
@@ -2217,6 +2422,11 @@ static const NSInteger kColorsSection = 1;
             return;
 
         [self updateProperty:@(segment.selectedSegmentIndex) tableData:cellData];
+        if ([cellData.key isEqualToString:@"line_style_value"])
+        {
+            [self updateLineStyleDependentRows];
+            return;
+        }
 
         
          [self updateData:_tableData[indexPath.section]];
@@ -2362,6 +2572,10 @@ static const NSInteger kColorsSection = 1;
             [self updateData:cellData];
         }
     }
+    else if ([tableData.key isEqualToString:@"line_style_section"])
+    {
+        [((OAGPXTableSectionData *) tableData).subjects setArray:[self generateLineStyleCells]];
+    }
     else if ([tableData.key isEqualToString:@"split_title"])
     {
         [tableData setData:@{ kTableValues: @{ @"string_value": _selectedSplit.title } }];
@@ -2417,12 +2631,34 @@ static const NSInteger kColorsSection = 1;
             }
         }];
     }
-    else if ([tableData.key isEqualToString:@"paletteName"])
-    {
-        [tableData setData:@{
-            kCellTitle: _selectedPaletteColorItem.displayName ?: @""
-        }];
-    }
+}
+
+- (void)updateLineStyleDependentRows
+{
+    NSString *lineStyleName = [[self drawnLineStyle] getDisplayName];
+    NSIndexPath *titleIndexPath = [NSIndexPath indexPathForRow:0 inSection:_lineStyleDataSectionIndex];
+    [[self getCellData:titleIndexPath] setData:@{ kTableValues: @{ @"string_value": lineStyleName } }];
+    OAValueTableViewCell *titleCell = [self.tableView cellForRowAtIndexPath:titleIndexPath];
+    titleCell.valueLabel.text = lineStyleName;
+    titleCell.accessibilityValue = lineStyleName;
+
+    OAGPXTableSectionData *colorsSection = _tableData[kColorsSection];
+    NSInteger oldRowsCount = colorsSection.subjects.count;
+    [self updateData:colorsSection];
+    NSInteger newRowsCount = colorsSection.subjects.count;
+
+    OAButtonTableViewCell *coloringCell = [self.tableView cellForRowAtIndexPath:[NSIndexPath indexPathForRow:0 inSection:kColorsSection]];
+    coloringCell.button.menu = [self createColoringMenuForCellButton:coloringCell.button];
+
+    if (oldRowsCount == newRowsCount)
+        return;
+    NSArray<NSIndexPath *> *indexPaths = @[[NSIndexPath indexPathForRow:MIN(oldRowsCount, newRowsCount) inSection:kColorsSection]];
+    [self.tableView performBatchUpdates:^{
+        if (newRowsCount > oldRowsCount)
+            [self.tableView insertRowsAtIndexPaths:indexPaths withRowAnimation:UITableViewRowAnimationAutomatic];
+        else
+            [self.tableView deleteRowsAtIndexPaths:indexPaths withRowAnimation:UITableViewRowAnimationAutomatic];
+    } completion:nil];
 }
 
 - (void)updateProperty:(id)value tableData:(OAGPXBaseTableData *)tableData
@@ -2447,6 +2683,23 @@ static const NSInteger kColorsSection = 1;
             else
             {
                 self.gpx.width = width;
+                [[_app updateGpxTracksOnMapObservable] notifyEvent];
+            }
+        }
+    }
+    else if ([tableData.key isEqualToString:@"line_style_value"])
+    {
+        if ([value isKindOfClass:NSNumber.class])
+        {
+            OASGpxLineStyleType *lineStyle = ((OAGPXTableCellData *) tableData).values[@"array_value"][[value intValue]];
+            if (self.isCurrentTrack)
+            {
+                [self.doc setLineStyleTypeLineStyleType:lineStyle.typeName];
+                [[_app updateRecTrackOnMapObservable] notifyEvent];
+            }
+            else
+            {
+                [self previewLineStyle:lineStyle];
                 [[_app updateGpxTracksOnMapObservable] notifyEvent];
             }
         }
@@ -2615,7 +2868,7 @@ static const NSInteger kColorsSection = 1;
             OATrackMenuViewControllerState *state = self.reopeningTrackMenuState;
             state.openedFromTracksList = state.openedFromTracksList;
             state.openedFromTrackMenu = YES;
-            state.scrollToSectionIndex = 3;
+            state.scrollToSectionIndex = _track3DDataSectionIndex;
             [self.mapViewController hideContextPinMarker];
             [self.mapPanelViewController openTargetViewWithGPX:self.gpx
                                                   trackHudMode:EOATrackAppearanceHudMode
@@ -2640,7 +2893,7 @@ static const NSInteger kColorsSection = 1;
             OATrackMenuViewControllerState *state = self.reopeningTrackMenuState;
             state.openedFromTracksList = state.openedFromTracksList;
             state.openedFromTrackMenu = YES;
-            state.scrollToSectionIndex = 3;
+            state.scrollToSectionIndex = _track3DDataSectionIndex;
             [self.mapViewController hideContextPinMarker];
             [self.mapPanelViewController openTargetViewWithGPX:self.gpx
                                                       trackHudMode:EOATrackAppearanceHudMode
@@ -2656,6 +2909,7 @@ static const NSInteger kColorsSection = 1;
         {
             [self.settings.currentTrackWidth resetToDefault];
             [self.settings.currentTrackShowArrows resetToDefault];
+            [self.settings.currentTrackLineStyle resetToDefault];
             [self.settings.currentTrackShowStartFinish resetToDefault];
             [self.settings.currentTrackIsJoinSegments resetToDefault];
             [self.settings.currentTrackVerticalExaggerationScale resetToDefault];
@@ -2668,6 +2922,7 @@ static const NSInteger kColorsSection = 1;
             
             [self.doc setWidthWidth:[self.settings.currentTrackWidth get]];
             [self.doc setShowArrowsShowArrows:[self.settings.currentTrackShowArrows get]];
+            [self.doc setLineStyleTypeLineStyleType:[self.settings.currentTrackLineStyle get]];
             [self.doc setShowStartFinishShowStartFinish:[self.settings.currentTrackShowStartFinish get]];
             // setVerticalExaggerationScale -> setAdditionalExaggerationAdditionalExaggeration (SharedLib)
             [self.doc setAdditionalExaggerationAdditionalExaggeration:[self.settings.currentTrackVerticalExaggerationScale get]];
@@ -2685,7 +2940,9 @@ static const NSInteger kColorsSection = 1;
             [self.doc setColorColor:color];
             [self.doc setJoinSegmentIsJoinSegment:[self.settings.currentTrackIsJoinSegments get]];
         }
-        [self.gpx resetAppearanceToOriginal];
+        OASGpxFile *originalGpxFile = [self.gpx resetAppearanceToOriginal];
+        if (!self.isCurrentTrack && originalGpxFile)
+            [self previewLineStyle:[originalGpxFile getLineStyleType]];
 
         [self updateAllValues];
         
@@ -2762,6 +3019,7 @@ static const NSInteger kColorsSection = 1;
 
     OAGPXTableSectionData *section = _tableData[kColorsSection];
     [self updateData:section];
+    [self updateData:_tableData[_lineStyleDataSectionIndex]];
     
     [UIView transitionWithView:self.tableView
                       duration:0.35f
@@ -2811,23 +3069,9 @@ static const NSInteger kColorsSection = 1;
     
     NSArray<OASPaletteItemGradient *> *paletteItems = [[GradientPaletteHelper shared] paletteItemsWithCategory:paletteCategory sortMode:OASPaletteSortMode.lastUsedTime];
     [_sortedPaletteColorItems replaceAllWithObjectsSync:paletteItems];
-    if (_selectedPaletteColorItem && [[GradientPaletteHelper shared] indexOf:_selectedPaletteColorItem in:paletteItems] == NSNotFound)
-        _selectedPaletteColorItem = [[GradientPaletteHelper shared] defaultPaletteItemWithCategory:paletteCategory] ?: paletteItems.firstObject;
+    _selectedPaletteColorItem = [[GradientPaletteHelper shared] paletteItemOrDefaultWithCategory:paletteCategory name:_selectedPaletteColorItem.id];
     
-    NSMutableArray<NSIndexPath *> *indexPaths = [NSMutableArray array];
-    if (_colorsCollectionIndexPath)
-        [indexPaths addObject:_colorsCollectionIndexPath];
-    if (_paletteNameIndexPath)
-    {
-        OAGPXTableCellData *paletteNameData = [self getCellData:_paletteNameIndexPath];
-        if (paletteNameData)
-        {
-            [self updateData:paletteNameData];
-            [indexPaths addObject:_paletteNameIndexPath];
-        }
-    }
-    if (indexPaths.count > 0)
-        [self.tableView reloadRowsAtIndexPaths:indexPaths withRowAnimation:UITableViewRowAnimationNone];
+    [self reloadColorsSection];
 }
 
 - (void)selectColorItem:(OASPaletteItemSolid *)colorItem
@@ -2945,20 +3189,7 @@ static const NSInteger kColorsSection = 1;
                     track.gradientPaletteName = paletteName;
                 }
             }
-            NSMutableArray<NSIndexPath *> *indexPaths = [NSMutableArray array];
-            if (_paletteNameIndexPath)
-            {
-                OAGPXTableCellData *paletteNameData = [self getCellData:_paletteNameIndexPath];
-                if (paletteNameData)
-                {
-                    [self updateData:paletteNameData];
-                    [indexPaths addObject:_paletteNameIndexPath];
-                }
-            }
-            if (_paletteLegendIndexPath)
-                [indexPaths addObject:_paletteLegendIndexPath];
-            if (indexPaths.count > 0)
-                [self.tableView reloadRowsAtIndexPaths:indexPaths withRowAnimation:UITableViewRowAnimationNone];
+            [self reloadColorsSection];
         }
     }
     

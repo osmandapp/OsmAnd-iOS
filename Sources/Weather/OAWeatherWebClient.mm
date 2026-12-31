@@ -5,7 +5,7 @@
 
 #import "OAWeatherWebClient.h"
 
-#define kTimeout 60.0 * 5.0 // 5 minutes
+static const NSTimeInterval kRequestTimeout = 60.0;
 
 OAWeatherRequestResult::OAWeatherRequestResult(const bool successful) : successful(successful)
 {
@@ -39,11 +39,12 @@ unsigned int OAWeatherHttpRequestResult::getHttpStatusCode() const
     return httpStatusCode;
 }
 
+OAAtomicInteger *const OAWeatherWebClient::_activeRequestsCounter = [[OAAtomicInteger alloc] initWithInteger:0];
+
 OAWeatherWebClient::OAWeatherWebClient()
 {
-    _activeRequestsCounter = [[OAAtomicInteger alloc] initWithInteger:0];
     NSURLSessionConfiguration *sessionConfiguration = [NSURLSessionConfiguration defaultSessionConfiguration];
-    sessionConfiguration.timeoutIntervalForRequest = 300.0;
+    sessionConfiguration.timeoutIntervalForRequest = kRequestTimeout;
     sessionConfiguration.timeoutIntervalForResource = 600.0;
     sessionConfiguration.HTTPMaximumConnectionsPerHost = 50;
     // downloads are awaited on core threads, also while the main thread waits for the core
@@ -54,6 +55,11 @@ OAWeatherWebClient::OAWeatherWebClient()
 
 OAWeatherWebClient::~OAWeatherWebClient()
 {
+}
+
+int OAWeatherWebClient::getActiveRequestsCount()
+{
+    return [_activeRequestsCounter get];
 }
 
 QByteArray OAWeatherWebClient::downloadData(
@@ -85,7 +91,7 @@ long long OAWeatherWebClient::downloadFile(
         NSMutableURLRequest *request =
                 [NSMutableURLRequest requestWithURL:[NSURL URLWithString:url.toNSString()]
                                     cachePolicy:NSURLRequestReloadIgnoringCacheData
-                                    timeoutInterval:kTimeout];
+                                    timeoutInterval:kRequestTimeout];
 
         [request setHTTPMethod:@"HEAD"];
        
@@ -151,7 +157,7 @@ long long OAWeatherWebClient::downloadFile(
 
         request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:url.toNSString()]
                                           cachePolicy:NSURLRequestReloadIgnoringCacheData
-                                      timeoutInterval:kTimeout];
+                                      timeoutInterval:kRequestTimeout];
         
         responseCode = 0;
         response = nil;

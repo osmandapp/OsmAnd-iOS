@@ -4194,8 +4194,6 @@
 "show_debug_tile" = "Visa rutinformation";
 "visualization" = "Visualisering";
 "terrain_shadows" = "Terrängskuggor";
-"terrain_shadows_descr" = "Dynamisk skuggning i realtid för 3D-terräng. Framhäver landskapets former med minimal prestandapåverkan.";
-"terrain_shadows_footer_descr" = "3D-relief aktiveras automatiskt eftersom det krävs för att återge terrängskuggor.";
 "pause_spoken_audio" = "Pausa talat ljud";
 "centimeter" = "cm";
 "shared_string_centimeters" = "centimeter";

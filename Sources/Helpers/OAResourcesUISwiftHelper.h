@@ -144,6 +144,7 @@ typedef NS_ENUM(NSInteger, EOAOAResourceSwiftItemType) {
 
 + (NSArray<OAResourceSwiftItem *> *)findWikiMapRegionsAtCurrentMapLocation;
 + (NSArray<OAResourceSwiftItem *> *)findWikiMapRegionsAt:(CLLocationCoordinate2D)coordinate;
++ (NSArray<OAResourceSwiftItem *> *)findGeoTiffRegionsAtCurrentMapLocation;
 
 + (NSString *)getCountryName:(OAResourceSwiftItem *)item;
 

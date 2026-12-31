@@ -190,6 +190,7 @@
         gpx.gradientPaletteName = _appearanceInfo.gradientPaletteName;
         gpx.width = _appearanceInfo.width;
         gpx.showArrows = _appearanceInfo.showArrows;
+        [gpx setParameterParameter:OASGpxParameter.lineStyle value:_appearanceInfo.lineStyle];
         gpx.showStartFinish = _appearanceInfo.showStartFinish;
         gpx.joinSegments = _appearanceInfo.isJoinSegments;
         gpx.verticalExaggerationScale = _appearanceInfo.verticalExaggeration;

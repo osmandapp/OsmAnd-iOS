@@ -33,6 +33,10 @@ final class SegmentImagesTableViewCell: UITableViewCell {
         }
     }
     
+    func setSegmentEnabled(_ isEnabled: Bool, at index: Int) {
+        segmentedControl.setEnabled(isEnabled, forSegmentAt: index)
+    }
+    
     func setSegmentedControlBottomSpacing(_ spacing: CGFloat) {
         segmentedControlBottomConstraint.constant = spacing
     }

@@ -119,10 +119,14 @@ private final class ShareActivityViewController: UIActivityViewController, Scene
     private final class Completion {
         typealias Outcome = (activityType: UIActivity.ActivityType?, completed: Bool, returnedItems: [Any]?, error: Error?)
 
-        private var handler: UIActivityViewController.CompletionWithItemsHandler?
         private weak var owner: UIViewController?
+        private var handler: UIActivityViewController.CompletionWithItemsHandler?
         private var isSuspended = false
         private var deferredOutcome: Outcome?
+
+        var hasDeferredSuccess: Bool {
+            deferredOutcome?.completed ?? false
+        }
 
         init(_ handler: @escaping UIActivityViewController.CompletionWithItemsHandler) {
             self.handler = handler
@@ -204,8 +208,9 @@ private final class ShareActivityViewController: UIActivityViewController, Scene
         completion.prepare(from: self)
     }
 
-    func recreatedForSceneTransfer() -> UIViewController {
-        ShareActivityViewController(items: items, activities: activities, excludedTypes: excludedTypes, sharedCompletion: completion)
+    func recreatedForSceneTransfer() -> UIViewController? {
+        guard !completion.hasDeferredSuccess else { return nil }
+        return ShareActivityViewController(items: items, activities: activities, excludedTypes: excludedTypes, sharedCompletion: completion)
     }
 
     func finishSceneTransfer() {

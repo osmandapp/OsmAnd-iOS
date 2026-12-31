@@ -2,7 +2,7 @@ import UIKit
 
 protocol SceneTransferRecreatable: UIViewController {
     func prepareForSceneTransfer()
-    func recreatedForSceneTransfer() -> UIViewController
+    func recreatedForSceneTransfer() -> UIViewController?
     func finishSceneTransfer()
 }
 
@@ -105,9 +105,10 @@ protocol SceneTransferRecreatable: UIViewController {
 
     private static var pendingTransfer: PendingTransfer?
 
-    static func cancelModalRestoration(for root: OARootViewController) {
-        guard let transfer = pendingTransfer, transfer.root === root else { return }
-        finish(transfer)
+    static func cancelModalRestoration(for root: OARootViewController) -> (() -> Void)? {
+        guard let transfer = pendingTransfer, transfer.root === root else { return nil }
+        clearPendingTransfer(transfer)
+        return { finishModals(of: transfer) }
     }
 
     @objc static func attach(_ rootViewController: OARootViewController, to window: UIWindow) -> Bool {
@@ -125,7 +126,7 @@ protocol SceneTransferRecreatable: UIViewController {
             var presented = presenter?.presentedViewController
             while let modal = presented, !modal.isBeingDismissed {
                 modals.append(ModalState(modal))
-                presented = modal.presentedViewController
+                presented = modal is SceneTransferRecreatable ? nil : modal.presentedViewController
             }
         }
 
@@ -280,7 +281,11 @@ protocol SceneTransferRecreatable: UIViewController {
             return
         }
         if let recreatable = transfer.modals[index].controller as? SceneTransferRecreatable {
-            transfer.modals[index].controller = recreatable.recreatedForSceneTransfer()
+            guard let controller = recreatable.recreatedForSceneTransfer() else {
+                finish(transfer)
+                return
+            }
+            transfer.modals[index].controller = controller
         }
         let modal = transfer.modals[index]
         modal.restorePresentation()
@@ -294,8 +299,16 @@ protocol SceneTransferRecreatable: UIViewController {
 
     private static func finish(_ transfer: PendingTransfer) {
         guard pendingTransfer === transfer else { return }
+        clearPendingTransfer(transfer)
+        finishModals(of: transfer)
+    }
+
+    private static func clearPendingTransfer(_ transfer: PendingTransfer) {
         transfer.root.movingBetweenWindowScenes = false
         pendingTransfer = nil
+    }
+
+    private static func finishModals(of transfer: PendingTransfer) {
         transfer.modals
             .compactMap { $0.controller as? SceneTransferRecreatable }
             .forEach { $0.finishSceneTransfer() }

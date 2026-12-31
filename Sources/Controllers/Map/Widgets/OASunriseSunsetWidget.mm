@@ -249,7 +249,7 @@ static const double locationChangeAccuracy = 0.0001;
         row.descr = [SunDayTodaySection twilightTimesString:events twilight:mode];
         [res addObject:row];
     }
-    return res;
+    return [res copy];
 }
 
 - (int)settingValue:(OACommonInteger *)preference

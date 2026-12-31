@@ -202,10 +202,14 @@ class GpxUIHelper: NSObject {
         var units: String
         var priority: Float
         var divX: Double = 1
-        var includesSegmentGaps = false
+        var segmentGaps = [RouteChartGap]()
 
         private var dataSetType: GPXDataSetType
         private var dataSetAxisType: GPXDataSetAxisType
+
+        var includesSegmentGaps: Bool {
+            !segmentGaps.isEmpty
+        }
 
         init(entries: [ChartDataEntry],
              label: String,
@@ -239,6 +243,56 @@ class GpxUIHelper: NSObject {
 
         func isLeftAxis() -> Bool {
             leftAxis
+        }
+
+        func segmentGapIndex(at axisValue: Double) -> Int? {
+            guard dataSetAxisType == .distance, includesSegmentGaps, axisValue.isFinite else { return nil }
+            let distance = axisValue * divX
+            let tolerance = GpxUIHelper.gapPositionTolerance
+            var lower = segmentGaps.startIndex
+            var upper = segmentGaps.endIndex
+            while lower < upper {
+                let middle = lower + (upper - lower) / 2
+                let gap = segmentGaps[middle]
+                if distance >= gap.endDistance - tolerance {
+                    lower = middle + 1
+                } else if distance <= gap.endDistance - gap.distance + tolerance {
+                    upper = middle
+                } else {
+                    return middle
+                }
+            }
+            return nil
+        }
+    }
+
+    private final class RouteGapHighlight: Highlight {}
+
+    private final class RouteChartHighlighter: ChartHighlighter {
+        override func getHighlight(xValue: Double, x: CGFloat, y: CGFloat) -> Highlight? {
+            guard let dataSet = chart?.data?.dataSets.first as? OrderedLineDataSet,
+                  dataSet.isHighlightEnabled, dataSet.segmentGapIndex(at: xValue) != nil else {
+                return super.getHighlight(xValue: xValue, x: x, y: y)
+            }
+            return RouteGapHighlight(x: xValue, y: 0, dataSetIndex: 0)
+        }
+    }
+
+    private final class RouteLineChartRenderer: LineChartRenderer {
+        override func drawHighlighted(context: CGContext, indices: [Highlight]) {
+            guard let highlight = indices.first as? RouteGapHighlight,
+                  let dataProvider,
+                  let dataSet = dataProvider.lineData?.dataSets.first as? LineChartDataSetProtocol else {
+                super.drawHighlighted(context: context, indices: indices)
+                return
+            }
+            let point = dataProvider.getTransformer(forAxis: dataSet.axisDependency).pixelForValues(x: highlight.x, y: 0)
+            highlight.setDraw(pt: point)
+            context.saveGState()
+            context.setStrokeColor(dataSet.highlightColor.cgColor)
+            context.setLineWidth(dataSet.highlightLineWidth)
+            drawHighlightLines(context: context, point: point, set: dataSet)
+            context.restoreGState()
         }
     }
 
@@ -341,6 +395,7 @@ class GpxUIHelper: NSObject {
         }
 
         override func draw(context: CGContext, point: CGPoint) {
+            guard !(chartView?.highlighted.first is RouteGapHighlight) else { return }
             super.draw(context: context, point: point)
 
             context.saveGState()
@@ -389,6 +444,7 @@ class GpxUIHelper: NSObject {
     struct RouteChartGap {
         let position: Double
         let distance: Double
+        let endDistance: Double
     }
 
     struct RouteChartDistanceLayout {
@@ -452,7 +508,13 @@ class GpxUIHelper: NSObject {
                                    calcWithoutGaps: false,
                                    distanceLayout: distanceLayout)
         dataSets.compactMap { $0 as? OrderedLineDataSet }.forEach {
-            $0.includesSegmentGaps = distanceLayout?.gaps.isEmpty == false
+            $0.segmentGaps = distanceLayout?.gaps ?? []
+        }
+        if axisType == .distance, distanceLayout?.gaps.isEmpty == false, !(chartView.highlighter is RouteChartHighlighter) {
+            chartView.highlighter = RouteChartHighlighter(chart: chartView)
+            chartView.renderer = RouteLineChartRenderer(dataProvider: chartView,
+                                                        animator: chartView.chartAnimator,
+                                                        viewPortHandler: chartView.viewPortHandler)
         }
         chartView.data = LineChartData(dataSets: dataSets)
     }
@@ -479,7 +541,7 @@ class GpxUIHelper: NSObject {
             if distance.isFinite, distance > 0 {
                 totalDistance += distance
                 if attribute.firstPoint {
-                    gaps.append(RouteChartGap(position: nonGapDistance, distance: distance))
+                    gaps.append(RouteChartGap(position: nonGapDistance, distance: distance, endDistance: totalDistance))
                 } else {
                     nonGapDistance += distance
                 }

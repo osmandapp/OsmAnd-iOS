@@ -1044,7 +1044,17 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
     if (preferenceKeys.count == 0)
         return;
 
-    if ([preferenceKeys containsObject:_settings.showCompassControlRuler.key])
+    BOOL rulerModeChanged = [preferenceKeys containsObject:_settings.rulerMode.key];
+    if (rulerModeChanged)
+    {
+        // The mode is shared by all Radius ruler widgets, including those outside the settings form.
+        for (OAMapWidgetInfo *widgetInfo in [OAMapWidgetRegistry.sharedInstance getWidgetInfosForType:OAWidgetType.radiusRuler])
+        {
+            if ([widgetInfo.widget isKindOfClass:RulerDistanceWidget.class])
+                [(RulerDistanceWidget *)widgetInfo.widget updateRulerIcon];
+        }
+    }
+    if (rulerModeChanged || [preferenceKeys containsObject:_settings.showCompassControlRuler.key])
         [_mapInfoController updateRuler];
     
     OAMapButtonsHelper *mapButtonsHelper = [OAMapButtonsHelper sharedInstance];

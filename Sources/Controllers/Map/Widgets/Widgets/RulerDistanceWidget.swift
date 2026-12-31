@@ -9,10 +9,16 @@
 @objcMembers
 final class RulerDistanceWidget: OASimpleWidget {
 
+    let updateRulerObservable = OAObservable()
+    
     private let settings = OAAppSettings.sharedManager()
+    private var updateRulerObserver: OAAutoObserverProxy?
     
     init(customId: String?, appMode: OAApplicationMode, widgetParams: ([String: Any])? = nil) {
         super.init(type: .radiusRuler)
+        updateRulerObserver = OAAutoObserverProxy(self,
+                                                  withHandler: #selector(onRulerUpdate),
+                                                  andObserve: updateRulerObservable)
         onClickFunction = { [weak self] _ in
             guard let self else { return }
             let mode = settings.rulerMode.get()
@@ -32,10 +38,27 @@ final class RulerDistanceWidget: OASimpleWidget {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
+        updateRulerObserver = OAAutoObserverProxy(self,
+                                                  withHandler: #selector(onRulerUpdate),
+                                                  andObserve: updateRulerObservable)
     }
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    deinit {
+        updateRulerObserver?.detach()
+    }
+    
+    static func parametersForAddition(_ params: [String: Any]) -> [String: Any] {
+        let settings = OAAppSettings.sharedManager()
+        let mode = settings.rulerMode
+        let compass = settings.showCompassControlRuler
+        var additionParams = params
+        additionParams[mode.key] = params[mode.key] as? String ?? mode.toString(fromValue: mode.defValue)
+        additionParams[compass.key] = params[compass.key] as? Bool ?? compass.defValue
+        return additionParams
     }
 
     override func updateInfo() -> Bool {
@@ -60,8 +83,8 @@ final class RulerDistanceWidget: OASimpleWidget {
     override func getSettingsData(_ appMode: OAApplicationMode,
                                   widgetConfigurationParams: [String: Any]?,
                                   isCreate: Bool) -> OATableDataModel? {
-        let pref = settings.rulerMode
-        let mode = rulerMode(for: widgetConfigurationParams)
+        let mode = rulerMode(for: widgetConfigurationParams, isCreate: isCreate)
+
         let data = OATableDataModel()
         let section = data.createNewSection()
         section.headerText = localizedString("shared_string_settings")
@@ -72,35 +95,30 @@ final class RulerDistanceWidget: OASimpleWidget {
         settingRow.title = localizedString("distance_circles")
         settingRow.iconName = mode == .RULER_MODE_NO_CIRCLES ? "ic_action_ruler_circle_hide" : "ic_action_ruler_circle"
         settingRow.descr = localizedString("ruler_circles")
-        settingRow.setObj(pref, forKey: "pref")
+        settingRow.setObj(settings.rulerMode, forKey: "pref")
         settingRow.setObj(getModeTitle(mode), forKey: "value")
-        settingRow.setObj(pref.toStringValue(appMode), forKey: "initial_value")
         settingRow.setObj(getPossibleValues(), forKey: "possible_values")
         
-        let compassPref = settings.showCompassControlRuler
         let compassRow = section.createNewRow()
         compassRow.cellType = OASwitchTableViewCell.getIdentifier()
         compassRow.title = localizedString("compass_on_circles")
         compassRow.iconName = "ic_custom_compass_widget"
         compassRow.setObj("ic_custom_compass_widget_hide", forKey: "hide_icon")
-        compassRow.setObj(compassPref, forKey: "pref")
-        compassRow.setObj(compassPref.get(appMode), forKey: "initial_value")
+        compassRow.setObj(settings.showCompassControlRuler, forKey: "pref")
         
         return data
     }
     
-    func rulerIconName(for widgetParams: [String: Any]? = nil) -> String {
-        rulerMode(for: widgetParams) == .RULER_MODE_NO_CIRCLES ? "widget_hidden" : WidgetType.radiusRuler.iconName
+    func rulerIconName(for params: [String: Any]? = nil) -> String {
+        let mode = rulerMode(for: params, isCreate: params != nil)
+        return mode == .RULER_MODE_NO_CIRCLES ? "widget_hidden" : WidgetType.radiusRuler.iconName
     }
-    
-    func onRulerUpdate() {
-        updateRulerIcon()
-        let mapInfoController = OARootViewController.instance().mapPanel.hudViewController?.mapInfoController
-        mapInfoController?.updateRuler()
-        mapInfoController?.updateInfo()
+
+    func updateRulerIcon() {
+        setIcon(rulerIconName())
     }
-    
-    private func applySettingsWith(params: ([String: Any])?, appMode: OAApplicationMode) {
+
+    private func applySettingsWith(params: [String: Any]?, appMode: OAApplicationMode) {
         if let value = params?[settings.rulerMode.key] as? String {
             settings.rulerMode.setValueFrom(value, appMode: appMode)
         }
@@ -128,12 +146,23 @@ final class RulerDistanceWidget: OASimpleWidget {
         return [darkRow, lightRow, disabledRow]
     }
     
-    private func modeFrom(value: String) -> EOARulerWidgetMode {
+    private func rulerMode(for params: [String: Any]?, isCreate: Bool) -> EOARulerWidgetMode {
+        let pref = settings.rulerMode
+        if let value = params?[pref.key] as? String, let mode = modeFrom(value: value) {
+            return mode
+        }
+        if isCreate {
+            return EOARulerWidgetMode(rawValue: Int(pref.defValue)) ?? .RULER_MODE_DARK
+        }
+        return pref.get()
+    }
+
+    private func modeFrom(value: String) -> EOARulerWidgetMode? {
         switch value {
         case "FIRST": .RULER_MODE_DARK
         case "SECOND": .RULER_MODE_LIGHT
         case "EMPTY": .RULER_MODE_NO_CIRCLES
-        default: fatalError("Unexpected value: \(value)")
+        default: nil
         }
     }
     
@@ -150,12 +179,10 @@ final class RulerDistanceWidget: OASimpleWidget {
         }
     }
     
-    private func rulerMode(for widgetParams: [String: Any]?) -> EOARulerWidgetMode {
-        let pref = settings.rulerMode
-        return (widgetParams?[pref.key] as? String).map { modeFrom(value: $0) } ?? pref.get()
-    }
-    
-    private func updateRulerIcon() {
-        setIcon(rulerIconName())
+    @objc private func onRulerUpdate() {
+        // OAObservable delivers callbacks on a background queue, so update the icon on the main thread.
+        DispatchQueue.main.async { [weak self] in
+            self?.updateRulerIcon()
+        }
     }
 }

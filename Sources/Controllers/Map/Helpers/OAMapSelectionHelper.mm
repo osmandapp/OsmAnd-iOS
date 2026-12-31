@@ -36,15 +36,30 @@
 #import "OAPOILayer.h"
 #import "OASearchResult.h"
 #import "OsmAnd_Maps-Swift.h"
+#import "OsmAndSharedWrapper.h"
 
+#include <set>
 #include <OsmAndCore/Map/AmenitySymbolsProvider.h>
 #include <OsmAndCore/Map/BillboardRasterMapSymbol.h>
 #include <OsmAndCore/NetworkRouteContext.h>
 #include <OsmAndCore/Data/ObfMapObject.h>
+#include <OsmAndCore/Map/MapPresentationEnvironment.h>
+#include <OsmAndCore/Map/MapStyleEvaluator.h>
+#include <OsmAndCore/Map/MapStyleEvaluationResult.h>
+#include <OsmAndCore/Map/MapStyleBuiltinValueDefinitions.h>
 
 static int AMENITY_SEARCH_RADIUS = 50;
 static int AMENITY_SEARCH_RADIUS_FOR_RELATION = 500;
 static int TILE_SIZE = 256;
+
+struct OsmRouteFilter
+{
+    NSSet<NSString *> *routeTypeNames;
+    std::shared_ptr<const OsmAnd::MapPresentationEnvironment> environment;
+    std::unique_ptr<OsmAnd::MapStyleEvaluator> evaluator;
+    OsmAnd::MapStyleEvaluationResult evaluationResult;
+    std::set<std::pair<double, double>> locations;
+};
 
 @implementation OAMapSelectionHelper
 {
@@ -133,6 +148,7 @@ static int TILE_SIZE = 256;
         const auto& symbols = [rendererView getSymbolsIn:area strict:NO];
         OAAmenitySearcher *amenitySearcher = [[OAAmenitySearcher alloc] init];
         BOOL onlyPoints = excludeUntouchableObjects || [mapVc.mapLayers.routePlanningLayer isInMeasurementMode];
+        std::unique_ptr<OsmRouteFilter> routeFilter;
 
         for (const auto symbolInfo : symbols)
         {
@@ -232,7 +248,9 @@ static int TILE_SIZE = 256;
 
                         if (isNewOsmRoute || isOldOsmRoute)
                         {
-                            [self addFilteredOsmRoutes:result location:objectLatLon];
+                            if (!routeFilter)
+                                routeFilter = [self createRouteFilter];
+                            [self addFilteredOsmRoutes:result location:objectLatLon routeFilter:*routeFilter];
                         }
 
                         if (isClickableWay)
@@ -402,19 +420,148 @@ static int TILE_SIZE = 256;
         NSLog(@"addTravelGpx() searchTravelGpx() travelGpx is null");
 }
 
+- (std::unique_ptr<OsmRouteFilter>)createRouteFilter
+{
+    auto filter = std::make_unique<OsmRouteFilter>();
+    filter->routeTypeNames = [self createRouteTypesFilter];
+    if (filter->routeTypeNames.count == 0)
+        return filter;
+
+    OAMapViewController *mapVc = OARootViewController.instance.mapPanel.mapViewController;
+    const auto env = mapVc.mapRendererEnv.mapPresentationEnvironment;
+    filter->environment = env;
+    if (env)
+    {
+        filter->evaluator = std::make_unique<OsmAnd::MapStyleEvaluator>(env->mapStyle, env->displayDensityFactor * env->mapScaleFactor);
+        env->applyTo(*filter->evaluator);
+        const int zoom = static_cast<int>(mapVc.mapView.zoomLevel);
+        filter->evaluator->setIntegerValue(env->styleBuiltinValueDefs->id_INPUT_MINZOOM, zoom);
+        filter->evaluator->setIntegerValue(env->styleBuiltinValueDefs->id_INPUT_MAXZOOM, zoom);
+        filter->evaluationResult.reserve(env->mapStyle->getValueDefinitionsCount());
+    }
+    return filter;
+}
+
 /// The OSM routes drawn under the tap, of the types the style has switched on. A route answers by
 /// its own amenity in the poi section, so there is nothing left to assemble from relations here.
-- (void)addFilteredOsmRoutes:(MapSelectionResult *)result location:(CLLocation *)location
+- (void)addFilteredOsmRoutes:(MapSelectionResult *)result location:(CLLocation *)location routeFilter:(OsmRouteFilter&)routeFilter
 {
-    NSSet<NSString *> *routeTypeNames = [self createRouteTypesFilter];
-    if (routeTypeNames.count == 0)
+    const auto point = location.coordinate;
+    if (routeFilter.routeTypeNames.count == 0 || !routeFilter.locations.emplace(point.latitude, point.longitude).second)
         return;
 
-    NSArray<OATravelGpx *> *found = [OATravelObfHelper.shared searchTravelGpxWithLocation:location osmRouteTypeNames:routeTypeNames];
+    NSArray<OATravelGpx *> *found = [OATravelObfHelper.shared searchTravelGpxWithLocation:location
+                                                                        osmRouteTypeNames:routeFilter.routeTypeNames
+                                                                             objectFilter:[self createRouteDrawnFilter:routeFilter]];
     for (OATravelGpx *travelGpx in found)
-    {
         [self collectTravelGpx:result travelGpx:travelGpx location:location];
+}
+
+// Only the routes the map draws are listed: the style decides it by route type, network level and color mode
+- (BOOL (^)(OASBinaryMapDataObject *))createRouteDrawnFilter:(OsmRouteFilter&)routeFilter
+{
+    const auto& env = routeFilter.environment;
+    if (!env)
+        return nil; // no style to judge by: keep the filter by route type only
+    OsmRouteFilter *filter = &routeFilter;
+    return ^BOOL(OASBinaryMapDataObject *object) {
+        return isLineDrawn(*filter, object);
+    };
+}
+
+// The style is evaluated by OsmAndCore, which reads the tags of its own map object, so the shared one is copied
+static std::shared_ptr<const OsmAnd::MapObject> toMapObject(OASBinaryMapDataObject *object, int& layer)
+{
+    OASMapIndex *index = object.mapIndex;
+    OASKotlinIntArray *types = object.types;
+    const int32_t count = types.size;
+    if (!index || count == 0)
+        return nullptr;
+
+    const auto mapping = std::make_shared<OsmAnd::MapObject::AttributeMapping>();
+    const auto mapObject = std::make_shared<OsmAnd::MapObject>();
+    uint32_t nextId = 0;
+    const auto addAttribute = [&](int32_t type, QVector<uint32_t>& ids) {
+        OASTagValuePair *pair = [index decodeTypeType:type];
+        if (!pair.tag)
+            return;
+
+        // Both lists must use the same local ID for the same tag and value.
+        const auto tag = QString::fromNSString(pair.tag);
+        const auto value = QString::fromNSString(pair.value ?: @"");
+        uint32_t localId;
+        if (!mapping->encodeTagValue(tag, value, &localId))
+        {
+            localId = nextId++;
+            mapping->registerMapping(localId, tag, value);
+        }
+        ids.push_back(localId);
+    };
+
+    mapObject->attributeIds.reserve(count);
+    for (int32_t i = 0; i < count; ++i)
+        addAttribute([types getIndex:i], mapObject->attributeIds);
+    if (mapObject->attributeIds.isEmpty())
+        return nullptr;
+
+    layer = 0;
+    OASKotlinIntArray *additional = object.additionalTypes;
+    const int32_t additionalCount = additional.size;
+    if (additionalCount > 0)
+    {
+        const auto positive = index.positiveLayers;
+        const auto negative = index.negativeLayers;
+        const bool checkLayer = positive.count > 0 || negative.count > 0;
+        mapObject->additionalAttributeIds.reserve(additionalCount);
+        for (int32_t i = 0; i < additionalCount; ++i)
+        {
+            const int32_t type = [additional getIndex:i];
+            // Match getSimpleLayer(): the first signed layer wins.
+            if (checkLayer && layer == 0)
+            {
+                OASInt *key = [OASInt numberWithInt:type];
+                if ([positive containsObject:key])
+                    layer = 1;
+                else if ([negative containsObject:key])
+                    layer = -1;
+            }
+            addAttribute(type, mapObject->additionalAttributeIds);
+        }
     }
+    mapObject->attributeMapping = mapping;
+    return mapObject;
+}
+
+// A matching rule may lack width or color.
+// Disabled network classes may leave no color.
+static bool isLineDrawn(OsmRouteFilter& routeFilter, OASBinaryMapDataObject *object)
+{
+    const auto& valueDefs = routeFilter.environment->styleBuiltinValueDefs;
+    auto& evaluator = *routeFilter.evaluator;
+    auto& evaluationResult = routeFilter.evaluationResult;
+    int layer;
+    const auto mapObject = toMapObject(object, layer);
+    if (!mapObject)
+        return false;
+
+    evaluator.setIntegerValue(valueDefs->id_INPUT_LAYER, layer);
+    for (const auto attributeId : mapObject->attributeIds)
+    {
+        const auto& attribute = mapObject->attributeMapping->decodeMap[attributeId];
+        evaluator.setStringValue(valueDefs->id_INPUT_TAG, attribute.tag);
+        evaluator.setStringValue(valueDefs->id_INPUT_VALUE, attribute.value);
+
+        evaluationResult.clear();
+        float strokeWidth = 0.0f;
+        unsigned int color = 0;
+        if (evaluator.evaluate(mapObject, OsmAnd::MapStyleRulesetType::Polyline, &evaluationResult)
+            && evaluationResult.getIntegerValue(valueDefs->id_OUTPUT_COLOR, color) && color != 0
+            && evaluationResult.getFloatValue(valueDefs->id_OUTPUT_STROKE_WIDTH, strokeWidth) && strokeWidth > 0.0f)
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 - (void)collectTravelGpx:(MapSelectionResult *)result travelGpx:(OATravelGpx *)travelGpx location:(CLLocation *)location

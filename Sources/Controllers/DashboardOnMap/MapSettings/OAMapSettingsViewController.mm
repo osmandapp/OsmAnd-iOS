@@ -20,7 +20,6 @@
 #import "OAMapSettingsCategoryScreen.h"
 #import "OAMapSettingsParameterScreen.h"
 #import "OAMapSettingsSettingScreen.h"
-#import "OAMapSettingsPOIScreen.h"
 #import "OAMapSettingsOverlayUnderlayScreen.h"
 #import "OAMapSettingsLanguageScreen.h"
 #import "OAMapSettingsMapillaryScreen.h"
@@ -112,10 +111,6 @@
             if (!self.screenObj)
                 self.screenObj = [[OAMapSettingsMainScreen alloc] initWithTable:self.tableView viewController:self];
             break;
-        case EMapSettingsScreenPOI:
-            if (!self.screenObj)
-                self.screenObj = [[OAMapSettingsPOIScreen alloc] initWithTable:self.tableView viewController:self];
-            break;
         case EMapSettingsScreenMapType:
             if (!self.screenObj)
                 self.screenObj = [[OAMapSettingsMapTypeScreen alloc] initWithTable:self.tableView viewController:self];
@@ -185,6 +180,14 @@
         case EMapSettingsScreenBuildings3DVisibility:
             if (!self.screenObj)
                 self.screenObj = [[MapSettingsBuildings3DScreen alloc] initWithTable:self.tableView viewController:self];
+            break;
+        case EMapSettingsScreenRelief3D:
+            if (!self.screenObj)
+                self.screenObj = [[MapSettingsRelief3DScreen alloc] initWithTable:self.tableView viewController:self];
+            break;
+        case EMapSettingsScreenRenderingClass:
+            if (!self.screenObj)
+                self.screenObj = [[MapSettingsRenderingClassScreen alloc] initWithTable:self.tableView viewController:self param:self.customParam];
             break;
         default:
             break;

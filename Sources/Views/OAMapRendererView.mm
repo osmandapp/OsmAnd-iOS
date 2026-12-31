@@ -314,6 +314,16 @@ forcedUpdate:(BOOL)forcedUpdate
     return _renderer->get3DBuildingsDetalization();
 }
 
+- (void)castShadows:(BOOL)enableShadows
+{
+    _renderer->castShadows(enableShadows);
+}
+
+- (void)setSunTime:(int64_t)sunTime
+{
+    _renderer->setSunTime(sunTime);
+}
+
 - (BOOL)add3DObjectColor:(OsmAnd::PointI)location31 color:(OsmAnd::FColorRGB)color
 {
     return _renderer->add3DObjectColor(location31, color);
@@ -453,6 +463,26 @@ forcedUpdate:(BOOL)forcedUpdate
 - (void)setElevationAngle:(float)elevationAngle
 {
     _renderer->setElevationAngle([self normalizeElevationAngle:elevationAngle]);
+}
+
+- (float)sunAngle
+{
+    return _renderer->getState().sunAngle;
+}
+
+- (void)setSunAngle:(float)sunAngle
+{
+    _renderer->setSunAngle(sunAngle);
+}
+
+- (float)sunAzimuth
+{
+    return _renderer->getState().sunAzimuth;
+}
+
+- (void)setSunAzimuth:(float)sunAzimuth
+{
+    _renderer->setSunAzimuth(sunAzimuth);
 }
 
 - (void)setElevationScaleFactor:(float)scaleFactor
@@ -1657,6 +1687,9 @@ static void OAMapRendererView_installGLDebugCallback(const char* which)
     // Resume GPU worker
     _renderer->resumeGpuWorker();
 
+    if (self.rendererDelegate)
+        [self.rendererDelegate renderingStateChanged];
+
     OALog(@"[OAMapRendererView %p] Rendering resumed", self);
 
     return TRUE;
@@ -1683,6 +1716,9 @@ static void OAMapRendererView_installGLDebugCallback(const char* which)
 
     _displayLink = nil;
     self.displayLinkFrameRate = 0;
+
+    if (self.rendererDelegate)
+        [self.rendererDelegate renderingStateChanged];
 
     OALog(@"[OAMapRendererView %p] Rendering suspended", self);
 

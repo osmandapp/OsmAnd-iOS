@@ -18,6 +18,7 @@
 #include <OsmAndCore/Utilities.h>
 #include <OsmAndCore/Map/IMapStylesCollection.h>
 #include <OsmAndCore/Map/ResolvedMapStyle.h>
+#include <OsmAndCore/Map/MapPresentationEnvironment.h>
 
 @implementation OAMapStyleParameter
 
@@ -42,7 +43,43 @@
 @implementation OAMapStyleParameterValue
 @end
 
+@interface OAMapStyleRenderingClass ()
+
+@property (nonatomic) OACommonBoolean *preference;
+
+@end
+
+@implementation OAMapStyleRenderingClass
+
+- (instancetype)initWithName:(NSString *)name title:(NSString *)title enabledByDefault:(BOOL)enabledByDefault
+{
+    self = [super init];
+    if (self)
+    {
+        _name = name;
+        _title = title;
+        _enabledByDefault = enabledByDefault;
+        _preference = [OAAppSettings.sharedManager registerBooleanPreference:name defValue:enabledByDefault];
+    }
+    return self;
+}
+
+- (BOOL)isEnabledForMode:(OAApplicationMode *)mode
+{
+    // A profile stores overrides. Two styles may define different defaults for the same key.
+    NSNumber *saved = (NSNumber *)[_preference getPrefValue:mode];
+    return saved ? saved.boolValue : _enabledByDefault;
+}
+
+@end
+
 @interface OAMapStyleSettings ()
+
+@property (atomic) NSDictionary<NSString *, OAMapStyleRenderingClass *> *renderingClasses;
+@property (atomic, readwrite) NSDictionary<NSString *, NSArray<OAMapStyleRenderingClass *> *> *renderingClassChildren;
+
+- (void)buildRenderingClasses:(const std::shared_ptr<const OsmAnd::IMapStyle>&)style;
+- (void)buildParameters:(NSString *)styleName forCurrentMap:(BOOL)currentMap;
 
 @property (nonatomic) NSString *mapStyleName;
 @property (nonatomic) NSString *mapPresetName;
@@ -88,6 +125,13 @@
     {
         _syncObj = [[NSObject alloc] init];
         [self buildParameters];
+        // Raster sources have no style parameters. Register the fallback style before profile operations.
+        if (!self.renderingClasses)
+        {
+            const auto env = OsmAndApp.instance.defaultRenderer;
+            if (env)
+                [self buildRenderingClasses:env->mapStyle];
+        }
         [self loadParameters];
     }
     return self;
@@ -101,7 +145,7 @@
         _syncObj = [[NSObject alloc] init];
         self.mapStyleName = mapStyleName;
         self.mapPresetName = mapPresetName;
-        [self buildParameters:mapStyleName];
+        [self buildParameters:mapStyleName forCurrentMap:NO];
         [self loadParameters];
     }
     return self;
@@ -134,13 +178,13 @@
         self.mapStyleName = unresolvedMapStyle->name.toNSString();
         self.mapPresetName = _app.data.lastMapSource.variant;
 
-        [self buildParameters:self.mapStyleName];
+        [self buildParameters:self.mapStyleName forCurrentMap:YES];
         
         self.lastMapSource = [lastMapSource copy];
     }
 }
 
-- (void)buildParameters:(NSString *)styleName
+- (void)buildParameters:(NSString *)styleName forCurrentMap:(BOOL)currentMap
 {
     NSDictionary<NSString*, NSString*> *iosNonSkiMapAttributeCategory = @{
         SKI_SLOPES_ATTR: @"routes" // TODO implement combined "Ski slopes and routes" as in Android
@@ -150,6 +194,9 @@
 
     if (resolvedMapStyle == nullptr)
         return;
+
+    if (currentMap)
+        [self buildRenderingClasses:resolvedMapStyle];
 
     const auto& parameters = resolvedMapStyle->getParameters();
     
@@ -463,6 +510,65 @@
         rendererSettings[@"base3DBuildingsColor"] = color;
     
     return rendererSettings;
+}
+
+- (void)buildRenderingClasses:(const std::shared_ptr<const OsmAnd::IMapStyle>&)style
+{
+    if (!style)
+        return;
+
+    NSMutableDictionary<NSString *, OAMapStyleRenderingClass *> *byName = [NSMutableDictionary dictionary];
+    NSMutableDictionary<NSString *, NSMutableArray<OAMapStyleRenderingClass *> *> *children = [NSMutableDictionary dictionary];
+    // Resolved definitions retain declaration order within each style. The symbol class hash does not.
+    const auto definitions = style->getValueDefinitions();
+    for (const auto& definition : definitions)
+    {
+        const auto cls = dynamic_cast<const OsmAnd::ResolvedMapStyle::SymbolClassValueDefinition *>(definition.get());
+        if (!cls || cls->name.isEmpty())
+            continue;
+
+        const auto& key = cls->name;
+        NSString *name = key.toNSString();
+        OAMapStyleRenderingClass *item = [[OAMapStyleRenderingClass alloc] initWithName:name
+                                                                                 title:cls->symbolClass->getTitle().toNSString()
+                                                                      enabledByDefault:cls->symbolClass->getDefaultSetting()];
+        byName[name] = item;
+
+        // A derived style can declare a child before the base style supplies its parent.
+        const int dot = key.lastIndexOf(QLatin1Char('.'));
+        const auto parent = dot > 0 ? key.left(dot) : QString();
+        NSString *group = !parent.isEmpty() && style->getSymbolClass(parent) ? parent.toNSString() : @"";
+        NSMutableArray *siblings = children[group];
+        if (!siblings)
+        {
+            siblings = [NSMutableArray array];
+            children[group] = siblings;
+        }
+        [siblings addObject:item];
+    }
+    self.renderingClasses = byName;
+    self.renderingClassChildren = children;
+}
+
+- (OAMapStyleRenderingClass *)getRenderingClass:(NSString *)name
+{
+    return self.renderingClasses[name];
+}
+
+- (NSArray<OAMapStyleRenderingClass *> *)getRenderingClassChildren:(NSString *)parentName
+{
+    return self.renderingClassChildren[parentName] ?: @[];
+}
+
+- (BOOL)isRenderingClassEnabled:(OAMapStyleRenderingClass *)renderingClass
+{
+    return [renderingClass isEnabledForMode:OAAppSettings.sharedManager.currentMode];
+}
+
+- (void)setRenderingClass:(OAMapStyleRenderingClass *)renderingClass enabled:(BOOL)enabled
+{
+    [renderingClass.preference set:enabled];
+    [[[OsmAndApp instance] mapSettingsChangeObservable] notifyEvent];
 }
 
 - (NSMutableArray <NSString *> *)getMapStyleRenderKeys

@@ -12,8 +12,13 @@ extern NSInteger const terrainMinSupportedZoom;
 extern NSInteger const terrainMaxSupportedZoom;
 extern NSInteger const hillshadeDefaultTrasparency;
 extern NSInteger const defaultTrasparency;
+extern NSInteger const terrainShadowsMinIntensity;
+extern NSInteger const terrainShadowsMaxIntensity;
+extern NSString * const sunLightModeLive;
+extern NSString * const sunLightModeDate;
+extern NSString * const sunLightModeManual;
 
-@class OACommonBoolean, OACommonDouble, OACommonInteger, OACommonString, TerrainMode;
+@class OACommonBoolean, OACommonDouble, OACommonInteger, OACommonLong, OACommonString, TerrainMode;
 
 @interface OASRTMPlugin : OAPlugin
 
@@ -29,6 +34,12 @@ extern NSInteger const defaultTrasparency;
 @property(nonatomic, strong) OACommonString *buildings3dColorPref;
 @property (nonatomic) OACommonBoolean *terrainEnabledPref;
 @property (nonatomic) OACommonString *terrainModeTypePref;
+@property (nonatomic) OACommonInteger *terrainShadowsIntensityPref;
+@property (nonatomic) OACommonBoolean *castShadowsPref;
+@property (nonatomic) OACommonInteger *hillshadeSunAnglePref;
+@property (nonatomic) OACommonInteger *hillshadeSunAzimuthPref;
+@property (nonatomic) OACommonString *sunLightModePref;
+@property (nonatomic) OACommonLong *sunLightTimePref;
 
 - (TerrainMode *)getTerrainMode;
 - (void)setTerrainMode:(TerrainMode *)mode;
@@ -49,8 +60,13 @@ extern NSInteger const defaultTrasparency;
 - (BOOL)isHeightmapEnabled;
 - (BOOL)isHeightmapAllowed;
 - (BOOL)is3DMapsEnabled;
+- (void)set3DMapsEnabled:(BOOL)enabled;
 - (BOOL)isHillshadeMode;
-- (BOOL)isTerrainShadowsMode;
-- (int)terrainShadowsOpacity;
+- (BOOL)isReliefShadedByHillshade;
+- (BOOL)isTerrainShadowsEnabled;
+- (NSInteger)terrainShadowsIntensity;
+- (NSString *)terrainShadowsDescription;
+- (long)sunTime;
+- (NSString *)sunPositionDescription;
 
 @end

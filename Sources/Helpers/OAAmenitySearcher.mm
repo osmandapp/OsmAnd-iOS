@@ -988,22 +988,24 @@ static std::shared_ptr<const OsmAnd::Amenity> OAGetAmenityFromSearchResult(const
     if (nameLocalized.length > 0)
         poi.nameLocalized = nameLocalized;
 
-    // content:<lang> is the article in that language, the rest are the tags
-    MutableOrderedDictionary *content = [MutableOrderedDictionary new];
+    // Reading a content value inflates the entire article. Keep its original key until requested.
+    MutableOrderedDictionary *contentKeys = nil;
     MutableOrderedDictionary *values = [MutableOrderedDictionary new];
     for (NSString *key in [amenity getAdditionalInfoKeys])
     {
-        NSString *value = [amenity getAdditionalInfoKey:key];
-        if (!value)
-            continue;
         NSString *tag = [key stringByReplacingOccurrencesOfString:@"_-_" withString:@":"];
-        if ([tag hasPrefix:@"content"])
-            [content setObject:value forKey:tag.length > 8 ? [[tag substringFromIndex:8] lowercaseString] : @""];
-        else
+        if ([tag hasPrefix:CONTENT_TAG])
+        {
+            if (!contentKeys)
+                contentKeys = [MutableOrderedDictionary new];
+            contentKeys[tag.length > 8 ? [[tag substringFromIndex:8] lowercaseString] : @""] = key;
+            continue;
+        }
+        NSString *value = [amenity getAdditionalInfoKey:key];
+        if (value)
             [values setObject:value forKey:tag];
     }
     poi.values = values;
-    poi.localizedContent = content;
 
     if (!poi.nameLocalized)
         poi.nameLocalized = poi.name;
@@ -1031,7 +1033,7 @@ static std::shared_ptr<const OsmAnd::Amenity> OAGetAmenityFromSearchResult(const
     }
     poi.localizedNames = names;
     poi.regionName = [amenity getRegionName] ?: @"";
-    poi.sharedAmenity = amenity;
+    [poi attachSharedAmenity:amenity contentKeys:contentKeys];
     poi.mapIconName = [amenity getMapIconName];
     poi.wikiIconUrl = [amenity getWikiIconUrl];
     poi.wikiImageStubUrl = [amenity getWikiImageStubUrl];
@@ -1659,7 +1661,7 @@ static std::shared_ptr<const OsmAnd::Amenity> OAGetAmenityFromSearchResult(const
     if ([OAAppSettings.sharedManager.useSharedSearch get])
         return [OASharedAmenitySearcher searchAmenities:filter additionalFilter:nil
             topLatitude:topLatitude leftLongitude:leftLongitude bottomLatitude:bottomLatitude rightLongitude:rightLongitude
-            includeTravel:YES matcher:matcher publish:nil];
+            includeTravel:YES setDistance:nil matcher:matcher publish:nil];
 
     NSMutableArray<OAPOI *> *arr = [NSMutableArray array];
     if (filter && ![filter isEmpty])
@@ -1842,16 +1844,14 @@ static std::shared_ptr<const OsmAnd::Amenity> OAGetAmenityFromSearchResult(const
         const auto topLeft = OsmAnd::Utilities::convert31ToLatLon(bbox31.topLeft);
         const auto bottomRight = OsmAnd::Utilities::convert31ToLatLon(bbox31.bottomRight);
         const BOOL bounded = bbox31.width() != 0 && bbox31.height() != 0;
-        OAResultMatcher *distanceMatcher = [[OAResultMatcher alloc] initWithPublishFunc:^BOOL(OAPOI *__autoreleasing *object) {
-            OAPOI *poi = *object;
+        void (^setDistance)(OAPOI *) = ^(OAPOI *poi) {
             const auto position = OsmAnd::Utilities::convertLatLonTo31(OsmAnd::LatLon(poi.latitude, poi.longitude));
             poi.distanceMeters = OsmAnd::Utilities::squareDistance31(currentLocation, position);
-            return !matcher || [matcher publish:poi];
-        } cancelledFunc:^BOOL { return matcher && matcher.isCancelled; }];
+        };
         return [OASharedAmenitySearcher searchAmenities:searchFilter additionalFilter:additionalFilter
             topLatitude:bounded ? topLeft.latitude : 85.0511287798066 leftLongitude:bounded ? topLeft.longitude : -180
             bottomLatitude:bounded ? bottomRight.latitude : -85.0511287798066 rightLongitude:bounded ? bottomRight.longitude : 180
-            includeTravel:includeTravel matcher:distanceMatcher publish:publish];
+            includeTravel:includeTravel setDistance:setDistance matcher:matcher publish:publish];
     }
 
     NSMutableSet<NSNumber *> *openAmenities = [NSMutableSet new];

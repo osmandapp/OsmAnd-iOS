@@ -14,7 +14,6 @@ typedef NS_ENUM(NSInteger, EMapSettingsScreen)
 {
     EMapSettingsScreenUndefined = -1,
     EMapSettingsScreenMain = 0,
-    EMapSettingsScreenPOI,
     EMapSettingsScreenMapType,
     EMapSettingsScreenCategory,
     EMapSettingsScreenParameter,
@@ -32,7 +31,9 @@ typedef NS_ENUM(NSInteger, EMapSettingsScreen)
     EMapSettingsScreenWeather,
     EMapSettingsScreenNauticalDepth,
     EMapSettingsScreenCoordinatesGrid,
-    EMapSettingsScreenBuildings3DVisibility
+    EMapSettingsScreenBuildings3DVisibility,
+    EMapSettingsScreenRelief3D,
+    EMapSettingsScreenRenderingClass
 };
 
 @protocol OAMapSettingsScreen <NSObject, OADashboardScreen, UITableViewDataSource, UITableViewDelegate>

@@ -519,7 +519,7 @@ static NSString * const kOsmandPhrasePrefix = @"poi_osmand_";
     return nil;
 }
 
-- (OAPOIBaseType *) getAnyPoiTypeByName:(NSString *)name
+- (OAPOIBaseType *)getAnyPoiTypeByName:(NSString *)name
 {
     for (OAPOICategory *pc in _poiCategories)
     {
@@ -563,7 +563,7 @@ static NSString * const kOsmandPhrasePrefix = @"poi_osmand_";
     return [p getPoiAdditionalByKeyName:name];
 }
 
-- (OAPOIBaseType *) getAnyPoiAdditionalTypeByKey:(NSString *)name
+- (OAPOIBaseType *)getAnyPoiAdditionalTypeByKey:(NSString *)name
 {
     OAPOIType *add = nil;
     for (OAPOICategory *pc in _poiCategories)

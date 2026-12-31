@@ -34,9 +34,11 @@
 - (BOOL) editPoiFilter:(OAPOIUIFilter *)filter;
 - (NSSet<OAPOIUIFilter *> *) getSelectedPoiFilters;
 - (NSSet<OAPOIUIFilter *> *) getSelectedPoiFilters:(NSArray<OAPOIUIFilter *> *)filtersToExclude;
+- (NSSet<OAPOIUIFilter *> *)persistentSelectedPoiFilters;
 - (void) addSelectedPoiFilter:(OAPOIUIFilter *)filter;
 - (void) removeSelectedPoiFilter:(OAPOIUIFilter *)filter;
 - (BOOL) isShowingAnyPoi;
+- (BOOL)isShowingAnyGeneralPoi;
 - (void) clearSelectedPoiFilters;
 - (void) clearSelectedPoiFilters:(NSArray<OAPOIUIFilter *> *)filtersToExclude;
 - (void)clearGeneralSelectedPoiFilters;

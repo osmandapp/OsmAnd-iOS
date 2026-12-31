@@ -12,6 +12,7 @@ import OsmAndShared
 final class GPXDataItemGPXFileWrapper: NSObject {
     var gpxDataItem: GpxDataItem?
     var gpxFile: GpxFile?
+    var previewLineStyle: GpxLineStyleType?
     
     var elevationMeters: Double {
         if let gpxDataItem {
@@ -53,6 +54,10 @@ final class GPXDataItemGPXFileWrapper: NSObject {
             return gpxFile.getColoringType() ?? ""
         }
         return ""
+    }
+
+    var lineStyle: GpxLineStyleType {
+        previewLineStyle ?? GpxLineStyleType.companion.getLineStyleType(typeName: gpxDataItem?.lineStyleTypeName ?? gpxFile?.getLineStyleTypeName())
     }
 
     var color: Int {

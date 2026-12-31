@@ -177,6 +177,19 @@ extension GpxDataItem {
         }
     }
     
+    var lineStyleTypeName: String? {
+        appearanceParameter(.lineStyle) as? String
+    }
+    
+    var lineStyle: GpxLineStyleType {
+        get {
+            GpxLineStyleType.companion.getLineStyleType(typeName: lineStyleTypeName)
+        }
+        set {
+            setParameter(parameter: .lineStyle, value: newValue.typeName)
+        }
+    }
+    
     var showStartFinish: Bool {
         get {
             appearanceParameter(.showStartFinish) as? Bool ?? GpxParameter.showStartFinish.defaultValue as? Bool ?? true
@@ -361,6 +374,9 @@ extension GpxDataItem {
         }
         if extensions["show_arrows"] != nil {
             showArrows = gpx.isShowArrows()
+        }
+        if extensions["line_style"] != nil {
+            lineStyle = gpx.getLineStyleType()
         }
         if extensions["show_start_finish"] != nil {
             showStartFinish = gpx.isShowStartFinish()

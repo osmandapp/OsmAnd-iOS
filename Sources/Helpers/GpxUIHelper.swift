@@ -956,7 +956,7 @@ class GpxUIHelper: NSObject {
                                             calcWithoutGaps: Bool,
                                             distanceLayout: RouteChartDistanceLayout?,
                                             useRightAxis: Bool,
-                                            nightMode: Bool) -> BarChartData {
+                                            nightMode: Bool) -> BarChartData? {
         let xAxis = chartView.xAxis
         xAxis.enabled = false
 
@@ -987,6 +987,11 @@ class GpxUIHelper: NSObject {
         }
         if let distanceLayout {
             elements = statisticChartElements(elements, inserting: distanceLayout.gaps)
+        }
+        guard !elements.isEmpty else {
+            chartView.rightAxis.axisMaximum = 0
+            chartView.leftAxis.axisMaximum = 0
+            return nil
         }
 
         let stacks = elements.map { $0.distance / divX }

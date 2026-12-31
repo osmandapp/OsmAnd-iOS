@@ -35,7 +35,6 @@
 #import "OAProducts.h"
 #import "OAMapCreatorHelper.h"
 #import "OAPOI.h"
-#import "OAMapSettingsPOIScreen.h"
 #import "OAPOILocationType.h"
 #import "OAPOIMyLocationType.h"
 #import "OAPOIUIFilter.h"
@@ -138,6 +137,7 @@ static const float ZONE_2_ZOOM_THRESHOLD = 1.5f;
 static const CGFloat kDistanceBetweenFingers = 50.0;
 static const NSInteger kDetailedMapZoom = 9;
 static const NSTimeInterval kRenderSyncSlowBlockThreshold = 0.05;
+static const NSTimeInterval kSunPositionUpdateInterval = 60.0;
 static char kMapSourceUpdateQueueKey;
 
 @interface OATouchLocation : NSObject
@@ -339,7 +339,7 @@ static char kMapSourceUpdateQueueKey;
                                                             andObserve:_app.updateGpxTracksOnMapObservable];
 
     _updateRecTrackObserver = [[OAAutoObserverProxy alloc] initWith:self
-                                                         withHandler:@selector(onUpdateRecTrack)
+                                                         withHandler:@selector(onUpdateRecTrack:withKey:)
                                                           andObserve:_app.updateRecTrackOnMapObservable];
 
     _trackRecordingObserver = [[OAAutoObserverProxy alloc] initWith:self
@@ -560,6 +560,11 @@ static char kMapSourceUpdateQueueKey;
 }
 
 #pragma mark - OAMapRendererDelegate
+
+- (void) renderingStateChanged
+{
+    [self updateSunPosition];
+}
 
 - (void) frameAnimatorsUpdated
 {
@@ -2362,7 +2367,7 @@ static char kMapSourceUpdateQueueKey;
     });
 }
 
-- (void) onUpdateRecTrack
+- (void)onUpdateRecTrack:(id)observable withKey:(NSNumber *)fullRefresh
 {
     dispatch_async(dispatch_get_main_queue(), ^{
         if (!self.mapViewLoaded)
@@ -2371,10 +2376,20 @@ static char kMapSourceUpdateQueueKey;
             return;
         }
 
-        if ([[OAAppSettings sharedManager].mapSettingShowRecordingTrack get])
+        BOOL showRecordingTrack = [OAAppSettings sharedManager].mapSettingShowRecordingTrack.get;
+        if (fullRefresh && !fullRefresh.boolValue)
+        {
+            if (showRecordingTrack && _recTrackShowing && !_tempTrackShowing)
+                [_mapLayers.gpxRecMapLayer refreshGpxTracks];
+        }
+        else if (showRecordingTrack)
+        {
             [self showRecGpxTrack:YES];
+        }
         else
+        {
             [self hideRecGpxTrack];
+        }
     });
 }
 
@@ -2577,6 +2592,18 @@ static char kMapSourceUpdateQueueKey;
     return langPreferences;
 }
 
+static void applyRenderingClasses(NSDictionary<NSString *, NSArray<OAMapStyleRenderingClass *> *> *children,
+                                  NSString *parent, BOOL parentEnabled, OAApplicationMode *mode,
+                                  QHash<QString, QString>& values)
+{
+    for (OAMapStyleRenderingClass *item in children[parent])
+    {
+        const BOOL enabled = parentEnabled && [item isEnabledForMode:mode];
+        values.insert(QString::fromNSString(item.name), enabled ? QStringLiteral("true") : QStringLiteral("false"));
+        applyRenderingClasses(children, item.name, enabled, mode, values);
+    }
+}
+
 - (void) updateCurrentMapSource
 {
     if (!self.mapViewLoaded)
@@ -2642,12 +2669,28 @@ static char kMapSourceUpdateQueueKey;
     BOOL shouldApplyWeatherBandSettings = NO;
 
     OAIAPHelper *iapHelper = [OAIAPHelper sharedInstance];
-    NSDictionary<NSString *, NSString *> *buildings3DRenderSettings = [[OAMapStyleSettings sharedInstance] get3DBuildingsRendererSettings];
+    OAMapStyleSettings *styleSettings = [OAMapStyleSettings sharedInstance];
+    NSDictionary<NSString *, NSString *> *buildings3DRenderSettings = [styleSettings get3DBuildingsRendererSettings];
     if (resourceType == OsmAndResourceType::MapStyle)
     {
-        const auto& unresolvedMapStyle = std::static_pointer_cast<const OsmAnd::ResourcesManager::MapStyleMetadata>(mapSourceResource->metadata)->mapStyle;
-
-        const auto& resolvedMapStyle = _app.resourcesManager->mapStylesCollection->getResolvedStyleByName(unresolvedMapStyle->name);
+        const auto mapStyleMetadata = std::dynamic_pointer_cast<const OsmAnd::ResourcesManager::MapStyleMetadata>(mapSourceResource->metadata);
+        std::shared_ptr<const OsmAnd::UnresolvedMapStyle> unresolvedMapStyle;
+        std::shared_ptr<const OsmAnd::ResolvedMapStyle> resolvedMapStyle;
+        if (mapStyleMetadata && mapStyleMetadata->mapStyle)
+        {
+            unresolvedMapStyle = mapStyleMetadata->mapStyle;
+            resolvedMapStyle = _app.resourcesManager->mapStylesCollection->getResolvedStyleByName(unresolvedMapStyle->name);
+        }
+        if (!resolvedMapStyle)
+        {
+            OALog(@"Failed to resolve '%@' style from '%@' resource",
+                  unresolvedMapStyle ? unresolvedMapStyle->name.toNSString() : @"(null)",
+                  mapSourceResource->id.toNSString());
+            OAMapSource *defaultSource = [OAAppData defaultMapSource];
+            if (!lastMapSource.resourceId || [lastMapSource.resourceId caseInsensitiveCompare:defaultSource.resourceId] != NSOrderedSame)
+                _app.data.lastMapSource = defaultSource;
+            return;
+        }
         OALog(@"Using '%@' style from '%@' resource", unresolvedMapStyle->name.toNSString(), mapSourceResource->id.toNSString());
 
         obfMapObjectsProvider.reset(new OsmAnd::ObfMapObjectsProvider(_app.resourcesManager->obfsCollection, OsmAnd::ObfMapObjectsProvider::Mode::BinaryMapObjectsAndRoads, 2));
@@ -2662,10 +2705,11 @@ static char kMapSourceUpdateQueueKey;
         {
             disabledPoiTypes.insert(QString::fromNSString(disabledPoiType));
         }
+        OAApplicationMode *am = settings.applicationMode.get;
         mapPresentationEnvironment.reset(new OsmAnd::MapPresentationEnvironment(resolvedMapStyle,
                                                                                  displayDensityFactor,
                                                                                  mapDensity,
-                                                                                 [settings.textSize get:settings.applicationMode.get],
+                                                                                 [settings.textSize get:am],
                                                                                  nullptr,
                                                                                  disabledPoiTypes));
         [self updateMapLocaleLanguageForEnvironment:mapPresentationEnvironment zoom:zoomLevel];
@@ -2680,7 +2724,6 @@ static char kMapSourceUpdateQueueKey;
         if (lastMapSource.variant != nil)
         {
             OALog(@"Using '%@' variant of style '%@'", lastMapSource.variant, unresolvedMapStyle->name.toNSString());
-            OAApplicationMode *am = settings.applicationMode.get;
             NSString *appMode = am.stringKey;
             newSettings[@"appMode"] = appMode;
             NSString *baseMode = am.parent && am.parent.stringKey.length > 0 ? am.parent.stringKey : am.stringKey;
@@ -2690,7 +2733,6 @@ static char kMapSourceUpdateQueueKey;
                 newSettings[@"nightMode"] = @"true";
             shouldSetSkyFog = YES;
 
-            OAMapStyleSettings *styleSettings = [OAMapStyleSettings sharedInstance];
             NSArray *params = styleSettings.getAllParameters;
             BOOL useContours = [iapHelper.srtm isActive];
             BOOL useDepthContours = [iapHelper.nautical isActive] && ([OAIAPHelper isPaidVersion] || [OAIAPHelper isDepthContoursPurchased]);
@@ -2723,8 +2765,11 @@ static char kMapSourceUpdateQueueKey;
         }
 
         [newSettings addEntriesFromDictionary:buildings3DRenderSettings];
-        if (newSettings.count > 0)
-            mapPresentationEnvironment->setSettings([OANativeUtilities dictionaryToQHash:newSettings]);
+        auto values = [OANativeUtilities dictionaryToQHash:newSettings];
+        if (lastMapSource.variant != nil)
+            applyRenderingClasses(styleSettings.renderingClassChildren, @"", YES, am, values);
+        if (!values.isEmpty())
+            mapPresentationEnvironment->setSettings(values);
 
         if ([settings.showPrimitivesDebugInfo get])
             obfMapRasterLayerProvider.reset(new OsmAnd::MapPrimitivesMetricsLayerProvider(mapPrimitivesProvider));
@@ -2771,11 +2816,15 @@ static char kMapSourceUpdateQueueKey;
 
         lastMapSource = [OAAppData defaultMapSource];
         const auto defaultResourceId = QString::fromNSString(lastMapSource.resourceId);
-        const auto defaultMapSourceResource = _app.resourcesManager->getResource(defaultResourceId);
-        const auto& unresolvedMapStyle = std::static_pointer_cast<const OsmAnd::ResourcesManager::MapStyleMetadata>(defaultMapSourceResource->metadata)->mapStyle;
-
-        const auto& resolvedMapStyle = _app.resourcesManager->mapStylesCollection->getResolvedStyleByName(unresolvedMapStyle->name);
-        OALog(@"Using '%@' style from '%@' resource", unresolvedMapStyle->name.toNSString(), defaultMapSourceResource->id.toNSString());
+        const auto resolvedMapStyle = _app.resourcesManager->mapStylesCollection->getResolvedStyleByName(defaultResourceId);
+        if (!resolvedMapStyle)
+        {
+            OALog(@"Failed to resolve default '%@' style for '%@' raster source",
+                  lastMapSource.resourceId,
+                  mapSourceResource ? mapSourceResource->id.toNSString() : mapCreatorFilePath);
+            return;
+        }
+        OALog(@"Using default style from '%@' resource", lastMapSource.resourceId);
 
         obfMapObjectsProvider.reset(new OsmAnd::ObfMapObjectsProvider(_app.resourcesManager->obfsCollection));
 
@@ -2810,22 +2859,21 @@ static char kMapSourceUpdateQueueKey;
     }
 
     BOOL shouldShowRecTrack = !hasTempGpxTrack && [OAAppSettings sharedManager].mapSettingShowRecordingTrack.get;
-    BOOL gpxListLoading = [_selectedGpxHelper buildGpxList];
-    BOOL shouldInitGpxTracks = !gpxListLoading && (_selectedGpxHelper.activeGpx.allKeys.count != 0 || hasTempGpxTrack);
     OASRTMPlugin *srtmPlugin = (OASRTMPlugin *) [OAPluginsHelper getPlugin:OASRTMPlugin.class];
     OASRTMPlugin *enabledSrtmPlugin = (OASRTMPlugin *) [OAPluginsHelper getEnabledPlugin:OASRTMPlugin.class];
     BOOL hasSrtmPlugin = srtmPlugin != nil;
     float buildings3DAlpha = hasSrtmPlugin ? (float) [srtmPlugin.buildings3dAlphaPref get] : 0.0f;
     int buildings3DDetalization = hasSrtmPlugin ? (int) [srtmPlugin.buildings3dViewDistancePref get] : 0;
-    BOOL heightmapSupported = enabledSrtmPlugin && [enabledSrtmPlugin is3DMapsEnabled] && [enabledSrtmPlugin isTerrainLayerEnabled];
+    BOOL heightmapSupported = enabledSrtmPlugin && [enabledSrtmPlugin is3DMapsEnabled];
     std::shared_ptr<OsmAnd::IMapElevationDataProvider> heightmapProvider;
     if (heightmapSupported)
         heightmapProvider = std::make_shared<OsmAnd::SqliteHeightmapTileProvider>(_geoTiffCollection, elevationDataTileSize);
 
     OsmAnd::ElevationConfiguration elevationConfiguration;
-    if (enabledSrtmPlugin && [enabledSrtmPlugin isTerrainLayerEnabled] && [enabledSrtmPlugin isTerrainShadowsMode])
+    elevationConfiguration.setZScaleFactor(_app.data.verticalExaggerationScale);
+    if (enabledSrtmPlugin && [enabledSrtmPlugin isTerrainShadowsEnabled])
     {
-        elevationConfiguration.setVisualizationAlpha([enabledSrtmPlugin terrainShadowsOpacity] / 255.0);
+        elevationConfiguration.setVisualizationAlpha([enabledSrtmPlugin terrainShadowsIntensity] / 100.0);
     }
     else
     {
@@ -2865,6 +2913,7 @@ static char kMapSourceUpdateQueueKey;
         _obfMapRasterLayerProvider = obfMapRasterLayerProvider;
         _obfMapObjectsProvider = obfMapObjectsProvider;
         _mapPresentationEnvironment = mapPresentationEnvironment;
+        [[OAGPXAppearanceCollection sharedInstance] onUpdateMapSource:self];
         _mapPrimitiviser = mapPrimitiviser;
         _mapPrimitivesProvider = mapPrimitivesProvider;
         _obfMapSymbolsProvider = obfMapSymbolsProvider;
@@ -2875,6 +2924,8 @@ static char kMapSourceUpdateQueueKey;
         else
             [_mapView resetElevationDataProvider:YES];
         [_mapView setElevationConfiguration:elevationConfiguration forcedUpdate:YES];
+        [self updateShadows];
+        [self updateSunPosition];
 
         if (shouldSetVisualZoomShift)
             [_mapView setVisualZoomShift:mapDensity];
@@ -2934,10 +2985,12 @@ static char kMapSourceUpdateQueueKey;
     [OAWeatherHelper.sharedInstance updateMapPresentationEnvironment:[[OAMapPresentationEnvironment alloc] initWithEnvironment:mapPresentationEnvironment]];
     if (shouldApplyWeatherBandSettings)
         _app.resourcesManager->getWeatherResourcesManager()->setBandSettings(OAWeatherHelper.sharedInstance.getBandSettings);
-    [[OAGPXAppearanceCollection sharedInstance] onUpdateMapSource:self];
 
     if (shouldShowRecTrack)
         [self showRecGpxTrack:YES];
+
+    BOOL gpxListLoading = [_selectedGpxHelper buildGpxList];
+    BOOL shouldInitGpxTracks = !gpxListLoading && (_selectedGpxHelper.activeGpx.allKeys.count != 0 || hasTempGpxTrack);
     if (shouldInitGpxTracks)
         [self initRendererWithGpxTracks];
 
@@ -2958,7 +3011,7 @@ static char kMapSourceUpdateQueueKey;
 - (void) recreateHeightmapProvider
 {
     OASRTMPlugin *plugin = (OASRTMPlugin *) [OAPluginsHelper getEnabledPlugin:OASRTMPlugin.class];
-    if (!plugin || ![plugin is3DMapsEnabled] || ![plugin isTerrainLayerEnabled])
+    if (!plugin || ![plugin is3DMapsEnabled])
     {
         _mapView.heightmapSupported = NO;
         [_mapView resetElevationDataProvider:YES];
@@ -2972,7 +3025,7 @@ static char kMapSourceUpdateQueueKey;
 - (void)recreate3dObjectsProvider
 {
     OASRTMPlugin *plugin = (OASRTMPlugin *) [OAPluginsHelper getPlugin:OASRTMPlugin.class];
-    if (!plugin || ![plugin is3dMapObjectsEnabled] || !_mapPrimitivesProvider)
+    if (!plugin || ![plugin is3dMapObjectsEnabled] || !_mapPrimitivesProvider || !_mapPresentationEnvironment)
     {
         [_mapView resetMap3DObjectsProvider:YES];
         return;
@@ -3031,15 +3084,45 @@ static char kMapSourceUpdateQueueKey;
 {
     OASRTMPlugin *plugin = (OASRTMPlugin *) [OAPluginsHelper getEnabledPlugin:OASRTMPlugin.class];
     OsmAnd::ElevationConfiguration elevationConfiguration;
-    if (plugin && [plugin isTerrainLayerEnabled] && [plugin isTerrainShadowsMode])
+    elevationConfiguration.setZScaleFactor(_app.data.verticalExaggerationScale);
+    if (plugin && [plugin isTerrainShadowsEnabled])
     {
-        elevationConfiguration.setVisualizationAlpha([plugin terrainShadowsOpacity] / 255.0);
+        elevationConfiguration.setVisualizationAlpha([plugin terrainShadowsIntensity] / 100.0);
     }
     else
     {
         elevationConfiguration.setVisualizationStyle(OsmAnd::ElevationConfiguration::VisualizationStyle::None);
     }
     [_mapView setElevationConfiguration:elevationConfiguration forcedUpdate:YES];
+}
+
+- (void)updateShadows
+{
+    OASRTMPlugin *plugin = (OASRTMPlugin *) [OAPluginsHelper getPlugin:OASRTMPlugin.class];
+    [_mapView castShadows:[plugin.castShadowsPref get] && ![plugin isReliefShadedByHillshade]];
+}
+
+- (void)updateSunPosition
+{
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(updateSunPosition) object:nil];
+    if (!self.mapViewLoaded || _mapView.isRenderingSuspended)
+        return;
+
+    OASRTMPlugin *plugin = (OASRTMPlugin *) [OAPluginsHelper getPlugin:OASRTMPlugin.class];
+    NSString *mode = [plugin.sunLightModePref get];
+    BOOL isLive = [mode isEqualToString:sunLightModeLive];
+    if (isLive || [mode isEqualToString:sunLightModeDate])
+    {
+        [_mapView setSunTime:[plugin sunTime]];
+        if (isLive)
+            [self performSelector:@selector(updateSunPosition) withObject:nil afterDelay:kSunPositionUpdateInterval];
+    }
+    else
+    {
+        [_mapView setSunTime:-1];
+        _mapView.sunAngle = [plugin.hillshadeSunAnglePref get];
+        _mapView.sunAzimuth = [plugin.hillshadeSunAzimuthPref get];
+    }
 }
 
 - (void) updateRasterLayerProviderAlpha
@@ -4427,7 +4510,11 @@ static char kMapSourceUpdateQueueKey;
     [self runWithRenderSync:^{
         auto gpxWidthMap = _mapPresentationEnvironment ? _mapPresentationEnvironment->getGpxWidth() : QHash<QString, QList<int>>();
         if (gpxWidthMap.isEmpty())
-            gpxWidthMap = _app.defaultRenderer->getGpxWidth();
+        {
+            const auto defaultRenderer = _app.defaultRenderer;
+            if (defaultRenderer)
+                gpxWidthMap = defaultRenderer->getGpxWidth();
+        }
         NSMutableDictionary<NSString *, NSArray<NSNumber *> *> *result = [NSMutableDictionary dictionary];
         QHashIterator<QString, QList<int>> it(gpxWidthMap);
         while (it.hasNext()) {

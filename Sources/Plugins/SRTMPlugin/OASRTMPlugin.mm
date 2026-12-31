@@ -28,6 +28,7 @@ static NSString * const PLUGIN_ID = kInAppId_Addon_Srtm;
 static NSString * const kEnable3dMapsPrefName = @"enable_3d_maps";
 static NSString * const kTerrainModePrefName = @"terrain_mode";
 static NSString * const kTerrainEnabledPrefName = @"terrain_layer";
+static NSString * const kTerrainShadowsIntensityPrefName = @"terrain_shadows_intensity";
 static NSString * const kEnable3dMapObjectsName = @"enable_3d_map_objects";
 static NSString * const kBuildings3dAlphaPrefName = @"3d_buildings_alpha";
 static NSString * const kBuildings3dViewDistancePrefName = @"3d_buildings_view_distance";
@@ -37,14 +38,27 @@ static NSString * const kBuildings3dCustomDayColorPrefName = @"buildings_3d_cust
 static NSString * const kBuildings3dDetailLevelPrefName = @"show3DbuildingParts";
 static NSString * const kBuildings3dEnableColoringPrefName = @"useDefaultBuildingColor";
 static NSString * const kBuildings3dColorPrefName = @"base3DBuildingsColor";
+static NSString * const kCastShadowsPrefName = @"cast_shadows";
+static NSString * const kHillshadeSunAnglePrefName = @"hillshade_sun_angle";
+static NSString * const kHillshadeSunAzimuthPrefName = @"hillshade_sun_azimuth";
+static NSString * const kSunLightModePrefName = @"sun_light_mode";
+static NSString * const kSunLightTimePrefName = @"sun_light_time";
 
 NSInteger const terrainMinSupportedZoom = 4;
 NSInteger const terrainMaxSupportedZoom = 19;
 NSInteger const hillshadeDefaultTrasparency = 100;
 NSInteger const defaultTrasparency = 80;
+NSInteger const terrainShadowsMinIntensity = 10;
+NSInteger const terrainShadowsMaxIntensity = 100;
+NSInteger const terrainShadowsDefIntensity = 40;
+NSInteger const hillshadeSunDefAngle = 45;
+NSInteger const hillshadeSunDefAzimuth = 315;
 NSInteger const kDefaultBuildings3DColor = 0x666666;
 NSInteger const buildings3DViewDistanceDefValue = 1;
 double const buildings3DAlphaDefValue = 0.5;
+NSString * const sunLightModeLive = @"LIVE";
+NSString * const sunLightModeDate = @"DATE";
+NSString * const sunLightModeManual = @"MANUAL";
 
 @implementation OASRTMPlugin
 
@@ -69,6 +83,13 @@ double const buildings3DAlphaDefValue = 0.5;
         _terrainEnabledPref = [[self registerBooleanPreference:kTerrainEnabledPrefName defValue:YES] makeProfile];
         NSArray<TerrainMode *> *tms = TerrainMode.values;
         _terrainModeTypePref = [[self registerStringPreference:kTerrainModePrefName defValue:tms.count == 0 ? @"" : [tms.firstObject getKeyName]] makeProfile];
+        _terrainShadowsIntensityPref = [[self registerIntPreference:kTerrainShadowsIntensityPrefName defValue:terrainShadowsDefIntensity] makeProfile];
+
+        _castShadowsPref = [[self registerBooleanPreference:kCastShadowsPrefName defValue:NO] makeProfile];
+        _hillshadeSunAnglePref = [[self registerIntPreference:kHillshadeSunAnglePrefName defValue:hillshadeSunDefAngle] makeGlobal];
+        _hillshadeSunAzimuthPref = [[self registerIntPreference:kHillshadeSunAzimuthPrefName defValue:hillshadeSunDefAzimuth] makeGlobal];
+        _sunLightModePref = [[self registerStringPreference:kSunLightModePrefName defValue:sunLightModeManual] makeGlobal];
+        _sunLightTimePref = [[settings registerLongPreference:kSunLightTimePrefName defValue:0] makeGlobal];
 
         [[NSNotificationCenter defaultCenter] addObserver:self
                                                  selector:@selector(onProfileSettingSet:)
@@ -133,7 +154,6 @@ double const buildings3DAlphaDefValue = 0.5;
 - (void)setTerrainLayerEnabled:(BOOL)enabled
 {
     [_terrainEnabledPref set:enabled];
-    [[[OsmAndApp instance] updateGpxTracksOnMapObservable] notifyEvent];
 }
 
 - (void)set3dMapObjectsEnabled:(BOOL)enabled
@@ -240,7 +260,14 @@ double const buildings3DAlphaDefValue = 0.5;
 
 - (BOOL)is3DMapsEnabled
 {
-    return ([self isHeightmapEnabled] && [_enable3dMapsPref get]) || [[TerrainMode byKey:[_terrainModeTypePref get]] isTerrainShadows];
+    return [self isHeightmapEnabled] && [_enable3dMapsPref get];
+}
+
+- (void)set3DMapsEnabled:(BOOL)enabled
+{
+    [_enable3dMapsPref set:enabled];
+    [[[OsmAndApp instance] updateGpxTracksOnMapObservable] notifyEvent];
+    [[[OsmAndApp instance] updateRecTrackOnMapObservable] notifyEventWithKey:@(NO)];
 }
 
 - (BOOL)isHillshadeMode
@@ -248,23 +275,75 @@ double const buildings3DAlphaDefValue = 0.5;
     return [[TerrainMode byKey:[_terrainModeTypePref get]] isHillshade];
 }
 
-- (BOOL)isTerrainShadowsMode
+- (BOOL)isReliefShadedByHillshade
 {
-    return [[TerrainMode byKey:[_terrainModeTypePref get]] isTerrainShadows];
+    return [self isEnabled] && [self isTerrainLayerEnabled] && [self isHillshadeMode];
 }
 
-- (int)terrainShadowsOpacity
+- (BOOL)isTerrainShadowsEnabled
 {
-    return [[TerrainMode byKey:[_terrainModeTypePref get]] getTransparency];
+    return [self is3DMapsEnabled] && ![self isReliefShadedByHillshade];
+}
+
+- (NSInteger)terrainShadowsIntensity
+{
+    return MIN(terrainShadowsMaxIntensity, MAX(terrainShadowsMinIntensity, [_terrainShadowsIntensityPref get]));
+}
+
+- (NSString *)terrainShadowsDescription
+{
+    if ([self isReliefShadedByHillshade])
+        return OALocalizedString(@"shared_string_off");
+    
+    return [NSNumberFormatter.percentFormatter stringFromNumber:@([self terrainShadowsIntensity] / 100.0)];
+}
+
+- (long)sunTime
+{
+    long time = [[_sunLightModePref get] isEqualToString:sunLightModeLive] ? 0 : [_sunLightTimePref get];
+    return time > 0 ? time : (long) ([[NSDate date] timeIntervalSince1970] * 1000);
+}
+
+- (NSString *)sunPositionDescription
+{
+    NSString *mode = [_sunLightModePref get];
+    if ([mode isEqualToString:sunLightModeLive])
+        return OALocalizedString(@"sun_light_live");
+    if ([mode isEqualToString:sunLightModeDate])
+        return [NSDateFormatter localizedStringFromDate:[NSDate dateWithTimeIntervalSince1970:[self sunTime] / 1000.] dateStyle:NSDateFormatterMediumStyle timeStyle:NSDateFormatterShortStyle];
+    
+    int azimuth = [_hillshadeSunAzimuthPref get];
+    return [NSString stringWithFormat:@"%d°, %@", azimuth, [OAOsmAndFormatter getLocalizedCardinalDirection:azimuth]];
 }
 
 - (void)onProfileSettingSet:(NSNotification *)notification
 {
     NSSet<NSString *> *preferenceKeys = notification.userInfo[kPreferenceKeysUserInfoKey];
-    if (preferenceKeys && [preferenceKeys containsObject:_enable3dMapsPref.key])
+    BOOL relief3DChanged = [preferenceKeys containsObject:_enable3dMapsPref.key];
+    if (relief3DChanged || [preferenceKeys containsObject:_terrainShadowsIntensityPref.key])
     {
         dispatch_async(dispatch_get_main_queue(), ^{
-            [OARootViewController.instance.mapPanel.mapViewController recreateHeightmapProvider];
+            OAMapViewController *mapViewController = OARootViewController.instance.mapPanel.mapViewController;
+            [mapViewController runWithRenderSync:^{
+                if (relief3DChanged)
+                    [mapViewController recreateHeightmapProvider];
+                [mapViewController updateElevationConfiguration];
+            }];
+        });
+    }
+
+    if ([preferenceKeys containsObject:_castShadowsPref.key])
+    {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [OARootViewController.instance.mapPanel.mapViewController updateShadows];
+        });
+    }
+
+    NSSet<NSString *> *sunPositionKeys = [NSSet setWithObjects:_sunLightModePref.key, _sunLightTimePref.key, _hillshadeSunAzimuthPref.key, _hillshadeSunAnglePref.key, nil];
+    if ([preferenceKeys intersectsSet:sunPositionKeys])
+    {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [OARootViewController.instance.mapPanel.mapViewController updateSunPosition];
         });
     }
 }

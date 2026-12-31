@@ -108,18 +108,98 @@ static NSArray<NSString *> *const HIDING_EXTENSIONS_AMENITY_TAGS = @[
     int _travelElo;
     NSString *_sharedDisplayName;
     NSDictionary<NSString *, NSString *> *_sharedDisplayNames;
+    OrderedDictionary<NSString *, NSString *> *_sharedContentKeys;
 }
+
+@synthesize localizedContent = _localizedContent;
 
 - (nullable NSString *)getTransliterationRegion
 {
     return self.regionName;
 }
 
-- (void)setSharedAmenity:(OASAmenity *)sharedAmenity
+- (void)attachSharedAmenity:(OASAmenity *)amenity contentKeys:(OrderedDictionary<NSString *, NSString *> *)contentKeys
 {
-    _sharedAmenity = sharedAmenity;
+    _sharedAmenity = amenity;
+    _sharedContentKeys = contentKeys;
+    if (contentKeys)
+        _localizedContent = nil;
     _sharedDisplayName = [self.name copy];
     _sharedDisplayNames = [self.localizedNames copy];
+}
+
+- (nullable NSString *)articleContentForLanguage:(NSString *)language
+{
+    @synchronized (self)
+    {
+        OrderedDictionary<NSString *, NSString *> *content = _sharedContentKeys ?: _localizedContent;
+        if (content.count == 0)
+            return nil;
+
+        // The deferred dictionary holds original tag keys. Once edited, use the actual values.
+        auto readArticle = [&](NSString *entry) -> NSString * {
+            NSString *text = entry && _sharedContentKeys ? [_sharedAmenity getAdditionalInfoKey:entry] : entry;
+            return text.length ? text : nil;
+        };
+        NSString *preferred = language.lowercaseString;
+        NSString *text = preferred.length ? readArticle(content[preferred]) : nil;
+        if (!text)
+            text = readArticle(content[@""]);
+        if (!text && ![preferred isEqualToString:@"en"])
+            text = readArticle(content[@"en"]);
+
+        for (NSUInteger i = 0; !text && i < content.count; i++)
+        {
+            NSString *key = [content keyAtIndex:i];
+            if (key.length && ![key isEqualToString:preferred] && ![key isEqualToString:@"en"])
+                text = readArticle([content objectAtIndex:i]);
+        }
+        return text;
+    }
+}
+
+- (MutableOrderedDictionary<NSString *, NSString *> *)localizedContent
+{
+    @synchronized (self)
+    {
+        if (_sharedContentKeys)
+        {
+            _localizedContent = [[MutableOrderedDictionary alloc] initWithCapacity:_sharedContentKeys.count];
+            for (NSString *lang in _sharedContentKeys)
+            {
+                NSString *value = [_sharedAmenity getAdditionalInfoKey:_sharedContentKeys[lang]];
+                if (value)
+                    _localizedContent[lang] = value;
+            }
+            _sharedContentKeys = nil;
+        }
+        return _localizedContent;
+    }
+}
+
+- (void)setLocalizedContent:(MutableOrderedDictionary<NSString *, NSString *> *)content
+{
+    @synchronized (self)
+    {
+        _sharedContentKeys = nil;
+        _localizedContent = content;
+    }
+}
+
+- (void)copyLocalizedContentToSharedAmenity:(OASAmenity *)amenity
+{
+    @synchronized (self)
+    {
+        // Once exposed, the mutable dictionary is authoritative, including edits and removals.
+        for (NSString *lang in _sharedContentKeys ?: _localizedContent)
+        {
+            NSString *tag = lang.length ? [@"content:" stringByAppendingString:lang] : CONTENT_TAG;
+            if (_sharedContentKeys)
+                [amenity doCopyAdditionalInfoAmenity:_sharedAmenity sourceTag:_sharedContentKeys[lang] targetTag:tag];
+            else
+                [amenity setAdditionalInfoTag:tag value:_localizedContent[lang]];
+        }
+    }
 }
 
 - (void)copyNamesToSharedAmenity:(OASAmenity *)amenity
@@ -450,24 +530,22 @@ static NSArray<NSString *> *const HIDING_EXTENSIONS_AMENITY_TAGS = @[
 
 - (NSString *)getLocalizedContent:(NSString *)tag lang:(NSString *)lang
 {
-    NSString *selectedLang = lang;
-    if (!selectedLang || selectedLang.length == 0)
-        selectedLang = @"en";
-    
-    NSString *key = [NSString stringWithFormat:@"%@:%@", tag, selectedLang];
-    NSString *result = _localizedContent[key];
-    if (result && result.length > 0)
-        return result;
-    
-    key = [NSString stringWithFormat:@"%@:en", tag];
-    result = _localizedContent[key];
-    if (result && result.length > 0)
-        return result;
-        
-    for (NSString *key in [_localizedContent allKeys])
+    OrderedDictionary<NSString *, NSString *> *content = self.localizedContent;
+    NSString *prefix = [tag stringByAppendingString:@":"];
+    if (lang.length && ![lang isEqualToString:@"en"])
     {
-        if ([key hasPrefix:[NSString stringWithFormat:@"%@:", tag]])
-            return _localizedContent[key];
+        NSString *result = content[[prefix stringByAppendingString:lang]];
+        if (result.length)
+            return result;
+    }
+    NSString *english = content[[prefix stringByAppendingString:@"en"]];
+    if (english.length)
+        return english;
+
+    for (NSString *key in content)
+    {
+        if ([key hasPrefix:prefix])
+            return content[key];
     }
     
     return nil;
@@ -615,7 +693,7 @@ static NSArray<NSString *> *const HIDING_EXTENSIONS_AMENITY_TAGS = @[
 
 - (NSString *)getTravelElo
 {
-    return [self getAdditionalInfo][TRAVEL_EVO_TAG];
+    return [self getAdditionalInfo:TRAVEL_EVO_TAG];
 }
 
 - (int)getTravelEloNumber

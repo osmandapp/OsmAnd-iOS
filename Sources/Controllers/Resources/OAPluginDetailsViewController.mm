@@ -13,7 +13,6 @@
 #import "Localization.h"
 #import "OAPluginPopupViewController.h"
 #import "OAPurchasesViewController.h"
-#import <AFNetworking/AFNetworkReachabilityManager.h>
 #import "OASizes.h"
 #import "OARootViewController.h"
 #import "OAChoosePlanHelper.h"
@@ -103,7 +102,10 @@ typedef NS_ENUM(NSInteger, EOAPluginScreenType) {
 - (void)registerNotifications
 {
     [self addNotification:OAIAPProductPurchasedNotification selector:@selector(productPurchased:)];
-    [self addNotification:OAIAPProductsRequestSucceedNotification selector:@selector(productsRequested:)];
+    if (_screenType == EOAPluginScreenTypeProduct)
+        [self addNotification:OAIAPProductsRequestStateChangedNotification selector:@selector(productsRequested:)];
+    else
+        [self addNotification:OAIAPProductsRequestSucceedNotification selector:@selector(productsRequested:)];
 }
 
 #pragma mark - Base UI
@@ -206,7 +208,7 @@ typedef NS_ENUM(NSInteger, EOAPluginScreenType) {
     [super viewWillAppear:animated];
 
     if (_screenType == EOAPluginScreenTypeProduct)
-    	[[OARootViewController instance] requestProductsWithProgress:YES reload:NO];
+        [[OARootViewController instance] requestProductsWithProgress:NO reload:NO];
 }
 
 - (void) viewWillLayoutSubviews
@@ -280,6 +282,7 @@ typedef NS_ENUM(NSInteger, EOAPluginScreenType) {
     {
         purchased = [_product isPurchased];
         disabled = _product.disabled;
+        self.priceButton.enabled = purchased || ![_iapHelper isProductsRequestInProgress];
     }
     else if (_screenType == EOAPluginScreenTypeCustomPlugin)
     {
@@ -323,6 +326,7 @@ typedef NS_ENUM(NSInteger, EOAPluginScreenType) {
         self.priceButton.layer.borderWidth = 0.0;
         self.priceButton.backgroundColor = [UIColor colorNamed:ACColorNameIconColorSelected];
         self.priceButton.tintColor = [UIColor whiteColor];
+        [self.priceButton setImage:nil forState:UIControlStateNormal];
         [self.priceButton setTitle:price forState:UIControlStateNormal];
     }
     
@@ -414,8 +418,8 @@ typedef NS_ENUM(NSInteger, EOAPluginScreenType) {
             return;
         }
         
-    //    [[OARootViewController instance] buyProduct:_product showProgress:YES];
-        [OAChoosePlanHelper showChoosePlanScreenWithProduct:_product navController:self.navigationController];
+        if (![_iapHelper isProductsRequestInProgress])
+            [OAChoosePlanHelper showChoosePlanScreenWithProduct:_product navController:self.navigationController];
     }
     else if (_screenType == EOAPluginScreenTypeOnlinePlugin)
     {

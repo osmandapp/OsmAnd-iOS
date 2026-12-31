@@ -495,6 +495,14 @@
             @"type": OASwitchTableViewCell.reuseIdentifier,
             @"key": @"terrain_layer"
         }];
+        BOOL hasRelief3D = [OAIAPHelper isOsmAndProAvailable];
+        [topographySectionData addObject:@{
+            @"name": OALocalizedString(@"shared_string_relief_3d"),
+            @"image": ACImageNameIcCustom3DRelief,
+            @"has_options": @(hasRelief3D),
+            @"type": hasRelief3D ? OASwitchTableViewCell.reuseIdentifier : OAButtonTableViewCell.reuseIdentifier,
+            @"key": @"3d_relief"
+        }];
     }
     [topographySectionData addObject:@{
         @"name": OALocalizedString(@"enable_3d_objects"),
@@ -509,6 +517,13 @@
         @"has_options": @YES,
         @"type": OASwitchTableViewCell.reuseIdentifier,
         @"key": @"spherical_map"
+    }];
+    [topographySectionData addObject:@{
+        @"name": OALocalizedString(@"map_widget_sun_position"),
+        @"image": ACImageNameIcCustomSun,
+        @"has_options": @YES,
+        @"type": OASwitchTableViewCell.reuseIdentifier,
+        @"key": @"sun_position"
     }];
     BOOL useDepthContours = [_iapHelper.nautical isActive] && ([OAIAPHelper isPaidVersion] || [OAIAPHelper isDepthContoursPurchased]);
     if (useDepthContours)
@@ -678,21 +693,17 @@
 
 - (NSString *)getPOIDescription
 {
-    NSMutableString *descr = [[NSMutableString alloc] init];
     OAPOIFiltersHelper *filtersHelper = [OAPOIFiltersHelper sharedInstance];
-    NSMutableArray<OAPOIUIFilter *> *filtersToExclude = [NSMutableArray array];
-    OAPOIUIFilter *topWikiPoiFilter = [filtersHelper getTopWikiPoiFilter];
-    if (topWikiPoiFilter)
-        [filtersToExclude addObject:topWikiPoiFilter];
-    NSArray<OAPOIUIFilter *> *selectedFilters = [[filtersHelper getSelectedPoiFilters:filtersToExclude] allObjects];
-    NSUInteger size = [selectedFilters count];
-    if (size > 0)
+    NSSet<OAPOIUIFilter *> *selectedFilters = [filtersHelper persistentSelectedPoiFilters];
+    NSMutableOrderedSet<OAPOIUIFilter *> *orderedFilters = [NSMutableOrderedSet orderedSetWithArray:[filtersHelper getSortedPoiFilters:NO]];
+    [orderedFilters addObjectsFromArray:[selectedFilters.allObjects sortedArrayUsingComparator:[OAPOIUIFilter getComparator]]];
+    NSMutableArray<NSString *> *names = [NSMutableArray array];
+    for (OAPOIUIFilter *filter in orderedFilters)
     {
-        [descr appendString:selectedFilters[0].name];
-        if (size > 1)
-            [descr appendString:@" ..."];
+        if ([selectedFilters containsObject:filter] && !filter.isWikiFilter)
+            [names addObject:filter.getName];
     }
-    return descr;
+    return names.count > 0 ? [names componentsJoinedByString:@", "] : OALocalizedString(@"shared_string_none");
 }
 
 - (NSString *)getNameFromConditions:(NSString *)defaultValue
@@ -745,6 +756,19 @@
     return @"";
 }
 
+- (NSString *)descriptionForKey:(NSString *)key
+{
+    OASRTMPlugin *plugin = (OASRTMPlugin *) [OAPluginsHelper getPlugin:OASRTMPlugin.class];
+    if ([key isEqualToString:@"terrain_layer"])
+        return [[plugin getTerrainMode] getDescription];
+    if ([key isEqualToString:@"3d_relief"] && [plugin.enable3dMapsPref get])
+        return [NSString stringWithFormat:OALocalizedString(@"ltr_or_rtl_combine_via_space"), OALocalizedString(@"terrain_shadows"), [plugin terrainShadowsDescription]];
+    if ([key isEqualToString:@"sun_position"])
+        return [plugin sunPositionDescription];
+    
+    return nil;
+}
+
 - (BOOL)isEnabled:(NSString *)key index:(NSInteger)index
 {
     if ([key isEqualToString:@"favorites"])
@@ -773,10 +797,14 @@
         return ![[_styleSettings getParameter:CONTOUR_LINES].value isEqualToString:@"disabled"];
     else if ([key isEqualToString:@"terrain_layer"])
         return [((OASRTMPlugin *) [OAPluginsHelper getPlugin:OASRTMPlugin.class]) isTerrainLayerEnabled];
+    else if ([key isEqualToString:@"3d_relief"])
+        return [((OASRTMPlugin *) [OAPluginsHelper getPlugin:OASRTMPlugin.class]).enable3dMapsPref get];
     else if ([key isEqualToString:@"3d_buildings"])
         return [((OASRTMPlugin *) [OAPluginsHelper getPlugin:OASRTMPlugin.class]) is3dMapObjectsEnabled];
     else if ([key isEqualToString:@"spherical_map"])
         return [_settings.sphericalMap get];
+    else if ([key isEqualToString:@"sun_position"])
+        return [((OASRTMPlugin *) [OAPluginsHelper getPlugin:OASRTMPlugin.class]).castShadowsPref get];
     else if ([key isEqualToString:@"overlay_layer"])
         return _app.data.overlayMapSource != nil;
     else if ([key isEqualToString:@"underlay_layer"])
@@ -1033,11 +1061,16 @@
     else if ([item[@"type"] isEqualToString:OASwitchTableViewCell.reuseIdentifier])
     {
         OASwitchTableViewCell *cell = (OASwitchTableViewCell *)[tableView dequeueReusableCellWithIdentifier:OASwitchTableViewCell.reuseIdentifier forIndexPath:indexPath];
-        [cell descriptionVisibility:NO];
+        NSString *description = [self descriptionForKey:item[@"key"]];
+        cell.descriptionLabel.text = description;
+        [cell descriptionVisibility:description.length > 0];
         cell.selectionStyle = hasOptions ? UITableViewCellSelectionStyleDefault : UITableViewCellSelectionStyleNone;
         cell.separatorInset = UIEdgeInsetsMake(0., [OAUtilities getLeftMargin] + (isLastGroupIndex ? kPaddingOnSideOfContent : kPaddingToLeftOfContentWithIcon), 0., 0.);
-        [cell dividerVisibility:![item[@"key"] isEqualToString:@"nautical_depth"] ? hasOptions : NO];
+        [cell dividerVisibility:hasOptions];
         cell.titleLabel.text = item[@"name"];
+        if ([item[@"key"] isEqualToString:@"sun_position"])
+            [NewBadge addTo:cell.titleLabel lastVersion:@"5.6"];
+
         [cell leftIconVisibility:[item[@"image"] length] > 0 || item[@"has_empty_icon"]];
         if (item[@"has_empty_icon"])
         {
@@ -1073,10 +1106,16 @@
         cell.separatorInset = UIEdgeInsetsMake(0., [OAUtilities getLeftMargin] + kPaddingToLeftOfContentWithIcon, 0., 0.);
         cell.titleLabel.text = item[@"name"];
         cell.descriptionLabel.text = item[@"desc"];
+        BOOL isRelief3D = [item[@"key"] isEqualToString:@"3d_relief"];
+        [cell descriptionVisibility:!isRelief3D];
         BOOL hasLeftIcon = [item.allKeys containsObject:@"image"];
-        cell.leftIconView.image = hasLeftIcon ? [UIImage rtlImageNamed:item[@"image"]] : nil;
+        if (isRelief3D)
+            cell.leftIconView.image = [UIImage templateImageNamed:item[@"image"]];
+        else
+            cell.leftIconView.image = hasLeftIcon ? [UIImage rtlImageNamed:item[@"image"]] : nil;
+        cell.leftIconView.tintColor = isRelief3D ? UIColor.tertiaryLabelColor : nil;
         NSString *title = OALocalizedString(@"shared_string_get");
-        cell.button.configuration = [ButtonConfigurationHelper purchasePlanButtonConfigurationWithTitle:title];
+        cell.button.configuration = isRelief3D ? [ButtonConfigurationHelper proBannerButtonConfigurationWithImageName:ACImageNameIcPaymentLabelPro] : [ButtonConfigurationHelper purchasePlanButtonConfigurationWithTitle:title];
         cell.button.layer.cornerRadius = 6;
         cell.button.layer.masksToBounds = YES;
         cell.button.semanticContentAttribute = UISemanticContentAttributeForceLeftToRight;
@@ -1171,7 +1210,13 @@
     else if ([item[@"key"] hasPrefix:@"collapsed_"])
         [self openCloseGroup:indexPath];
     else if ([item[@"key"] isEqualToString:@"poi_layer"])
-        mapSettingsViewController = [[OAMapSettingsViewController alloc] initWithSettingsScreen:EMapSettingsScreenPOI];
+    {
+        __weak __typeof(self) weakSelf = self;
+        [PoiOverlayViewController showFrom:vwController onChange:^{
+            [weakSelf setupView];
+            [weakSelf.tblView reloadData];
+        }];
+    }
     else if ([item[@"key"] isEqualToString:@"mapillary_layer"])
         mapSettingsViewController = [[OAMapSettingsViewController alloc] initWithSettingsScreen:EMapSettingsScreenMapillaryFilter];
     else if ([item[@"key"] isEqualToString:@"wikipedia_layer"] && !isPromoButton)
@@ -1184,6 +1229,10 @@
         mapSettingsViewController = [[OAMapSettingsViewController alloc] initWithSettingsScreen:EMapSettingsScreenContourLines];
     else if ([item[@"key"] isEqualToString:@"terrain_layer"] && !isPromoButton)
         mapSettingsViewController = [[OAMapSettingsViewController alloc] initWithSettingsScreen:EMapSettingsScreenTerrain];
+    else if ([item[@"key"] isEqualToString:@"3d_relief"] && !isPromoButton)
+        mapSettingsViewController = [[OAMapSettingsViewController alloc] initWithSettingsScreen:EMapSettingsScreenRelief3D];
+    else if ([item[@"key"] isEqualToString:@"3d_relief"])
+        [OAChoosePlanHelper showChoosePlanScreenWithFeature:OAFeature.RELIEF_3D navController:[OARootViewController instance].navigationController];
     else if ([item[@"key"] isEqualToString:@"3d_buildings"])
         mapSettingsViewController = [[OAMapSettingsViewController alloc] initWithSettingsScreen:EMapSettingsScreenBuildings3DVisibility];
     else if ([item[@"key"] isEqualToString:@"overlay_layer"])
@@ -1244,6 +1293,13 @@
         MapSettingsMapModeParametersViewController *vc = [[MapSettingsMapModeParametersViewController alloc] init];
         [OARootViewController.instance.mapPanel showScrollableHudViewController:vc];
     }
+    else if ([item[@"key"] isEqualToString:@"sun_position"])
+    {
+        [self.vwController hide:YES animated:YES];
+        OASRTMPlugin *plugin = (OASRTMPlugin *) [OAPluginsHelper getPlugin:OASRTMPlugin.class];
+        MapSettingsSunPositionParametersViewController *vc = [[MapSettingsSunPositionParametersViewController alloc] initWithPlugin:plugin];
+        [OARootViewController.instance.mapPanel showScrollableHudViewController:vc];
+    }
 
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
 }
@@ -1294,10 +1350,14 @@
         [self contourLinesChanged:switchView.isOn];
     else if ([item[@"key"] isEqualToString:@"terrain_layer"])
         [self terrainChanged:switchView.isOn];
+    else if ([item[@"key"] isEqualToString:@"3d_relief"])
+        [self relief3DChanged:switchView.isOn];
     else if ([item[@"key"] isEqualToString:@"3d_buildings"])
         [self mapObjects3dChanged:switchView.isOn];
     else if ([item[@"key"] isEqualToString:@"spherical_map"])
         [self sphericalMapChanged:switchView.isOn];
+    else if ([item[@"key"] isEqualToString:@"sun_position"])
+        [self castShadowsChanged:switchView.isOn];
     else if ([item[@"key"] isEqualToString:@"overlay_layer"])
         [self overlayChanged:switchView.isOn];
     else if ([item[@"key"] isEqualToString:@"underlay_layer"])
@@ -1309,8 +1369,15 @@
     else if ([item[@"key"] hasPrefix:@"filtered_"])
         [self filteredBooleanMapStyleParamChanged:switchView.isOn key:item[@"key"]];
 
+    NSMutableArray<NSIndexPath *> *indexPaths = [NSMutableArray arrayWithObject:indexPath];
+    if ([item[@"key"] isEqualToString:@"terrain_layer"])
+    {
+        NSInteger relief3DRow = [[tableData[indexPath.section][@"cells"] valueForKey:@"key"] indexOfObject:@"3d_relief"];
+        [indexPaths addObject:[NSIndexPath indexPathForRow:relief3DRow inSection:indexPath.section]];
+    }
+
     [tblView beginUpdates];
-    [tblView reloadRowsAtIndexPaths:@[indexPath] withRowAnimation:UITableViewRowAnimationAutomatic];
+    [tblView reloadRowsAtIndexPaths:indexPaths withRowAnimation:UITableViewRowAnimationAutomatic];
     [tblView endUpdates];
 }
 
@@ -1367,6 +1434,11 @@
     [((OASRTMPlugin *) [OAPluginsHelper getPlugin:OASRTMPlugin.class]) setTerrainLayerEnabled:isOn];
 }
 
+- (void)relief3DChanged:(BOOL)isOn
+{
+    [((OASRTMPlugin *) [OAPluginsHelper getPlugin:OASRTMPlugin.class]) set3DMapsEnabled:isOn];
+}
+
 - (void)mapObjects3dChanged:(BOOL)isOn
 {
     [((OASRTMPlugin *) [OAPluginsHelper getPlugin:OASRTMPlugin.class]) set3dMapObjectsEnabled:isOn];
@@ -1376,6 +1448,11 @@
 {
     [_settings.sphericalMap set:isOn];
     [[[OsmAndApp instance] mapSettingsChangeObservable] notifyEvent];
+}
+
+- (void)castShadowsChanged:(BOOL)isOn
+{
+    [((OASRTMPlugin *) [OAPluginsHelper getPlugin:OASRTMPlugin.class]).castShadowsPref set:isOn];
 }
 
 - (void)nauticalDepthChanged:(BOOL)isOn
@@ -1471,6 +1548,12 @@
     UIButton *button = (UIButton *) sender;
     NSIndexPath *indexPath = [NSIndexPath indexPathForRow:button.tag & 0x3FF inSection:button.tag >> 10];
     NSDictionary *item = [self getItem:indexPath];
+
+    if ([item[@"key"] isEqualToString:@"3d_relief"])
+    {
+        [OAChoosePlanHelper showChoosePlanScreenWithFeature:OAFeature.RELIEF_3D navController:[OARootViewController instance].navigationController];
+        return NO;
+    }
 
     OAProduct *product;
     if ([item[@"key"] isEqualToString:@"wikipedia_layer"])

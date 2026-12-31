@@ -14,16 +14,20 @@
 
 #define kCurrentTrack @"current_track"
 
-@class OASGpxFile;
+@class OASGpxFile, OASGpxLineStyleType;
 
 @interface OAGPXLayer : OABaseVectorLinesLayer<OAContextMenuProvider, OAMoveObjectProvider>
 
 @property (nonatomic) std::shared_ptr<OsmAnd::VectorLinesCollection> linesCollection;
 
+- (void)refreshGpxTracks;
 - (void)refreshGpxTracks:(NSDictionary<NSString *, OASGpxFile *> *)gpxFiles reset:(BOOL)reset;
 - (BOOL)isDisplayingGpxFiles:(NSDictionary<NSString *, OASGpxFile *> *)gpxFiles;
 - (void)refreshGpxWaypoints;
 - (CGFloat)getLineWidth:(NSString *)gpxWidth;
 - (void)updateCachedGpxItem:(NSString *)filePath;
+- (OASGpxLineStyleType *)previewLineStyleForPath:(NSString *)path;
+- (void)setPreviewLineStyle:(OASGpxLineStyleType *)lineStyle forPath:(NSString *)path;
+- (void)discardLineStylePreview;
 
 @end

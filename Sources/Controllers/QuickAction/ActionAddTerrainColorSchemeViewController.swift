@@ -61,7 +61,7 @@ final class ActionAddTerrainColorSchemeViewController: OABaseNavbarViewControlle
 
     override func generateData() {
         var data = [(String, [TerrainMode])]()
-        for type in TerrainMode.TerrainType.allCases where type != .terrainShadows {
+        for type in TerrainMode.TerrainType.allCases {
             var header = ""
             var modes = [TerrainMode]()
             for mode in TerrainMode.values where mode.type == type {

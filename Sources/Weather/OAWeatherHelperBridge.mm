@@ -21,4 +21,9 @@
     return [[OAWeatherHelper sharedInstance] allLayersAreDisabled];
 }
 
++ (void)updateWeatherSource
+{
+    [[OAWeatherHelper sharedInstance] updateWeatherSource];
+}
+
 @end

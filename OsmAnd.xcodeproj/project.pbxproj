@@ -35,6 +35,8 @@
 		D1C584800000000000000001 /* OALocationIconTests.m in Sources */ = {isa = PBXBuildFile; fileRef = D1C584800000000000000002 /* OALocationIconTests.m */; };
 		D1C5848A0000000000000001 /* Model3dHelperTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1C5848A0000000000000002 /* Model3dHelperTests.swift */; };
 		D1C586500000000000000001 /* UtilitiesUrlQueryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1C586500000000000000002 /* UtilitiesUrlQueryTests.swift */; };
+		D1C638500000000000000001 /* DownloadingCellResourceHelperTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1C638500000000000000002 /* DownloadingCellResourceHelperTests.swift */; };
+		D1C638500000000000000003 /* OAResourceTypeTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = D1C638500000000000000004 /* OAResourceTypeTests.mm */; };
 		D15937000000000000000011 /* OARasterTileUpdateTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = D15937000000000000000012 /* OARasterTileUpdateTests.mm */; };
 		D1C585900000000000000001 /* OAReverseGeocoderStopTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = D1C585900000000000000002 /* OAReverseGeocoderStopTests.mm */; };
 		D1C578200000000000000001 /* OAPlanRouteHistoryTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = D1C578200000000000000002 /* OAPlanRouteHistoryTests.mm */; };
@@ -99,6 +101,9 @@
 		274C43F12DEDBA7100585952 /* OANextTurnWidget.xib in Resources */ = {isa = PBXBuildFile; fileRef = 274C43F02DEDBA7100585952 /* OANextTurnWidget.xib */; };
 		2753876E2ECDD0AD000CF0F3 /* VehicleAlgorithms.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2753876D2ECDD0AD000CF0F3 /* VehicleAlgorithms.swift */; };
 		27584BF6302DE44B009AC53F /* DoubleImageHeaderCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27584BF4302DE44B009AC53F /* DoubleImageHeaderCell.swift */; };
+		95B1D799C7F04F119ADC6301 /* UnfoldedScreenPreviewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95B1D799C7F04F119ADC6302 /* UnfoldedScreenPreviewCell.swift */; };
+		95B1D799C7F04F119ADC6303 /* UnfoldedScreenPreviewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = 95B1D799C7F04F119ADC6304 /* UnfoldedScreenPreviewCell.xib */; };
+		95B1D799C7F04F119ADC6305 /* UnfoldedScreenDiagramView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95B1D799C7F04F119ADC6306 /* UnfoldedScreenDiagramView.swift */; };
 		27584BF7302DE44B009AC53F /* DoubleImageHeaderCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = 27584BF5302DE44B009AC53F /* DoubleImageHeaderCell.xib */; };
 		2758DD522E5CBABD00051096 /* MainExternalInputDeviceViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2758DD512E5CBABD00051096 /* MainExternalInputDeviceViewController.swift */; };
 		2758DD572E5EFAD700051096 /* EditKeyAssignmentController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2758DD562E5EFAD700051096 /* EditKeyAssignmentController.swift */; };
@@ -720,6 +725,7 @@
 		C1A55E0B77300000000000D1 /* OASharedMissingMapsTest.mm in Sources */ = {isa = PBXBuildFile; fileRef = C1A55E0B77300000000000D2 /* OASharedMissingMapsTest.mm */; };
 		C1A55E0B77300000000000E1 /* OACppRouteCalculationProgress.mm in Sources */ = {isa = PBXBuildFile; fileRef = C1A55E0B77300000000000E3 /* OACppRouteCalculationProgress.mm */; };
 		C1A55E0B77300000000000F1 /* OASharedRouteProgressTest.mm in Sources */ = {isa = PBXBuildFile; fileRef = C1A55E0B77300000000000F2 /* OASharedRouteProgressTest.mm */; };
+		D1C639000000000000000001 /* OATransportRoutingNullRouterTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = D1C639000000000000000002 /* OATransportRoutingNullRouterTests.mm */; };
 		C2E8E311482906B2954F30E1 /* OACppRouteConverterTest.mm in Sources */ = {isa = PBXBuildFile; fileRef = E02435B064BCFE1673E2AB83 /* OACppRouteConverterTest.mm */; };
 		C50364FB3078C303001B6EDE /* FavoriteGroupEditorViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C50364FA3078C303001B6EDE /* FavoriteGroupEditorViewController.swift */; };
 		C503AC6B2DC4896B00F154F0 /* ShowHideCoordinatesGridAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = C503AC6A2DC4896B00F154F0 /* ShowHideCoordinatesGridAction.swift */; };
@@ -810,6 +816,10 @@
 		C589BCA12C6105F7002769F6 /* OATwoIconsButtonTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = C589BCA02C6105F7002769F6 /* OATwoIconsButtonTableViewCell.xib */; };
 		C58A6A492F68920800DCE4F6 /* MapSettingsBuildings3DScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = C58A6A482F68920800DCE4F6 /* MapSettingsBuildings3DScreen.swift */; };
 		C58A6A4D2F69632800DCE4F6 /* Buildings3DColorType.swift in Sources */ = {isa = PBXBuildFile; fileRef = C58A6A4C2F69632800DCE4F6 /* Buildings3DColorType.swift */; };
+		C58A6A4F30D94C4000DCE4F6 /* MapSettingsRelief3DScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = C58A6A4E30D94C4000DCE4F6 /* MapSettingsRelief3DScreen.swift */; };
+		C58A6A5130DBC51000DCE4F6 /* MapSettingsSunPositionParametersViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C58A6A5030DBC51000DCE4F6 /* MapSettingsSunPositionParametersViewController.swift */; };
+		C58A6A5330DBC51000DCE4F6 /* MapSettingsSunPositionParametersViewController.xib in Resources */ = {isa = PBXBuildFile; fileRef = C58A6A5230DBC51000DCE4F6 /* MapSettingsSunPositionParametersViewController.xib */; };
+		C58A6A5530DCCC6600DCE4F6 /* NewBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = C58A6A5430DCCC6600DCE4F6 /* NewBadge.swift */; };
 		C58ACDE12FD2D6E8004E34C9 /* FavoriteSortModeHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = C58ACDE02FD2D6E8004E34C9 /* FavoriteSortModeHelper.swift */; };
 		C596D5832E8D634300D13D93 /* AutoZoom3DAngleViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C596D5822E8D634300D13D93 /* AutoZoom3DAngleViewController.swift */; };
 		C5983E132EF93B51003F2639 /* MapSettingsWikipediaScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5983E122EF93B51003F2639 /* MapSettingsWikipediaScreen.swift */; };
@@ -830,6 +840,7 @@
 		C5B058F32FAF232400805A7B /* GradientFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5B058F22FAF232400805A7B /* GradientFormatter.swift */; };
 		C5B058FC2FB1A73E00805A7B /* GradientPaletteHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5B058FB2FB1A73E00805A7B /* GradientPaletteHelper.swift */; };
 		C5B2AA5F2DAFAA64007FB854 /* MapSettingsCoordinatesGridScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5B2AA5E2DAFAA64007FB854 /* MapSettingsCoordinatesGridScreen.swift */; };
+		A25387C1A25387C1A25387C1 /* MapSettingsRenderingClassScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A25387C2A25387C2A25387C2 /* MapSettingsRenderingClassScreen.swift */; };
 		C5B2AA612DB00700007FB854 /* GridFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5B2AA602DB00700007FB854 /* GridFormat.swift */; };
 		C5B4AE5C2B1F480C0019F357 /* HelpDetailsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5B4AE5B2B1F480C0019F357 /* HelpDetailsViewController.swift */; };
 		C5B4AE5E2B1F51740019F357 /* MenuHelpDataService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5B4AE5D2B1F51740019F357 /* MenuHelpDataService.swift */; };
@@ -1810,7 +1821,7 @@
 		DA5A84D926C563A900F274C7 /* OAMapSettingsViewController.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7FF926C563A500F274C7 /* OAMapSettingsViewController.mm */; };
 		DA5A84DA26C563A900F274C7 /* OAMapSettingsMapTypeScreen.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7FFB26C563A500F274C7 /* OAMapSettingsMapTypeScreen.mm */; };
 		DA5A84DB26C563A900F274C7 /* OAMapSettingsMainScreen.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7FFD26C563A500F274C7 /* OAMapSettingsMainScreen.mm */; };
-		DA5A84DC26C563A900F274C7 /* OAMapSettingsPOIScreen.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A7FFF26C563A500F274C7 /* OAMapSettingsPOIScreen.mm */; };
+		C7A1E0D42EF9A00100B0A901 /* PoiOverlayViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7A1E0D32EF9A00100B0A901 /* PoiOverlayViewController.swift */; };
 		DA5A84DE26C563A900F274C7 /* OAMapSettingsLanguageScreen.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A800126C563A500F274C7 /* OAMapSettingsLanguageScreen.mm */; };
 		DA5A84DF26C563A900F274C7 /* OAMapSettingsTerrainScreen.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A800226C563A500F274C7 /* OAMapSettingsTerrainScreen.mm */; };
 		DA5A84E026C563A900F274C7 /* OAMapSettingsMapillaryScreen.mm in Sources */ = {isa = PBXBuildFile; fileRef = DA5A800926C563A500F274C7 /* OAMapSettingsMapillaryScreen.mm */; };
@@ -2395,6 +2406,8 @@
 		D1C584800000000000000002 /* OALocationIconTests.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = Profiles/OALocationIconTests.m; sourceTree = "<group>"; };
 		D1C5848A0000000000000002 /* Model3dHelperTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Profiles/Model3dHelperTests.swift; sourceTree = "<group>"; };
 		D1C586500000000000000002 /* UtilitiesUrlQueryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Helpers/UtilitiesUrlQueryTests.swift; sourceTree = "<group>"; };
+		D1C638500000000000000002 /* DownloadingCellResourceHelperTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Helpers/DownloadingCellResourceHelperTests.swift; sourceTree = "<group>"; };
+		D1C638500000000000000004 /* OAResourceTypeTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = Helpers/OAResourceTypeTests.mm; sourceTree = "<group>"; };
 		D15937000000000000000012 /* OARasterTileUpdateTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = Helpers/OARasterTileUpdateTests.mm; sourceTree = "<group>"; };
 		D1C585900000000000000002 /* OAReverseGeocoderStopTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = Helpers/OAReverseGeocoderStopTests.mm; sourceTree = "<group>"; };
 		D1C578200000000000000002 /* OAPlanRouteHistoryTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = OAPlanRouteHistoryTests.mm; sourceTree = "<group>"; };
@@ -2486,6 +2499,9 @@
 		274C43F02DEDBA7100585952 /* OANextTurnWidget.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = OANextTurnWidget.xib; sourceTree = "<group>"; };
 		2753876D2ECDD0AD000CF0F3 /* VehicleAlgorithms.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleAlgorithms.swift; sourceTree = "<group>"; };
 		27584BF4302DE44B009AC53F /* DoubleImageHeaderCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DoubleImageHeaderCell.swift; sourceTree = "<group>"; };
+		95B1D799C7F04F119ADC6302 /* UnfoldedScreenPreviewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnfoldedScreenPreviewCell.swift; sourceTree = "<group>"; };
+		95B1D799C7F04F119ADC6304 /* UnfoldedScreenPreviewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = UnfoldedScreenPreviewCell.xib; sourceTree = "<group>"; };
+		95B1D799C7F04F119ADC6306 /* UnfoldedScreenDiagramView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnfoldedScreenDiagramView.swift; sourceTree = "<group>"; };
 		27584BF5302DE44B009AC53F /* DoubleImageHeaderCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = DoubleImageHeaderCell.xib; sourceTree = "<group>"; };
 		2758DD512E5CBABD00051096 /* MainExternalInputDeviceViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainExternalInputDeviceViewController.swift; sourceTree = "<group>"; };
 		2758DD562E5EFAD700051096 /* EditKeyAssignmentController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditKeyAssignmentController.swift; sourceTree = "<group>"; };
@@ -3414,6 +3430,7 @@
 		C1A55E0B77300000000000E2 /* OACppRouteCalculationProgress.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OACppRouteCalculationProgress.h; sourceTree = "<group>"; };
 		C1A55E0B77300000000000E3 /* OACppRouteCalculationProgress.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OACppRouteCalculationProgress.mm; sourceTree = "<group>"; };
 		C1A55E0B77300000000000F2 /* OASharedRouteProgressTest.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = OASharedRouteProgressTest.mm; sourceTree = "<group>"; };
+		D1C639000000000000000002 /* OATransportRoutingNullRouterTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = OATransportRoutingNullRouterTests.mm; sourceTree = "<group>"; };
 		C1AB8471989D79CC4F5F17A1 /* my */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = my; path = my.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
 		C390E2A13B31BA32AE26F2BF /* uz-Cyrl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = "uz-Cyrl"; path = "uz-Cyrl.lproj/Localizable.stringsdict"; sourceTree = "<group>"; };
 		C50364FA3078C303001B6EDE /* FavoriteGroupEditorViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoriteGroupEditorViewController.swift; sourceTree = "<group>"; };
@@ -3603,6 +3620,10 @@
 		C589BCA02C6105F7002769F6 /* OATwoIconsButtonTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = OATwoIconsButtonTableViewCell.xib; sourceTree = "<group>"; };
 		C58A6A482F68920800DCE4F6 /* MapSettingsBuildings3DScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapSettingsBuildings3DScreen.swift; sourceTree = "<group>"; };
 		C58A6A4C2F69632800DCE4F6 /* Buildings3DColorType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Buildings3DColorType.swift; sourceTree = "<group>"; };
+		C58A6A4E30D94C4000DCE4F6 /* MapSettingsRelief3DScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapSettingsRelief3DScreen.swift; sourceTree = "<group>"; };
+		C58A6A5030DBC51000DCE4F6 /* MapSettingsSunPositionParametersViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapSettingsSunPositionParametersViewController.swift; sourceTree = "<group>"; };
+		C58A6A5230DBC51000DCE4F6 /* MapSettingsSunPositionParametersViewController.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = MapSettingsSunPositionParametersViewController.xib; sourceTree = "<group>"; };
+		C58A6A5430DCCC6600DCE4F6 /* NewBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewBadge.swift; sourceTree = "<group>"; };
 		C58ACDE02FD2D6E8004E34C9 /* FavoriteSortModeHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoriteSortModeHelper.swift; sourceTree = "<group>"; };
 		C596D5822E8D634300D13D93 /* AutoZoom3DAngleViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoZoom3DAngleViewController.swift; sourceTree = "<group>"; };
 		C5983E122EF93B51003F2639 /* MapSettingsWikipediaScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapSettingsWikipediaScreen.swift; sourceTree = "<group>"; };
@@ -3625,6 +3646,7 @@
 		C5B058F22FAF232400805A7B /* GradientFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GradientFormatter.swift; sourceTree = "<group>"; };
 		C5B058FB2FB1A73E00805A7B /* GradientPaletteHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GradientPaletteHelper.swift; sourceTree = "<group>"; };
 		C5B2AA5E2DAFAA64007FB854 /* MapSettingsCoordinatesGridScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapSettingsCoordinatesGridScreen.swift; sourceTree = "<group>"; };
+		A25387C2A25387C2A25387C2 /* MapSettingsRenderingClassScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapSettingsRenderingClassScreen.swift; sourceTree = "<group>"; };
 		C5B2AA602DB00700007FB854 /* GridFormat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GridFormat.swift; sourceTree = "<group>"; };
 		C5B4AE5B2B1F480C0019F357 /* HelpDetailsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelpDetailsViewController.swift; sourceTree = "<group>"; };
 		C5B4AE5D2B1F51740019F357 /* MenuHelpDataService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuHelpDataService.swift; sourceTree = "<group>"; };
@@ -5282,10 +5304,9 @@
 		DA5A7FF926C563A500F274C7 /* OAMapSettingsViewController.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OAMapSettingsViewController.mm; sourceTree = "<group>"; };
 		DA5A7FFA26C563A500F274C7 /* OAMapSettingsPreferredLanguageScreen.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAMapSettingsPreferredLanguageScreen.h; sourceTree = "<group>"; };
 		DA5A7FFB26C563A500F274C7 /* OAMapSettingsMapTypeScreen.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OAMapSettingsMapTypeScreen.mm; sourceTree = "<group>"; };
-		DA5A7FFC26C563A500F274C7 /* OAMapSettingsPOIScreen.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAMapSettingsPOIScreen.h; sourceTree = "<group>"; };
 		DA5A7FFD26C563A500F274C7 /* OAMapSettingsMainScreen.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OAMapSettingsMainScreen.mm; sourceTree = "<group>"; };
 		DA5A7FFE26C563A500F274C7 /* OAMapSettingsMainScreen.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAMapSettingsMainScreen.h; sourceTree = "<group>"; };
-		DA5A7FFF26C563A500F274C7 /* OAMapSettingsPOIScreen.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OAMapSettingsPOIScreen.mm; sourceTree = "<group>"; };
+		C7A1E0D32EF9A00100B0A901 /* PoiOverlayViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PoiOverlayViewController.swift; sourceTree = "<group>"; };
 		DA5A800126C563A500F274C7 /* OAMapSettingsLanguageScreen.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OAMapSettingsLanguageScreen.mm; sourceTree = "<group>"; };
 		DA5A800226C563A500F274C7 /* OAMapSettingsTerrainScreen.mm */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.objcpp; path = OAMapSettingsTerrainScreen.mm; sourceTree = "<group>"; };
 		DA5A800326C563A500F274C7 /* OAMapSettingsMapillaryScreen.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = OAMapSettingsMapillaryScreen.h; sourceTree = "<group>"; };
@@ -6105,6 +6126,7 @@
 			children = (
 				2745FEF62F3A1207004F6AB4 /* PreviewImageView.swift */,
 				2745FEF82F3A1216004F6AB4 /* PreviewImageView.xib */,
+				95B1D799C7F04F119ADC6306 /* UnfoldedScreenDiagramView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -8816,6 +8838,7 @@
 				2702BC5F2EF98AD900A545A2 /* TopBottomValuesSliderTableViewCell.swift */,
 				C5A466BB2D2E69B6008E0C87 /* ImageHeaderCell.swift */,
 				27584BF4302DE44B009AC53F /* DoubleImageHeaderCell.swift */,
+				95B1D799C7F04F119ADC6302 /* UnfoldedScreenPreviewCell.swift */,
 				B247455427E6470900C18C3F /* OATwoFilledButtonsTableViewCell.h */,
 				B247455527E6470900C18C3F /* OATwoFilledButtonsTableViewCell.m */,
 				C589BC9E2C610560002769F6 /* OATwoIconsButtonTableViewCell.swift */,
@@ -8859,6 +8882,7 @@
 			isa = PBXGroup;
 			children = (
 				27584BF5302DE44B009AC53F /* DoubleImageHeaderCell.xib */,
+				95B1D799C7F04F119ADC6304 /* UnfoldedScreenPreviewCell.xib */,
 				272AFBAB2FD810CC006C2E21 /* EmptyStateCollectionViewCell.xib */,
 				2702BC602EF98AD900A545A2 /* TopBottomValuesSliderTableViewCell.xib */,
 				27291B602EE81169005D0B0A /* PreviewImageViewTableViewCell.xib */,
@@ -10125,8 +10149,7 @@
 				DA5A7FEF26C563A500F274C7 /* OAMapSettingsOverlayUnderlayScreen.mm */,
 				DA5A7FF626C563A500F274C7 /* OAMapSettingsParameterScreen.h */,
 				DA5A801226C563A500F274C7 /* OAMapSettingsParameterScreen.mm */,
-				DA5A7FFC26C563A500F274C7 /* OAMapSettingsPOIScreen.h */,
-				DA5A7FFF26C563A500F274C7 /* OAMapSettingsPOIScreen.mm */,
+				C7A1E0D32EF9A00100B0A901 /* PoiOverlayViewController.swift */,
 				DA5A7FFA26C563A500F274C7 /* OAMapSettingsPreferredLanguageScreen.h */,
 				DA5A801026C563A500F274C7 /* OAMapSettingsPreferredLanguageScreen.mm */,
 				DA5A800B26C563A500F274C7 /* OAMapSettingsScreen.h */,
@@ -10138,9 +10161,13 @@
 				C573544D2AAB5144008B3214 /* OAMapSettingsTerrainParametersViewController.mm */,
 				C573544E2AAB5144008B3214 /* OAMapSettingsTerrainParametersViewController.xib */,
 				C5B2AA5E2DAFAA64007FB854 /* MapSettingsCoordinatesGridScreen.swift */,
+				A25387C2A25387C2A25387C2 /* MapSettingsRenderingClassScreen.swift */,
 				C58A6A482F68920800DCE4F6 /* MapSettingsBuildings3DScreen.swift */,
 				C56F0B222F76B53900FC543B /* MapSettingsBuildings3DParametersViewController.swift */,
 				C56F0B232F76B53900FC543B /* MapSettingsBuildings3DParametersViewController.xib */,
+				C58A6A4E30D94C4000DCE4F6 /* MapSettingsRelief3DScreen.swift */,
+				C58A6A5030DBC51000DCE4F6 /* MapSettingsSunPositionParametersViewController.swift */,
+				C58A6A5230DBC51000DCE4F6 /* MapSettingsSunPositionParametersViewController.xib */,
 				DA5A801126C563A500F274C7 /* OAMapSettingsViewController.h */,
 				DA5A7FF926C563A500F274C7 /* OAMapSettingsViewController.mm */,
 				C5983E1B2EFD6B75003F2639 /* WikipediaLanguagesViewController.swift */,
@@ -10225,6 +10252,7 @@
 			children = (
 				D7EE67193017818E0047F171 /* CancelableTableView.swift */,
 				C5A70DF73025CF6B00EDD44B /* SeparatorView.swift */,
+				C58A6A5430DCCC6600DCE4F6 /* NewBadge.swift */,
 				CE83DB492FEE4B20002D7685 /* SortFilterChipsView.swift */,
 				FA4768B02A66E6DB00D533E8 /* Banners */,
 				DA5A804526C563A500F274C7 /* OAButton.h */,
@@ -10637,6 +10665,8 @@
 				D1C584800000000000000002 /* OALocationIconTests.m */,
 				D1C5848A0000000000000002 /* Model3dHelperTests.swift */,
 				D1C586500000000000000002 /* UtilitiesUrlQueryTests.swift */,
+				D1C638500000000000000002 /* DownloadingCellResourceHelperTests.swift */,
+				D1C638500000000000000004 /* OAResourceTypeTests.mm */,
 				D15937000000000000000012 /* OARasterTileUpdateTests.mm */,
 				D1C585900000000000000002 /* OAReverseGeocoderStopTests.mm */,
 				E1E5A1100000000000000002 /* OASharedReverseGeocoderTest.mm */,
@@ -10693,6 +10723,7 @@
 				C1A55E0B77300000000000B2 /* OASharedGpxApproximationTest.mm */,
 				C1A55E0B77300000000000D2 /* OASharedMissingMapsTest.mm */,
 				C1A55E0B77300000000000F2 /* OASharedRouteProgressTest.mm */,
+				D1C639000000000000000002 /* OATransportRoutingNullRouterTests.mm */,
 				DA80DAA9251E0C37008E6267 /* OARouteResultPreparationTest.mm */,
 			);
 			path = Router;
@@ -12166,6 +12197,7 @@
 				DA5A857F26C5692200F274C7 /* article_style.css in Resources */,
 				05541D95299267900014AEF8 /* contourlines.addon.render.xml in Resources */,
 				C56F0B242F76B53900FC543B /* MapSettingsBuildings3DParametersViewController.xib in Resources */,
+				C58A6A5330DBC51000DCE4F6 /* MapSettingsSunPositionParametersViewController.xib in Resources */,
 				DAB985AE2124235E0081F8F8 /* da_tts.js in Resources */,
 				DA5A849426C563A900F274C7 /* OASaveTrackBottomSheetViewController.xib in Resources */,
 				465D7E21295494000099B206 /* OATextMultilineTableViewCell.xib in Resources */,
@@ -12209,6 +12241,7 @@
 				DA5A84FA26C563A900F274C7 /* OARouteInfoLegendItemView.xib in Resources */,
 				DA5A82AB26C563A700F274C7 /* OAFoldersCell.xib in Resources */,
 				27584BF7302DE44B009AC53F /* DoubleImageHeaderCell.xib in Resources */,
+				95B1D799C7F04F119ADC6303 /* UnfoldedScreenPreviewCell.xib in Resources */,
 				C5A466BE2D2E6B41008E0C87 /* ImageHeaderCell.xib in Resources */,
 				32B7DC382C762BCC00E5E8BD /* OAColorsPaletteCell.xib in Resources */,
 				272AFBAD2FD810CC006C2E21 /* EmptyStateCollectionViewCell.xib in Resources */,
@@ -12770,6 +12803,7 @@
 				CE72E162301264DE00E89264 /* UIImage+CarPlay.swift in Sources */,
 				DA5A84F426C563A900F274C7 /* OATargetPoint.m in Sources */,
 				C5A70DF83025CF6B00EDD44B /* SeparatorView.swift in Sources */,
+				C58A6A5530DCCC6600DCE4F6 /* NewBadge.swift in Sources */,
 				DA9A2C3026FDB72800BEC681 /* OARouteColorize.mm in Sources */,
 				32A0D6B32A4F1CF50016241D /* Map3dModeButtonVisibilityViewController.swift in Sources */,
 				FAE446C42CCFC82700598BE3 /* ZoomLevelWidgetState.swift in Sources */,
@@ -12888,6 +12922,8 @@
 				DA5A813726C563A700F274C7 /* OAOsmPoint.m in Sources */,
 				DA5A835826C563A800F274C7 /* OABottomSheetHeaderDescrButtonCell.m in Sources */,
 				C58A6A492F68920800DCE4F6 /* MapSettingsBuildings3DScreen.swift in Sources */,
+				C58A6A4F30D94C4000DCE4F6 /* MapSettingsRelief3DScreen.swift in Sources */,
+				C58A6A5130DBC51000DCE4F6 /* MapSettingsSunPositionParametersViewController.swift in Sources */,
 				DA5A830526C563A800F274C7 /* OAHorizontalCollectionViewCell.m in Sources */,
 				DA5A824726C563A700F274C7 /* OARepeatNavigationInstructionsViewController.m in Sources */,
 				27F050952DD38E400058075F /* RouteInfoWidgetState.swift in Sources */,
@@ -13137,6 +13173,8 @@
 				DAD3FD152A4984C300BFA03A /* WidgetParameterViewController.swift in Sources */,
 				DA14DC922A31D76A002A91BC /* OAWeatherWidget.mm in Sources */,
 				27584BF6302DE44B009AC53F /* DoubleImageHeaderCell.swift in Sources */,
+				95B1D799C7F04F119ADC6301 /* UnfoldedScreenPreviewCell.swift in Sources */,
+				95B1D799C7F04F119ADC6305 /* UnfoldedScreenDiagramView.swift in Sources */,
 				DA08A14A2A41DA7400205D7E /* RulerDistanceWidget.swift in Sources */,
 				321C83982F33CB7E0028FCCC /* MaxWeightRowBehaviour.swift in Sources */,
 				32119B3D28477142005E1E0C /* OAOsmandDevelopmentPlugin.mm in Sources */,
@@ -13462,6 +13500,7 @@
 				DA5A83F526C563A800F274C7 /* OADeleteCustomFiltersViewController.mm in Sources */,
 				DA5A818126C563A700F274C7 /* OATerrainAction.m in Sources */,
 				C5B2AA5F2DAFAA64007FB854 /* MapSettingsCoordinatesGridScreen.swift in Sources */,
+				A25387C1A25387C1A25387C1 /* MapSettingsRenderingClassScreen.swift in Sources */,
 				32A46BC02C6BA430000FC20B /* OAWeatherTimeSegmentedSlider.mm in Sources */,
 				27C768E42E6833F100540266 /* CustomInputDeviceProfile.swift in Sources */,
 				DA5A817F26C563A700F274C7 /* OAUnsupportedAction.m in Sources */,
@@ -13813,7 +13852,7 @@
 				DA5A850E26C563A900F274C7 /* OAUserInteractionPassThroughView.m in Sources */,
 				DA5A849E26C563A900F274C7 /* OAReversePointsCommand.mm in Sources */,
 				32D7D6D22CD9564D00EB752F /* ObfConstants.swift in Sources */,
-				DA5A84DC26C563A900F274C7 /* OAMapSettingsPOIScreen.mm in Sources */,
+				C7A1E0D42EF9A00100B0A901 /* PoiOverlayViewController.swift in Sources */,
 				322B53922C78DBF8006B48B0 /* IconCollectionHandler.swift in Sources */,
 				DA5A84B326C563A900F274C7 /* OAFirstMapillaryBottomSheetViewController.mm in Sources */,
 				FA9FA5992E97D11400376C47 /* MapScrollHelper.swift in Sources */,
@@ -14243,9 +14282,12 @@
 				C1A55E0B77300000000000B1 /* OASharedGpxApproximationTest.mm in Sources */,
 				C1A55E0B77300000000000D1 /* OASharedMissingMapsTest.mm in Sources */,
 				C1A55E0B77300000000000F1 /* OASharedRouteProgressTest.mm in Sources */,
+				D1C639000000000000000001 /* OATransportRoutingNullRouterTests.mm in Sources */,
 				D1C584800000000000000001 /* OALocationIconTests.m in Sources */,
 				D1C5848A0000000000000001 /* Model3dHelperTests.swift in Sources */,
 				D1C586500000000000000001 /* UtilitiesUrlQueryTests.swift in Sources */,
+				D1C638500000000000000001 /* DownloadingCellResourceHelperTests.swift in Sources */,
+				D1C638500000000000000003 /* OAResourceTypeTests.mm in Sources */,
 				D15937000000000000000011 /* OARasterTileUpdateTests.mm in Sources */,
 				D1C585900000000000000001 /* OAReverseGeocoderStopTests.mm in Sources */,
 				E1E5A1100000000000000001 /* OASharedReverseGeocoderTest.mm in Sources */,

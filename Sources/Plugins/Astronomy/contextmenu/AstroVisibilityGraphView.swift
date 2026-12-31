@@ -318,7 +318,8 @@ final class AstroVisibilityGraphView: UIView {
 
         let timeLabel = createMarkerTimeFormatter(timeZone: model.timeZone).string(from: date(fromMillis: millis))
         let altitudeLabel = "\(Int(altitude.rounded()))° \(localizedString("astro_alt_short"))"
-        let azimuthLabel = "\(Int(azimuth.rounded()))° \(localizedString("astro_az_short")) (\(cardinalDirection(for: azimuth)))"
+        let azimuthDirectionLabel: String = OAOsmAndFormatter.getLocalizedCardinalDirection(azimuth)
+        let azimuthLabel = "\(Int(azimuth.rounded()))° \(localizedString("astro_az_short")) (\(azimuthDirectionLabel))"
         drawCursorMarker(context: context,
                          area: area,
                          anchorX: x,
@@ -569,16 +570,6 @@ final class AstroVisibilityGraphView: UIView {
         formatter.locale = .current
         formatter.dateFormat = OAUtilities.is12HourTimeFormat() ? "h:mm a" : "HH:mm"
         return formatter
-    }
-
-    private func cardinalDirection(for azimuth: Double) -> String {
-        let north = localizedString("north_abbreviation")
-        let east = localizedString("east_abbreviation")
-        let south = localizedString("south_abbreviation")
-        let west = localizedString("west_abbreviation")
-        let directions = [north, "\(north)\(east)", east, "\(south)\(east)", south, "\(south)\(west)", west, "\(north)\(west)"]
-        let index = Int(((normalizeAzimuth(azimuth) + 22.5) / 45.0).rounded(.down)) % directions.count
-        return directions[index]
     }
 
     private func date(fromMillis millis: Int64) -> Date {

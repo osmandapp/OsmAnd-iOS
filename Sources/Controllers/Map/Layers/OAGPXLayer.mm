@@ -127,6 +127,7 @@ namespace
 @interface OAGPXLayer () <OASPaletteRepositoryListener>
 
 @property (nonatomic) OAGPXAppearanceCollection *appearanceCollection;
+@property (atomic, copy) NSDictionary<NSString *, OASGpxLineStyleType *> *previewLineStyles;
 
 @end
 
@@ -146,6 +147,8 @@ namespace
     QHash< QString, QList<OsmAnd::FColorARGB> > _cachedColors;
     QHash< QString, QList<OsmAnd::FColorARGB> > _cachedWallColors;
     NSMutableDictionary<NSString *, NSNumber *> *_cachedTrackWidth;
+    NSArray<OAGPXTrackWidth *> *_cachedTrackWidthPresets;
+    float _profileDefaultSpeed;
 
     NSOperationQueue *_splitLabelsQueue;
     NSObject* _splitLock;
@@ -182,15 +185,18 @@ namespace
     _gpxFiles = [NSMutableDictionary dictionary];
     _cachedTracks = [NSMutableDictionary dictionary];
     _cachedTrackWidth = [NSMutableDictionary dictionary];
+    self.appearanceCollection = [OAGPXAppearanceCollection sharedInstance];
 
     _plugin = (OASRTMPlugin *) [OAPluginsHelper getPlugin:OASRTMPlugin.class];
 
     [self.app.paletteRepository addListenerListener:self];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(onProfileSettingSet:) name:kNotificationSetProfileSetting object:nil];
 }
 
 - (void)deinitLayer
 {
     [self.app.paletteRepository removeListenerListener:self];
+    [NSNotificationCenter.defaultCenter removeObserver:self name:kNotificationSetProfileSetting object:nil];
 }
 
 - (void) resetLayer
@@ -225,11 +231,88 @@ namespace
         });
     }
 
-    dispatch_async(dispatch_get_main_queue(), ^{
-        self.appearanceCollection = [OAGPXAppearanceCollection sharedInstance];
-    });
-
     return YES;
+}
+
+- (void)onProfileSettingSet:(NSNotification *)notification
+{
+    OAAppSettings *settings = OAAppSettings.sharedManager;
+    NSSet<NSString *> *keys = notification.userInfo[kPreferenceKeysUserInfoKey];
+    if (![keys containsObject:settings.defaultSpeed.key] && ![keys containsObject:settings.applicationMode.key])
+        return;
+
+    float profileSpeed = (float)settings.defaultSpeed.get;
+    if (_profileDefaultSpeed == profileSpeed)
+        return;
+
+    __block OASGpxFile *recordingSnapshot = nil;
+    if ([self trackNeedsSpeedRecoloring:_cachedTracks[kCurrentTrack] fromSpeed:_profileDefaultSpeed toSpeed:profileSpeed])
+    {
+        OASavingTrackHelper *recorder = OASavingTrackHelper.sharedInstance;
+        [recorder runSyncBlock:^{
+            recordingSnapshot = [recorder.currentTrack clone];
+        }];
+    }
+
+    [self.mapViewController runWithRenderSync:^{
+        [self updateProfileSpeedColors:profileSpeed recordingSnapshot:recordingSnapshot];
+    }];
+}
+
+- (BOOL)trackNeedsSpeedRecoloring:(NSDictionary<NSString *, id> *)track fromSpeed:(float)previousSpeed toSpeed:(float)profileSpeed
+{
+    NSNumber *trackMax = track[@"speed_track_max"];
+    NSDictionary<NSNumber *, NSValue *> *ranges = track[@"speed_line_ranges"];
+    return ranges.count > 0 && trackMax && MAX(previousSpeed, trackMax.floatValue) != MAX(profileSpeed, trackMax.floatValue);
+}
+
+- (void)updateProfileSpeedColors:(float)profileSpeed recordingSnapshot:(OASGpxFile *)recordingSnapshot
+{
+    float previousSpeed = _profileDefaultSpeed;
+    if (previousSpeed == profileSpeed)
+        return;
+    _profileDefaultSpeed = profileSpeed;
+
+    QHash<int, std::shared_ptr<OsmAnd::VectorLine>> linesById;
+    for (NSString *key in _gpxFiles)
+    {
+        NSMutableDictionary *track = _cachedTracks[key];
+        if (![self trackNeedsSpeedRecoloring:track fromSpeed:previousSpeed toSpeed:profileSpeed])
+            continue;
+
+        OASGpxFile *gpxFile = [key isEqualToString:kCurrentTrack] ? recordingSnapshot : track[@"gpxFile"];
+        if (!gpxFile)
+            continue;
+
+        NSDictionary<NSNumber *, NSValue *> *ranges = track[@"speed_line_ranges"];
+        QString cacheKey = QString::fromNSString(key);
+        auto colors = [self colorsForType:OAColoringType.SPEED gpxFile:gpxFile track:track analysis:nil gradientPalette:track[@"prev_color_palette"]];
+        BOOL speedLine = [track[@"prev_coloring_type"] isEqualToString:OAColoringType.SPEED.name];
+        BOOL speedWall = [track[@"prev_wall_coloring_type"] integerValue] == EOAGPX3DLineVisualizationWallColorTypeSpeed;
+        if (speedLine)
+            _cachedColors[cacheKey] = colors;
+        if (speedWall)
+            _cachedWallColors[cacheKey] = colors;
+        if (linesById.isEmpty())
+        {
+            for (const auto &line : _linesCollection->getLines())
+                linesById.insert(line->lineId, line);
+        }
+        for (NSNumber *lineId in ranges)
+        {
+            auto line = linesById.value(lineId.intValue);
+            if (!line)
+                continue;
+            NSRange range = ranges[lineId].rangeValue;
+            if (NSMaxRange(range) > static_cast<NSUInteger>(colors.size()))
+                continue;
+            auto segmentColors = colors.mid((int)range.location, (int)range.length);
+            if (speedLine)
+                line->setColorizationMapping(segmentColors);
+            if (speedWall && !line->getHeights().isEmpty())
+                line->setOutlineColorizationMapping(segmentColors);
+        }
+    }
 }
 
 - (void)onPaletteChangedEvent:(OASPaletteChangeEvent *)event
@@ -276,10 +359,15 @@ namespace
 {
     if (reset)
     {
+        _profileDefaultSpeed = (float)OAAppSettings.sharedManager.defaultSpeed.get;
         [self resetLayer];
         [_cachedTracks removeAllObjects];
         _cachedColors.clear();
         _cachedWallColors.clear();
+    }
+    else
+    {
+        [self updateProfileSpeedColors:(float)OAAppSettings.sharedManager.defaultSpeed.get recordingSnapshot:nil];
     }
 
     _gpxFiles = (NSMutableDictionary *)[gpxFiles mutableCopy];
@@ -367,24 +455,29 @@ namespace
     }
 }
 
-- (OASColorPalette *)routeColorPalette:(OAColoringType *)type gradientPalette:(NSString *)gradientPalette fixedValues:(BOOL *)fixedValues
+- (QList<OsmAnd::FColorARGB>)colorsForType:(OAColoringType *)type
+                                  gpxFile:(OASGpxFile *)gpxFile
+                                    track:(NSMutableDictionary *)track
+                                 analysis:(OASGpxTrackAnalysis *)analysis
+                          gradientPalette:(NSString *)gradientPalette
 {
-    if (fixedValues)
-        *fixedValues = NO;
-    
+    if (!analysis)
+        analysis = [gpxFile getAnalysisFileTimestamp:0];
     OASGradientPaletteCategory *category = [[type toGradientScaleType] toPaletteCategory];
-    OASPaletteItemGradient *paletteItem = category ? [[GradientPaletteHelper shared] paletteItemWithCategory:category name:gradientPalette] : nil;
-    if (!paletteItem)
-        return nil;
-    
-    if (fixedValues)
-        *fixedValues = [paletteItem isFixed];
-    
-    return [paletteItem getColorPalette];
+    OASPaletteItemGradient *palette = category ? [GradientPaletteHelper.shared paletteItemWithCategory:category name:gradientPalette] : nil;
+    if (type.isSpeed)
+        track[@"speed_track_max"] = palette.isFixed ? nil : @(analysis.maxSpeed);
+
+    OARouteColorize *colorize = [[OARouteColorize alloc] initWithGpxFile:gpxFile
+                                                               analysis:analysis
+                                                                   type:[type toColorizationType]
+                                                                palette:[palette getColorPalette]
+                                                        maxProfileSpeed:_profileDefaultSpeed
+                                                            fixedValues:palette.isFixed];
+    return colorize ? [colorize getResultQList] : QList<OsmAnd::FColorARGB>();
 }
 
 - (void)configureCachedWallColorsFor:(OAColoringType *)type
-                                 gpxFile:(OASGpxFile *)gpxFile
                                  key:(QString)key
                             analysis:(OASGpxTrackAnalysis *_Nullable)analysis
                shouldCheckColorCache:(BOOL)shouldCheckColorCache
@@ -397,18 +490,8 @@ namespace
     }
     else
     {
-        BOOL fixedValues = NO;
-        OASColorPalette *palette = [self routeColorPalette:type gradientPalette:gradientPalette fixedValues:&fixedValues];
-        OARouteColorize *routeColorize =
-        [[OARouteColorize alloc] initWithGpxFile:gpxFile
-                                        analysis:analysis ?: [gpxFile getAnalysisFileTimestamp:0]
-                                            type:[type toColorizationType]
-                                         palette:palette
-                                 maxProfileSpeed:(float)[[OAAppSettings sharedManager].applicationMode.get getMaxSpeed]
-                                     fixedValues:fixedValues];
-        _cachedWallColors[key].clear();
-        if (routeColorize)
-            _cachedWallColors[key].append([routeColorize getResultQList]);
+        NSMutableDictionary *track = _cachedTracks[key.toNSString()];
+        _cachedWallColors[key] = [self colorsForType:type gpxFile:track[@"gpxFile"] track:track analysis:analysis gradientPalette:gradientPalette];
     }
 }
 
@@ -434,6 +517,7 @@ namespace
 
     if (_gpxFiles.count > 0)
     {
+        const BOOL use3DMaps = [self is3DMapsEnabled];
         int baseOrder = self.baseOrder;
         int lineId = 1;
         
@@ -454,6 +538,7 @@ namespace
             if (!gpx && !gpxFile)
                 continue;
             GPXDataItemGPXFileWrapper *dataWrapper = [[GPXDataItemGPXFileWrapper alloc] initWithGpxDataItem:gpx gpxFile:gpxFile];
+            dataWrapper.previewLineStyle = [self previewLineStyleForPath:key];
             OAColoringType *type = dataWrapper.coloringType.length > 0
                 ? [OAColoringType getNonNullTrackColoringTypeByName:dataWrapper.coloringType]
                 : OAColoringType.TRACK_SOLID;
@@ -493,18 +578,7 @@ namespace
                 if (shouldCalculateColorCache)
                 {
                     analysis = [gpxFile getAnalysisFileTimestamp:0];
-                    BOOL fixedValues = NO;
-                    OASColorPalette *palette = [self routeColorPalette:type gradientPalette:cachedTrack[@"prev_color_palette"] fixedValues:&fixedValues];
-                    OARouteColorize *routeColorize =
-                    [[OARouteColorize alloc] initWithGpxFile:gpxFile
-                                                    analysis:analysis
-                                                        type:[type toColorizationType]
-                                                     palette:palette
-                                             maxProfileSpeed:(float)[[OAAppSettings sharedManager].applicationMode.get getMaxSpeed]
-                                                 fixedValues:fixedValues];
-                    _cachedColors[qKey].clear();
-                    if (routeColorize)
-                        _cachedColors[qKey].append([routeColorize getResultQList]);
+                    _cachedColors[qKey] = [self colorsForType:type gpxFile:gpxFile track:cachedTrack analysis:analysis gradientPalette:gradientPaletteName];
                 }
                 else
                 {
@@ -554,7 +628,6 @@ namespace
                 {
                     case EOAGPX3DLineVisualizationWallColorTypeAltitude:
                         [self configureCachedWallColorsFor:OAColoringType.ALTITUDE
-                                                       gpxFile:gpxFile
                                                        key:qKey
                                                   analysis:analysis
                                      shouldCheckColorCache:[type isAltitude]
@@ -562,7 +635,6 @@ namespace
                         break;
                     case EOAGPX3DLineVisualizationWallColorTypeSlope:
                         [self configureCachedWallColorsFor:OAColoringType.SLOPE
-                                                       gpxFile:gpxFile
                                                        key:qKey
                                                   analysis:analysis
                                      shouldCheckColorCache:[type isSlope]
@@ -570,7 +642,6 @@ namespace
                         break;
                     case EOAGPX3DLineVisualizationWallColorTypeSpeed:
                         [self configureCachedWallColorsFor:OAColoringType.SPEED
-                                                       gpxFile:gpxFile
                                                        key:qKey
                                                   analysis:analysis
                                      shouldCheckColorCache:[type isSpeed]
@@ -583,6 +654,11 @@ namespace
                 cachedTrack[@"prev_wall_coloring_type"] = @(dataWrapper.visualization3dWallColorType);
             }
 
+            BOOL speedWall = dataWrapper.visualization3dWallColorType == EOAGPX3DLineVisualizationWallColorTypeSpeed;
+            NSMutableDictionary<NSNumber *, NSValue *> *speedLineRanges = nil;
+            if (cachedTrack[@"speed_track_max"] && (type.isSpeed || speedWall))
+                speedLineRanges = [NSMutableDictionary dictionary];
+            cachedTrack[@"speed_line_ranges"] = speedLineRanges;
             if (gpxFile_.hasTrkPt)
             {
                 int segStartIndex = 0;
@@ -593,7 +669,7 @@ namespace
                 NSArray<OASTrack *> *tracksWithoutGeneralTrack = [gpxFile getTracksIncludeGeneralTrack:NO];
                 if ([self isSensorLineVisualizationType:dataWrapper.visualization3dByType])
                 {
-                    [self processGPXDataElements:gpxFile.tracks withGPX:gpx addToElevations:elevations];
+                    [self processGPXDataElements:gpxFile.tracks withGPX:gpx use3DMaps:use3DMaps addToElevations:elevations];
                 }
                 for (OASTrack *track in tracksWithoutGeneralTrack)
                 {
@@ -609,10 +685,10 @@ namespace
                                     [elevations addObject:@(pt.ele)];
                                     break;
                                 case EOAGPX3DLineVisualizationByTypeSpeed:
-                                    [elevations addObject:@([self is3DMapsEnabled] ? (pt.speed * kSpeedToHeightScale) + elevationValue : pt.speed * kSpeedToHeightScale)];
+                                    [elevations addObject:@(use3DMaps ? (pt.speed * kSpeedToHeightScale) + elevationValue : pt.speed * kSpeedToHeightScale)];
                                     break;
                                 case EOAGPX3DLineVisualizationByTypeFixedHeight:
-                                    [elevations addObject:@([self is3DMapsEnabled] ? elevationValue + dataWrapper.elevationMeters : dataWrapper.elevationMeters)];
+                                    [elevations addObject:@(use3DMaps ? elevationValue + dataWrapper.elevationMeters : dataWrapper.elevationMeters)];
                                     break;
                                 default:
                                     break;
@@ -644,15 +720,25 @@ namespace
                             }
                         }
                         segStartIndex += seg.points.count;
+                        if (speedLineRanges)
+                        {
+                            NSInteger count = type.isSpeed ? segmentColors.size() : segmentWallColors.size();
+                            if (count > 0)
+                            {
+                                NSValue *range = speedLineRanges[@(lineId)];
+                                NSUInteger start = range ? range.rangeValue.location : segStartIndex - count;
+                                speedLineRanges[@(lineId)] = [NSValue valueWithRange:NSMakeRange(start, count)];
+                            }
+                        }
                         if (!dataWrapper.joinSegments)
                         {
                             if (isCurrentTrack)
                             {
-                                [self refreshLine:points gpx:gpxFile baseOrder:baseOrder-- lineId:lineId++ colors:segmentColors segmentWallColors:segmentWallColors colorizationScheme:[cachedTrack[@"colorization_scheme"] intValue] elevations:elevations];
+                                [self refreshLine:points gpx:gpxFile dataWrapper:dataWrapper baseOrder:baseOrder-- lineId:lineId++ colors:segmentColors segmentWallColors:segmentWallColors colorizationScheme:[cachedTrack[@"colorization_scheme"] intValue] elevations:elevations];
                             }
                             else
                             {
-                                [self drawLine:points gpx:gpx baseOrder:baseOrder-- lineId:lineId++ colors:segmentColors segmentWallColors:segmentWallColors colorizationScheme:[cachedTrack[@"colorization_scheme"] intValue] elevations:elevations];
+                                [self drawLine:points gpx:gpx dataWrapper:dataWrapper baseOrder:baseOrder-- lineId:lineId++ colors:segmentColors segmentWallColors:segmentWallColors colorizationScheme:[cachedTrack[@"colorization_scheme"] intValue] elevations:elevations];
                             }
                             points.clear();
                             segmentColors.clear();
@@ -665,11 +751,11 @@ namespace
                 {
                     if (isCurrentTrack)
                     {
-                        [self refreshLine:points gpx:gpxFile baseOrder:baseOrder-- lineId:lineId++ colors:segmentColors segmentWallColors:segmentWallColors colorizationScheme:[cachedTrack[@"colorization_scheme"] intValue] elevations:elevations];
+                        [self refreshLine:points gpx:gpxFile dataWrapper:dataWrapper baseOrder:baseOrder-- lineId:lineId++ colors:segmentColors segmentWallColors:segmentWallColors colorizationScheme:[cachedTrack[@"colorization_scheme"] intValue] elevations:elevations];
                     }
                     else
                     {
-                        [self drawLine:points gpx:gpx baseOrder:baseOrder-- lineId:lineId++ colors:segmentColors segmentWallColors:segmentWallColors colorizationScheme:[cachedTrack[@"colorization_scheme"] intValue] elevations:elevations];
+                        [self drawLine:points gpx:gpx dataWrapper:dataWrapper baseOrder:baseOrder-- lineId:lineId++ colors:segmentColors segmentWallColors:segmentWallColors colorizationScheme:[cachedTrack[@"colorization_scheme"] intValue] elevations:elevations];
                     }
                 }
             }
@@ -678,7 +764,7 @@ namespace
                 NSMutableArray *elevations = [NSMutableArray array];
                 if ([self isSensorLineVisualizationType:dataWrapper.visualization3dByType])
                 {
-                    [self processGPXDataElements:gpxFile.routes withGPX:gpx addToElevations:elevations];
+                    [self processGPXDataElements:gpxFile.routes withGPX:gpx use3DMaps:use3DMaps addToElevations:elevations];
                 }
                 for (OASRoute *route in gpxFile_.routes)
                 {
@@ -693,10 +779,10 @@ namespace
                                 [elevations addObject:@(pt.ele)];
                                 break;
                             case EOAGPX3DLineVisualizationByTypeSpeed:
-                                [elevations addObject:@([self is3DMapsEnabled] ? (pt.speed * kSpeedToHeightScale) + elevationValue : pt.speed * kSpeedToHeightScale)];
+                                [elevations addObject:@(use3DMaps ? (pt.speed * kSpeedToHeightScale) + elevationValue : pt.speed * kSpeedToHeightScale)];
                                 break;
                             case EOAGPX3DLineVisualizationByTypeFixedHeight:
-                                [elevations addObject:@([self is3DMapsEnabled] ? elevationValue + dataWrapper.elevationMeters : dataWrapper.elevationMeters)];
+                                [elevations addObject:@(use3DMaps ? elevationValue + dataWrapper.elevationMeters : dataWrapper.elevationMeters)];
                                 break;
                             default:
                                 break;
@@ -704,11 +790,11 @@ namespace
                     }
                     if (isCurrentTrack)
                     {
-                        [self refreshLine:points gpx:gpxFile baseOrder:baseOrder-- lineId:lineId++ colors:{} segmentWallColors:{} colorizationScheme:COLORIZATION_NONE elevations:elevations];
+                        [self refreshLine:points gpx:gpxFile dataWrapper:dataWrapper baseOrder:baseOrder-- lineId:lineId++ colors:{} segmentWallColors:{} colorizationScheme:COLORIZATION_NONE elevations:elevations];
                     }
                     else
                     {
-                        [self drawLine:points gpx:gpx baseOrder:baseOrder-- lineId:lineId++ colors:{} segmentWallColors:{} colorizationScheme:COLORIZATION_NONE elevations:elevations];
+                        [self drawLine:points gpx:gpx dataWrapper:dataWrapper baseOrder:baseOrder-- lineId:lineId++ colors:{} segmentWallColors:{} colorizationScheme:COLORIZATION_NONE elevations:elevations];
                     }
                 }
             }
@@ -720,7 +806,7 @@ namespace
     [self refreshStartFinishPoints];
 }
 
-- (void)processGPXDataElements:(NSArray *)elements withGPX:(OASGpxDataItem *)gpx addToElevations:(NSMutableArray *)elevations
+- (void)processGPXDataElements:(NSArray *)elements withGPX:(OASGpxDataItem *)gpx use3DMaps:(BOOL)use3DMaps addToElevations:(NSMutableArray *)elevations
 {
     for (id element in elements)
     {
@@ -729,18 +815,18 @@ namespace
         {
             for (OASTrkSegment *segment in [(OASTrack *)element segments])
             {
-                [self evaluateSensorDataForPoints:segment.points withGPX:gpx addToElevations:elevations];
+                [self evaluateSensorDataForPoints:segment.points withGPX:gpx use3DMaps:use3DMaps addToElevations:elevations];
             }
         }
         else if ([element isKindOfClass:[OASRoute class]])
         {
             points = [(OASRoute *)element points];
-            [self evaluateSensorDataForPoints:points withGPX:gpx addToElevations:elevations];
+            [self evaluateSensorDataForPoints:points withGPX:gpx use3DMaps:use3DMaps addToElevations:elevations];
         }
     }
 }
 
-- (void)evaluateSensorDataForPoints:(NSArray *)points withGPX:(OASGpxDataItem *)gpx addToElevations:(NSMutableArray *)elevations
+- (void)evaluateSensorDataForPoints:(NSArray *)points withGPX:(OASGpxDataItem *)gpx use3DMaps:(BOOL)use3DMaps addToElevations:(NSMutableArray *)elevations
 {
     for (OASWptPt *point in points)
     {
@@ -754,7 +840,7 @@ namespace
                 case EOAGPX3DLineVisualizationByTypeTemperatureA:
                 case EOAGPX3DLineVisualizationByTypeTemperatureW:
                 case EOAGPX3DLineVisualizationByTypeSpeedSensor:
-                    [elevations addObject:@([self processSensorData:point forType:gpx.visualization3dByType])];
+                    [elevations addObject:@([self processSensorData:point forType:gpx.visualization3dByType use3DMaps:use3DMaps])];
                     break;
                 default:
                     break;
@@ -765,11 +851,16 @@ namespace
 
 - (float)processSensorData:(OASWptPt *)point forType:(EOAGPX3DLineVisualizationByType)visualizationType
 {
+    return [self processSensorData:point forType:visualizationType use3DMaps:[self is3DMapsEnabled]];
+}
+
+- (float)processSensorData:(OASWptPt *)point forType:(EOAGPX3DLineVisualizationByType)visualizationType use3DMaps:(BOOL)use3DMaps
+{
     double pointElevation = [self getValidElevation:point.ele];
     double elevation = [self getSensorAttribute:point
                                            type:visualizationType
                                      attributes:point.attributes];
-    return [self is3DMapsEnabled] && !isnan(elevation)
+    return use3DMaps && !isnan(elevation)
             ? elevation + pointElevation
             : elevation;
 }
@@ -816,6 +907,7 @@ namespace
 
 - (void) drawLine:(QVector<OsmAnd::PointI> &)points
               gpx:(OASGpxDataItem *)gpx
+      dataWrapper:(GPXDataItemGPXFileWrapper *)dataWrapper
         baseOrder:(int)baseOrder
            lineId:(int)lineId
            colors:(const QList<OsmAnd::FColorARGB> &)colors
@@ -826,17 +918,7 @@ colorizationScheme:(int)colorizationScheme
     if (points.size() > 1)
     {
         
-        CGFloat lineWidth;
-        if (_cachedTrackWidth[gpx.width])
-        {
-            lineWidth = _cachedTrackWidth[gpx.width].floatValue;
-        }
-        else
-        {
-            lineWidth = [self getLineWidth:gpx.width];
-            if (gpx)
-                _cachedTrackWidth[gpx.width] = @(lineWidth);
-        }
+        CGFloat lineWidth = [self cachedLineWidth:gpx.width];
 
         OsmAnd::FColorARGB colorARGB;
         if (gpx.color != 0)
@@ -856,6 +938,7 @@ colorizationScheme:(int)colorizationScheme
             .setIsHidden(points.size() == 0)
             .setLineId(lineId)
             .setLineWidth(lineWidth)
+            .setLineDash([self lineDashForDataWrapper:dataWrapper lineWidth:lineWidth])
             .setPoints(points)
             .setFillColor(colorARGB);
         
@@ -908,6 +991,7 @@ colorizationScheme:(int)colorizationScheme
 
 - (void)refreshLine:(QVector<OsmAnd::PointI> &)points
                 gpx:(OASGpxFile *)gpx
+        dataWrapper:(GPXDataItemGPXFileWrapper *)dataWrapper
           baseOrder:(int)baseOrder
              lineId:(int)lineId
              colors:(const QList<OsmAnd::FColorARGB> &)colors
@@ -918,16 +1002,7 @@ colorizationScheme:(int)colorizationScheme
     if (points.size() > 1)
     {
         
-        CGFloat lineWidth;
-        if (_cachedTrackWidth[[gpx getWidthDefaultWidth:nil]])
-        {
-            lineWidth = _cachedTrackWidth[[gpx getWidthDefaultWidth:nil]].floatValue;
-        }
-        else
-        {
-            lineWidth = [self getLineWidth:[gpx getWidthDefaultWidth:nil]];
-            _cachedTrackWidth[[gpx getWidthDefaultWidth:nil]] = @(lineWidth);
-        }
+        CGFloat lineWidth = [self cachedLineWidth:[gpx getWidthDefaultWidth:nil]];
 
         OsmAnd::FColorARGB colorARGB;
         if ([gpx getColorDefColor:nil].intValue != 0)
@@ -942,6 +1017,7 @@ colorizationScheme:(int)colorizationScheme
                 colorARGB = [UIColorFromRGB(kDefaultTrackColor) toFColorARGB];
         }
 
+        const auto lineDash = [self lineDashForDataWrapper:dataWrapper lineWidth:lineWidth];
         auto line = [self getLineById:lineId];
         if (!line)
         {
@@ -950,6 +1026,7 @@ colorizationScheme:(int)colorizationScheme
                 .setIsHidden(points.size() == 0)
                 .setLineId(lineId)
                 .setLineWidth(lineWidth)
+                .setLineDash(lineDash)
                 .setPoints(points)
                 .setFillColor(colorARGB);
 
@@ -1001,6 +1078,7 @@ colorizationScheme:(int)colorizationScheme
         {
             line->setIsHidden(points.size() == 0);
             line->setLineWidth(lineWidth);
+            line->setLineDash(lineDash);
             line->setPoints(points);
             line->setFillColor(colorARGB);
             
@@ -1743,6 +1821,25 @@ colorizationScheme:(int)colorizationScheme
     }
 }
 
+- (CGFloat)cachedLineWidth:(NSString *)gpxWidth
+{
+    NSArray<OAGPXTrackWidth *> *presets = [self.appearanceCollection getAvailableWidth];
+    if (presets != _cachedTrackWidthPresets)
+    {
+        [_cachedTrackWidth removeAllObjects];
+        _cachedTrackWidthPresets = presets;
+    }
+
+    NSNumber *cachedWidth = gpxWidth ? _cachedTrackWidth[gpxWidth] : nil;
+    if (cachedWidth)
+        return cachedWidth.floatValue;
+
+    CGFloat lineWidth = [self getLineWidth:gpxWidth];
+    if (gpxWidth)
+        _cachedTrackWidth[gpxWidth] = @(lineWidth);
+    return lineWidth;
+}
+
 - (CGFloat)getLineWidth:(NSString *)gpxWidth
 {
     CGFloat lineWidth = kDefaultWidthMultiplier;
@@ -1772,6 +1869,40 @@ colorizationScheme:(int)colorizationScheme
     }
 
     return lineWidth * kWidthCorrectionValue;
+}
+
+- (std::vector<double>)lineDashForDataWrapper:(GPXDataItemGPXFileWrapper *)dataWrapper lineWidth:(CGFloat)lineWidth
+{
+    BOOL isLineStyleAvailable = [[OAColoringType getNonNullTrackColoringTypeByName:dataWrapper.coloringType] isTrackSolid]
+        && dataWrapper.visualization3dByType == EOAGPX3DLineVisualizationByTypeNone;
+    if (!isLineStyleAvailable)
+        return {};
+
+    const double interval = lineWidth * 3.0;
+    if (dataWrapper.lineStyle == OASGpxLineStyleType.dashed)
+        return {interval * 0.75, interval * 1.75};
+    if (dataWrapper.lineStyle == OASGpxLineStyleType.dotted)
+        return {0.6, interval};
+    return {};
+}
+
+- (OASGpxLineStyleType *)previewLineStyleForPath:(NSString *)path
+{
+    return self.previewLineStyles[path.decomposedStringWithCanonicalMapping];
+}
+
+- (void)setPreviewLineStyle:(OASGpxLineStyleType *)lineStyle forPath:(NSString *)path
+{
+    self.previewLineStyles = lineStyle ? @{ path.decomposedStringWithCanonicalMapping: lineStyle } : nil;
+}
+
+- (void)discardLineStylePreview
+{
+    if (!self.previewLineStyles)
+        return;
+
+    self.previewLineStyles = nil;
+    [self.app.updateGpxTracksOnMapObservable notifyEvent];
 }
 
 - (void)updateCachedGpxItem:(NSString *)filePath
@@ -2096,7 +2227,7 @@ colorizationScheme:(int)colorizationScheme
 
 - (BOOL)is3DMapsEnabled
 {
-    return _plugin && [_plugin is3DMapsEnabled] && [_plugin isTerrainLayerEnabled];
+    return [_plugin isEnabled] && [_plugin is3DMapsEnabled];
 }
 
 #pragma mark - OAContextMenuProvider

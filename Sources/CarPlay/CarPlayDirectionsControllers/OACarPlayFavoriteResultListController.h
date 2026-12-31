@@ -8,12 +8,17 @@
 
 #import "OABaseCarPlayListController.h"
 
+NS_ASSUME_NONNULL_BEGIN
+
 @class OAFavoriteItem;
 
 @interface OACarPlayFavoriteResultListController : OABaseCarPlayListController
 
 - (instancetype)initWithInterfaceController:(CPInterfaceController *)interfaceController
                                  folderName:(NSString *)folderName
-                               favoriteList:(NSArray<OAFavoriteItem *> *)favoriteList;
+                               favoriteList:(NSArray<OAFavoriteItem *> *)favoriteList
+                          nearestToLocation:(nullable CLLocation *)location;
 
 @end
+
+NS_ASSUME_NONNULL_END

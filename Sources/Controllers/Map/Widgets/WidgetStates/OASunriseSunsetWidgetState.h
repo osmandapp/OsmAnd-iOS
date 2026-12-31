@@ -10,7 +10,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-@class OACommonInteger, OAWidgetType, OACommonSunPositionMode;
+@class OACommonInteger, OAWidgetType, OACommonSunPositionMode, OACommonTwilightMode, OAApplicationMode;
 
 @interface OASunriseSunsetWidgetState : OAWidgetState
 
@@ -19,12 +19,15 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (instancetype)initWithWidgetType:(OAWidgetType *)widgetType
                           customId:(nullable NSString *)customId
+                           appMode:(OAApplicationMode *)appMode
                       widgetParams:(nullable NSDictionary *)widgetParams;
 
 - (OAWidgetType *)widgetType;
 - (NSString *)getWidgetIconName;
 - (OACommonInteger *)getPreference;
 - (OACommonSunPositionMode *)getSunPositionPreference;
+- (OACommonTwilightMode *)twilightPreference;
+- (NSString *)twilightPrefId;
 - (NSString *)getPrefId;
 
 @end

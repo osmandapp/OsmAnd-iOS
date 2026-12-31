@@ -9,6 +9,7 @@
 final class WidgetConfigurationViewController: OABaseButtonsViewController, WidgetStateDelegate {
     
     private static let excludedUISettingsWidgetKeys: Set<String> = [WidgetType.nextTurn.id, WidgetType.secondNextTurn.id, WidgetType.smallNextTurn.id]
+    private static let sunWidgetTypes: [WidgetType] = [.sunrise, .sunset, .sunPosition]
     
     var widgetInfo: MapWidgetInfo!
     var widgetPanel: WidgetsPanel!
@@ -25,6 +26,8 @@ final class WidgetConfigurationViewController: OABaseButtonsViewController, Widg
     var isCreateNewAndSimilarAlreadyExist: Bool {
         createNew && similarAlreadyExist
     }
+    
+    private weak var parameterViewController: WidgetParameterViewController?
     
     private lazy var widgetRegistry = OARootViewController.instance().mapPanel.mapWidgetRegistry
     
@@ -44,6 +47,11 @@ final class WidgetConfigurationViewController: OABaseButtonsViewController, Widg
             widgetConfigurationParams = [:]
         }
         configureNavigationButtons()
+        if let widgetType = widgetInfo.widgetType(), Self.sunWidgetTypes.contains(widgetType) {
+            for name in [UIApplication.significantTimeChangeNotification, .NSSystemTimeZoneDidChange] {
+                NotificationCenter.default.addObserver(self, selector: #selector(onDayOrTimeZoneChange), name: name, object: nil)
+            }
+        }
     }
     
     override func viewDidDisappear(_ animated: Bool) {
@@ -61,6 +69,8 @@ final class WidgetConfigurationViewController: OABaseButtonsViewController, Widg
         addCell(OAValueTableViewCell.reuseIdentifier)
         addCell(SegmentImagesWithRightLabelTableViewCell.reuseIdentifier)
         addCell(OAButtonTableViewCell.reuseIdentifier)
+        tableView.register(SunDayTimelineTableViewCell.self, forCellReuseIdentifier: SunDayTimelineTableViewCell.reuseIdentifier)
+        tableView.register(SunDayEventTableViewCell.self, forCellReuseIdentifier: SunDayEventTableViewCell.reuseIdentifier)
     }
     
     override func generateData() {
@@ -239,6 +249,22 @@ final class WidgetConfigurationViewController: OABaseButtonsViewController, Widg
             cell.button.setContentHuggingPriority(.required, for: .horizontal)
             cell.button.setContentCompressionResistancePriority(.required, for: .horizontal)
             outCell = cell
+        } else if item.cellType == SunDayTimelineTableViewCell.reuseIdentifier {
+            let cell = tableView.dequeueReusableCell(withIdentifier: SunDayTimelineTableViewCell.reuseIdentifier, for: indexPath)
+            if let timelineCell = cell as? SunDayTimelineTableViewCell,
+               let events = item.obj(forKey: SunDayTodaySection.eventsKey) as? SunDayEvents {
+                let twilight = TwilightMode(rawValue: Int32(item.integer(forKey: SunDayTodaySection.twilightKey))) ?? .sunriseSunset
+                timelineCell.configure(events: events, twilight: twilight)
+            }
+            outCell = cell
+        } else if item.cellType == SunDayEventTableViewCell.reuseIdentifier {
+            let cell = tableView.dequeueReusableCell(withIdentifier: SunDayEventTableViewCell.reuseIdentifier, for: indexPath)
+            let phase = (item.obj(forKey: SunDayTodaySection.skyPhaseKey) as? NSNumber).flatMap { SunSkyPhase(rawValue: $0.intValue) }
+            (cell as? SunDayEventTableViewCell)?.configure(title: item.title,
+                                                           value: item.string(forKey: SunDayTodaySection.valueKey),
+                                                           phase: phase,
+                                                           isSelectedTwilight: item.bool(forKey: SunDayTodaySection.selectedKey))
+            outCell = cell
         }
         return outCell
     }
@@ -375,6 +401,7 @@ final class WidgetConfigurationViewController: OABaseButtonsViewController, Widg
                           let result = params.first else { return }
                     widgetConfigurationParams?[result.key] = result.value
                 }
+                parameterViewController = vc
                 showMediumSheetViewController(vc, isLargeAvailable: false)
             }
         } else if item.key == "external_sensor_key" {
@@ -465,6 +492,31 @@ final class WidgetConfigurationViewController: OABaseButtonsViewController, Widg
             .forEach { $0.updateWith(style: rowStyle, appMode: selectedAppMode) }
     }
     
+    private func updateParameterViewController() {
+        guard let parameterViewController, let prefKey = parameterViewController.pref?.key else { return }
+        for section in 0 ..< tableData.sectionCount() {
+            let sectionData = tableData.sectionData(for: section)
+            for row in 0 ..< sectionData.rowCount() {
+                let item = sectionData.getRow(row)
+                if item.key == "value_pref",
+                   (item.obj(forKey: "pref") as? OACommonPreference)?.key == prefKey,
+                   let possibleValues = item.obj(forKey: "possible_values") as? [OATableRowData] {
+                    parameterViewController.updateRows(possibleValues)
+                    return
+                }
+            }
+        }
+    }
+    
+    @objc private func onDayOrTimeZoneChange() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            generateData()
+            tableView.reloadData()
+            updateParameterViewController()
+        }
+    }
+
     @objc private func onSwitchClick(_ sender: Any) -> Bool {
         guard let sw = sender as? UISwitch else {
             return false

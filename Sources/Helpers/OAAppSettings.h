@@ -1010,6 +1010,10 @@ typedef NS_ENUM(NSInteger, EOAWikiDataSourceType)
 
 @end
 
+@interface OACommonTwilightMode : OACommonInteger
+
+@end
+
 @interface OACommonGridFormat : OACommonString
 
 + (instancetype)withKey:(NSString *)key defValue:(NSString *)defValue;
@@ -1458,6 +1462,7 @@ typedef NS_ENUM(NSInteger, EOAWikiDataSourceType)
 - (OACommonWidgetDefaultView *)registerWidgetDefaultViewPreference:(NSString *)key defValue:(int)defValue;
 - (OACommonWidgetDisplayPriority *)registerWidgetDisplayPriorityPreference:(NSString *)key defValue:(int)defValue;
 - (OACommonSunPositionMode *)registerSunPositionModePreference:(NSString *)key defValue:(int)defValue;
+- (OACommonTwilightMode *)registerTwilightModePreference:(NSString *)key defValue:(int)defValue;
 - (EOATemperatureConstant)getTemperatureUnit;
 - (EOATemperatureConstant)getTemperatureUnitForMode:(OAApplicationMode *)mode;
 

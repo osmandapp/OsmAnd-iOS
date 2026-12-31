@@ -160,6 +160,14 @@ final class WidgetParameterViewController: OABaseNavbarViewController {
 
     // MARK: - Additions
 
+    func updateRows(_ rows: [OATableRowData]) {
+        guard tableData.sectionCount() > 0 else { return }
+        let section = tableData.sectionData(for: 0)
+        section.removeAllRows()
+        section.addRows(rows)
+        tableView.reloadData()
+    }
+
     private func stringValue(from value: Any?) -> String {
         if let stringValue = value as? String {
             // If the value is already a String, return it

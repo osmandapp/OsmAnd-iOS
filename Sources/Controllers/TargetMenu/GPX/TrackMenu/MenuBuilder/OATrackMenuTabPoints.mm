@@ -397,12 +397,6 @@
                             : NO);
                 }
 
-                if ([dataToUpdate.allKeys containsObject:@"new_group_color"])
-                {
-                    sectionData.values[@"tint_color"] = [sectionData.values[@"is_hidden"] boolValue]
-                            ? UIColorFromRGB(color_footer_icon_gray) : dataToUpdate[@"new_group_color"];
-                }
-
                 BOOL hasExist = [dataToUpdate.allKeys containsObject:@"exist_group_name_index"];
                 NSInteger existI = [dataToUpdate[@"exist_group_name_index"] integerValue];
                 sectionData.values[@"regenerate_waypoints"] = @(hasExist && existI > 0);

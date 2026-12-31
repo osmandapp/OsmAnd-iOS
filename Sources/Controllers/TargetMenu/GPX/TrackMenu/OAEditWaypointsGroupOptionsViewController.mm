@@ -9,7 +9,6 @@
 #import "OAEditWaypointsGroupOptionsViewController.h"
 #import "OABaseTrackMenuHudViewController.h"
 #import "OAInputTableViewCell.h"
-#import "OAColorsTableViewCell.h"
 #import "OASwitchTableViewCell.h"
 #import "OAValueTableViewCell.h"
 #import "Localization.h"
@@ -20,7 +19,7 @@
 #import "OsmAnd_Maps-Swift.h"
 #import "GeneratedAssetSymbols.h"
 
-@interface OAEditWaypointsGroupOptionsViewController() <UITextFieldDelegate, OAColorsTableViewCellDelegate>
+@interface OAEditWaypointsGroupOptionsViewController() <UITextFieldDelegate>
 
 @end
 
@@ -29,10 +28,6 @@
     EOAEditWaypointsGroupScreen _screenType;
     NSString *_groupName;
     NSString *_newGroupName;
-
-    UIColor *_groupColor;
-    OAFavoriteColor *_selectedColor;
-    NSArray<NSNumber *> *_colors;
 
     OAGPXTableSectionData *_tableData;
     
@@ -43,31 +38,14 @@
 
 - (instancetype)initWithScreenType:(EOAEditWaypointsGroupScreen)screenType
                          groupName:(NSString *)groupName
-                        groupColor:(UIColor *)groupColor
 {
     self = [super init];
     if (self)
     {
         _screenType = screenType;
         _groupName = groupName;
-        _groupColor = groupColor;
-        [self postInit];
     }
     return self;
-}
-
-- (void)postInit
-{
-    if (_groupColor)
-    {
-        _selectedColor = [OADefaultFavorite getFavoriteColor:_groupColor];
-        NSMutableArray<NSNumber *> *tempColors = [NSMutableArray new];
-        for (OAFavoriteColor *favColor in [OADefaultFavorite builtinColors])
-        {
-            [tempColors addObject:@([favColor.color toRGBNumber])];
-        }
-        _colors = tempColors;
-    }
 }
 
 #pragma mark - UIViewController
@@ -88,8 +66,6 @@
     {
         case EOAEditWaypointsGroupRenameScreen:
             return OALocalizedString(@"shared_string_rename");
-        case EOAEditWaypointsGroupColorScreen:
-            return OALocalizedString(@"select_color");
         case EOAEditWaypointsGroupVisibleScreen:
             return OALocalizedString(@"shared_string_show_on_map");
         case EOAEditWaypointsGroupCopyToFavoritesScreen:
@@ -129,24 +105,6 @@
                 kCellDesc: OALocalizedString(@"fav_enter_group_name")
             }]],
             kSectionHeader: _screenType == EOAEditWaypointsGroupRenameScreen ? OALocalizedString(@"shared_string_name") : OALocalizedString(@"favorite_group_name")
-        }];
-    }
-    else if (_screenType == EOAEditWaypointsGroupColorScreen)
-    {
-        _tableData = [OAGPXTableSectionData withData:@{
-            kTableKey: @"section",
-            kTableSubjects: @[[OAGPXTableCellData withData:@{
-                kTableKey: @"color_grid",
-                kCellType: [OAColorsTableViewCell getCellIdentifier],
-                kTableValues: @{
-                    @"int_value": @([_selectedColor.color toRGBNumber]),
-                    @"array_value": _colors
-                },
-                kCellTitle: OALocalizedString(@"shared_string_color"),
-                kCellDesc: _selectedColor.name
-            }]],
-            kSectionHeader: OALocalizedString(@"access_default_color"),
-            kSectionFooter: OALocalizedString(@"default_color_descr")
         }];
     }
     else if (_screenType == EOAEditWaypointsGroupVisibleScreen)
@@ -219,13 +177,7 @@
 
 - (void)updateData:(OAGPXBaseTableData *)tableData
 {
-    if ([tableData.key isEqualToString:@"color_grid"])
-    {
-        tableData.values[@"int_value"] = @([_selectedColor.color toRGBNumber]);
-        tableData.values[@"array_value"] = _colors;
-        [tableData setData:@{ kCellDesc: _selectedColor.name }];
-    }
-    else if ([tableData.key isEqualToString:@"section"])
+    if ([tableData.key isEqualToString:@"section"])
     {
         OAGPXTableSectionData *sectionData = (OAGPXTableSectionData *) tableData;
         for (OAGPXTableCellData *cellData in sectionData.subjects)
@@ -309,34 +261,6 @@
         }
         outCell = cell;
     }
-    else if ([cellData.type isEqualToString:[OAColorsTableViewCell getCellIdentifier]])
-    {
-        NSArray<NSNumber *> *arrayValue = cellData.values[@"array_value"];
-        OAColorsTableViewCell *cell = [self.tableView dequeueReusableCellWithIdentifier:[OAColorsTableViewCell getCellIdentifier]];
-        if (cell == nil)
-        {
-            NSArray *nib = [[NSBundle mainBundle] loadNibNamed:[OAColorsTableViewCell getCellIdentifier]
-                                                         owner:self
-                                                       options:nil];
-            cell = (OAColorsTableViewCell *) nib[0];
-            cell.dataArray = arrayValue;
-            cell.delegate = self;
-            cell.selectionStyle = UITableViewCellSelectionStyleNone;
-            cell.separatorInset = UIEdgeInsetsZero;
-            [cell showLabels:YES];
-        }
-        if (cell)
-        {
-            cell.titleLabel.text = cellData.title;
-            cell.valueLabel.text = cellData.desc;
-            cell.valueLabel.tintColor = [UIColor colorNamed:ACColorNameTextColorSecondary];
-            cell.currentColor = [arrayValue indexOfObject:cellData.values[@"int_value"]];
-
-            [cell.collectionView reloadData];
-            [cell layoutIfNeeded];
-        }
-        outCell = cell;
-    }
     else if ([cellData.type isEqualToString:[OASwitchTableViewCell getCellIdentifier]])
     {
         OASwitchTableViewCell *cell =
@@ -406,13 +330,6 @@
     if ((_screenType == EOAEditWaypointsGroupRenameScreen || _screenType == EOAEditWaypointsGroupCopyToFavoritesScreen) &&
         [[self getCellData:indexPath].type isEqualToString:[OAInputTableViewCell getCellIdentifier]])
         [((OAInputTableViewCell *) cell).inputField becomeFirstResponder];
-    
-    if (_screenType == EOAEditWaypointsGroupColorScreen && [[self getCellData:indexPath].type isEqualToString:[OAColorsTableViewCell getCellIdentifier]])
-    {
-        OAColorsTableViewCell *colorsCell = (OAColorsTableViewCell *)cell;
-        [colorsCell.collectionView reloadData];
-        [colorsCell.collectionView layoutIfNeeded];
-    }
 }
 
 #pragma mark - Additions
@@ -470,12 +387,10 @@
 {
     if (self.delegate)
     {
-        if ([self.delegate respondsToSelector:@selector(updateWaypointsGroup:color:)])
+        if ([self.delegate respondsToSelector:@selector(updateWaypointsGroup:)])
         {
             if (_screenType == EOAEditWaypointsGroupRenameScreen)
-                [self.delegate updateWaypointsGroup:_newGroupName color:nil];
-            else if (_screenType == EOAEditWaypointsGroupColorScreen)
-                [self.delegate updateWaypointsGroup:nil color:_selectedColor.color];
+                [self.delegate updateWaypointsGroup:_newGroupName];
             else if (_screenType == EOAEditWaypointsGroupCopyToFavoritesScreen)
                 [self.delegate copyToFavorites:_newGroupName];
         }
@@ -544,20 +459,6 @@
 {
     NSCharacterSet *illegalFileNameCharacters = [NSCharacterSet characterSetWithCharactersInString:@"/\\?%*|\"<>:;.,"];
     return [fileName rangeOfCharacterFromSet:illegalFileNameCharacters].length != 0;
-}
-
-#pragma mark - OAColorsTableViewCellDelegate
-
-- (void)colorChanged:(NSInteger)tag
-{
-    _selectedColor = [OADefaultFavorite builtinColors][tag];
-    [self changeButtonAvailability:_doneBarButton isEnabled:![_selectedColor.color isEqual:_groupColor]];
-
-    [self updateData:_tableData];
-    [UIView setAnimationsEnabled:NO];
-    [self.tableView reloadRowsAtIndexPaths:@[[NSIndexPath indexPathForRow:0 inSection:0]]
-                          withRowAnimation:UITableViewRowAnimationNone];
-    [UIView setAnimationsEnabled:YES];
 }
 
 @end

@@ -11,7 +11,6 @@
 typedef NS_ENUM(NSUInteger, EOAEditWaypointsGroupScreen)
 {
     EOAEditWaypointsGroupRenameScreen = 0,
-    EOAEditWaypointsGroupColorScreen,
     EOAEditWaypointsGroupVisibleScreen,
     EOAEditWaypointsGroupCopyToFavoritesScreen
 };
@@ -22,7 +21,7 @@ typedef NS_ENUM(NSUInteger, EOAEditWaypointsGroupScreen)
 
 @optional
 
-- (void)updateWaypointsGroup:(NSString *)groupName color:(UIColor *)color;
+- (void)updateWaypointsGroup:(NSString *)groupName;
 - (void)copyToFavorites:(NSString *)groupName;
 
 - (NSDictionary<NSString *, NSArray<OAGpxWptItem *> *> *)getWaypointsData;
@@ -37,8 +36,7 @@ typedef NS_ENUM(NSUInteger, EOAEditWaypointsGroupScreen)
 @interface OAEditWaypointsGroupOptionsViewController : OABaseNavbarViewController
 
 - (instancetype)initWithScreenType:(EOAEditWaypointsGroupScreen)screenType
-                         groupName:(NSString *)groupName
-                        groupColor:(UIColor *)groupColor;
+                         groupName:(NSString *)groupName;
 
 @property (nonatomic, weak) id<OAEditWaypointsGroupOptionsDelegate> delegate;
 

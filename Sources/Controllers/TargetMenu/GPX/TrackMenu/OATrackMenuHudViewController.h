@@ -41,8 +41,7 @@
 - (void)deleteWaypointsGroup:(NSString *)groupName
            selectedWaypoints:(NSArray<OAGpxWptItem *> *)selectedWaypoints;
 - (void)changeWaypointsGroup:(NSString *)groupName
-                newGroupName:(NSString *)newGroupName
-               newGroupColor:(UIColor *)newGroupColor;
+                newGroupName:(NSString *)newGroupName;
 - (void)openConfirmDeleteWaypointsScreen:(NSString *)groupName;
 - (void)openDeleteWaypointsScreen:(OAGPXTableData *)tableData;
 - (void)openNewWaypointScreen;

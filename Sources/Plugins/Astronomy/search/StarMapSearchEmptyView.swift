@@ -112,7 +112,7 @@ final class StarMapSearchEmptyView: UIView {
     }
 
     private func setupView() {
-        backgroundColor = .secondarySystemGroupedBackground
+        backgroundColor = .groupBg
         cornerRadius = Layout.cornerRadius
         
         containerStack.axis = .vertical
@@ -143,17 +143,17 @@ final class StarMapSearchEmptyView: UIView {
         contentStack.translatesAutoresizingMaskIntoConstraints = false
 
         iconView.contentMode = .scaleAspectFit
-        iconView.tintColor = .secondaryLabel
+        iconView.tintColor = .iconColorDefault
         iconView.translatesAutoresizingMaskIntoConstraints = false
 
         titleLabel.font = .preferredFont(forTextStyle: .body)
         titleLabel.adjustsFontForContentSizeCategory = true
-        titleLabel.textColor = .label
+        titleLabel.textColor = .textColorPrimary
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
 
         descriptionLabel.font = .preferredFont(forTextStyle: .subheadline)
         descriptionLabel.adjustsFontForContentSizeCategory = true
-        descriptionLabel.textColor = .secondaryLabel
+        descriptionLabel.textColor = .textColorSecondary
         descriptionLabel.numberOfLines = 0
         descriptionLabel.textAlignment = .center
         descriptionLabel.translatesAutoresizingMaskIntoConstraints = false

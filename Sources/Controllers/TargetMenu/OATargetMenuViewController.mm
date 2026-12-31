@@ -535,7 +535,7 @@
 
 - (NSAttributedString *)getAttributedTypeStr:(NSString *)group color:(nullable UIColor *)color
 {
-    UIColor *iconColor = color ?: UIColor.secondaryLabelColor;
+    UIColor *iconColor = color ?: [UIColor colorNamed:ACColorNameIconColorDefault];
     
     NSMutableAttributedString *string = [[NSMutableAttributedString alloc] init];
     UIFont *font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];

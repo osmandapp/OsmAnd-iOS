@@ -70,6 +70,7 @@
 {
     [super viewDidLoad];
     
+    self.tableView.separatorColor = UIColor.separatorColor;
     self.tableView.editing = YES;
     self.tableView.allowsMultipleSelectionDuringEditing = YES;
     [self.tableView registerClass:OATableViewCustomHeaderView.class forHeaderFooterViewReuseIdentifier:[OATableViewCustomHeaderView getCellIdentifier]];

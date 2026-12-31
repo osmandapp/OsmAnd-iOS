@@ -638,7 +638,7 @@
         {
             cell.titleLabel.text = item[@"title"];
             cell.leftIconView.image = [UIImage templateImageNamed:item[@"image"]];
-            cell.leftIconView.tintColor = _layerEnabled ? [UIColor colorNamed:ACColorNameIconColorSelected] : UIColor.tertiaryLabelColor;
+            cell.leftIconView.tintColor = [UIColor colorNamed:_layerEnabled ? ACColorNameIconColorSelected : ACColorNameIconColorDisabled];
 
             [cell.switchView removeTarget:self action:NULL forControlEvents:UIControlEventValueChanged];
             [cell.switchView setOn:_layerEnabled];
@@ -655,7 +655,7 @@
             cell = (OATextLineViewCell *)[nib objectAtIndex:0];
             cell.selectionStyle = UITableViewCellSelectionStyleNone;
             cell.textView.textAlignment = NSTextAlignmentCenter;
-            cell.textView.textColor = UIColor.secondaryLabelColor;
+            cell.textView.textColor = [UIColor colorNamed:ACColorNameTextColorSecondary];
             cell.backgroundColor = UIColor.clearColor;
         }
         if (cell)
@@ -691,9 +691,9 @@
                 else
                     cell.accessoryType = UITableViewCellAccessoryNone;
             }
-            cell.accessoryView.tintColor = isUnitsCell ? UIColor.secondaryLabelColor: [UIColor colorNamed:ACColorNameIconColorActive];
+            cell.accessoryView.tintColor = [UIColor colorNamed:isUnitsCell ? ACColorNameIconColorDefault : ACColorNameIconColorActive];
             cell.leftIconView.image = [UIImage templateImageNamed:item[@"image"]];
-            cell.leftIconView.tintColor = isSelected ? [UIColor colorNamed:ACColorNameIconColorSelected] : UIColor.tertiaryLabelColor;
+            cell.leftIconView.tintColor = [UIColor colorNamed:isSelected ? ACColorNameIconColorSelected : ACColorNameIconColorDisabled];
             [cell leftIconVisibility:!isUnitsCell];
         }
         return cell;
@@ -706,7 +706,7 @@
             NSArray *nib = [[NSBundle mainBundle] loadNibNamed:[OATitleSliderTableViewCell getCellIdentifier] owner:self options:nil];
             cell = (OATitleSliderTableViewCell *)[nib objectAtIndex:0];
             cell.selectionStyle = UITableViewCellSelectionStyleNone;
-            cell.valueLabel.textColor = UIColor.secondaryLabelColor;
+            cell.valueLabel.textColor = [UIColor colorNamed:ACColorNameTextColorSecondary];
         }
         if (cell)
         {
@@ -729,9 +729,9 @@
             NSArray *nib = [[NSBundle mainBundle] loadNibNamed:[OADividerCell getCellIdentifier] owner:self options:nil];
             cell = (OADividerCell *)[nib objectAtIndex:0];
             cell.selectionStyle = UITableViewCellSelectionStyleNone;
-            cell.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
+            cell.backgroundColor = [UIColor colorNamed:ACColorNameGroupBg];
         }
-        cell.dividerColor = [SeparatorAppearance color];
+        cell.dividerColor = [SeparatorAppearance mapOverlaySeparatorColor];
         CGFloat leftInset = [item[@"inset"] floatValue];
         cell.dividerInsets = UIEdgeInsetsMake(0., leftInset, 0., 0.);
         cell.dividerHight = _dividerHeight;

@@ -235,10 +235,10 @@ static const NSInteger _buttonsCount = 4;
     self.buttonShadow.hidden = YES;
 
     _horizontalRouteLine = [CALayer layer];
-    _horizontalRouteLine.backgroundColor = [[SeparatorAppearance color] CGColor];
+    _horizontalRouteLine.backgroundColor = [[SeparatorAppearance mapOverlaySeparatorColor] CGColor];
     [_backViewRoute.layer addSublayer:_horizontalRouteLine];
 
-    _nearbyLabel.textColor = UIColor.labelColor;
+    _nearbyLabel.textColor = [UIColor colorNamed:ACColorNameTextColorPrimary];
     _descriptionLabel.font = [UIFont scaledSystemFontOfSize:13. weight:UIFontWeightMedium];
     _buttonShadow.titleLabel.font = [UIFont scaledSystemFontOfSize:18.];
     _buttonRoute.titleLabel.font = [UIFont scaledSystemFontOfSize:13. weight:UIFontWeightSemibold];
@@ -258,7 +258,7 @@ static const NSInteger _buttonsCount = 4;
     
     if ([self.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previousTraitCollection])
     {
-        _horizontalRouteLine.backgroundColor = [[SeparatorAppearance color] CGColor];
+        _horizontalRouteLine.backgroundColor = [[SeparatorAppearance mapOverlaySeparatorColor] CGColor];
         [self setupControlButton:self.controlButtonLeft];
         [self setupControlButton:self.controlButtonRight];
         [self setupControlButton:self.controlButtonDownload];
@@ -954,11 +954,11 @@ static const NSInteger _buttonsCount = 4;
     
     if (_targetPoint.type == OATargetImpassableRoadSelection)
     {
-        self.topView.backgroundColor = UIColor.systemGroupedBackgroundColor;
+        self.topView.backgroundColor = [UIColor colorNamed:ACColorNameViewBg];
     }
     else
     {
-        self.topView.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
+        self.topView.backgroundColor = [UIColor colorNamed:ACColorNameGroupBg];
         //if (![self.gestureRecognizers containsObject:_panGesture])
         //    [self addGestureRecognizer:_panGesture];
     }
@@ -1451,7 +1451,7 @@ static const NSInteger _buttonsCount = 4;
     if (self.customController && ![self.customController hasContent])
         _bottomOverscrollView.backgroundColor = self.customController.contentView.backgroundColor;
     else
-        _bottomOverscrollView.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
+        _bottomOverscrollView.backgroundColor = [UIColor colorNamed:ACColorNameGroupBg];
 
     self.frame = CGRectMake(0, 0, width, DeviceScreenHeight);
     self.contentInset = UIEdgeInsetsMake(0, 0, self.customController ? self.customController.keyboardSize.height : 0, 0);
@@ -1849,7 +1849,7 @@ static const NSInteger _buttonsCount = 4;
         {
             [_coordinateLabel setAttributedText:attributedTypeStr];
             if (_targetPoint.type != OATargetRouteDetails)
-                [_coordinateLabel setTextColor:UIColor.secondaryLabelColor];
+                [_coordinateLabel setTextColor:[UIColor colorNamed:ACColorNameTextColorSecondary]];
             return;
         }
         else
@@ -1883,7 +1883,7 @@ static const NSInteger _buttonsCount = 4;
             }
             self.addressStr = [attributedStr string];
             _coordinateLabel.attributedText = attributedStr;
-            _coordinateLabel.textColor = UIColor.secondaryLabelColor;
+            _coordinateLabel.textColor = [UIColor colorNamed:ACColorNameTextColorSecondary];
             [self setNeedsLayout];
             return;
         }
@@ -1896,7 +1896,7 @@ static const NSInteger _buttonsCount = 4;
     }
         
     [_coordinateLabel setText:self.addressStr];
-    [_coordinateLabel setTextColor:UIColor.secondaryLabelColor];
+    [_coordinateLabel setTextColor:[UIColor colorNamed:ACColorNameTextColorSecondary]];
 }
 
 - (void) updateDescriptionLabel
@@ -2055,7 +2055,7 @@ static const NSInteger _buttonsCount = 4;
     _customController = customController;
     self.customController.delegate = self;
     self.customController.navController = self.navController;
-    [self.customController setContentBackgroundColor:UIColor.secondarySystemGroupedBackgroundColor];
+    [self.customController setContentBackgroundColor:[UIColor colorNamed:ACColorNameGroupBg]];
     self.customController.location = self.targetPoint.location;
     
     self.customController.view.frame = self.frame;

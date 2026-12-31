@@ -72,7 +72,7 @@
 - (void)viewDidLoad
 {
     [super viewDidLoad];
-    self.tableView.separatorColor = [SeparatorAppearance color];
+    self.tableView.separatorColor = [SeparatorAppearance mapOverlaySeparatorColor];
     _avoidRoads = [OAAvoidSpecificRoads instance];
     [_avoidRoads addListener:self];
     

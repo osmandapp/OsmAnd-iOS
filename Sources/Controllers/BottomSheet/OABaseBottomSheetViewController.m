@@ -81,6 +81,8 @@ typedef NS_ENUM(NSInteger, EOAScrollableMenuState)
 
 - (void)viewDidLoad {
     [super viewDidLoad];
+    if (@available(iOS 17.0, *))
+        self.bottomSheetView.traitOverrides.userInterfaceLevel = UIUserInterfaceLevelElevated;
     self.tableView.separatorColor = [SeparatorAppearance color];
     _panGesture = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(onDragged:)];
     _panGesture.maximumNumberOfTouches = 1;

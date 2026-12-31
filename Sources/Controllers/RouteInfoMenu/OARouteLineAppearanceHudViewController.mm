@@ -885,10 +885,10 @@ static NSArray<OARouteWidthMode *> * WIDTH_MODES = @[OARouteWidthMode.THIN, OARo
     if (!isAvailable)
         [OAPluginPopupViewController askForPlugin:kInAppId_Addon_Advanced_Widgets];
     self.applyButton.userInteractionEnabled = isAvailable;
-    [self.applyButton setTitleColor:isAvailable ? [UIColor colorNamed:ACColorNameIconColorActive] : UIColor.secondaryLabelColor
+    [self.applyButton setTitleColor:[UIColor colorNamed:isAvailable ? ACColorNameIconColorActive : ACColorNameTextColorSecondary]
                            forState:UIControlStateNormal];
     self.applyNavBarButton.userInteractionEnabled = isAvailable;
-    [self.applyNavBarButton setTitleColor:isAvailable ? [UIColor colorNamed:ACColorNameIconColorActive] : UIColor.secondaryLabelColor
+    [self.applyNavBarButton setTitleColor:[UIColor colorNamed:isAvailable ? ACColorNameIconColorActive : ACColorNameTextColorSecondary]
                            forState:UIControlStateNormal];
 }
 
@@ -1488,8 +1488,8 @@ static NSArray<OARouteWidthMode *> * WIDTH_MODES = @[OARouteWidthMode.THIN, OARo
     if ([cellData.type isEqualToString:OADividerCell.reuseIdentifier])
     {
         OADividerCell *cell = [self.tableView dequeueReusableCellWithIdentifier:OADividerCell.reuseIdentifier];
-        cell.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
-        cell.dividerColor = UIColor.separatorColor;
+        cell.backgroundColor = [UIColor colorNamed:ACColorNameGroupBg];
+        cell.dividerColor = [UIColor colorNamed:ACColorNameCustomSeparator];
         cell.dividerInsets = UIEdgeInsetsZero;
         cell.separatorInset = UIEdgeInsetsMake(0., self.tableView.frame.size.width, 0., 0.);
         cell.dividerHight = 0.;
@@ -1516,8 +1516,8 @@ static NSArray<OARouteWidthMode *> * WIDTH_MODES = @[OARouteWidthMode.THIN, OARo
             _colorValuesCell.selectionStyle = UITableViewCellSelectionStyleNone;
             _colorValuesCell.separatorInset = UIEdgeInsetsMake(0., DeviceScreenWidth, 0., 0.);
             _colorValuesCell.collectionView.contentInset = UIEdgeInsetsMake(0., 8. , 0., 20.);
-            _colorValuesCell.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
-            _colorValuesCell.collectionView.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
+            _colorValuesCell.backgroundColor = [UIColor colorNamed:ACColorNameGroupBg];
+            _colorValuesCell.collectionView.backgroundColor = [UIColor colorNamed:ACColorNameGroupBg];
             _colorValuesCell.collectionView.cellIndex = indexPath;
             _colorValuesCell.collectionView.state = _scrollCellsState;
             _colorValuesCell.collectionView.foldersDelegate = self;
@@ -1536,7 +1536,7 @@ static NSArray<OARouteWidthMode *> * WIDTH_MODES = @[OARouteWidthMode.THIN, OARo
         OATextLineViewCell *cell = [self.tableView dequeueReusableCellWithIdentifier:OATextLineViewCell.reuseIdentifier];
         cell.selectionStyle = UITableViewCellSelectionStyleNone;
         cell.separatorInset = UIEdgeInsetsMake(0., self.tableView.frame.size.width, 0., 0.);
-        cell.textView.textColor = UIColor.secondaryLabelColor;
+        cell.textView.textColor = [UIColor colorNamed:ACColorNameTextColorSecondary];
         [cell makeSmallMargins:indexPath.row != [self tableView:tableView numberOfRowsInSection:indexPath.section] - 1];
         cell.textView.text = cellData.title;
         cell.textView.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
@@ -1551,7 +1551,7 @@ static NSArray<OARouteWidthMode *> * WIDTH_MODES = @[OARouteWidthMode.THIN, OARo
             cell = [self.tableView dequeueReusableCellWithIdentifier:OASegmentedControlCell.reuseIdentifier];
             cell.selectionStyle = UITableViewCellSelectionStyleNone;
             cell.separatorInset = UIEdgeInsetsMake(0., self.tableView.frame.size.width, 0., 0.);
-            cell.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
+            cell.backgroundColor = [UIColor colorNamed:ACColorNameGroupBg];
             cell.segmentedControl.backgroundColor = [[UIColor colorNamed:ACColorNameIconColorActive] colorWithAlphaComponent:.1];
             [cell changeHeight:YES];
             UIFont *font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
@@ -1694,7 +1694,7 @@ static NSArray<OARouteWidthMode *> * WIDTH_MODES = @[OARouteWidthMode.THIN, OARo
         cell.selectionStyle = isPaletteName ? UITableViewCellSelectionStyleNone : UITableViewCellSelectionStyleDefault;
         cell.separatorInset = UIEdgeInsetsMake(0., isPaletteName ? 0. : self.tableView.frame.size.width, 0., 0.);
         cell.titleLabel.text = cellData.title;
-        cell.titleLabel.textColor = cellData.tintColor ?: UIColor.labelColor;
+        cell.titleLabel.textColor = cellData.tintColor ?: [UIColor colorNamed:ACColorNameTextColorPrimary];
         cell.titleLabel.font = [UIFont preferredFontForTextStyle:isPaletteName ? UIFontTextStyleFootnote : UIFontTextStyleBody];
         return cell;
     }
@@ -1710,7 +1710,7 @@ static NSArray<OARouteWidthMode *> * WIDTH_MODES = @[OARouteWidthMode.THIN, OARo
         [GpxUIHelper setupGradientChartWithChart:cell.chartView
                              useGesturesAndScale:NO
                                   xAxisGridColor:[UIColor colorNamed:ACColorNameChartAxisGridLine]
-                                     labelsColor:UIColor.secondaryLabelColor];
+                                     labelsColor:[UIColor colorNamed:ACColorNameTextColorSecondary]];
 
         OASColorPalette *colorPalette = [_selectedPaletteColorItem getColorPalette];
         if (!colorPalette)
@@ -1780,7 +1780,7 @@ static NSArray<OARouteWidthMode *> * WIDTH_MODES = @[OARouteWidthMode.THIN, OARo
     UIFont *textFont = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
     NSMutableAttributedString *textStr = [[NSMutableAttributedString alloc] initWithString:footer attributes:@{
             NSFontAttributeName: textFont,
-            NSForegroundColorAttributeName: UIColor.secondaryLabelColor
+            NSForegroundColorAttributeName: [UIColor colorNamed:ACColorNameTextColorSecondary]
     }];
     vw.label.attributedText = textStr;
     return vw;

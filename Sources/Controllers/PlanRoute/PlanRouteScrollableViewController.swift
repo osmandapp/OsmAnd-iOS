@@ -559,7 +559,15 @@ final class PlanRouteScrollableViewController: OABaseScrollableHudViewController
 
     private func setupSheet() {
         sheetView.accessibilityIdentifier = UITestAccessibilityIdentifier.PlanRoute.sheet
-        sheetView.backgroundColor = .systemGroupedBackground
+        if #available(iOS 17.0, *) {
+            sheetView.traitOverrides.userInterfaceLevel = .elevated
+            sheetView.backgroundColor = .systemGroupedBackground
+        } else {
+            sheetView.backgroundColor = UIColor { traits in
+                let elevatedTraits = UITraitCollection(traitsFrom: [traits, UITraitCollection(userInterfaceLevel: .elevated)])
+                return .systemGroupedBackground.resolvedColor(with: elevatedTraits)
+            }
+        }
         sheetView.layer.cornerRadius = Self.sheetCornerRadius
         sheetView.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
         sheetView.clipsToBounds = true
@@ -883,7 +891,7 @@ final class PlanRouteScrollableViewController: OABaseScrollableHudViewController
     private func updateCrosshairImage() {
         let nightMode = OAAppSettings.sharedManager().isAppMapNightMode
         crosshairView.image = .mapRulerCenter
-        crosshairView.tintColor = nightMode ? .label.dark : .label.light
+        crosshairView.tintColor = nightMode ? .iconColorBlack.dark : .iconColorBlack.light
         crosshairView.isAccessibilityElement = false
     }
 
@@ -1046,7 +1054,7 @@ final class PlanRouteScrollableViewController: OABaseScrollableHudViewController
         settingsVC.onContinueEditing = { [weak self] in
             self?.setState(.initial, animated: true)
         }
-        let nav = UINavigationController(rootViewController: settingsVC)
+        let nav = GroupedSheetNavigationController(rootViewController: settingsVC)
         nav.modalPresentationStyle = .pageSheet
         if let sheet = nav.sheetPresentationController {
             sheet.detents = [.medium(), .large()]
@@ -1348,6 +1356,9 @@ final class PlanRouteScrollableViewController: OABaseScrollableHudViewController
         currentTabViewController?.removeFromParent()
 
         addChild(newController)
+        if #unavailable(iOS 17.0) {
+            setOverrideTraitCollection(UITraitCollection(userInterfaceLevel: .elevated), forChild: newController)
+        }
         newController.view.translatesAutoresizingMaskIntoConstraints = false
         tabContainerView.addSubview(newController.view)
         NSLayoutConstraint.activate([

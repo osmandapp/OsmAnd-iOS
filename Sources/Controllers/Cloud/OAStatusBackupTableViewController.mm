@@ -353,7 +353,7 @@
             : _tableType == EOARecentChangesLocal ? EOABackupSyncOperationUpload : EOABackupSyncOperationDownload;
             OATableRowData *rowData = [self rowFromKey:it.key
                                               mainTint:it.deleted ? [UIColor colorNamed:ACColorNameIconColorActive] : UIColor.tertiaryLabelColor
-                                    secondaryColor:it.deleted ? [UIColor colorNamed:ACColorNameIconColorDisruptive] : [UIColor colorNamed:ACColorNameIconColorActive]
+                                    secondaryColor:[UIColor colorNamed:it.deleted ? ACColorNameIconColorDisruptive : ACColorNameIconColorActive]
                                              operation:operation
                                              localFile:it.localFile
                                             remoteFile:it.remoteFile];

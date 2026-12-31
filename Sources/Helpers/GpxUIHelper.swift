@@ -332,7 +332,7 @@ class GpxUIHelper: NSObject {
                 }
                 
                 if let xAxisString, !xAxisString.isEmpty {
-                    res.append(NSAttributedString(string: (res.length > 0 ? ", " : "") + xAxisString, attributes: [.foregroundColor: UIColor.label]))
+                    res.append(NSAttributedString(string: (res.length > 0 ? ", " : "") + xAxisString, attributes: [.foregroundColor: UIColor.textColorPrimary]))
                 }
             }
             
@@ -605,7 +605,7 @@ class GpxUIHelper: NSObject {
                                 topOffset: topOffset,
                                 bottomOffset: bottomOffset,
                                 xAxisGridColor: axisGridColor,
-                                labelsColor: UIColor.secondaryLabel,
+                                labelsColor: UIColor.textColorSecondary,
                                 yAxisGridColor: axisGridColor,
                                 useGesturesAndScale: useGesturesAndScale)
     }
@@ -664,7 +664,7 @@ class GpxUIHelper: NSObject {
 
         let barDataSet = LineChartDataSet(entries: entries, label: "")
         barDataSet.colors = colors
-        barDataSet.highlightColor = .secondaryLabel
+        barDataSet.highlightColor = .textColorSecondary
         barDataSet.fillAlpha = 1.0
         barDataSet.drawFilledEnabled = true
     

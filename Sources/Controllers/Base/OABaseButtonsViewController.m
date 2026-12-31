@@ -66,7 +66,10 @@
     [super traitCollectionDidChange:previousTraitCollection];
     
     if ([self.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previousTraitCollection] && _isBottomBackgroundViewBlurred)
-        [self.bottomBackgroundView addBlurEffect:[ThemeManager shared].isLightTheme cornerRadius:0. padding:0.];
+        [self.bottomBackgroundView addBlurEffect:[ThemeManager shared].isLightTheme
+                                    cornerRadius:0.
+                                         padding:0.
+                         fallbackBackgroundColor:UIColor.tertiarySystemGroupedBackgroundColor];
 }
 
 #pragma mark - Base setup UI
@@ -86,7 +89,10 @@
     {
         if (!_isBottomBackgroundViewBlurred)
         {
-            [self.bottomBackgroundView addBlurEffect:[ThemeManager shared].isLightTheme cornerRadius:0. padding:0.];
+            [self.bottomBackgroundView addBlurEffect:[ThemeManager shared].isLightTheme
+                                        cornerRadius:0.
+                                             padding:0.
+                             fallbackBackgroundColor:UIColor.tertiarySystemGroupedBackgroundColor];
             _isBottomBackgroundViewBlurred = YES;
         }
     }

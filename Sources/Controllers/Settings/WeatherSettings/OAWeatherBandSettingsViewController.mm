@@ -57,6 +57,7 @@
 {
     [super viewDidLoad];
 
+    self.tableView.separatorColor = SeparatorAppearance.elevatedTableSeparatorColor;
     [self.tableView registerClass:OATableViewCustomFooterView.class
         forHeaderFooterViewReuseIdentifier:[OATableViewCustomFooterView getCellIdentifier]];
 }

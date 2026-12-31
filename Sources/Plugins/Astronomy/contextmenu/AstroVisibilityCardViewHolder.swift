@@ -14,7 +14,7 @@ enum AstroVisibilityCardViewHolder {
                          onCursorTimeChanged: @escaping (Int64) -> Void) -> UIView {
         let card = UIView()
         card.translatesAutoresizingMaskIntoConstraints = false
-        card.backgroundColor = .secondarySystemGroupedBackground
+        card.backgroundColor = .groupBg
         card.layer.cornerRadius = 26
         card.layer.masksToBounds = true
 
@@ -42,7 +42,7 @@ enum AstroVisibilityCardViewHolder {
         title.text = item.titleText
         title.font = UIFontMetrics(forTextStyle: .headline).scaledFont(for: .systemFont(ofSize: 17, weight: .semibold))
         title.adjustsFontForContentSizeCategory = true
-        title.textColor = .secondaryLabel
+        title.textColor = .textColorSecondary
         title.numberOfLines = 0
         header.addArrangedSubview(title)
         
@@ -114,11 +114,11 @@ enum AstroVisibilityCardViewHolder {
             location.text = item.timeZoneText.isEmpty
                 ? item.locationText
                 : "\(item.locationText) · \(item.timeZoneText)"
-            location.textColor = .secondaryLabel
+            location.textColor = .textColorSecondary
             location.font = .preferredFont(forTextStyle: .footnote)
             location.numberOfLines = 0
             let iconView = UIImageView(image: UIImage(systemName: "location.fill"))
-            iconView.tintColor = .secondaryLabel
+            iconView.tintColor = .textColorSecondary
             iconView.contentMode = .scaleAspectFit
             let row = UIStackView(arrangedSubviews: [iconView, location])
             row.axis = .horizontal
@@ -162,7 +162,7 @@ enum AstroVisibilityCardViewHolder {
         symbolLabel.font = .preferredFont(forTextStyle: .footnote)
         let titleLabel = UILabel()
         titleLabel.text = title
-        titleLabel.textColor = .secondaryLabel
+        titleLabel.textColor = .textColorSecondary
         titleLabel.font = .preferredFont(forTextStyle: .footnote)
         titleLabel.adjustsFontSizeToFitWidth = true
         titleLabel.minimumScaleFactor = 0.7
@@ -175,7 +175,7 @@ enum AstroVisibilityCardViewHolder {
 
     private static func makeDivider() -> UIView {
         let divider = UIView()
-        divider.backgroundColor = .opaqueSeparator
+        divider.backgroundColor = .customSeparatorSolid
         divider.widthAnchor.constraint(equalToConstant: 1).isActive = true
         let wrapper = UIView()
         wrapper.translatesAutoresizingMaskIntoConstraints = false

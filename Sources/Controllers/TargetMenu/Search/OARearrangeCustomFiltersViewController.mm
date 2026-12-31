@@ -123,6 +123,7 @@
 {
     [super viewDidLoad];
 
+    self.tableView.separatorColor = UIColor.separatorColor;
     self.tableView.editing = YES;
     self.tableView.allowsSelectionDuringEditing = YES;
     [self.navigationController.interactivePopGestureRecognizer addTarget:self

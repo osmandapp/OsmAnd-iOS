@@ -41,6 +41,7 @@ final class VehicleMetricsTripRecordingCommandsViewController: OABaseNavbarViewC
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        tableView.separatorColor = SeparatorAppearance.elevatedTableSeparatorColor
         navigationController?.isToolbarHidden = false
         navigationController?.presentationController?.delegate = self
         tableView.allowsMultipleSelectionDuringEditing = true

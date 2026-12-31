@@ -93,7 +93,7 @@
     else
     {
         blurView = [[UIView alloc] init];
-        UIColor *color = UIColor.tertiarySystemGroupedBackgroundColor;
+        UIColor *color = [UIColor colorNamed:ACColorNameGroupBgColorSecondary];
         blurView.backgroundColor = light ? color.light : color.dark;
     }
     blurView.tag = kBlurBackgroundTag;

@@ -711,6 +711,7 @@ extension PlanRouteAnalyzeViewController: UITableViewDataSource {
         bindChartDelegate(chart)
 
         let recalcSeparator = SeparatorView()
+        recalcSeparator.backgroundColor = .separator
         recalcSeparator.translatesAutoresizingMaskIntoConstraints = false
 
         let recalcBtn = UIButton(type: .system)
@@ -832,6 +833,7 @@ extension PlanRouteAnalyzeViewController: UITableViewDataSource {
         topRow.translatesAutoresizingMaskIntoConstraints = false
 
         let hDivider = SeparatorView()
+        hDivider.backgroundColor = .separator
         hDivider.translatesAutoresizingMaskIntoConstraints = false
 
         let bottomRow = makeGridRow(items: Array(items[3...5]))
@@ -881,6 +883,7 @@ extension PlanRouteAnalyzeViewController: UITableViewDataSource {
         wrapper.translatesAutoresizingMaskIntoConstraints = false
 
         let line = VerticalSeparatorView()
+        line.backgroundColor = .separator
         line.translatesAutoresizingMaskIntoConstraints = false
         wrapper.addSubview(line)
         NSLayoutConstraint.activate([
@@ -903,7 +906,7 @@ extension PlanRouteAnalyzeViewController: UITableViewDataSource {
         let nameLabel = UILabel()
         nameLabel.text = item.label
         nameLabel.font = .preferredFont(forTextStyle: .caption2)
-        nameLabel.textColor = .secondaryLabel
+        nameLabel.textColor = .textColorSecondary
 
         let stack = UIStackView(arrangedSubviews: [valueLabel, nameLabel])
         stack.axis = .vertical
@@ -943,7 +946,7 @@ extension PlanRouteAnalyzeViewController: UITableViewDataSource {
         rightAxis.axisLineColor = .chartAxisGridLine
         rightAxis.drawGridLinesEnabled = true
         rightAxis.gridColor = .chartAxisGridLine
-        rightAxis.labelTextColor = .secondaryLabel
+        rightAxis.labelTextColor = .textColorSecondary
         bindChartDelegate(barChart)
 
         let legendView = isExpanded ? makeExpandedRoadAttrLegend(stat: stat, chart: barChart) : makeCompactRoadAttrLegend(stat: stat, chart: barChart)
@@ -1063,8 +1066,8 @@ extension PlanRouteAnalyzeViewController: UITableViewDataSource {
         let dot = UIView()
         dot.backgroundColor = item.color
         dot.layer.cornerRadius = Self.compactLegendMarkerSize / 2
-        dot.layer.borderColor = UIColor.opaqueSeparator.resolvedColor(with: traitCollection).cgColor
-        let contrastRatio = contrastRatio(foreground: item.color, background: .secondarySystemGroupedBackground)
+        dot.layer.borderColor = UIColor.customSeparatorSolid.resolvedColor(with: traitCollection).cgColor
+        let contrastRatio = contrastRatio(foreground: item.color, background: .groupBg)
         dot.layer.borderWidth = contrastRatio < Self.compactLegendMinimumContrastRatio
             ? Self.compactLegendBorderWidth
             : 0
@@ -1075,7 +1078,7 @@ extension PlanRouteAnalyzeViewController: UITableViewDataSource {
         let label = UILabel()
         label.text = item.title
         label.font = .preferredFont(forTextStyle: .footnote)
-        label.textColor = .label
+        label.textColor = .textColorPrimary
         label.numberOfLines = 1
 
         if let chart {
@@ -1099,6 +1102,7 @@ extension PlanRouteAnalyzeViewController: UITableViewDataSource {
             icon: .icCustomDesert,
             iconTint: .secondaryLabel,
             actionTitle: localizedString("get_elevation_data"),
+            separatorColor: .separator,
             isSpinner: false,
             containerStyle: .card,
             action: { [weak self] in
@@ -1116,6 +1120,7 @@ extension PlanRouteAnalyzeViewController: UITableViewDataSource {
             icon: nil,
             iconTint: .clear,
             actionTitle: localizedString("shared_string_cancel"),
+            separatorColor: .separator,
             isSpinner: true,
             containerStyle: .card,
             action: { [weak self] in self?.dataSource?.cancelElevationCalculation() }

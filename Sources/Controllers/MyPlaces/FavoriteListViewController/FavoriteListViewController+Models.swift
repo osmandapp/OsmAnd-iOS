@@ -128,7 +128,7 @@ struct FavoriteFolderRow: Hashable, FavoriteSortableFolder {
     }
 
     var iconColor: UIColor {
-        isVisible ? (group?.color ?? .iconColorSelected) : .secondaryLabel
+        isVisible ? (group?.color ?? .iconColorSelected) : .iconColorSecondary
     }
 
     var titleColor: UIColor {

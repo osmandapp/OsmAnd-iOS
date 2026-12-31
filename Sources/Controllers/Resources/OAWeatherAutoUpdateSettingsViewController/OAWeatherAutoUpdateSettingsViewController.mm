@@ -13,6 +13,7 @@
 #import "OASizes.h"
 #import "OAColors.h"
 #import "Localization.h"
+#import "OsmAnd_Maps-Swift.h"
 
 @interface OAWeatherAutoUpdateSettingsViewController () <UIViewControllerTransitioningDelegate>
 
@@ -44,6 +45,12 @@
 }
 
 #pragma mark - Base UI
+
+- (void)viewDidLoad
+{
+    [super viewDidLoad];
+    self.tableView.separatorColor = SeparatorAppearance.elevatedTableSeparatorColor;
+}
 
 - (BOOL)hideFirstHeader
 {

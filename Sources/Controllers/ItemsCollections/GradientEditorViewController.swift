@@ -174,7 +174,7 @@ final class GradientEditorViewController: OABaseNavbarViewController {
             cell.heightConstraint.constant = 80
             cell.chartView.extraTopOffset = 20
             cell.chartView.extraBottomOffset = 24
-            GpxUIHelper.setupGradientChart(chart: cell.chartView, useGesturesAndScale: false, xAxisGridColor: .chartAxisGridLine, labelsColor: .secondaryLabel)
+            GpxUIHelper.setupGradientChart(chart: cell.chartView, useGesturesAndScale: false, xAxisGridColor: .chartAxisGridLine, labelsColor: .textColorSecondary)
             cell.chartView.data = GpxUIHelper.buildGradientChart(chart: cell.chartView, colorPalette: previewColorPalette(), valueFormatter: GradientFormatter.getAxisFormatter(fileType: fileType, analysis: nil))
             cell.chartView.highlightXAxis(value: selectedPoint.map { Double($0.value) }, backgroundColor: .iconColorActive, textColor: .white)
             cell.chartView.notifyDataSetChanged()

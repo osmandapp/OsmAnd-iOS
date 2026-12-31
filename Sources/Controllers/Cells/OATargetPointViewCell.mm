@@ -107,7 +107,7 @@
         return;
     }
 
-    self.descriptionView.textColor = UIColor.secondaryLabelColor;
+    self.descriptionView.textColor = [UIColor colorNamed:ACColorNameTextColorSecondary];
 
     if (targetPoint.ctrlAttrTypeStr)
     {

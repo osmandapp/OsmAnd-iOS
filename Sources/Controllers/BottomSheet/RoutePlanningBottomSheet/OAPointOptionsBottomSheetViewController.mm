@@ -50,6 +50,8 @@
     self.tableView.delegate = self;
     self.tableView.dataSource = self;
     self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
+    self.headerDividerView.backgroundColor = UIColor.separatorColor;
+    self.buttonsSectionDividerView.backgroundColor = UIColor.separatorColor;
     self.tableView.sectionHeaderHeight = 16.;
     self.tableView.accessibilityIdentifier = [UITestAccessibilityIdentifier planRoutePointAction:@"menu"];
     [self.rightButton removeFromSuperview];
@@ -329,6 +331,7 @@
             NSArray *nib = [[NSBundle mainBundle] loadNibNamed:[OATitleIconRoundCell getCellIdentifier] owner:self options:nil];
             cell = (OATitleIconRoundCell *)[nib objectAtIndex:0];
             cell.backgroundColor = UIColor.clearColor;
+            cell.separatorView.backgroundColor = SeparatorAppearance.elevatedTableSeparatorColor;
         }
         if (cell)
         {
@@ -366,6 +369,7 @@
             NSArray *nib = [[NSBundle mainBundle] loadNibNamed:[OATitleDescriptionIconRoundCell getCellIdentifier] owner:self options:nil];
             cell = (OATitleDescriptionIconRoundCell *)[nib objectAtIndex:0];
             cell.backgroundColor = UIColor.clearColor;
+            cell.separatorView.backgroundColor = SeparatorAppearance.elevatedTableSeparatorColor;
         }
         if (cell)
         {

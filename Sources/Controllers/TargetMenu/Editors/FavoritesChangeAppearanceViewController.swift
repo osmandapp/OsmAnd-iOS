@@ -198,7 +198,7 @@ final class FavoritesChangeAppearanceViewController: OABaseNavbarViewController 
         iconHandler.delegate = self
         iconHandler.hostVC = self
         iconHandler.customTitle = localizedString("profile_icon")
-        iconHandler.regularIconColor = .secondaryLabel
+        iconHandler.regularIconColor = .iconColorSecondary
         iconHandler.setSpacing(spacing: 9)
         iconHandler.setIconName(appearance.iconName ?? "")
         shapeHandler.delegate = self

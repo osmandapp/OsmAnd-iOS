@@ -64,6 +64,7 @@ final class RouteSettingsViewController: UIViewController {
     private func setupTableView() {
         view.backgroundColor = .systemGroupedBackground
         tableView.backgroundColor = .systemGroupedBackground
+        tableView.separatorColor = SeparatorAppearance.elevatedTableSeparatorColor
         tableView.dataSource = self
         tableView.delegate = self
         tableView.rowHeight = UITableView.automaticDimension
@@ -308,6 +309,7 @@ private final class PlanRouteShowAlongSettingsViewController: UIViewController {
     private func setupTableView() {
         view.backgroundColor = .systemGroupedBackground
         tableView.backgroundColor = .systemGroupedBackground
+        tableView.separatorColor = SeparatorAppearance.elevatedTableSeparatorColor
         tableView.dataSource = self
         tableView.rowHeight = UITableView.automaticDimension
         tableView.estimatedRowHeight = 52

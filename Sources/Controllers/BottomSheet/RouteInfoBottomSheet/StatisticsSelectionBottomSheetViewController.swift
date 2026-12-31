@@ -55,6 +55,7 @@ final class StatisticsSelectionBottomSheetViewController: OABaseNavbarSubviewVie
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        tableView.separatorColor = .separator
         
         applyTableMode()
         syncCheckmarksFromData()

@@ -77,6 +77,7 @@ final class FreeRegionBottomSheet: OABaseButtonsViewController {
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        tableView.separatorColor = SeparatorAppearance.elevatedTableSeparatorColor
         guard let titleLabel = bottomButton.titleLabel else { return }
         spinner.color = .secondaryLabel
         spinner.translatesAutoresizingMaskIntoConstraints = false

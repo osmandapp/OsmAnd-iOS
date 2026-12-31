@@ -330,6 +330,7 @@ static const NSInteger kSegmentRow = 0;
             cell.distanceImageView.tintColor = UIColor.secondaryLabelColor;
             cell.timeImageView.tintColor = UIColor.secondaryLabelColor;
             cell.wptImageView.tintColor = UIColor.secondaryLabelColor;
+            cell.separatorView.backgroundColor = UIColor.separatorColor;
         }
         if (cell)
         {

@@ -111,6 +111,7 @@ final class TracksChangeAppearanceViewController: OABaseNavbarViewController {
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        tableView.separatorColor = .separator
         configureShowArrows()
         configureShowStartFinish()
         configureColorType()
@@ -332,7 +333,8 @@ final class TracksChangeAppearanceViewController: OABaseNavbarViewController {
             cell.heightConstraint.constant = 60
             cell.chartView.extraBottomOffset = 24
             cell.backgroundColor = .secondarySystemGroupedBackground
-            GpxUIHelper.setupGradientChart(chart: cell.chartView, useGesturesAndScale: false, xAxisGridColor: .chartAxisGridLine, labelsColor: .secondaryLabel)
+            cell.chartView.backgroundColor = .clear
+            GpxUIHelper.setupGradientChart(chart: cell.chartView, useGesturesAndScale: false, xAxisGridColor: .chartAxisGridLine, labelsColor: .textColorSecondary)
             if let paletteItem = selectedPaletteColorItem {
                 let fileType = paletteItem.properties.fileType
                 let colorPalette = paletteItem.isFixed() ? GradientFormatter.getAdjustedPalette(originalPalette: paletteItem.getColorPalette(), analysis: nil, fileType: fileType) : paletteItem.getColorPalette()

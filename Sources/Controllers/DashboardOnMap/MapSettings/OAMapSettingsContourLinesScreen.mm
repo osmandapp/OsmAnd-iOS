@@ -550,7 +550,7 @@ typedef OsmAnd::ResourcesManager::ResourceType OsmAndResourceType;
 
             NSString *imgName = [self isContourLinesOn] ? ACImageNameIcCustomShow : ACImageNameIcCustomHide;
             cell.leftIconView.image = [UIImage templateImageNamed:imgName];
-            cell.leftIconView.tintColor = [self isContourLinesOn] ? [UIColor colorNamed:ACColorNameIconColorSelected] : UIColor.tertiaryLabelColor;
+            cell.leftIconView.tintColor = [UIColor colorNamed:[self isContourLinesOn] ? ACColorNameIconColorSelected : ACColorNameIconColorDisabled];
 
             [cell.switchView removeTarget:self action:NULL forControlEvents:UIControlEventValueChanged];
             [cell.switchView setOn:[self isContourLinesOn]];
@@ -744,7 +744,7 @@ typedef OsmAnd::ResourcesManager::ResourceType OsmAndResourceType;
     if ([view isKindOfClass:[UITableViewHeaderFooterView class]])
     {
         UITableViewHeaderFooterView *v = (UITableViewHeaderFooterView *) view;
-        v.textLabel.textColor = UIColor.secondaryLabelColor;
+        v.textLabel.textColor = [UIColor colorNamed:ACColorNameTextColorSecondary];
     }
 }
 
@@ -753,7 +753,7 @@ typedef OsmAnd::ResourcesManager::ResourceType OsmAndResourceType;
     if ([view isKindOfClass:[UITableViewHeaderFooterView class]])
     {
         UITableViewHeaderFooterView *v = (UITableViewHeaderFooterView *) view;
-        v.textLabel.textColor = UIColor.secondaryLabelColor;
+        v.textLabel.textColor = [UIColor colorNamed:ACColorNameTextColorSecondary];
     }
 }
 

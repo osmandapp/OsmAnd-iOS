@@ -29,6 +29,11 @@ final class CloudTrashItemMenuViewController: OABaseNavbarViewController {
 
     // MARK: - UIViewController
 
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        tableView.separatorColor = SeparatorAppearance.elevatedTableSeparatorColor
+    }
+
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
 

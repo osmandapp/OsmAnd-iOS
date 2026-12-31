@@ -104,7 +104,7 @@ final class CategoriesViewController: UIViewController {
     private func setupTableView() {
         view.backgroundColor = .systemGroupedBackground
         tableView.backgroundColor = .systemGroupedBackground
-        tableView.separatorColor = SeparatorAppearance.color
+        tableView.separatorColor = .separator
         tableView.dataSource = self
         tableView.delegate = self
         tableView.alwaysBounceVertical = true

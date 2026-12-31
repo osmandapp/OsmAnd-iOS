@@ -342,6 +342,7 @@
 - (void)viewDidLoad
 {
     [super viewDidLoad];
+    self.tableView.separatorColor = UIColor.separatorColor;
     self.tableView.keyboardDismissMode = UIScrollViewKeyboardDismissModeOnDrag;
 
     self.navigationController.presentationController.delegate = self;
@@ -790,6 +791,7 @@
             cell.disableAnimationsOnStart = YES;
             cell.topLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody];
             cell.topLabel.textColor = UIColor.labelColor;
+            cell.bottomButtonDivider.backgroundColor = self.tableView.separatorColor;
         }
         cell.hostVC = self;
         _poiIconCollectionHandler.selectedIconColor = UIColorFromARGB(_selectedColorItem.colorInt);
@@ -875,6 +877,7 @@
             NSArray *nib = [[NSBundle mainBundle] loadNibNamed:[OAColorsPaletteCell getCellIdentifier] owner:self options:nil];
             cell = nib[0];
             cell.disableAnimationsOnStart = YES;
+            cell.bottomButtonDivider.backgroundColor = self.tableView.separatorColor;
             [_colorCollectionHandler setCollectionView:cell.collectionView];
             [cell setCollectionHandler:_colorCollectionHandler];
             _colorCollectionHandler.hostVCOpenColorPickerButton = cell.rightActionButton;

@@ -100,6 +100,7 @@
                                         </tableViewCellContentView>
                                         <color key="backgroundColor" systemColor="secondarySystemGroupedBackgroundColor"/>
                                         <connections>
+                                            <outlet property="bottomSeparatorView" destination="Wvy-CM-dFA" id="uDH-EV-oAg"/>
                                             <outlet property="checkmarkImageView" destination="ZnZ-6b-3p8" id="ZQ2-he-VHk"/>
                                             <outlet property="connectStatusLabel" destination="b6T-qF-BhX" id="dfb-Rz-s3M"/>
                                             <outlet property="deviceImageView" destination="pu1-Zc-sYK" id="FUM-51-HuW"/>

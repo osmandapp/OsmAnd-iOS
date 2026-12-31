@@ -17,6 +17,7 @@ final class DownloadingListViewController: OABaseNavbarViewController, Downloadi
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        tableView.separatorColor = SeparatorAppearance.elevatedTableSeparatorColor
         setupDownloadingCellHelper()
     }
 

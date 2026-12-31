@@ -93,6 +93,15 @@ struct PoiContentConfiguration: UIContentConfiguration {
     var shieldImage: UIImage?
     var routeStatistics: PoiRouteStatistics?
     var secondaryNumberOfLines = 1
+    var usesMapColors = false
+    var imagePlaceholderColorOverride: UIColor?
+
+    fileprivate var primaryTextColor: UIColor { usesMapColors ? .textColorPrimary : .label }
+    fileprivate var secondaryTextColor: UIColor { usesMapColors ? .textColorSecondary : .secondaryLabel }
+    fileprivate var secondarySeparatorColor: UIColor { usesMapColors ? .textColorTertiary : .tertiaryLabel }
+    fileprivate var imagePlaceholderColor: UIColor {
+        imagePlaceholderColorOverride ?? (usesMapColors ? .imagePlaceholderBg : .quaternarySystemFill)
+    }
 
     init(style: Style,
          title: String,
@@ -187,7 +196,7 @@ private final class PoiRowContentView: UIView, UIContentView, PrimaryTextLayoutG
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
         guard previousTraitCollection?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory else { return }
-        secondaryLabel.attributedText = appliedConfiguration.secondaryContent?.attributedText(separatorColor: .tertiaryLabel)
+        secondaryLabel.attributedText = secondaryText(for: appliedConfiguration)
         titleLabel.attributedText = Self.titleText(for: appliedConfiguration)
         addressLabel.attributedText = Self.detailsText(for: appliedConfiguration)
     }
@@ -243,7 +252,6 @@ private final class PoiRowContentView: UIView, UIContentView, PrimaryTextLayoutG
         textStackView.alignment = .fill
         textStackView.spacing = Self.detailsSpacing
 
-        imageContainerView.backgroundColor = .quaternarySystemFill
         imageContainerView.layer.cornerRadius = Self.imageCornerRadius
         imageContainerView.layer.cornerCurve = .continuous
         imageContainerView.clipsToBounds = true
@@ -267,7 +275,6 @@ private final class PoiRowContentView: UIView, UIContentView, PrimaryTextLayoutG
         topStackView.spacing = Self.imageSpacing
 
         descriptionLabel.font = .preferredFont(forTextStyle: .subheadline)
-        descriptionLabel.textColor = .secondaryLabel
         descriptionLabel.numberOfLines = 2
         descriptionLabel.adjustsFontForContentSizeCategory = true
 
@@ -311,7 +318,7 @@ private final class PoiRowContentView: UIView, UIContentView, PrimaryTextLayoutG
 
     private func apply(_ configuration: PoiContentConfiguration) {
         titleLabel.attributedText = Self.titleText(for: configuration)
-        secondaryLabel.attributedText = configuration.secondaryContent?.attributedText(separatorColor: .tertiaryLabel)
+        secondaryLabel.attributedText = secondaryText(for: configuration)
         secondaryLabel.numberOfLines = configuration.secondaryNumberOfLines
         secondaryLabel.isHidden = secondaryLabel.attributedText == nil
 
@@ -321,8 +328,9 @@ private final class PoiRowContentView: UIView, UIContentView, PrimaryTextLayoutG
         addressLabel.isHidden = detailsText == nil
         let openingHours = configuration.openingHours ?? ""
         openingHoursLabel.text = openingHours
-        openingHoursLabel.textColor = configuration.openingHoursColor ?? .secondaryLabel
-        openingHoursIconView.tintColor = configuration.openingHoursColor ?? .secondaryLabel
+        let openingHoursColor = configuration.openingHoursColor ?? configuration.secondaryTextColor
+        openingHoursLabel.textColor = openingHoursColor
+        openingHoursIconView.tintColor = openingHoursColor
         openingHoursStackView.isHidden = openingHours.isEmpty
         detailsStackView.isHidden = detailsText == nil && openingHours.isEmpty
         placeDetails(for: configuration.style)
@@ -331,6 +339,7 @@ private final class PoiRowContentView: UIView, UIContentView, PrimaryTextLayoutG
 
         let descriptionText = configuration.descriptionText ?? ""
         descriptionLabel.text = descriptionText
+        descriptionLabel.textColor = configuration.secondaryTextColor
         descriptionLabel.isHidden = descriptionText.isEmpty
 
         applyIcon(configuration)
@@ -376,7 +385,7 @@ private final class PoiRowContentView: UIView, UIContentView, PrimaryTextLayoutG
             let imageSize = configuration.style.imageSize
             let iconSize = configuration.style.iconSize
             setImageContainerSize(CGSize(width: imageSize, height: imageSize), iconSize: CGSize(width: iconSize, height: iconSize))
-            imageContainerView.backgroundColor = .quaternarySystemFill
+            imageContainerView.backgroundColor = configuration.imagePlaceholderColor
             imageContainerView.layer.cornerRadius = Self.imageCornerRadius
             iconView.image = configuration.icon?.withRenderingMode(.alwaysTemplate)
             iconView.tintColor = configuration.iconTintColor ?? .iconColorSelected
@@ -390,6 +399,11 @@ private final class PoiRowContentView: UIView, UIContentView, PrimaryTextLayoutG
         iconSizeConstraints[1].constant = iconSize.height
     }
 
+    private func secondaryText(for configuration: PoiContentConfiguration) -> NSAttributedString? {
+        configuration.secondaryContent?.attributedText(separatorColor: configuration.secondarySeparatorColor,
+                                                       textColor: configuration.secondaryTextColor)
+    }
+
     private static func fittedSize(_ size: CGSize, in maxSize: CGSize) -> CGSize {
         guard size.width > 0, size.height > 0 else { return .zero }
         let scale = min(maxSize.width / size.width, maxSize.height / size.height)
@@ -398,15 +412,15 @@ private final class PoiRowContentView: UIView, UIContentView, PrimaryTextLayoutG
 
     private static func titleText(for configuration: PoiContentConfiguration) -> NSAttributedString {
         let font = UIFont.preferredFont(forTextStyle: .headline)
-        let text = NSMutableAttributedString(string: configuration.title, attributes: [.font: font, .foregroundColor: UIColor.label])
+        let text = NSMutableAttributedString(string: configuration.title, attributes: [.font: font, .foregroundColor: configuration.primaryTextColor])
         if let alternateTitle = configuration.alternateTitle, !alternateTitle.isEmpty, alternateTitle != configuration.title {
-            text.append(NSAttributedString(string: " (\(alternateTitle))", attributes: [.font: font, .foregroundColor: UIColor.secondaryLabel]))
+            text.append(NSAttributedString(string: " (\(alternateTitle))", attributes: [.font: font, .foregroundColor: configuration.secondaryTextColor]))
         }
         return text
     }
 
     private static func detailsText(for configuration: PoiContentConfiguration) -> NSAttributedString? {
-        let attributes: [NSAttributedString.Key: Any] = [.font: UIFont.preferredFont(forTextStyle: .subheadline), .foregroundColor: UIColor.secondaryLabel]
+        let attributes: [NSAttributedString.Key: Any] = [.font: UIFont.preferredFont(forTextStyle: .subheadline), .foregroundColor: configuration.secondaryTextColor]
         return PoiRouteStatistics.detailsText(statistics: configuration.routeStatistics, address: configuration.address, attributes: attributes)
     }
 

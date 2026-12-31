@@ -97,7 +97,7 @@ final class SearchPlacesOnMapViewController: OABaseScrollableHudViewController {
         let emptyView = makeEmptyView()
         tableView.backgroundView = emptyView
         self.emptyView = emptyView
-        let tableController = QuickSearchResultsTableController(tableView: tableView)
+        let tableController = QuickSearchResultsTableController(tableView: tableView, usesMapColors: true)
         tableController.delegate = self
         self.tableController = tableController
         if let searchResults {
@@ -159,8 +159,8 @@ final class SearchPlacesOnMapViewController: OABaseScrollableHudViewController {
         let nibTableView: UITableView = tableView
         let table = UITableView(frame: nibTableView.frame, style: .insetGrouped)
         table.autoresizingMask = nibTableView.autoresizingMask
-        table.backgroundColor = .systemGroupedBackground
-        table.separatorColor = SeparatorAppearance.color
+        table.backgroundColor = .viewBg
+        table.separatorColor = SeparatorAppearance.mapOverlaySeparatorColor
         table.tintColor = .iconColorActive
         table.rowHeight = UITableView.automaticDimension
         table.estimatedRowHeight = Self.estimatedRowHeight
@@ -181,12 +181,12 @@ final class SearchPlacesOnMapViewController: OABaseScrollableHudViewController {
     private func makeEmptyView() -> UIView {
         let container = UIView()
         let iconView = UIImageView(image: UIImage(resource: .icCustomDesert).withRenderingMode(.alwaysTemplate))
-        iconView.tintColor = .secondaryLabel
+        iconView.tintColor = .iconColorDefault
         iconView.contentMode = .center
         iconView.setContentHuggingPriority(.required, for: .horizontal)
         let label = UILabel()
         label.text = localizedString("no_places_available")
-        label.textColor = .label
+        label.textColor = .textColorPrimary
         label.font = .preferredFont(forTextStyle: .body)
         label.adjustsFontForContentSizeCategory = true
         label.numberOfLines = 0

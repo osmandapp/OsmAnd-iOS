@@ -498,8 +498,8 @@ static const CGFloat kOADashboardNavbarMinimumTopInset = 12.0;
         _navbarAppearanceInitialized = YES;
         _navbarOpaqueBackground = opaqueBackground;
         _navbarLightTheme = lightTheme;
-        self.navbarBackgroundView.backgroundColor = UIColor.systemGroupedBackgroundColor;
-        self.titleView.textColor = opaqueBackground ? UIColor.labelColor : [UIColor colorNamed:ACColorNameNavBarTextColorPrimary];
+        self.navbarBackgroundView.backgroundColor = [UIColor colorNamed:ACColorNameViewBg];
+        self.titleView.textColor = [UIColor colorNamed:opaqueBackground ? ACColorNameTextColorPrimary : ACColorNameNavBarTextColorPrimary];
         UIColor *buttonColor = [UIColor colorNamed:opaqueBackground ? ACColorNameIconColorActive : ACColorNameNavBarTextColorPrimary];
         self.backButton.tintColor = buttonColor;
         self.okButton.tintColor = buttonColor;
@@ -547,7 +547,7 @@ static const CGFloat kOADashboardNavbarMinimumTopInset = 12.0;
     self.tableView.tableFooterView = footerView;
     [self.tableView registerClass:[FreeBackupBannerCell class] forCellReuseIdentifier:[FreeBackupBannerCell getCellIdentifier]];
     _backgroundView = [[UIView alloc] initWithFrame:{0, -1, 1, 1}];
-    _backgroundView.backgroundColor = UIColor.systemGroupedBackgroundColor;
+    _backgroundView.backgroundColor = [UIColor colorNamed:ACColorNameViewBg];
     _backgroundView.autoresizingMask = UIViewAutoresizingNone;
     UIView *view = [[UIView alloc] init];
     view.backgroundColor = UIColor.clearColor;
@@ -558,7 +558,7 @@ static const CGFloat kOADashboardNavbarMinimumTopInset = 12.0;
     [self updateBackgroundViewLayout:{0, 0}];
 
     //self.tableView.separatorInset = UIEdgeInsetsMake(0, 60, 0, 0);
-    self.tableView.separatorColor = [SeparatorAppearance color];
+    self.tableView.separatorColor = [SeparatorAppearance mapOverlaySeparatorColor];
     
     [self setupView];
     

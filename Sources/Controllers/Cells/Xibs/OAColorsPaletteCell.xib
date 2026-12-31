@@ -229,6 +229,7 @@
             <color key="backgroundColor" systemColor="secondarySystemGroupedBackgroundColor"/>
             <connections>
                 <outlet property="bottomButton" destination="Oc5-lr-XlE" id="mlh-aC-ytu"/>
+                <outlet property="bottomButtonDivider" destination="fki-YG-97m" id="NbC-Qf-Y2e"/>
                 <outlet property="bottomButtonStackView" destination="C7z-M2-QQN" id="IO0-lD-gvt"/>
                 <outlet property="bottomMarginStackView" destination="ao7-vZ-qL2" id="UiJ-Hz-Brs"/>
                 <outlet property="bottomTitleOffset" destination="7gQ-MS-W3n" id="27o-jm-z6b"/>

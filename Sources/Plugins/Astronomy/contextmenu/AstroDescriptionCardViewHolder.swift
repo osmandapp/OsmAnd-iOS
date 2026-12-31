@@ -13,13 +13,13 @@ enum AstroDescriptionCardViewHolder {
                          onReadClick: @escaping (AstroDescriptionCardItem) -> Void) -> UIView {
 
         let card = WikipediaContextMenuView()
-        card.backgroundColor = .secondarySystemGroupedBackground
+        card.backgroundColor = .groupBg
         card.layer.cornerRadius = 26
         card.layer.masksToBounds = true
         
         let showButton = item.linkType != nil && (item.readMoreUri != nil || item.hasOfflineArticle)
         let buttonText: String
-        var icon: UIImage? = .templateImageNamed("ic_custom_wikipedia")?.withTintColor(.secondaryLabel)
+        var icon: UIImage? = .templateImageNamed("ic_custom_wikipedia")?.withTintColor(.iconColorDefault)
         
         if showButton, let linkType = item.linkType {
             buttonText = makeReadButtonText(linkType: linkType, hasOfflineArticle: item.hasOfflineArticle)

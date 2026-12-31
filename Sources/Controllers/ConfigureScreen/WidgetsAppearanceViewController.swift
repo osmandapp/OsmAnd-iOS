@@ -1633,6 +1633,10 @@ private final class WidgetsAppearanceOptionCell: UITableViewCell {
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
         updateLayoutForContentSizeCategory()
+        if previewContainer.layer.borderWidth > 0,
+           traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
+            updatePreviewBorderColor()
+        }
     }
 
     func configure(title: String, preview: Preview, value: String, menu: UIMenu) {
@@ -1783,22 +1787,24 @@ private final class WidgetsAppearanceOptionCell: UITableViewCell {
             previewImageView.tintColor = tintColor
         case let .text(textColor, backgroundColor):
             configureColorPreview(backgroundColor)
-            previewContainer.layer.borderWidth = 1
-            previewContainer.layer.borderColor = UIColor.separator.cgColor
             previewImageView.isHidden = false
             previewImageView.image = .icCustomTextPreview
             previewImageView.tintColor = textColor
         case let .color(color):
             configureColorPreview(color)
-            previewContainer.layer.borderWidth = 1
-            previewContainer.layer.borderColor = UIColor.separator.cgColor
         }
     }
 
     private func configureColorPreview(_ color: UIColor) {
         previewContainer.backgroundColor = .clear
+        previewContainer.layer.borderWidth = 1
+        updatePreviewBorderColor()
         previewCheckerboardImageView.isHidden = color.cgColor.alpha >= 0.999
         previewColorView.isHidden = false
         previewColorView.backgroundColor = color
+    }
+
+    private func updatePreviewBorderColor() {
+        previewContainer.layer.borderColor = UIColor.separator.resolvedColor(with: traitCollection).cgColor
     }
 }

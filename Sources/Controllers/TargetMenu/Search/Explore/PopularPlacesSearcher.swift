@@ -87,15 +87,17 @@ final class PopularPlace {
             openingHoursColor = parser.isOpenedForTime() ? .accentsGreen : .textColorDisruptive
         }
         let imageURL = settings.wikiShowImagePreviews.get() ? poi.wikiIconUrl.flatMap { URL(string: $0) } : nil
-        return PoiContentConfiguration(style: style,
-                                       title: name,
-                                       icon: poi.icon(),
-                                       imageURL: imageURL,
-                                       secondaryContent: secondaryContent,
-                                       address: details?.address,
-                                       openingHours: openingHours,
-                                       openingHoursColor: openingHoursColor,
-                                       descriptionText: style == .detailed ? details?.descriptionText : nil)
+        var configuration = PoiContentConfiguration(style: style,
+                                                    title: name,
+                                                    icon: poi.icon(),
+                                                    imageURL: imageURL,
+                                                    secondaryContent: secondaryContent,
+                                                    address: details?.address,
+                                                    openingHours: openingHours,
+                                                    openingHoursColor: openingHoursColor,
+                                                    descriptionText: style == .detailed ? details?.descriptionText : nil)
+        configuration.imagePlaceholderColorOverride = .imagePlaceholderBg
+        return configuration
     }
 }
 

@@ -28,11 +28,11 @@ struct PointSecondaryContent {
         self.isDateFirst = isDateFirst
     }
     
-    func attributedText(separatorColor: UIColor = .secondaryLabel) -> NSAttributedString? {
+    func attributedText(separatorColor: UIColor = .secondaryLabel, textColor: UIColor = .secondaryLabel) -> NSAttributedString? {
         let font = UIFont.scaledSystemFont(ofSize: PointContentConfiguration.secondaryTextSize)
         let directionAttributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: directionColor ?? UIColor.textColorDirectionActive]
         let directionIconColor = directionColor ?? UIColor.iconColorDirectionActive
-        let secondaryAttributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: UIColor.secondaryLabel]
+        let secondaryAttributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: textColor]
         let separatorAttributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: separatorColor]
         let result = NSMutableAttributedString()
         if isDateFirst {
@@ -118,24 +118,24 @@ struct PointContentConfiguration: UIContentConfiguration {
         self.secondaryContent = secondaryContent
     }
 
-    static func backgroundConfiguration() -> UIBackgroundConfiguration {
+    static func backgroundConfiguration(color: UIColor = .secondarySystemGroupedBackground) -> UIBackgroundConfiguration {
         var configuration = UIBackgroundConfiguration.listGroupedCell()
-        configuration.backgroundColor = .secondarySystemGroupedBackground
+        configuration.backgroundColor = color
         return configuration
     }
 
-    static func backgroundConfiguration(for state: UICellConfigurationState) -> UIBackgroundConfiguration {
+    static func backgroundConfiguration(for state: UICellConfigurationState, color: UIColor = .secondarySystemGroupedBackground) -> UIBackgroundConfiguration {
         var configuration = UIBackgroundConfiguration.listGroupedCell().updated(for: state)
         if !state.isHighlighted && !state.isSelected {
-            configuration.backgroundColor = .secondarySystemGroupedBackground
+            configuration.backgroundColor = color
         }
         return configuration
     }
 
-    static func applyHighlightableBackground(to cell: UITableViewCell) {
-        cell.backgroundConfiguration = backgroundConfiguration()
+    static func applyHighlightableBackground(to cell: UITableViewCell, color: UIColor = .secondarySystemGroupedBackground) {
+        cell.backgroundConfiguration = backgroundConfiguration(color: color)
         cell.configurationUpdateHandler = { cell, state in
-            cell.backgroundConfiguration = Self.backgroundConfiguration(for: state)
+            cell.backgroundConfiguration = Self.backgroundConfiguration(for: state, color: color)
         }
     }
 

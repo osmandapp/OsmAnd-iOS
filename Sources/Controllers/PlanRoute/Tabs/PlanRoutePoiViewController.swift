@@ -146,6 +146,7 @@ final class PlanRoutePoiViewController: UIViewController, PlanRouteTabContent {
         let horizontalInset = Self.sectionHorizontalInset
         view.backgroundColor = .clear
         tableView.backgroundColor = .systemGroupedBackground
+        tableView.separatorColor = SeparatorAppearance.elevatedTableSeparatorColor
         tableView.dataSource = self
         tableView.delegate = self
         tableView.alwaysBounceVertical = true

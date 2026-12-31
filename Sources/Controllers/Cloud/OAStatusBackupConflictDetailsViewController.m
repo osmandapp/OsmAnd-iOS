@@ -75,6 +75,14 @@
     return settingsItem;
 }
 
+#pragma mark - UIViewController
+
+- (void)viewDidLoad
+{
+    [super viewDidLoad];
+    self.tableView.separatorColor = SeparatorAppearance.elevatedTableSeparatorColor;
+}
+
 #pragma mark - Base UI
 
 - (NSString *)getTitle

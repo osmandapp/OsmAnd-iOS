@@ -259,9 +259,16 @@ static const CGFloat kDefaultBarButtonEdgeInset = 12.;
 - (void)updateAppearance
 {
     BOOL isLargeTitle = [self getNavbarStyle] == EOABaseNavbarStyleLargeTitle;
+    UIColor *opaqueBackgroundColor = [self getNavbarColorScheme] == EOABaseNavbarColorSchemeGray
+        ? self.navigationController.opaqueNavigationBarBackgroundColor
+        : nil;
 
     UINavigationBarAppearance *appearance = [[UINavigationBarAppearance alloc] init];
-    if (@available(iOS 26.0, *))
+    if (opaqueBackgroundColor)
+    {
+        [appearance configureWithTransparentBackground];
+    }
+    else if (@available(iOS 26.0, *))
     {
         if (!isLargeTitle)
         {
@@ -283,16 +290,13 @@ static const CGFloat kDefaultBarButtonEdgeInset = 12.;
     };
 
     UINavigationBarAppearance *blurAppearance = [[UINavigationBarAppearance alloc] init];
-    
-    if (![self isNavbarSeparatorVisible])
+
+    if (opaqueBackgroundColor)
     {
-        appearance.shadowImage = nil;
-        appearance.shadowColor = nil;
-        blurAppearance.shadowColor = nil;
-        blurAppearance.shadowImage = nil;
+        [blurAppearance configureWithOpaqueBackground];
+        blurAppearance.backgroundColor = opaqueBackgroundColor;
     }
-    
-    if ([self getNavbarColorScheme] == EOABaseNavbarColorSchemeOrange || [self shouldBlurAppearanceNavBar])
+    else if ([self getNavbarColorScheme] == EOABaseNavbarColorSchemeOrange || [self shouldBlurAppearanceNavBar])
     {
         blurAppearance.backgroundColor = [self blurAppearanceBackgroundColor];
         if ([self getNavbarColorScheme] == EOABaseNavbarColorSchemeOrange)
@@ -303,6 +307,14 @@ static const CGFloat kDefaultBarButtonEdgeInset = 12.;
                 NSForegroundColorAttributeName : [UIColor colorNamed:ACColorNameNavBarTextColorPrimary]
             };
         }
+    }
+
+    if (![self isNavbarSeparatorVisible])
+    {
+        appearance.shadowImage = nil;
+        appearance.shadowColor = nil;
+        blurAppearance.shadowColor = nil;
+        blurAppearance.shadowImage = nil;
     }
     
     self.navigationController.navigationBar.standardAppearance = blurAppearance;

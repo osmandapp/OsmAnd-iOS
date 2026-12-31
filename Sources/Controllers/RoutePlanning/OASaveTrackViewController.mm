@@ -76,7 +76,7 @@
 - (void) viewDidLoad
 {
     [super viewDidLoad];
-    self.tableView.separatorColor = [SeparatorAppearance color];
+    self.tableView.separatorColor = UIColor.separatorColor;
 
     self.tableView.delegate = self;
     self.tableView.dataSource = self;

@@ -50,6 +50,7 @@
 - (void)viewDidLoad
 {
     [super viewDidLoad];
+    self.tableView.separatorColor = SeparatorAppearance.elevatedTableSeparatorColor;
     [self downloadChangesInfo];
 }
 

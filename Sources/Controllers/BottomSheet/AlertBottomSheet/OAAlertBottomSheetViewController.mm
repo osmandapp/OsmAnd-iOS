@@ -143,6 +143,7 @@
     [super viewDidLoad];
     self.tableView.delegate = self;
     self.tableView.dataSource = self;
+    self.tableView.separatorColor = UIColor.separatorColor;
     self.tableView.separatorStyle = _selectableItemsDescriptions ? UITableViewCellSeparatorStyleSingleLine : UITableViewCellSeparatorStyleNone;
     if (_selectableItemsDescriptions)
     {
@@ -336,6 +337,7 @@
             cell.backgroundColor = UIColor.clearColor;
             cell.textColorNormal = UIColor.labelColor;
             cell.selectionStyle = UITableViewCellSelectionStyleNone;
+            cell.separatorView.backgroundColor = UIColor.separatorColor;
         }
         if (cell)
         {

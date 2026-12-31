@@ -63,6 +63,7 @@ final class TravelGuidesContentsViewController : OABaseNavbarViewController {
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        tableView.separatorColor = SeparatorAppearance.elevatedTableSeparatorColor
         if selectedSubitemIndex != nil {
             navigationItem.leftItemsSupplementBackButton = true
             navigationController?.navigationBar.topItem?.backButtonTitle = localizedString("shared_string_contents")

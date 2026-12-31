@@ -78,6 +78,7 @@
 {
     [super viewDidLoad];
 
+    self.tableView.separatorColor = SeparatorAppearance.elevatedTableSeparatorColor;
     self.tableView.separatorInset = UIEdgeInsetsMake(0., 20., 0., 0.);
 
     _progressHUD = [[MBProgressHUD alloc] initWithView:self.view];

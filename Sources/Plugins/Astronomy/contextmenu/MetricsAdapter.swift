@@ -104,9 +104,9 @@ private final class MetricView: UIView {
         
         titleLabel.textAlignment = .natural
         titleLabel.font = .preferredFont(forTextStyle: .footnote)
-        titleLabel.textColor = .secondaryLabel
+        titleLabel.textColor = .textColorSecondary
 
-        divider.backgroundColor = .opaqueSeparator
+        divider.backgroundColor = .customSeparatorSolid
         divider.translatesAutoresizingMaskIntoConstraints = false
 
         addSubview(stack)

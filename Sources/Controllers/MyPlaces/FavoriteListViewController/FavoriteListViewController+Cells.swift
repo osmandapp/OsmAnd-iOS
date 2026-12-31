@@ -125,7 +125,7 @@ extension FavoriteListViewController {
     }
 
     private static func favoriteIcon(for favorite: FavoritePointRow, traitCollection: UITraitCollection) -> UIImage {
-        favorite.isVisible ? favorite.bridgeItem.icon() : favorite.bridgeItem.icon(with: UIColor.secondaryLabel.resolvedColor(with: traitCollection))
+        favorite.isVisible ? favorite.bridgeItem.icon() : favorite.bridgeItem.icon(with: UIColor.iconColorSecondary.resolvedColor(with: traitCollection))
     }
 
     private func favoriteContentConfiguration(for favorite: FavoritePointRow, traitCollection: UITraitCollection) -> PointContentConfiguration {

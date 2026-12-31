@@ -513,6 +513,8 @@ final class QuickSearchViewController: OASuperViewController {
         }
         tabsContainerView.addSubview(tabsControl)
 
+        chipsView.inactiveChipBackgroundColor = .secondarySystemGroupedBackground
+        poiTypeChipsView.inactiveChipBackgroundColor = .secondarySystemGroupedBackground
         chipsModel.delegate = self
         chipsModel.attach(chipsView: chipsView, poiTypeChipsView: poiTypeChipsView)
         poiTypeChipsView.isHidden = true
@@ -558,7 +560,7 @@ final class QuickSearchViewController: OASuperViewController {
         ])
 
         tableView.backgroundColor = .systemGroupedBackground
-        tableView.separatorColor = SeparatorAppearance.color
+        tableView.separatorColor = .separator
         tableView.tintColor = .iconColorActive
         tableView.rowHeight = UITableView.automaticDimension
         tableView.estimatedRowHeight = Self.estimatedRowHeight
@@ -888,7 +890,7 @@ final class QuickSearchViewController: OASuperViewController {
             navigationController?.pushViewController(filterViewController, animated: true)
             return
         }
-        let navigationController = UINavigationController(rootViewController: filterViewController)
+        let navigationController = GroupedSheetNavigationController(rootViewController: filterViewController)
         navigationController.modalPresentationStyle = .pageSheet
         navigationController.presentationController?.delegate = filterViewController
         presentOverSearch(navigationController)

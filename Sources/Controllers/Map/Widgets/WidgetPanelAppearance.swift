@@ -72,7 +72,7 @@ enum WidgetPanelIconMode: String, CaseIterable {
     }
 
     var iconTintColor: UIColor {
-        self == .off ? .secondaryLabel : .iconColorActive
+        self == .off ? .iconColorDefault : .iconColorActive
     }
 }
 
@@ -156,9 +156,9 @@ final class WidgetPanelAppearanceSettings {
         let color: UIColor
         switch target {
         case .primaryText:
-            color = panel.isPanelVertical ? .label : .widgetValue
+            color = panel.isPanelVertical ? .textColorPrimary : .widgetValue
         case .secondaryText:
-            color = .secondaryLabel
+            color = .textColorSecondary
         case .background:
             color = .widgetBg
         }

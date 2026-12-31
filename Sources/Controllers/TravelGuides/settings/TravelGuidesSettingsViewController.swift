@@ -14,6 +14,11 @@ protocol Updatable: AnyObject {
 }
 
 final class TravelGuidesSettingsViewController: OABaseNavbarViewController {
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        tableView.separatorColor = SeparatorAppearance.elevatedTableSeparatorColor
+    }
     
     override func getTitle() -> String {
         return localizedString("shared_string_settings")

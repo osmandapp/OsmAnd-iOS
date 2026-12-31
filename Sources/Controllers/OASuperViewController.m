@@ -11,6 +11,7 @@
 #import "OAAutoObserverProxy.h"
 #import "OASizes.h"
 #import "GeneratedAssetSymbols.h"
+#import "OsmAnd_Maps-Swift.h"
 
 @implementation OASuperViewController
 {
@@ -241,7 +242,7 @@
 
 - (void)showMediumSheetViewController:(UIViewController *)viewController isLargeAvailable:(BOOL)isLargeAvailable
 {
-    UINavigationController *navigationController = [[UINavigationController alloc] initWithRootViewController:viewController];
+    UINavigationController *navigationController = [[GroupedSheetNavigationController alloc] initWithRootViewController:viewController];
     navigationController.modalPresentationStyle = UIModalPresentationPageSheet;
     UISheetPresentationController *sheet = navigationController.sheetPresentationController;
     if (sheet)

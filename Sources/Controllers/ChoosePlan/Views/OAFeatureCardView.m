@@ -97,6 +97,8 @@
 - (void)commonInit
 {
     self.labelTitle.font = [UIFont scaledSystemFontOfSize:20 weight:UIFontWeightSemibold];
+    self.viewHeaderSeparator.backgroundColor = UIColor.separatorColor;
+    self.viewBottomSeparator.backgroundColor = UIColor.separatorColor;
 }
 
 - (void)updateInfo:(OAFeature *)selectedFeature replaceFeatureRows:(BOOL)replaceFeatureRows

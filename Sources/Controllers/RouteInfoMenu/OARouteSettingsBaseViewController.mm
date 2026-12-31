@@ -72,7 +72,7 @@ static NSString *enabledRouteSettingsKey = @"enabled";
 - (void) viewDidLoad
 {
     [super viewDidLoad];
-    self.tableView.separatorColor = [SeparatorAppearance color];
+    self.tableView.separatorColor = UIColor.separatorColor;
 }
 
 - (void) didReceiveMemoryWarning

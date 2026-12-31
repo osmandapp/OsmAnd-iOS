@@ -146,8 +146,7 @@ class ConfigureScreenViewController: OABaseNavbarSubviewViewController, AppModeS
     override func onRightNavbarButtonPressed() {
         let modeSelectionVc = AppModeSelectionViewController()
         modeSelectionVc.delegate = self
-        let navigationController = UINavigationController()
-        navigationController.setViewControllers([modeSelectionVc], animated: true)
+        let navigationController = GroupedSheetNavigationController(rootViewController: modeSelectionVc)
         
         navigationController.modalPresentationStyle = .pageSheet
         let sheet = navigationController.sheetPresentationController
@@ -424,7 +423,7 @@ class ConfigureScreenViewController: OABaseNavbarSubviewViewController, AppModeS
     private func showScreenElements() {
         let screenElementsViewController = ScreenElementsViewController(appMode: appMode)
         screenElementsViewController.delegate = self
-        let navigationController = UINavigationController(rootViewController: screenElementsViewController)
+        let navigationController = GroupedSheetNavigationController(rootViewController: screenElementsViewController)
         navigationController.modalPresentationStyle = .pageSheet
         present(navigationController, animated: true)
     }
@@ -571,7 +570,7 @@ extension ConfigureScreenViewController {
         } else if data.key == RawKey.unfoldedScreen.rawValue {
             let vc = UnfoldedScreenViewController(appMode: appMode)
             vc.delegate = self
-            let sheetNavigationController = UINavigationController(rootViewController: vc)
+            let sheetNavigationController = GroupedSheetNavigationController(rootViewController: vc)
             sheetNavigationController.modalPresentationStyle = .pageSheet
             if let sheet = sheetNavigationController.sheetPresentationController {
                 sheet.detents = [.large()]
@@ -584,7 +583,7 @@ extension ConfigureScreenViewController {
                                                 screenElementsMode: screenElementsMode,
                                                 appMode: appMode)
             vc.delegate = self
-            let navigationController = UINavigationController(rootViewController: vc)
+            let navigationController = GroupedSheetNavigationController(rootViewController: vc)
             navigationController.modalPresentationStyle = .pageSheet
             present(navigationController, animated: true)
         } else {

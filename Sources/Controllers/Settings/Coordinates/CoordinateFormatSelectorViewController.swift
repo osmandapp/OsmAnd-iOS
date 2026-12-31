@@ -331,7 +331,7 @@ final class CoordinateFormatSelectorRouter: NSObject {
             }
         }
 
-        let navVC = UINavigationController(rootViewController: addVC)
+        let navVC = GroupedSheetNavigationController(rootViewController: addVC)
         navVC.modalPresentationStyle = .pageSheet
         presenter.present(navVC, animated: true)
     }

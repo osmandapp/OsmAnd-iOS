@@ -24,6 +24,7 @@ final class PlanRouteTopPartView: UIView {
     private let secondLineLabel = UILabel()
     private let textStackView = UIStackView()
     private var isCalculatingRoute = false
+    private var routeInfo: PlanRouteInfo?
     private var lastRenderSignature: String?
     private var progressDisplayGeneration = 0
     private var progressDisplayWorkItem: DispatchWorkItem?
@@ -39,6 +40,18 @@ final class PlanRouteTopPartView: UIView {
 
     func configure(with info: PlanRouteInfo, isCalculatingRoute: Bool) {
         updateCalculationState(isCalculatingRoute)
+        routeInfo = info
+        renderRouteInfo(info)
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        guard traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection), let routeInfo else { return }
+        lastRenderSignature = nil
+        renderRouteInfo(routeInfo)
+    }
+
+    private func renderRouteInfo(_ info: PlanRouteInfo) {
         let totalDistance = formattedDistance(info.totalDistance)
         let uphill = formattedDistance(info.uphill)
         let downhill = formattedDistance(info.downhill)
@@ -188,7 +201,8 @@ final class PlanRouteTopPartView: UIView {
     private func symbolAttachment(_ name: String, font: UIFont) -> NSAttributedString {
         let attachment = NSTextAttachment()
         let configuration = UIImage.SymbolConfiguration(font: font)
-        attachment.image = UIImage(systemName: name, withConfiguration: configuration)?.withTintColor(.secondaryLabel, renderingMode: .alwaysOriginal)
+        let tintColor = UIColor.secondaryLabel.resolvedColor(with: traitCollection)
+        attachment.image = UIImage(systemName: name, withConfiguration: configuration)?.withTintColor(tintColor, renderingMode: .alwaysOriginal)
         return NSAttributedString(attachment: attachment)
     }
 

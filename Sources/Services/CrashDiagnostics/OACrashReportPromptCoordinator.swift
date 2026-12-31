@@ -129,7 +129,7 @@ final class OACrashReportPromptCoordinator: NSObject {
             self.requestPresentation()
         }
 
-        let navigationController = UINavigationController(rootViewController: prompt)
+        let navigationController = GroupedSheetNavigationController(rootViewController: prompt)
         navigationController.modalPresentationStyle = .pageSheet
         navigationController.modalPresentationCapturesStatusBarAppearance = true
         navigationController.presentationController?.delegate = prompt

@@ -65,6 +65,8 @@
 - (void)viewDidLoad
 {
     [super viewDidLoad];
+    self.tableView.separatorColor = UIColor.separatorColor;
+    self.separatorBottomView.backgroundColor = UIColor.separatorColor;
     
     _waypointGroups = self.trackMenuDelegate ? [self.trackMenuDelegate getWaypointsData] : [NSMutableDictionary dictionary];
     self.tableView.estimatedRowHeight = 66.;

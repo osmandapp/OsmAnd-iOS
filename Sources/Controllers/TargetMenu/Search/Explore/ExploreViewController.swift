@@ -95,7 +95,7 @@ final class ExploreViewController: UIViewController {
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
-        guard isViewLoaded, previousTraitCollection?.userInterfaceStyle != traitCollection.userInterfaceStyle else { return }
+        guard isViewLoaded, traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) else { return }
         tableView.reloadData()
     }
 
@@ -126,7 +126,7 @@ final class ExploreViewController: UIViewController {
     private func setupTableView() {
         view.backgroundColor = .systemGroupedBackground
         tableView.backgroundColor = .systemGroupedBackground
-        tableView.separatorColor = SeparatorAppearance.color
+        tableView.separatorColor = .separator
         tableView.dataSource = self
         tableView.delegate = self
         tableView.alwaysBounceVertical = true

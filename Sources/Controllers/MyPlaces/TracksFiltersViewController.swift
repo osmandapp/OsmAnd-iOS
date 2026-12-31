@@ -101,6 +101,8 @@ final class TracksFiltersViewController: OABaseButtonsViewController {
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        tableView.separatorColor = .separator
+        separatorBottomView.backgroundColor = .separator
         
         let tapGesture = UITapGestureRecognizer(target: self, action: #selector(onOutsideCellsTapped))
         tapGesture.cancelsTouchesInView = false

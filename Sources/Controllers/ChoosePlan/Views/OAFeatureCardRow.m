@@ -90,6 +90,7 @@
 
     if (_type == EOAFeatureCardRowPlan)
     {
+        self.viewBottomSeparator.backgroundColor = UIColor.separatorColor;
         self.imageViewFirstRightIcon.image = [UIImage imageNamed:ACImageNameIcCustomOsmandMapsPlus];
         self.imageViewSecondRightIcon.image = [UIImage imageNamed:ACImageNameIcCustomOsmandProLogoColored];
     }

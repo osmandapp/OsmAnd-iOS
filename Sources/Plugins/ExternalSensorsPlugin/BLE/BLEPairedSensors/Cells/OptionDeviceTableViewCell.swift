@@ -16,6 +16,7 @@ final class OptionDevice: Device {
 
 final class OptionDeviceTableViewCell: UITableViewCell {
     @IBOutlet weak var topSeparatorView: UIView!
+    @IBOutlet private weak var bottomSeparatorView: UIView!
     @IBOutlet private weak var deviceImageView: UIImageView!
     @IBOutlet private weak var titleLabel: UILabel!
     
@@ -33,6 +34,12 @@ final class OptionDeviceTableViewCell: UITableViewCell {
         return imgView
     }()
     
+    override func awakeFromNib() {
+        super.awakeFromNib()
+        topSeparatorView.backgroundColor = .separator
+        bottomSeparatorView.backgroundColor = .separator
+    }
+
     func configure(optionDevice: OptionDevice, widgetType: WidgetType, title: String) {
         backgroundColor = UIColor.secondarySystemGroupedBackground
         if optionDevice.option == .anyConnected {

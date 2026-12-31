@@ -65,6 +65,7 @@
             </constraints>
             <freeformSimulatedSizeMetrics key="simulatedDestinationMetrics"/>
             <connections>
+                <outlet property="bottomSeparatorView" destination="wQu-gh-Vai" id="mqk-hR-fCF"/>
                 <outlet property="deviceImageView" destination="VP6-qR-MKM" id="0Wn-nE-IY7"/>
                 <outlet property="separatorBottomInsetLeftConstraint" destination="AJs-rG-wba" id="2wZ-67-jQ9"/>
                 <outlet property="titleLabel" destination="dJi-6c-xLK" id="5zY-HA-8i0"/>

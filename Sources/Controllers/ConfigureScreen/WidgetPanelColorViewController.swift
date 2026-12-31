@@ -233,8 +233,8 @@ final class WidgetPanelColorViewController: OABaseScrollableHudViewController {
     private func configureTableView() {
         tableView.delegate = self
         tableView.dataSource = self
-        tableView.backgroundColor = .systemGroupedBackground
-        tableView.separatorColor = SeparatorAppearance.color
+        tableView.backgroundColor = .viewBg
+        tableView.separatorColor = SeparatorAppearance.mapOverlaySeparatorColor
         tableView.sectionHeaderHeight = .leastNormalMagnitude
         tableView.sectionHeaderTopPadding = 0
         tableView.sectionFooterHeight = 0
@@ -253,11 +253,11 @@ final class WidgetPanelColorViewController: OABaseScrollableHudViewController {
     }
 
     private func configureSheetHeader() {
-        topHeaderContainerView.backgroundColor = .systemGroupedBackground
+        topHeaderContainerView.backgroundColor = .viewBg
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
         titleLabel.font = .preferredFont(forTextStyle: .headline)
         titleLabel.adjustsFontForContentSizeCategory = true
-        titleLabel.textColor = .label
+        titleLabel.textColor = .textColorPrimary
         titleLabel.text = target.title
         titleLabel.numberOfLines = 1
         titleLabel.accessibilityTraits = .header
@@ -309,7 +309,7 @@ final class WidgetPanelColorViewController: OABaseScrollableHudViewController {
                                          action: Selector) {
         button.frame.size = CGSize(width: Constants.floatingButtonSize, height: Constants.floatingButtonSize)
         button.setImage(image, for: .normal)
-        button.tintColor = .label
+        button.tintColor = .iconColorBlack
         button.accessibilityLabel = accessibilityLabel
         button.accessibilityTraits = .button
         button.addTarget(self, action: action, for: .touchUpInside)
@@ -322,7 +322,7 @@ final class WidgetPanelColorViewController: OABaseScrollableHudViewController {
         applyButton.titleLabel?.adjustsFontForContentSizeCategory = true
         applyButton.backgroundColor = .buttonBgColorPrimary
         applyButton.setTitleColor(.buttonTextColorPrimary, for: .normal)
-        applyButton.setTitleColor(.secondaryLabel, for: .disabled)
+        applyButton.setTitleColor(.textColorSecondary, for: .disabled)
         applyButton.layer.cornerRadius = 10
         applyButton.accessibilityTraits = .button
         applyButton.addTarget(self, action: #selector(onApplyButtonPressed), for: .touchUpInside)
@@ -624,7 +624,7 @@ extension WidgetPanelColorViewController: UITableViewDataSource, UITableViewDele
                 return UITableViewCell()
             }
             cell.selectionStyle = .none
-            cell.backgroundColor = .secondarySystemGroupedBackground
+            cell.backgroundColor = .groupBg
             cell.configureSegmentedControl(titles: [localizedString("day"),
                                                      localizedString("daynight_mode_night")],
                                            selectedSegmentIndex: isNightColorMode ? 1 : 0)
@@ -642,7 +642,7 @@ extension WidgetPanelColorViewController: UITableViewDataSource, UITableViewDele
                                                            for: indexPath) as? OACollectionSingleLineTableViewCell else {
                 return UITableViewCell()
             }
-            cell.backgroundColor = .secondarySystemGroupedBackground
+            cell.backgroundColor = .groupBg
             // Keep the 48 pt selection ring inside the 60 pt row. The shared
             // cell uses a 9 pt bottom spacer by default, which leaves only
             // 45 pt for the collection view and clips the ring vertically.
@@ -849,10 +849,10 @@ private final class WidgetPanelColorUnavailableCell: UITableViewCell {
 
     private func configureViews() {
         selectionStyle = .none
-        backgroundColor = .secondarySystemGroupedBackground
+        backgroundColor = .groupBg
 
         topSeparatorView.translatesAutoresizingMaskIntoConstraints = false
-        topSeparatorView.backgroundColor = SeparatorAppearance.color
+        topSeparatorView.backgroundColor = SeparatorAppearance.mapOverlaySeparatorColor
 
         iconView.translatesAutoresizingMaskIntoConstraints = false
         iconView.contentMode = .scaleAspectFit
@@ -860,7 +860,7 @@ private final class WidgetPanelColorUnavailableCell: UITableViewCell {
 
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
         titleLabel.text = localizedString("custom_widget_colors")
-        titleLabel.textColor = .label
+        titleLabel.textColor = .textColorPrimary
         titleLabel.font = .preferredFont(forTextStyle: .headline)
         titleLabel.adjustsFontForContentSizeCategory = true
         titleLabel.numberOfLines = 0
@@ -869,14 +869,14 @@ private final class WidgetPanelColorUnavailableCell: UITableViewCell {
 
         descriptionLabel.translatesAutoresizingMaskIntoConstraints = false
         descriptionLabel.text = localizedString("custom_widget_colors_description")
-        descriptionLabel.textColor = .secondaryLabel
+        descriptionLabel.textColor = .textColorSecondary
         descriptionLabel.font = .preferredFont(forTextStyle: .footnote)
         descriptionLabel.adjustsFontForContentSizeCategory = true
         descriptionLabel.numberOfLines = 0
         descriptionLabel.textAlignment = .natural
 
         actionSeparatorView.translatesAutoresizingMaskIntoConstraints = false
-        actionSeparatorView.backgroundColor = SeparatorAppearance.color
+        actionSeparatorView.backgroundColor = SeparatorAppearance.mapOverlaySeparatorColor
 
         actionButton.translatesAutoresizingMaskIntoConstraints = false
         actionButton.setTitle(localizedString("unlock_custom_colors"), for: .normal)

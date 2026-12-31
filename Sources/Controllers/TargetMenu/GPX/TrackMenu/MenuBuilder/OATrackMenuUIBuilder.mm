@@ -108,7 +108,7 @@
                                                              image:[tab getTabIcon]
                                                                tag:[tab getTabMode]];
     [tabBarItem setTitleTextAttributes:@{
-            NSForegroundColorAttributeName: UIColor.secondaryLabelColor,
+            NSForegroundColorAttributeName: [UIColor colorNamed:ACColorNameTextColorSecondary],
             NSFontAttributeName: [UIFont preferredFontForTextStyle:UIFontTextStyleCaption1]
     } forState:UIControlStateNormal];
 

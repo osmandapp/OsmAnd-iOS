@@ -82,7 +82,7 @@ final class GetElevationDataViewController: UIViewController {
             useNearbyRoads: true
         )
 
-        separatorView.translatesAutoresizingMaskIntoConstraints = false
+        separatorView.backgroundColor = .separator
 
         let terrainRow = makeOptionRow(
             icon: .icCustomTerrain,

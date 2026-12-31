@@ -71,7 +71,7 @@
         kCellTitle: OALocalizedString(@"nautical_depth"),
         kCellIconNameKey: ACImageNameIcCustomNauticalDepthColored,
         kCellIconTintColor: [UIColor colorNamed:ACColorNameIconColorActive],
-        @"iconTintDisabled" : UIColor.tertiaryLabelColor
+        @"iconTintDisabled" : [UIColor colorNamed:ACColorNameIconColorDisabled]
     }];
     [_data addSection:switchSection];
 

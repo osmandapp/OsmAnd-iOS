@@ -8,6 +8,28 @@
 
 import UIKit
 
+extension UINavigationController {
+    @objc dynamic var opaqueNavigationBarBackgroundColor: UIColor? { nil }
+}
+
+final class GroupedSheetNavigationController: UINavigationController {
+    override var opaqueNavigationBarBackgroundColor: UIColor? {
+        guard #available(iOS 26.0, *) else { return nil }
+        // Resolve the semantic color to keep the sheet surface opaque.
+        return UIColor { traits in
+            .systemGroupedBackground.resolvedColor(with: traits.modifyingTraits { $0.userInterfaceLevel = .elevated })
+        }
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        if #available(iOS 26.0, *) {
+            view.traitOverrides.userInterfaceLevel = .elevated
+            view.backgroundColor = opaqueNavigationBarBackgroundColor
+        }
+    }
+}
+
 @nonobjc extension UIViewController {
     func add(_ child: UIViewController, frame: CGRect? = nil) {
         addChild(child)
@@ -29,7 +51,7 @@ import UIKit
 
 extension UIViewController {
     func showMediumSheetViewController(viewController: UIViewController, isLargeAvailable: Bool) {
-        let navigationController = UINavigationController(rootViewController: viewController)
+        let navigationController = GroupedSheetNavigationController(rootViewController: viewController)
         navigationController.modalPresentationStyle = .pageSheet
         
         if let sheet = navigationController.sheetPresentationController {
@@ -44,7 +66,7 @@ extension UIViewController {
     }
 
     @objc func showMediumToLargeSheetViewController(_ viewController: UIViewController) {
-        let sheetNavigationController = UINavigationController(rootViewController: viewController)
+        let sheetNavigationController = GroupedSheetNavigationController(rootViewController: viewController)
         sheetNavigationController.modalPresentationStyle = .pageSheet
         if let sheet = sheetNavigationController.sheetPresentationController {
             sheet.detents = [.medium(), .large()]

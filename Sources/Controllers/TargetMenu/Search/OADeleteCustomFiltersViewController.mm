@@ -44,6 +44,7 @@
 {
     [super viewDidLoad];
     
+    self.tableView.separatorColor = UIColor.separatorColor;
     self.tableView.allowsMultipleSelectionDuringEditing = YES;
     self.tableView.editing = YES;
 }

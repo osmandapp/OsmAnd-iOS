@@ -167,7 +167,10 @@ final class TravelArticleDialogViewController: OABaseWebViewController, TravelAr
         super.traitCollectionDidChange(previousTraitCollection)
         if traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection),
            let bottomView {
-            bottomView.addBlurEffect(ThemeManager.shared.isLightTheme(), cornerRadius: 0, padding: 0)
+            bottomView.addBlurEffect(ThemeManager.shared.isLightTheme(),
+                                     cornerRadius: 0,
+                                     padding: 0,
+                                     fallbackBackgroundColor: .tertiarySystemGroupedBackground)
         }
     }
     
@@ -175,14 +178,20 @@ final class TravelArticleDialogViewController: OABaseWebViewController, TravelAr
         super.updateAppearance()
         populateArticle()
         if let bottomView {
-            bottomView.addBlurEffect(ThemeManager.shared.isLightTheme(), cornerRadius: 0, padding: 0)
+            bottomView.addBlurEffect(ThemeManager.shared.isLightTheme(),
+                                     cornerRadius: 0,
+                                     padding: 0,
+                                     fallbackBackgroundColor: .tertiarySystemGroupedBackground)
         }
     }
 
     func setupBottomButtonsView() {
         bottomView = UIView()
         guard let bottomView else { return }
-        bottomView.addBlurEffect(ThemeManager.shared.isLightTheme(), cornerRadius: 0, padding: 0)
+        bottomView.addBlurEffect(ThemeManager.shared.isLightTheme(),
+                                 cornerRadius: 0,
+                                 padding: 0,
+                                 fallbackBackgroundColor: .tertiarySystemGroupedBackground)
         view.addSubview(bottomView)
         
         bottomStackView = UIStackView(frame: view.bounds)

@@ -142,7 +142,7 @@ NSString * const kSizeStylePref = @"simple_widget_size";
     }
     [self initSeparatorsView];
     [self showBottomSeparator:NO];
-    [self updatesSeparatorsColor:[SeparatorAppearance color]];
+    [self updatesSeparatorsColor:[SeparatorAppearance mapOverlaySeparatorColor]];
 
     UIStackView *verticalStackView = [UIStackView new];
     verticalStackView.translatesAutoresizingMaskIntoConstraints = NO;
@@ -177,7 +177,7 @@ NSString * const kSizeStylePref = @"simple_widget_size";
     self.valueLabel.translatesAutoresizingMaskIntoConstraints = NO;
     self.valueLabel.textAlignment = NSTextAlignmentCenter;
     self.valueLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleTitle3];
-    self.valueLabel.textColor = UIColor.labelColor;
+    self.valueLabel.textColor = [UIColor colorNamed:ACColorNameTextColorPrimary];
     [verticalNameUnitStackView addArrangedSubview:self.valueLabel];
     
     [NSLayoutConstraint activateConstraints:@[
@@ -188,7 +188,7 @@ NSString * const kSizeStylePref = @"simple_widget_size";
     self.unitLabel.translatesAutoresizingMaskIntoConstraints = NO;
     self.unitLabel.textAlignment = NSTextAlignmentCenter;
     self.unitLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleCaption2];
-    self.unitLabel.textColor = UIColor.secondaryLabelColor;
+    self.unitLabel.textColor = [UIColor colorNamed:ACColorNameTextColorSecondary];
     [verticalNameUnitStackView addArrangedSubview:self.unitLabel];
     
     [NSLayoutConstraint activateConstraints:@[
@@ -669,7 +669,7 @@ NSString * const kSizeStylePref = @"simple_widget_size";
     [self resetOutlineForLabel:self.valueLabel];
     self.unitLabel.text = _subtext;
     [self resetOutlineForLabel:self.unitLabel];
-    [self updatesSeparatorsColor:[SeparatorAppearance color]];
+    [self updatesSeparatorsColor:[SeparatorAppearance mapOverlaySeparatorColor]];
 }
 
 - (BOOL)shouldCenterValueInFullRow

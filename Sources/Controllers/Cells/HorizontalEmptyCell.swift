@@ -110,6 +110,7 @@ final class HorizontalEmptyCell: UITableViewCell {
                    iconTint: UIColor?,
                    isOriginalIcon: Bool = false,
                    actionTitle: String? = nil,
+                   separatorColor: UIColor = SeparatorAppearance.color,
                    isSpinner: Bool = false,
                    containerStyle: ContainerStyle = .grouped,
                    action: (() -> Void)? = nil) {
@@ -119,6 +120,7 @@ final class HorizontalEmptyCell: UITableViewCell {
 
         updateContainerStyle(containerStyle)
         updateTrailingContent(icon: icon, iconTint: iconTint, isSpinner: isSpinner, isOriginalIcon: isOriginalIcon)
+        separatorView.backgroundColor = separatorColor
         updateAction(title: actionTitle, action: action)
     }
 

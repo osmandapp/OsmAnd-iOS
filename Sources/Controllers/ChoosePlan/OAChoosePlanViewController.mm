@@ -302,7 +302,10 @@ static const CGFloat kDefaultBarButtonHeight = 30.0;
     [super traitCollectionDidChange:previousTraitCollection];
     
     if ([self.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previousTraitCollection] && _isHeaderBlurred)
-        [self.viewNavigationBar addBlurEffect:[ThemeManager shared].isLightTheme cornerRadius:0. padding:0.];
+        [self.viewNavigationBar addBlurEffect:[ThemeManager shared].isLightTheme
+                                 cornerRadius:0.
+                                      padding:0.
+                      fallbackBackgroundColor:UIColor.tertiarySystemGroupedBackgroundColor];
 }
 
 - (void)viewWillTransitionToSize:(CGSize)size withTransitionCoordinator:(id<UIViewControllerTransitionCoordinator>)coordinator
@@ -690,7 +693,10 @@ static const CGFloat kDefaultBarButtonHeight = 30.0;
 
     if (!_isHeaderBlurred && y > 0.)
     {
-        [self.viewNavigationBar addBlurEffect:[ThemeManager shared].isLightTheme cornerRadius:0. padding:0.];
+        [self.viewNavigationBar addBlurEffect:[ThemeManager shared].isLightTheme
+                                 cornerRadius:0.
+                                      padding:0.
+                      fallbackBackgroundColor:UIColor.tertiarySystemGroupedBackgroundColor];
         if (@available(iOS 26.0, *))
         {
             [self.navigationItem.titleView setHidden:NO];

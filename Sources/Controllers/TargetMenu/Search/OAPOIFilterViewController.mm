@@ -183,7 +183,6 @@ typedef enum
     _applyView.hidden = YES;
     [self setupNavigationItem];
 
-    _tableView.separatorColor = [SeparatorAppearance color];
     _tableView.sectionHeaderHeight = 0.001;
     _tableView.sectionFooterHeight = 0.001;
 
@@ -194,6 +193,14 @@ typedef enum
 {
     UINavigationBarAppearance *appearance = [[UINavigationBarAppearance alloc] init];
     [appearance configureWithDefaultBackground];
+    UIColor *opaqueBackgroundColor = self.navigationController.opaqueNavigationBarBackgroundColor;
+    if (opaqueBackgroundColor)
+    {
+        [appearance configureWithOpaqueBackground];
+        appearance.backgroundColor = opaqueBackgroundColor;
+        appearance.shadowColor = nil;
+        appearance.shadowImage = nil;
+    }
     UINavigationBarAppearance *scrollEdgeAppearance = [[UINavigationBarAppearance alloc] init];
     [scrollEdgeAppearance configureWithTransparentBackground];
     self.navigationItem.standardAppearance = appearance;

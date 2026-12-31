@@ -246,10 +246,10 @@ private final class AstroGalleryCardView: UIView {
     }
 
     private func applyTheme() {
-        backgroundColor = .secondarySystemGroupedBackground
-        iconView.tintColor = .secondaryLabel
+        backgroundColor = .groupBg
+        iconView.tintColor = .iconColorDefault
         arrowView.tintColor = .iconColorActive
-        titleLabel.textColor = .label
+        titleLabel.textColor = .textColorPrimary
     }
 }
 
@@ -278,7 +278,7 @@ private final class AstroIndeterminateProgressLine: UIView {
         translatesAutoresizingMaskIntoConstraints = false
         heightAnchor.constraint(equalToConstant: 2).isActive = true
         progressView.translatesAutoresizingMaskIntoConstraints = false
-        progressView.trackTintColor = .separator.withAlphaComponent(0.25)
+        progressView.trackTintColor = .customSeparator.withAlphaComponent(0.25)
         progressView.progressTintColor = .buttonBgColorPrimary
         addSubview(progressView)
         NSLayoutConstraint.activate([

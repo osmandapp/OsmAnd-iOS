@@ -90,6 +90,7 @@ final class RouteBetweenPointsViewController: UIViewController {
     private func setupTableView() {
         view.backgroundColor = .systemGroupedBackground
         tableView.backgroundColor = .systemGroupedBackground
+        tableView.separatorColor = SeparatorAppearance.elevatedTableSeparatorColor
         tableView.dataSource = self
         tableView.delegate = self
         tableView.sectionHeaderTopPadding = 0

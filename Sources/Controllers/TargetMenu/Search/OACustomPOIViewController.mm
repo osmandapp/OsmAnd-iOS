@@ -70,6 +70,12 @@
 
 #pragma mark - UIViewController
 
+- (void)viewDidLoad
+{
+    [super viewDidLoad];
+    self.tableView.separatorColor = UIColor.separatorColor;
+}
+
 - (void)viewWillAppear:(BOOL)animated
 {
     [super viewWillAppear:animated];

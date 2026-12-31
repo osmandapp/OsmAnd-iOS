@@ -256,6 +256,7 @@ static const float kProgressMaximumValue = 100.f;
             cell = nib[0];
             cell.selectionStyle = UITableViewCellSelectionStyleNone;
             cell.iconView.tintColor = [UIColor colorNamed:ACColorNameIconColorActive];
+            cell.separatorView.backgroundColor = SeparatorAppearance.elevatedTableSeparatorColor;
         }
         if (cell)
         {

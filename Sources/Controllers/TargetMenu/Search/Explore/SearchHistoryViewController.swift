@@ -126,6 +126,7 @@ final class SearchHistoryViewController: OABaseNavbarViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        tableView.separatorColor = .separator
         tableView.rowHeight = UITableView.automaticDimension
         tableView.estimatedRowHeight = PointContentConfiguration.estimatedRowHeight
         tableView.sectionHeaderTopPadding = 0
@@ -153,7 +154,7 @@ final class SearchHistoryViewController: OABaseNavbarViewController {
             categoryChipsView.reloadData()
             view.setNeedsLayout()
         }
-        if previousTraitCollection?.userInterfaceStyle != traitCollection.userInterfaceStyle {
+        if traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
             tableView.reloadData()
         }
     }
@@ -290,6 +291,8 @@ final class SearchHistoryViewController: OABaseNavbarViewController {
     }
 
     private func setupChips() {
+        filterChipsView.inactiveChipBackgroundColor = .secondarySystemGroupedBackground
+        categoryChipsView.inactiveChipBackgroundColor = .secondarySystemGroupedBackground
         filterChipsView.dataSource = self
         filterChipsView.delegate = self
         categoryChipsView.dataSource = self

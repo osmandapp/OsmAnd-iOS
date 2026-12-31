@@ -349,13 +349,13 @@ static const NSInteger panoImageFilterSection = 2;
                 cell.titleLabel.text = _mapillaryEnabled ? OALocalizedString(@"shared_string_enabled") : OALocalizedString(@"rendering_value_disabled_name");
                 NSString *imgName = _mapillaryEnabled ? ACImageNameIcCustomShow : ACImageNameIcCustomHide;
                 cell.leftIconView.image = [UIImage templateImageNamed:imgName];
-                cell.leftIconView.tintColor = _mapillaryEnabled ? [UIColor colorNamed:ACColorNameIconColorSelected] : UIColor.tertiaryLabelColor;
+                cell.leftIconView.tintColor = [UIColor colorNamed:_mapillaryEnabled ? ACColorNameIconColorSelected : ACColorNameIconColorDisabled];
                 [cell.switchView setOn:_mapillaryEnabled];
             }
             else if ([key isEqualToString:@"pano_only"])
             {
                 cell.leftIconView.image = [UIImage templateImageNamed:item[@"img"]];
-                cell.leftIconView.tintColor = _panoOnly ? [UIColor colorNamed:ACColorNameIconColorSelected]  : UIColor.tertiaryLabelColor;
+                cell.leftIconView.tintColor = [UIColor colorNamed:_panoOnly ? ACColorNameIconColorSelected : ACColorNameIconColorDisabled];
                 [cell.switchView setOn:_panoOnly];
             }
             cell.switchView.tag = indexPath.section << 10 | indexPath.row;
@@ -377,7 +377,7 @@ static const NSInteger panoImageFilterSection = 2;
         {
             cell.titleLabel.text = item[@"title"];
             cell.leftIconView.image = [UIImage templateImageNamed:item[@"img"]];
-            cell.leftIconView.tintColor = UIColor.secondaryLabelColor;
+            cell.leftIconView.tintColor = [UIColor colorNamed:ACColorNameIconColorDefault];
             [cell.button setTitle:item[@"btnTitle"] forState:UIControlStateNormal];
             [cell.button removeTarget:self action:NULL forControlEvents:UIControlEventTouchUpInside];
             [cell.button addTarget:self action:@selector(reloadCache) forControlEvents:UIControlEventTouchUpInside];
@@ -392,7 +392,7 @@ static const NSInteger panoImageFilterSection = 2;
             NSArray *nib = [[NSBundle mainBundle] loadNibNamed:[OADividerCell getCellIdentifier] owner:self options:nil];
             cell = (OADividerCell *)[nib objectAtIndex:0];
             cell.backgroundColor = UIColor.whiteColor;
-            cell.dividerColor = [SeparatorAppearance color];
+            cell.dividerColor = [SeparatorAppearance mapOverlaySeparatorColor];
             cell.dividerInsets = UIEdgeInsetsZero;
             cell.dividerHight = SeparatorAppearance.thickness;
         }
@@ -413,7 +413,7 @@ static const NSInteger panoImageFilterSection = 2;
             BOOL isNotSet = dateVal == 0;
             cell.titleLabel.text = item[@"title"];
             cell.leftIconView.image = [UIImage templateImageNamed:item[@"img"]];
-            cell.leftIconView.tintColor = isNotSet ? UIColor.secondaryLabelColor : [UIColor colorNamed:ACColorNameIconColorSelected];
+            cell.leftIconView.tintColor = [UIColor colorNamed:isNotSet ? ACColorNameIconColorDefault : ACColorNameIconColorSelected];
 
             NSDateFormatter *formatter = [[NSDateFormatter alloc] init];
             [formatter setFormatterBehavior:NSDateFormatterBehavior10_4];
@@ -422,7 +422,7 @@ static const NSInteger panoImageFilterSection = 2;
             NSDate *date = [NSDate dateWithTimeIntervalSince1970:dateVal];
             NSString *dateStr = isNotSet ? OALocalizedString(@"shared_string_not_set") : [formatter stringFromDate:date];
             cell.valueLabel.text = dateStr;
-            cell.valueLabel.textColor = isNotSet ? UIColor.secondaryLabelColor : [UIColor colorNamed:ACColorNameTextColorActive];
+            cell.valueLabel.textColor = [UIColor colorNamed:isNotSet ? ACColorNameTextColorSecondary : ACColorNameTextColorActive];
         }
         outCell = cell;
     }
@@ -544,7 +544,7 @@ static const NSInteger panoImageFilterSection = 2;
     if (section == dateFilterSection)
     {
         UITableViewHeaderFooterView *header = (UITableViewHeaderFooterView *) view;
-        header.textLabel.textColor = UIColor.secondaryLabelColor;
+        header.textLabel.textColor = [UIColor colorNamed:ACColorNameTextColorSecondary];
     }
 }
 

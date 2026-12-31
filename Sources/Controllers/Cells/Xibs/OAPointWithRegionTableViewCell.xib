@@ -161,7 +161,6 @@
                                                         <inset key="imageEdgeInsets" minX="0.0" minY="0.0" maxX="2.2250738585072014e-308" maxY="0.0"/>
                                                     </button>
                                                 </subviews>
-                                                <color key="backgroundColor" systemColor="systemBackgroundColor"/>
                                                 <constraints>
                                                     <constraint firstItem="2uW-4m-aIz" firstAttribute="leading" secondItem="M6J-0f-sOm" secondAttribute="leading" id="Hsh-Ow-6wK"/>
                                                     <constraint firstAttribute="trailing" secondItem="2uW-4m-aIz" secondAttribute="trailing" id="PYb-bQ-Gpr"/>
@@ -173,7 +172,6 @@
                                                 </constraints>
                                             </view>
                                         </subviews>
-                                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
                                         <constraints>
                                             <constraint firstAttribute="width" constant="48" id="8hz-co-rgd"/>
                                             <constraint firstAttribute="trailing" secondItem="M6J-0f-sOm" secondAttribute="trailing" id="WG0-bm-t0Z"/>
@@ -182,7 +180,6 @@
                                         </constraints>
                                     </view>
                                 </subviews>
-                                <color key="backgroundColor" systemColor="systemBackgroundColor"/>
                                 <constraints>
                                     <constraint firstItem="Gnv-7l-zBi" firstAttribute="leading" secondItem="Gab-I3-aZY" secondAttribute="trailing" constant="7" id="2B2-ip-fvk"/>
                                     <constraint firstAttribute="bottom" secondItem="Gnv-7l-zBi" secondAttribute="bottom" id="DpW-DI-3z6"/>
@@ -243,9 +240,6 @@
         </systemColor>
         <systemColor name="separatorColor">
             <color red="0.23529411764705882" green="0.23529411764705882" blue="0.2627450980392157" alpha="0.28999999999999998" colorSpace="custom" customColorSpace="sRGB"/>
-        </systemColor>
-        <systemColor name="systemBackgroundColor">
-            <color white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
         </systemColor>
     </resources>
 </document>

@@ -172,7 +172,7 @@ typedef NS_ENUM(NSInteger, EOAQuickSearchCoordinatesTextField)
     self.tableView.delegate = self;
     self.tableView.dataSource = self;
     self.tableView.sectionHeaderTopPadding = 0;
-    self.tableView.separatorColor = [SeparatorAppearance color];
+    self.tableView.separatorColor = UIColor.separatorColor;
 
     self.navigationItem.title = OALocalizedString(@"coords_search");
     

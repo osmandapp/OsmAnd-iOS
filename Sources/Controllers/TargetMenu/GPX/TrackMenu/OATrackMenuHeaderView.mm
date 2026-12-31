@@ -134,8 +134,7 @@
                title:(NSString *)title
          nearestCity:(NSString *)nearestCity
 {
-    self.backgroundColor = _selectedTab != EOATrackMenuHudActionsTab
-    ? UIColor.secondarySystemGroupedBackgroundColor : UIColor.systemGroupedBackgroundColor;
+    self.backgroundColor = [UIColor colorNamed:_selectedTab != EOATrackMenuHudActionsTab ? ACColorNameGroupBg : ACColorNameViewBg];
 
     self.bottomDividerView.hidden = _selectedTab == EOATrackMenuHudSegmentsTab || _selectedTab == EOATrackMenuHudPointsTab;
 
@@ -144,7 +143,7 @@
         [self.titleView setText:currentTrack ? OALocalizedString(@"shared_string_currently_recording_track") : title];
         self.titleView.accessibilityIdentifier = UITestAccessibilityIdentifier.gpxTrackMenuTitle;
         self.titleIconView.image = icon;
-        self.titleIconView.tintColor = UIColor.secondaryLabelColor;
+        self.titleIconView.tintColor = [UIColor colorNamed:ACColorNameIconColorSecondary];
     }
 
     if (_selectedTab == EOATrackMenuHudOverviewTab)
@@ -177,9 +176,9 @@
         if (nearestCity.length > 0)
         {
             self.regionIconView.image = [UIImage templateImageNamed:ACImageNameIcSmallMapPoint];
-            self.regionIconView.tintColor = UIColor.secondaryLabelColor;
+            self.regionIconView.tintColor = [UIColor colorNamed:ACColorNameIconColorSecondary];
             [self.regionTextView setText:nearestCity];
-            self.regionTextView.textColor = UIColor.secondaryLabelColor;
+            self.regionTextView.textColor = [UIColor colorNamed:ACColorNameTextColorSecondary];
         }
         else
         {
@@ -268,8 +267,8 @@
     if (!self.gpxActivityContainerView.hidden)
     {
         self.gpxActivityIconView.image = [UIImage routeActivityIcon:activity.iconName fallback:[UIImage imageNamed:ACImageNameIcCustomInfoOutlined]];
-        self.gpxActivityIconView.tintColor = UIColor.secondaryLabelColor;
-        self.gpxActivityTextView.textColor = UIColor.secondaryLabelColor;
+        self.gpxActivityIconView.tintColor = [UIColor colorNamed:ACColorNameIconColorSecondary];
+        self.gpxActivityTextView.textColor = [UIColor colorNamed:ACColorNameTextColorSecondary];
     }
     
     if ([self needsUpdateConstraints])
@@ -636,7 +635,7 @@
     {
         [cell.valueView setText:cellData.values[@"string_value"]];
         cell.iconView.image = [UIImage templateImageNamed:cellData.rightIconName];
-        cell.iconView.tintColor = UIColor.secondaryLabelColor;
+        cell.iconView.tintColor = [UIColor colorNamed:ACColorNameIconColorSecondary];
         [cell.titleView setText:cellData.title];
 
         cell.separatorView.hidden = [cell isDirectionRTL]

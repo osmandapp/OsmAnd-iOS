@@ -31,6 +31,12 @@
 
 #pragma mark - Base UI
 
+- (void)viewDidLoad
+{
+    [super viewDidLoad];
+    self.tableView.separatorColor = UIColor.separatorColor;
+}
+
 - (NSString *)getSubtitle
 {
     return [_appMode toHumanString];

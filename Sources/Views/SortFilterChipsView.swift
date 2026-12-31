@@ -107,9 +107,10 @@ private final class SortFilterChipButton: UIButton {
         addAction(action, for: .touchUpInside)
     }
 
-    func apply(title: String, image: UIImage?, style: SortFilterChipStyle, isEnabled: Bool = true) {
+    func apply(title: String, image: UIImage?, style: SortFilterChipStyle, inactiveBackgroundColor: UIColor, isEnabled: Bool) {
         var config = UIButton.Configuration.filled()
         config.cornerStyle = .capsule
+        config.baseBackgroundColor = style == .toggleOn ? .filterChipBGActive : inactiveBackgroundColor
         config.image = image
         config.imagePlacement = .leading
         config.imagePadding = 6
@@ -131,15 +132,12 @@ private final class SortFilterChipButton: UIButton {
 
         switch style {
         case .menu:
-            config.baseBackgroundColor = .filterChipBGDefault
             config.baseForegroundColor = .filterChipIconDefault
             config.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 8, bottom: 8, trailing: showsMenuChevron ? 28 : 10)
         case .toggleOff:
-            config.baseBackgroundColor = .filterChipBGDefault
             config.baseForegroundColor = .filterChipIconDefault
             config.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 10)
         case .toggleOn:
-            config.baseBackgroundColor = .filterChipBGActive
             config.baseForegroundColor = .filterChipIconActive
             config.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 10)
         }
@@ -215,6 +213,9 @@ final class SortFilterChipsView: UIView {
 
     weak var dataSource: SortFilterChipsDataSource?
     weak var delegate: SortFilterChipsDelegate?
+    var inactiveChipBackgroundColor: UIColor = .filterChipBGDefault {
+        didSet { updateChipAppearances() }
+    }
 
     private let scrollView = SortFilterChipsScrollView()
     private let contentView = UIView()
@@ -322,17 +323,20 @@ final class SortFilterChipsView: UIView {
             guard let button = chipButtons[group.id] else {
                 continue
             }
+            let style: SortFilterChipStyle
             switch group.selectionMode {
             case .single, .multiple:
-                button.apply(title: group.chipTitle, image: group.chipImage, style: .menu, isEnabled: group.isEnabled)
+                style = .menu
             case .toggle:
-                button.apply(
-                    title: group.chipTitle,
-                    image: group.chipImage,
-                    style: group.isToggleOn ? .toggleOn : .toggleOff,
-                    isEnabled: group.isEnabled
-                )
+                style = group.isToggleOn ? .toggleOn : .toggleOff
             }
+            button.apply(
+                title: group.chipTitle,
+                image: group.chipImage,
+                style: style,
+                inactiveBackgroundColor: inactiveChipBackgroundColor,
+                isEnabled: group.isEnabled
+            )
         }
     }
 

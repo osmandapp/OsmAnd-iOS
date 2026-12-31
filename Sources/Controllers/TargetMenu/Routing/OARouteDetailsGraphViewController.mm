@@ -391,7 +391,7 @@
     
     StatisticsSelectionBottomSheetViewController *statsModeBottomSheet = [[StatisticsSelectionBottomSheetViewController alloc] initWithTypes:_types selectedXAxisMode:_selectedXAxisMode analysis:self.analysis isYAxisMode:isYAxisMode];
     statsModeBottomSheet.delegate = self;
-    UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:statsModeBottomSheet];
+    UINavigationController *nav = [[GroupedSheetNavigationController alloc] initWithRootViewController:statsModeBottomSheet];
     nav.modalPresentationStyle = UIModalPresentationPageSheet;
     UISheetPresentationController *sheet = nav.sheetPresentationController;
     sheet.detents = @[

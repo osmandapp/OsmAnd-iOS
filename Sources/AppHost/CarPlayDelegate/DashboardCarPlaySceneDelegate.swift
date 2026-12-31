@@ -15,8 +15,13 @@ final class DashboardCarPlaySceneDelegate: UIResponder {
         configureScene()
     }
 
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        UIApplication.setCarPlayDashboardActive(true)
+    }
+
     func sceneWillResignActive(_ scene: UIScene) {
         NSLog("[CarPlay] DashboardCarPlaySceneDelegate sceneWillResignActive")
+        UIApplication.setCarPlayDashboardActive(false)
         NotificationCenter.default.removeObserver(self)
         stopObservingMapViewportSettings()
         isForegroundScene = false
@@ -130,6 +135,7 @@ extension DashboardCarPlaySceneDelegate: CPTemplateApplicationDashboardSceneDele
     
     func templateApplicationDashboardScene(_ templateApplicationDashboardScene: CPTemplateApplicationDashboardScene, didConnect dashboardController: CPDashboardController, to window: UIWindow) {
         NSLog("[CarPlay] DashboardCarPlaySceneDelegate didConnect")
+        UIApplication.setCarPlayDashboardConnected(true)
         self.window = window
         shouldCenterOnMyLocation = true
         dashboardController.shortcutButtons = createDashboardButtons(for: templateApplicationDashboardScene)
@@ -138,6 +144,7 @@ extension DashboardCarPlaySceneDelegate: CPTemplateApplicationDashboardSceneDele
     func templateApplicationDashboardScene(_ templateApplicationDashboardScene: CPTemplateApplicationDashboardScene, didDisconnect dashboardController: CPDashboardController, from window: UIWindow) {
         NSLog("[CarPlay] DashboardCarPlaySceneDelegate didDisconnect")
         CarPlayService.shared.disconnectScene(.dashboard)
+        UIApplication.setCarPlayDashboardConnected(false)
         stopObservingMapViewportSettings()
         dashboardVC?.detachFromCarPlayWindow()
         dashboardVC = nil

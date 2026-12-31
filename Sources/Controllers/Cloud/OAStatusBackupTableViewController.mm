@@ -23,7 +23,6 @@
 #import "OAExportSettingsType.h"
 #import "OABackupHelper.h"
 #import "OASettingsHelper.h"
-#import "OABackupDbHelper.h"
 #import "OABackupListeners.h"
 #import "OABackupHelper.h"
 #import "OABackupError.h"
@@ -299,7 +298,7 @@
                 {
                     if (!filesByName[key].remoteFile)
                     {
-                        OARemoteFile *remoteFile = _backupHelper.backup.remoteFiles[key];
+                        OARemoteFile *remoteFile = [OAPrepareBackupResult getFile:_backupHelper.backup.remoteFiles typeNamePath:key];
                         if (remoteFile)
                             filesByName[key].remoteFile = remoteFile;
                     }
@@ -338,7 +337,7 @@
                 {
                     if (!filesByName[key].localFile)
                     {
-                        OALocalFile *localFile = _backupHelper.backup.localFiles[key];
+                        OALocalFile *localFile = [OAPrepareBackupResult getFile:_backupHelper.backup.localFiles typeNamePath:key];
                         if (localFile)
                             filesByName[key].localFile = localFile;
                     }
@@ -618,12 +617,6 @@
         return [OABackupUiUtils generateTimeStringWithSummary:summary time:timeMs / 1000];
     else
         return [NSString stringWithFormat:OALocalizedString(@"ltr_or_rtl_combine_via_dash"), summary, OALocalizedString(@"shared_string_never")];
-}
-
-- (NSString *)getDescriptionForItemType:(EOASettingsItemType)type fileName:(NSString *)fileName summary:(NSString *)summary
-{
-    OAUploadedFileInfo *info = [[OABackupDbHelper sharedDatabase] getUploadedFileInfo:[OASettingsItemType typeName:type] name:fileName];
-    return [self generateTimeString:info.uploadTime summary:summary];
 }
 
 - (void (^_Nonnull)(NSString * _Nonnull message, NSString * _Nonnull details))showErrorToast

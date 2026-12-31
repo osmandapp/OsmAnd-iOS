@@ -35,6 +35,14 @@
     }
 }
 
+// The same name can be NFD on disk and NFC in the Cloud
++ (id) getFile:(NSDictionary<NSString *, id> *)files typeNamePath:(NSString *)typeNamePath
+{
+    return files[typeNamePath]
+        ?: files[typeNamePath.precomposedStringWithCanonicalMapping]
+        ?: files[typeNamePath.decomposedStringWithCanonicalMapping];
+}
+
 - (OARemoteFile *) getRemoteFile:(NSString *)type fileName:(NSString *)fileName
 {
     NSString *typeWithName;
@@ -42,7 +50,7 @@
         typeWithName = [type stringByAppendingPathComponent:fileName];
     else
         typeWithName = type;
-    return _remoteFiles[typeWithName];
+    return [self.class getFile:_remoteFiles typeNamePath:typeWithName];
 }
 
 - (void)setRemoteFilesFromArray:(NSArray<OARemoteFile *> *)remoteFiles

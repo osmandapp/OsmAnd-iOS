@@ -13,7 +13,8 @@ typedef NS_ENUM(NSInteger, EOAMapSourceType)
     EOAMapSourceTypePrimary = 0,
     EOAMapSourceTypeOverlay,
     EOAMapSourceTypeUnderlay,
-    EOAMapSourceTypeOrientation
+    EOAMapSourceTypeOrientation,
+    EOAMapSourceTypeRouteLineColor
 };
 
 @class OAQuickSearchListItem;

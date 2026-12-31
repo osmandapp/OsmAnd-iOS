@@ -8,6 +8,7 @@
 
 #import "OAActionAddMapSourceViewController.h"
 #import "OAActionConfigurationViewController.h"
+#import "OANavRouteLineColorAction.h"
 #import "Localization.h"
 #import "OASimpleTableViewCell.h"
 #import "OsmAndApp.h"
@@ -78,6 +79,8 @@
             return OALocalizedString(@"select_underlay");
         case EOAMapSourceTypeOrientation:
             return OALocalizedString(@"select_map_orientation");
+        case EOAMapSourceTypeRouteLineColor:
+            return OALocalizedString(@"quick_action_route_line_color");
         default:
             return @"";
     }
@@ -113,6 +116,10 @@
             }];
         }
         _data = [dataArr copy];
+    }
+    else if (_type == EOAMapSourceTypeRouteLineColor)
+    {
+        _data = [OANavRouteLineColorAction availableItems];
     }
     else
     {
@@ -156,6 +163,11 @@
     return _data[indexPath.row];
 }
 
+- (BOOL)isDictionaryData
+{
+    return _type == EOAMapSourceTypeOrientation || _type == EOAMapSourceTypeRouteLineColor;
+}
+
 - (NSInteger)sectionsCount
 {
     return 1;
@@ -163,7 +175,7 @@
 
 - (NSString *)getTitleForHeader:(NSInteger)section
 {
-    return OALocalizedString(_type == EOAMapSourceTypeOrientation ? @"available" : @"available_map_sources");
+    return OALocalizedString([self isDictionaryData] ? @"available" : @"available_map_sources");
 }
 
 - (NSInteger)rowsCount:(NSInteger)section
@@ -184,7 +196,7 @@
     }
     if (cell)
     {
-        if (_type == EOAMapSourceTypeOrientation)
+        if ([self isDictionaryData])
         {
             NSDictionary *item = _data[indexPath.row];
             NSString *title = item[@"title"];
@@ -222,7 +234,7 @@
     NSMutableArray *arr = [NSMutableArray new];
     for (NSIndexPath *path in selectedItems)
     {
-        if (_type == EOAMapSourceTypeOrientation)
+        if ([self isDictionaryData])
         {
             NSDictionary *item = _data[path.row];
             [arr addObject:item];

@@ -1,4 +1,11 @@
 "OsmAnd Maps" = "OsmAnd Maps";
+"quick_action_route_line_color" = "Route line color";
+"quick_action_route_line_color_unavailable" = "This route line color is not available for the current route.";
+"quick_action_route_overview" = "Route overview";
+"quick_action_route_overview_descr" = "A button that shows the rest of the route on the map. Press it again to return to your location and zoom.";
+"quick_action_route_overview_show" = "Show route overview";
+"quick_action_route_overview_hide" = "Hide route overview";
+"quick_action_route_overview_no_route" = "No route to show";
 "poi_filter_keep_on_map" = "Keep on map";
 "poi_filter_kept_on_map" = "%@ added to POI overlay. Turn off in Configure map → POI overlay.";
 "send_crash_log" = "Send crash logs";

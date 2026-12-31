@@ -16,7 +16,8 @@ typedef NS_ENUM(NSInteger, EOAQASelectionType)
     EOAQASelectionTypeOverlay,
     EOAQASelectionTypeUnderlay,
     EOAQASelectionTypeOrientation,
-    EOAQASelectionTypeTerrainScheme
+    EOAQASelectionTypeTerrainScheme,
+    EOAQASelectionTypeRouteLineColor
 };
 
 @class OASwitchableAction;

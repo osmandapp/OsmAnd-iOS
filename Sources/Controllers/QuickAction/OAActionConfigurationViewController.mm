@@ -835,6 +835,13 @@
     [self.navigationController pushViewController:mapSourceScreen animated:YES];
 }
 
+- (void)addRouteLineColor
+{
+    OAActionAddMapSourceViewController *colorScreen = [[OAActionAddMapSourceViewController alloc] initWithNames:[self getItemNames] type:EOAMapSourceTypeRouteLineColor];
+    colorScreen.delegate = self;
+    [self.navigationController pushViewController:colorScreen animated:YES];
+}
+
 - (void)addProfile
 {
     NSArray *arr = [_action getParams][@"stringKeys"] ? [NSMutableArray arrayWithArray:(NSArray *)[_action getParams][@"stringKeys"]] : @[];
@@ -1254,6 +1261,20 @@
         }
         [newItems addObject:button];
         [newItems addObject:footer];
+    }
+    else if (mapSourceType == EOAMapSourceTypeRouteLineColor)
+    {
+        for (NSDictionary *item in items)
+        {
+            [newItems addObject:@{
+                @"type" : [OATitleDescrDraggableCell getCellIdentifier],
+                @"title" : item[@"title"],
+                @"img" : item[@"icon"],
+                @"value" : item[@"value"]
+            }];
+        }
+        [self renameAction:[items valueForKey:@"title"] oldTitle:[self getOldTitle]];
+        [newItems addObject:rows.lastObject];
     }
     else
     {

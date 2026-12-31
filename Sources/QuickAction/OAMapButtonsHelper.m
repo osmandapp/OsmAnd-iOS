@@ -21,6 +21,7 @@
 #import "OAShowHideGPXTracksAction.h"
 #import "OADayNightModeAction.h"
 #import "OANavVoiceAction.h"
+#import "OANavRouteLineColorAction.h"
 #import "OAShowHideTransportLinesAction.h"
 #import "OANavDirectionsFromAction.h"
 #import "OANavAddDestinationAction.h"
@@ -408,6 +409,8 @@ static QuickActionType *TYPE_INTERFACE;
     [allTypes addObject:OANavReplaceDestinationAction.getQuickActionType];
     [allTypes addObject:OANavRemoveNextDestination.getQuickActionType];
     [allTypes addObject:OANavAutoZoomMapAction.getQuickActionType];
+    [allTypes addObject:OANavRouteLineColorAction.getQuickActionType];
+    [allTypes addObject:NavRouteOverviewAction.getQuickActionType];
     [allTypes addObject:OANavVoiceAction.getQuickActionType];
     
     // settings

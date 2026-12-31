@@ -77,6 +77,8 @@ static double const TILT_ANIMATION_TIME = 0.4;
     float _lastZoom;
     
     BOOL _forceZoom;
+    float _zoomBeforeRouteOverview;
+    float _elevationAngleBeforeRouteOverview;
     
     BOOL _needsLocationUpdate;
     
@@ -157,6 +159,9 @@ static double const TILT_ANIMATION_TIME = 0.4;
         BOOL autoZoomMap = [_settings.autoZoomMap get];
         BOOL forceZoom = _forceZoom;
         _forceZoom = NO;
+        float zoomBeforeRouteOverview = _zoomBeforeRouteOverview;
+        if ([self isMapLinkedToLocation])
+            _zoomBeforeRouteOverview = 0;
         
         if (currentMapRotation == ROTATE_MAP_NONE && direction < 0)
             direction = 0;
@@ -189,7 +194,9 @@ static double const TILT_ANIMATION_TIME = 0.4;
                                                OsmAnd::Utilities::get31TileNumberY(newLocation.coordinate.latitude));
 
                     
-                    BOOL zoomMap = _mapView.zoom < kGoToMyLocationZoom && (forceZoom || autoZoomMap);
+                    BOOL restoreZoom = zoomBeforeRouteOverview > 0;
+                    BOOL zoomMap = restoreZoom || (_mapView.zoom < kGoToMyLocationZoom && (forceZoom || autoZoomMap));
+                    float targetZoom = restoreZoom ? zoomBeforeRouteOverview : kGoToMyLocationZoom;
                     if ([_mapViewController screensToFly:[OANativeUtilities convertFromPointI:newTarget31]] <= kScreensToFlyWithAnimation)
                     {
                         _mapView.mapAnimator->animateTargetTo(newTarget31,
@@ -198,10 +205,15 @@ static double const TILT_ANIMATION_TIME = 0.4;
                                                            kUserInteractionAnimationKey);
 
                         if (zoomMap)
-                            _mapView.mapAnimator->animateZoomTo(kGoToMyLocationZoom,
+                            _mapView.mapAnimator->animateZoomTo(targetZoom,
                                                              kFastAnimationTime,
                                                              OsmAnd::MapAnimator::TimingFunction::EaseOutQuadratic,
                                                              kUserInteractionAnimationKey);
+                        if (restoreZoom)
+                            _mapView.mapAnimator->animateElevationAngleTo(_elevationAngleBeforeRouteOverview,
+                                                                       kFastAnimationTime,
+                                                                       OsmAnd::MapAnimator::TimingFunction::Linear,
+                                                                       kLocationServicesAnimationKey);
                         if (direction >= 0)
                             _mapView.mapAnimator->animateAzimuthTo(direction,
                                                                 kFastAnimationTime,
@@ -212,7 +224,9 @@ static double const TILT_ANIMATION_TIME = 0.4;
                     {
                         [_mapView setTarget31:newTarget31];
                         if (zoomMap)
-                            [_mapView setZoom:kGoToMyLocationZoom];
+                            [_mapView setZoom:targetZoom];
+                        if (restoreZoom)
+                            [_mapView setElevationAngle:_elevationAngleBeforeRouteOverview];
 
                         if (direction >= 0)
                             [_mapView setAzimuth:direction];
@@ -960,6 +974,46 @@ static double const TILT_ANIMATION_TIME = 0.4;
         _forceZoom = forceZoom;
         _app.mapMode = newMode;
     }
+}
+
+- (BOOL)isRouteOverviewShown
+{
+    return _zoomBeforeRouteOverview > 0 && ![self isMapLinkedToLocation] && [_routingHelper isRouteCalculated];
+}
+
+- (void)showRouteOverview
+{
+    NSMutableArray<CLLocation *> *points = [NSMutableArray arrayWithArray:[[_routingHelper getRoute] getRouteLocations]];
+    CLLocation *location = [_routingHelper getLastProjection] ?: _app.locationServices.lastKnownLocation;
+    if (location)
+        [points addObject:location];
+    if (!_mapViewController || points.count == 0)
+        return;
+
+    CLLocationCoordinate2D topLeft = points.firstObject.coordinate;
+    CLLocationCoordinate2D bottomRight = topLeft;
+    for (CLLocation *point in points)
+    {
+        topLeft.latitude = MAX(topLeft.latitude, point.coordinate.latitude);
+        topLeft.longitude = MIN(topLeft.longitude, point.coordinate.longitude);
+        bottomRight.latitude = MIN(bottomRight.latitude, point.coordinate.latitude);
+        bottomRight.longitude = MAX(bottomRight.longitude, point.coordinate.longitude);
+    }
+
+    _zoomBeforeRouteOverview = _mapView.zoom;
+    _elevationAngleBeforeRouteOverview = _mapView.elevationAngle;
+    _app.mapMode = OAMapModeFree;
+    [self backToLocationWithConditions];
+    OAMapPanelViewController *mapPanel = [OARootViewController instance].mapPanel;
+    CGFloat topInset = [mapPanel.hudViewController hudTopOffset];
+    CGFloat bottomInset = [mapPanel.hudViewController getHudBottomOffset];
+    [mapPanel displayAreaOnMap:topLeft
+                   bottomRight:bottomRight
+                    screenBBox:CGSizeMake(DeviceScreenWidth, DeviceScreenHeight - topInset - bottomInset)
+                   bottomInset:bottomInset
+                     leftInset:0
+                      topInset:topInset
+          changeElevationAngle:YES];
 }
 
 - (void) backToLocationWithDelayImpl

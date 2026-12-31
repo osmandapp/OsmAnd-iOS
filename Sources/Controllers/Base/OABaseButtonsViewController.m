@@ -66,7 +66,10 @@
     [super traitCollectionDidChange:previousTraitCollection];
     
     if ([self.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previousTraitCollection] && _isBottomBackgroundViewBlurred)
-        [self.bottomBackgroundView addBlurEffect:[ThemeManager shared].isLightTheme cornerRadius:0. padding:0.];
+        [self.bottomBackgroundView addBlurEffect:[ThemeManager shared].isLightTheme
+                                    cornerRadius:0.
+                                         padding:0.
+                         fallbackBackgroundColor:UIColor.tertiarySystemGroupedBackgroundColor];
 }
 
 #pragma mark - Base setup UI
@@ -86,7 +89,10 @@
     {
         if (!_isBottomBackgroundViewBlurred)
         {
-            [self.bottomBackgroundView addBlurEffect:[ThemeManager shared].isLightTheme cornerRadius:0. padding:0.];
+            [self.bottomBackgroundView addBlurEffect:[ThemeManager shared].isLightTheme
+                                        cornerRadius:0.
+                                             padding:0.
+                             fallbackBackgroundColor:UIColor.tertiarySystemGroupedBackgroundColor];
             _isBottomBackgroundViewBlurred = YES;
         }
     }
@@ -218,11 +224,11 @@
     switch ([self getBottomColorScheme])
     {
         case EOABaseBottomColorSchemeBlank:
-            return [UIColor colorNamed:ACColorNameViewBg];
+            return UIColor.systemGroupedBackgroundColor;
         case EOABaseBottomColorSchemeGray:
-            return [UIColor colorNamed:ACColorNameGroupBg];
+            return UIColor.secondarySystemGroupedBackgroundColor;
         case EOABaseBottomColorSchemeWhite:
-            return [UIColor colorNamed:ACColorNameGroupBg];
+            return UIColor.secondarySystemGroupedBackgroundColor;
         default:
             return nil;
     }
@@ -234,7 +240,7 @@
     {
         case EOABaseButtonColorSchemeBlank:
         case EOABaseButtonColorSchemeInactive:
-            return [UIColor colorNamed:ACColorNameTextColorSecondary];
+            return UIColor.secondaryLabelColor;
         case EOABaseButtonColorSchemeGrayAttn:
             return [UIColor colorNamed:ACColorNameButtonBgColorDisruptive];
         case EOABaseButtonColorSchemePurple:

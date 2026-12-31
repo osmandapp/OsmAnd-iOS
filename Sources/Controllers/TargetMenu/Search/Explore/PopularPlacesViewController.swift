@@ -89,6 +89,7 @@ final class PopularPlacesViewController: OABaseNavbarViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        tableView.separatorColor = .separator
         tableView.rowHeight = UITableView.automaticDimension
         tableView.estimatedRowHeight = PoiContentConfiguration.estimatedRowHeight
         tableView.sectionHeaderTopPadding = 0
@@ -169,7 +170,7 @@ final class PopularPlacesViewController: OABaseNavbarViewController {
             cell.configure(title: localizedString("nothing_found"),
                            description: "",
                            icon: .icCustomSearch,
-                           iconTint: .iconColorDefault)
+                           iconTint: .secondaryLabel)
             return cell
         }
 
@@ -215,6 +216,8 @@ final class PopularPlacesViewController: OABaseNavbarViewController {
     }
 
     private func setupSortChips() {
+        sortChipsView.inactiveChipBackgroundColor = .secondarySystemGroupedBackground
+        typeChipsView.inactiveChipBackgroundColor = .secondarySystemGroupedBackground
         sortChipsView.dataSource = self
         sortChipsView.delegate = self
         typeChipsView.dataSource = self

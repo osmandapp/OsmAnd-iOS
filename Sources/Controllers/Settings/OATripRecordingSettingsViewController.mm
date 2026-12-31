@@ -361,7 +361,7 @@ static NSArray<NSNumber *> *minTrackSpeedValues;
             
             NSString *menuPath = [NSString stringWithFormat:@"%@ — %@ — %@", OALocalizedString(@"shared_string_menu"), OALocalizedString(@"shared_string_my_places"), OALocalizedString(@"menu_my_trips")];
             NSString *actionsDescr = [NSString stringWithFormat:OALocalizedString(@"trip_rec_actions_descr"), menuPath];
-            NSMutableAttributedString *str = [[NSMutableAttributedString alloc] initWithString:actionsDescr attributes:@{NSFontAttributeName : [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline], NSForegroundColorAttributeName : [UIColor colorNamed:ACColorNameTextColorSecondary]}];
+            NSMutableAttributedString *str = [[NSMutableAttributedString alloc] initWithString:actionsDescr attributes:@{NSFontAttributeName : [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline], NSForegroundColorAttributeName : UIColor.secondaryLabelColor}];
             [str addAttributes:@{NSFontAttributeName : [UIFont scaledSystemFontOfSize:15 weight:UIFontWeightSemibold]} range:[actionsDescr rangeOfString:menuPath]];
             
             [dataArr addObject:@[
@@ -543,7 +543,7 @@ static NSArray<NSNumber *> *minTrackSpeedValues;
         BOOL enabled = !item[@"enabled"] || [item[@"enabled"] boolValue];
         cell.userInteractionEnabled = enabled;
         cell.switchView.enabled = enabled;
-        cell.titleLabel.textColor = [UIColor colorNamed:enabled ? ACColorNameTextColorPrimary : ACColorNameTextColorSecondary];
+        cell.titleLabel.textColor = enabled ? UIColor.labelColor : UIColor.secondaryLabelColor;
         cell.switchView.accessibilityLabel = item[@"title"];
         [cell.switchView removeTarget:nil action:nil forControlEvents:UIControlEventAllEvents];
         id v = item[@"value"];
@@ -560,7 +560,7 @@ static NSArray<NSNumber *> *minTrackSpeedValues;
         cell.titleLabel.text = item[@"title"];
         NSString *iconName = item[@"img"];
         [cell leftIconVisibility:iconName && iconName.length > 0];
-        cell.leftIconView.tintColor = cell.switchView.isOn ? self.appMode.getProfileColor : [UIColor colorNamed:ACColorNameIconColorDisabled];
+        cell.leftIconView.tintColor = cell.switchView.isOn ? self.appMode.getProfileColor : UIColor.tertiaryLabelColor;
         cell.leftIconView.image = [UIImage templateImageNamed:iconName];
         cell.separatorInset = UIEdgeInsetsMake(0., iconName && iconName.length > 0 ? kPaddingToLeftOfContentWithIcon : kPaddingOnSideOfContent, 0., 0.);
         cell.switchView.tag = indexPath.section << 10 | indexPath.row;
@@ -578,7 +578,7 @@ static NSArray<NSNumber *> *minTrackSpeedValues;
             for (UIView *vw in cell.subviews)
                 vw.alpha = 0.4;
             cell.userInteractionEnabled = NO;
-            cell.leftIconView.tintColor = [UIColor colorNamed:ACColorNameIconColorDisabled];
+            cell.leftIconView.tintColor = UIColor.tertiaryLabelColor;
         }
         else
         {
@@ -618,7 +618,7 @@ static NSArray<NSNumber *> *minTrackSpeedValues;
         cell.accessibilityTraits = item[@"name"] ? UIAccessibilityTraitButton : UIAccessibilityTraitStaticText;
         cell.titleLabel.attributedText = nil;
         cell.titleLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody];
-        cell.titleLabel.textColor = item[@"titleColor"] ?: [UIColor colorNamed:ACColorNameTextColorPrimary];
+        cell.titleLabel.textColor = item[@"titleColor"] ?: UIColor.labelColor;
         cell.titleLabel.lineBreakMode = NSLineBreakByWordWrapping;
         if ([item[@"title"] isKindOfClass:NSAttributedString.class])
             cell.titleLabel.attributedText = item[@"title"];

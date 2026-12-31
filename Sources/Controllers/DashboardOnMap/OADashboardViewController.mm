@@ -558,7 +558,7 @@ static const CGFloat kOADashboardNavbarMinimumTopInset = 12.0;
     [self updateBackgroundViewLayout:{0, 0}];
 
     //self.tableView.separatorInset = UIEdgeInsetsMake(0, 60, 0, 0);
-    self.tableView.separatorColor = [SeparatorAppearance color];
+    self.tableView.separatorColor = [SeparatorAppearance mapOverlaySeparatorColor];
     
     [self setupView];
     

@@ -901,7 +901,7 @@ static inline BOOL OARowsContainKey(NSArray<OAAmenityInfoRow *> *rows, NSString 
 - (void) setupTableView
 {
     self.tableView.separatorInset = UIEdgeInsetsMake(0, 60, 0, 0);
-    self.tableView.separatorColor = [SeparatorAppearance color];
+    self.tableView.separatorColor = [SeparatorAppearance mapOverlaySeparatorColor];
     
     UIView *view = [[UIView alloc] init];
     view.backgroundColor = [UIColor colorNamed:ACColorNameGroupBg];

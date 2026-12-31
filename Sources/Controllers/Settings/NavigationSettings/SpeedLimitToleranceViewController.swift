@@ -16,14 +16,6 @@ final class SpeedLimitToleranceViewController: OABaseSettingsViewController {
     private var selectedValue: Double = 0
     private var speedFormat: EOASpeedConstant = .KILOMETERS_PER_HOUR
 
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        if #available(iOS 26.0, *) {
-            view.backgroundColor = nil
-            tableView.backgroundColor = nil
-        }
-    }
-
     override func postInit() {
         super.postInit()
         speedFormat = OAOsmAndFormatter.speedMode(forPaceMode: settings.speedSystem.get(appMode))
@@ -53,13 +45,6 @@ final class SpeedLimitToleranceViewController: OABaseSettingsViewController {
 
     override func getTableHeaderDescription() -> String {
         localizedString("speed_limit_exceed_message")
-    }
-
-    override func setupTableHeaderView() {
-        super.setupTableHeaderView()
-        if #available(iOS 26.0, *) {
-            tableView.tableHeaderView?.backgroundColor = nil
-        }
     }
 
     override func getLeftNavbarButtonTitle() -> String {
@@ -100,11 +85,11 @@ final class SpeedLimitToleranceViewController: OABaseSettingsViewController {
         cell.sliderValuesVisibility(true)
         cell.topLeftLabel.text = item.title
         cell.topRightLabel.text = formatValue(convertedSelectedValue)
-        cell.topRightLabel.textColor = .textColorSecondary
+        cell.topRightLabel.textColor = .secondaryLabel
         cell.bottomLeftLabel.text = formatValue(convertedLimitFrom)
-        cell.bottomLeftLabel.textColor = .textColorSecondary
+        cell.bottomLeftLabel.textColor = .secondaryLabel
         cell.bottomRightLabel.text = formatValue(convertedLimitTo)
-        cell.bottomRightLabel.textColor = .textColorSecondary
+        cell.bottomRightLabel.textColor = .secondaryLabel
 
         cell.slider.minimumValue = convertedLimitFrom
         cell.slider.maximumValue = convertedLimitTo

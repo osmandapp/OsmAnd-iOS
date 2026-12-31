@@ -160,7 +160,7 @@ final class FavoriteGroupEditorViewController: OAGroupEditorViewController {
         guard let cell else { return }
         let enabled = (favoriteGroup?.points?.count ?? 0) > 0
         cell.selectionStyle = enabled ? .default : .none
-        cell.textView.textColor = enabled ? .textColorActive : .textColorSecondary
+        cell.textView.textColor = enabled ? .textColorActive : .secondaryLabel
         cell.isAccessibilityElement = true
         cell.accessibilityLabel = cell.textView.text
         cell.textView.isAccessibilityElement = false

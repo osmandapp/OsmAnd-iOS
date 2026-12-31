@@ -126,6 +126,7 @@ final class SearchHistoryViewController: OABaseNavbarViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        tableView.separatorColor = .separator
         tableView.rowHeight = UITableView.automaticDimension
         tableView.estimatedRowHeight = PointContentConfiguration.estimatedRowHeight
         tableView.sectionHeaderTopPadding = 0
@@ -153,7 +154,7 @@ final class SearchHistoryViewController: OABaseNavbarViewController {
             categoryChipsView.reloadData()
             view.setNeedsLayout()
         }
-        if previousTraitCollection?.userInterfaceStyle != traitCollection.userInterfaceStyle {
+        if traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
             tableView.reloadData()
         }
     }
@@ -221,14 +222,14 @@ final class SearchHistoryViewController: OABaseNavbarViewController {
                 cell.configure(title: localizedString("history_is_turned_off"),
                                description: localizedString("search_and_navigation_history_disabled_descr"),
                                icon: .icCustomHistoryDisabled48,
-                               iconTint: .iconColorDefault,
+                               iconTint: .secondaryLabel,
                                actionTitle: localizedString("open_history_settings"),
                                action: { [weak self] in self?.openHistorySettings() })
             } else {
                 cell.configure(title: localizedString("nothing_found"),
                                description: "",
                                icon: .icCustomSearch,
-                               iconTint: .iconColorDefault)
+                               iconTint: .secondaryLabel)
             }
             return cell
         }
@@ -290,6 +291,8 @@ final class SearchHistoryViewController: OABaseNavbarViewController {
     }
 
     private func setupChips() {
+        filterChipsView.inactiveChipBackgroundColor = .secondarySystemGroupedBackground
+        categoryChipsView.inactiveChipBackgroundColor = .secondarySystemGroupedBackground
         filterChipsView.dataSource = self
         filterChipsView.delegate = self
         categoryChipsView.dataSource = self

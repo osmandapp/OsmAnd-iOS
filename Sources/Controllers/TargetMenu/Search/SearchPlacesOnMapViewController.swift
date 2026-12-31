@@ -97,7 +97,7 @@ final class SearchPlacesOnMapViewController: OABaseScrollableHudViewController {
         let emptyView = makeEmptyView()
         tableView.backgroundView = emptyView
         self.emptyView = emptyView
-        let tableController = QuickSearchResultsTableController(tableView: tableView)
+        let tableController = QuickSearchResultsTableController(tableView: tableView, usesMapColors: true)
         tableController.delegate = self
         self.tableController = tableController
         if let searchResults {
@@ -160,7 +160,7 @@ final class SearchPlacesOnMapViewController: OABaseScrollableHudViewController {
         let table = UITableView(frame: nibTableView.frame, style: .insetGrouped)
         table.autoresizingMask = nibTableView.autoresizingMask
         table.backgroundColor = .viewBg
-        table.separatorColor = SeparatorAppearance.color
+        table.separatorColor = SeparatorAppearance.mapOverlaySeparatorColor
         table.tintColor = .iconColorActive
         table.rowHeight = UITableView.automaticDimension
         table.estimatedRowHeight = Self.estimatedRowHeight

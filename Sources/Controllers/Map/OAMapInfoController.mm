@@ -762,7 +762,7 @@ static const CGFloat kCompactPortraitPanelWidthRatio = 0.5;
 
 - (void)showWeatherDataSourceViewController {
     auto weatherDataSourceViewController = [WeatherDataSourceViewController new];
-    UINavigationController *navigationController = [[UINavigationController alloc] initWithRootViewController:weatherDataSourceViewController];
+    UINavigationController *navigationController = [[GroupedSheetNavigationController alloc] initWithRootViewController:weatherDataSourceViewController];
     
     navigationController.modalPresentationStyle = UIModalPresentationPageSheet;
     

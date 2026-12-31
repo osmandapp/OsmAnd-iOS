@@ -123,6 +123,7 @@
 {
     [super viewDidLoad];
 
+    self.tableView.separatorColor = UIColor.separatorColor;
     self.tableView.editing = YES;
     self.tableView.allowsSelectionDuringEditing = YES;
     [self.navigationController.interactivePopGestureRecognizer addTarget:self
@@ -265,7 +266,7 @@
             [cell descriptionVisibility:NO];
             cell.delegate = self;
             cell.selectionStyle = UITableViewCellSelectionStyleNone;
-            cell.leftIconView.tintColor = [UIColor colorNamed:ACColorNameIconColorDefault];
+            cell.leftIconView.tintColor = UIColor.secondaryLabelColor;
             cell.leftIconView.contentMode = UIViewContentModeCenter;
         }
         if (cell)

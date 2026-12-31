@@ -142,7 +142,7 @@ NSString * const kSizeStylePref = @"simple_widget_size";
     }
     [self initSeparatorsView];
     [self showBottomSeparator:NO];
-    [self updatesSeparatorsColor:[SeparatorAppearance color]];
+    [self updatesSeparatorsColor:[SeparatorAppearance mapOverlaySeparatorColor]];
 
     UIStackView *verticalStackView = [UIStackView new];
     verticalStackView.translatesAutoresizingMaskIntoConstraints = NO;
@@ -669,7 +669,7 @@ NSString * const kSizeStylePref = @"simple_widget_size";
     [self resetOutlineForLabel:self.valueLabel];
     self.unitLabel.text = _subtext;
     [self resetOutlineForLabel:self.unitLabel];
-    [self updatesSeparatorsColor:[SeparatorAppearance color]];
+    [self updatesSeparatorsColor:[SeparatorAppearance mapOverlaySeparatorColor]];
 }
 
 - (BOOL)shouldCenterValueInFullRow

@@ -92,7 +92,8 @@ final class PlanRouteRouteViewController: UIViewController, PlanRouteTabContent 
     private func setupTableView() {
         let horizontalInset = Self.sectionHorizontalInset
         view.backgroundColor = .clear
-        tableView.backgroundColor = .viewBg
+        tableView.backgroundColor = .systemGroupedBackground
+        tableView.separatorColor = SeparatorAppearance.elevatedTableSeparatorColor
         tableView.accessibilityIdentifier = UITestAccessibilityIdentifier.PlanRoute.points
         tableView.dataSource = self
         tableView.delegate = self

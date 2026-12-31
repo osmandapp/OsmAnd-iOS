@@ -173,7 +173,7 @@
             kTableValues: @{ @"font_value": [UIFont scaledSystemFontOfSize:17. weight:UIFontWeightMedium] },
             kCellRightIconName: ACImageNameIcCustomRemoveOutlined,
             kCellToggle: @(hasWaypoints),
-            kCellTintColor: hasWaypoints ? [UIColor colorNamed:ACColorNameIconColorActive] : [UIColor colorNamed:ACColorNameIconColorDisabled],
+            kCellTintColor: [UIColor colorNamed:hasWaypoints ? ACColorNameIconColorActive : ACColorNameIconColorDisabled],
     }];
     [actionsSectionData.subjects addObject:deleteCellData];
 

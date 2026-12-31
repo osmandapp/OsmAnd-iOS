@@ -367,7 +367,7 @@ struct ActivityView_Previews: PreviewProvider {
                                 width: CGFloat = Constants.previewWidth) -> some View {
         ActivityView(attributes: attributes(kind), state: state, isDataOutdated: isDataOutdated)
             .frame(width: width)
-            .background(Color.groupBg)
+            .background(Color(uiColor: .secondarySystemGroupedBackground))
             .environment(\.colorScheme, .dark)
             .previewLayout(.sizeThatFits)
     }

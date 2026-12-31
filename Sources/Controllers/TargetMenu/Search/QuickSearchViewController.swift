@@ -223,7 +223,7 @@ final class QuickSearchViewController: OASuperViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .viewBg
+        view.backgroundColor = .systemGroupedBackground
         setupNavigationItem()
         setupSearchController()
         setupHeader()
@@ -444,10 +444,10 @@ final class QuickSearchViewController: OASuperViewController {
         let appearance = UINavigationBarAppearance()
         if #unavailable(iOS 26) {
             appearance.configureWithOpaqueBackground()
-            appearance.backgroundColor = .viewBg
+            appearance.backgroundColor = .systemGroupedBackground
         }
         appearance.shadowColor = nil
-        appearance.titleTextAttributes = [.foregroundColor: UIColor.textColorPrimary]
+        appearance.titleTextAttributes = [.foregroundColor: UIColor.label]
         navigationItem.standardAppearance = appearance
         navigationItem.scrollEdgeAppearance = appearance
         navigationItem.compactAppearance = appearance
@@ -481,7 +481,7 @@ final class QuickSearchViewController: OASuperViewController {
 
         var clearConfiguration = UIButton.Configuration.plain()
         clearConfiguration.image = UIImage(systemName: "xmark.circle.fill")
-        clearConfiguration.baseForegroundColor = .iconColorSecondary
+        clearConfiguration.baseForegroundColor = .secondaryLabel
         clearConfiguration.contentInsets = .zero
         clearButton.configuration = clearConfiguration
         clearButton.sizeToFit()
@@ -509,10 +509,12 @@ final class QuickSearchViewController: OASuperViewController {
         tabsControl.translatesAutoresizingMaskIntoConstraints = false
         tabsContainerView.preservesSuperviewLayoutMargins = true
         if #unavailable(iOS 26) {
-            tabsContainerView.backgroundColor = .viewBg
+            tabsContainerView.backgroundColor = .systemGroupedBackground
         }
         tabsContainerView.addSubview(tabsControl)
 
+        chipsView.inactiveChipBackgroundColor = .secondarySystemGroupedBackground
+        poiTypeChipsView.inactiveChipBackgroundColor = .secondarySystemGroupedBackground
         chipsModel.delegate = self
         chipsModel.attach(chipsView: chipsView, poiTypeChipsView: poiTypeChipsView)
         poiTypeChipsView.isHidden = true
@@ -557,8 +559,8 @@ final class QuickSearchViewController: OASuperViewController {
             contentView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
 
-        tableView.backgroundColor = .viewBg
-        tableView.separatorColor = SeparatorAppearance.color
+        tableView.backgroundColor = .systemGroupedBackground
+        tableView.separatorColor = .separator
         tableView.tintColor = .iconColorActive
         tableView.rowHeight = UITableView.automaticDimension
         tableView.estimatedRowHeight = Self.estimatedRowHeight
@@ -889,7 +891,7 @@ final class QuickSearchViewController: OASuperViewController {
             navigationController?.pushViewController(filterViewController, animated: true)
             return
         }
-        let navigationController = UINavigationController(rootViewController: filterViewController)
+        let navigationController = GroupedSheetNavigationController(rootViewController: filterViewController)
         navigationController.modalPresentationStyle = .pageSheet
         navigationController.presentationController?.delegate = filterViewController
         presentOverSearch(navigationController)

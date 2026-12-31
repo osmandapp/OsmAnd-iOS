@@ -95,7 +95,7 @@ final class ExploreViewController: UIViewController {
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
-        guard isViewLoaded, previousTraitCollection?.userInterfaceStyle != traitCollection.userInterfaceStyle else { return }
+        guard isViewLoaded, traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) else { return }
         tableView.reloadData()
     }
 
@@ -124,9 +124,9 @@ final class ExploreViewController: UIViewController {
     }
 
     private func setupTableView() {
-        view.backgroundColor = .viewBg
-        tableView.backgroundColor = .viewBg
-        tableView.separatorColor = SeparatorAppearance.color
+        view.backgroundColor = .systemGroupedBackground
+        tableView.backgroundColor = .systemGroupedBackground
+        tableView.separatorColor = .separator
         tableView.dataSource = self
         tableView.delegate = self
         tableView.alwaysBounceVertical = true
@@ -300,7 +300,7 @@ final class ExploreViewController: UIViewController {
         cell.descriptionVisibility(true)
         cell.titleLabel.text = localizedString("shared_string_download_map")
         cell.titleLabel.font = .preferredFont(forTextStyle: .headline)
-        cell.titleLabel.textColor = .textColorPrimary
+        cell.titleLabel.textColor = .label
         cell.descriptionLabel.text = localizedString("wiki_menu_download_descr")
         cell.accessibilityTraits = .header
         return cell
@@ -390,7 +390,7 @@ extension ExploreViewController: UITableViewDataSource {
             cell.configure(title: localizedString("no_inet_connection"),
                            description: localizedString("no_internet_descr"),
                            icon: .icCustomWifiOff,
-                           iconTint: .iconColorDefault,
+                           iconTint: .secondaryLabel,
                            actionTitle: localizedString("try_again"),
                            action: { [weak self] in self?.retryLoadingPopularPlaces() })
             return cell
@@ -399,7 +399,7 @@ extension ExploreViewController: UITableViewDataSource {
             cell.configure(title: localizedString("no_places_available"),
                            description: "",
                            icon: .icCustomDesert,
-                           iconTint: .iconColorDefault)
+                           iconTint: .secondaryLabel)
             return cell
         case .downloadWikiMaps:
             return downloadWikiMapsCell(at: indexPath)
@@ -410,7 +410,7 @@ extension ExploreViewController: UITableViewDataSource {
             cell.configure(title: localizedString("history_is_turned_off"),
                            description: localizedString("search_and_navigation_history_disabled_descr"),
                            icon: .icCustomHistoryDisabled48,
-                           iconTint: .iconColorDefault,
+                           iconTint: .secondaryLabel,
                            actionTitle: localizedString("open_history_settings"),
                            action: { [weak self] in self?.openHistorySettings() })
             return cell

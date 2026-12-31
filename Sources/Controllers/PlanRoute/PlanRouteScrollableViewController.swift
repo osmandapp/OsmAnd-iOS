@@ -559,7 +559,15 @@ final class PlanRouteScrollableViewController: OABaseScrollableHudViewController
 
     private func setupSheet() {
         sheetView.accessibilityIdentifier = UITestAccessibilityIdentifier.PlanRoute.sheet
-        sheetView.backgroundColor = .viewBg
+        if #available(iOS 17.0, *) {
+            sheetView.traitOverrides.userInterfaceLevel = .elevated
+            sheetView.backgroundColor = .systemGroupedBackground
+        } else {
+            sheetView.backgroundColor = UIColor { traits in
+                let elevatedTraits = UITraitCollection(traitsFrom: [traits, UITraitCollection(userInterfaceLevel: .elevated)])
+                return .systemGroupedBackground.resolvedColor(with: elevatedTraits)
+            }
+        }
         sheetView.layer.cornerRadius = Self.sheetCornerRadius
         sheetView.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
         sheetView.clipsToBounds = true
@@ -585,7 +593,7 @@ final class PlanRouteScrollableViewController: OABaseScrollableHudViewController
         sheetBottomConstraint = bottomConstraint
         sidePanelConstraints = [leftConstraint, topConstraint, bottomConstraint, widthConstraint]
 
-        grabberView.backgroundColor = .iconColorTertiary
+        grabberView.backgroundColor = .secondaryLabel
         grabberView.layer.cornerRadius = 2.5
         grabberView.translatesAutoresizingMaskIntoConstraints = false
         sheetView.addSubview(grabberView)
@@ -661,11 +669,11 @@ final class PlanRouteScrollableViewController: OABaseScrollableHudViewController
             segmentControl.insertSegment(withTitle: tab.title, at: index, animated: false)
         }
         segmentControl.selectedSegmentIndex = tabs.firstIndex(of: selectedTab) ?? 0
-        segmentControl.backgroundColor = .groupBgColorSecondary
+        segmentControl.backgroundColor = .tertiarySystemGroupedBackground
         segmentControl.selectedSegmentTintColor = UIColor { $0.userInterfaceStyle == .dark ? UIColor(rgb: 0x636366) : .white }
         let segmentFont = UIFont.scaledSystemFont(ofSize: 13, weight: .medium)
         let segmentTextAttributes: [NSAttributedString.Key: Any] = [
-            .foregroundColor: UIColor.textColorPrimary,
+            .foregroundColor: UIColor.label,
             .font: segmentFont
         ]
         segmentControl.setTitleTextAttributes(segmentTextAttributes, for: .normal)
@@ -1046,7 +1054,7 @@ final class PlanRouteScrollableViewController: OABaseScrollableHudViewController
         settingsVC.onContinueEditing = { [weak self] in
             self?.setState(.initial, animated: true)
         }
-        let nav = UINavigationController(rootViewController: settingsVC)
+        let nav = GroupedSheetNavigationController(rootViewController: settingsVC)
         nav.modalPresentationStyle = .pageSheet
         if let sheet = nav.sheetPresentationController {
             sheet.detents = [.medium(), .large()]
@@ -1190,7 +1198,7 @@ final class PlanRouteScrollableViewController: OABaseScrollableHudViewController
         let centerX = mapCenterX(for: targetScreenSize)
         guard centerX > 0, targetScreenSize.height > 0 else { return }
         let screenPoint = CGPoint(x: centerX, y: centerY)
-        
+
         crosshairCenterXConstraint?.constant = centerX
         crosshairCenterYConstraint?.constant = centerY
         let mapViewController = mapPanel.mapViewController
@@ -1348,6 +1356,9 @@ final class PlanRouteScrollableViewController: OABaseScrollableHudViewController
         currentTabViewController?.removeFromParent()
 
         addChild(newController)
+        if #unavailable(iOS 17.0) {
+            setOverrideTraitCollection(UITraitCollection(userInterfaceLevel: .elevated), forChild: newController)
+        }
         newController.view.translatesAutoresizingMaskIntoConstraints = false
         tabContainerView.addSubview(newController.view)
         NSLayoutConstraint.activate([

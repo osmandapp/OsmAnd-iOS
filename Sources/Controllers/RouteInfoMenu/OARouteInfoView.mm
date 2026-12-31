@@ -1738,7 +1738,7 @@ typedef NS_ENUM(NSInteger, EOARouteInfoMenuState)
         if (cell)
         {
             cell.backgroundColor = [UIColor colorNamed:ACColorNameGroupBg];
-            cell.dividerColor = [SeparatorAppearance color];
+            cell.dividerColor = [SeparatorAppearance mapOverlaySeparatorColor];
             cell.dividerInsets = [item[@"custom_insets"] boolValue] ? UIEdgeInsetsMake(0., 62.0, 0., 0.) : UIEdgeInsetsZero;
             cell.dividerHight = SeparatorAppearance.thickness;
         }
@@ -1814,7 +1814,6 @@ typedef NS_ENUM(NSInteger, EOARouteInfoMenuState)
         {
             NSArray *nib = [[NSBundle mainBundle] loadNibNamed:[OAPublicTransportShieldCell getCellIdentifier] owner:self options:nil];
             cell = (OAPublicTransportShieldCell *)[nib objectAtIndex:0];
-            cell.backgroundColor = [UIColor colorNamed:ACColorNameGroupBg];
         }
         
         if (cell)

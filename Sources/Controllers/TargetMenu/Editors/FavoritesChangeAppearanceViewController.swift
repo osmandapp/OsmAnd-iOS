@@ -134,7 +134,7 @@ final class FavoritesChangeAppearanceViewController: OABaseNavbarViewController 
             cell.useMultyLines = false
             cell.forceScrollOnStart = true
             cell.hostVC = self
-            cell.topLabel.textColor = .textColorPrimary
+            cell.topLabel.textColor = .label
             cell.topLabel.text = row.title
             cell.topLabel.accessibilityTraits.insert(.header)
             cell.descriptionLabel.text = row.descr

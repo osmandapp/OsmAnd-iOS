@@ -102,9 +102,9 @@ final class CategoriesViewController: UIViewController {
     }
 
     private func setupTableView() {
-        view.backgroundColor = .viewBg
-        tableView.backgroundColor = .viewBg
-        tableView.separatorColor = SeparatorAppearance.color
+        view.backgroundColor = .systemGroupedBackground
+        tableView.backgroundColor = .systemGroupedBackground
+        tableView.separatorColor = .separator
         tableView.dataSource = self
         tableView.delegate = self
         tableView.alwaysBounceVertical = true
@@ -145,7 +145,7 @@ final class CategoriesViewController: UIViewController {
         content.textProperties.numberOfLines = Self.titleNumberOfLines
         if case .category(let result) = row {
             content.text = result.localeName
-            content.textProperties.color = .textColorPrimary
+            content.textProperties.color = .label
             content.image = Self.icon(for: result)
             content.imageProperties.tintColor = .iconColorSelected
             content.imageProperties.maximumSize = Self.iconSize

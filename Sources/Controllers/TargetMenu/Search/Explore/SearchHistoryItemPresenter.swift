@@ -106,7 +106,7 @@ struct SearchHistoryItemPresenter {
     }
 
     private static func tinted(_ image: UIImage, traitCollection: UITraitCollection) -> UIImage {
-        image.withTintColor(UIColor.iconColorDefault.resolvedColor(with: traitCollection), renderingMode: .alwaysOriginal)
+        image.withTintColor(UIColor.secondaryLabel.resolvedColor(with: traitCollection), renderingMode: .alwaysOriginal)
     }
 
     private static func isolatedJoined(_ parts: [String]) -> String {

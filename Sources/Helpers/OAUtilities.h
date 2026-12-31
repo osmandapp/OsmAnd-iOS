@@ -172,7 +172,9 @@ static inline double normalizeDouble(double v)
 - (CGFloat) getConstant:(NSString *)identifier;
 - (BOOL) isDirectionRTL;
 - (void) setCornerRadius:(CGFloat)value;
-- (void) addBlurEffect:(BOOL)light cornerRadius:(CGFloat)cornerRadius padding:(CGFloat)padding;
+// Uses the map overlay fallback when no background color is supplied.
+- (void)addBlurEffect:(BOOL)light cornerRadius:(CGFloat)cornerRadius padding:(CGFloat)padding;
+- (void)addBlurEffect:(BOOL)light cornerRadius:(CGFloat)cornerRadius padding:(CGFloat)padding fallbackBackgroundColor:(nullable UIColor *)fallbackBackgroundColor;
 - (void) removeBlurEffect;
 - (void) removeBlurEffect:(UIColor *)backgroundColor;
 - (void) addSpinner;

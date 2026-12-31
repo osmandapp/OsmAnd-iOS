@@ -134,8 +134,7 @@
                title:(NSString *)title
          nearestCity:(NSString *)nearestCity
 {
-    self.backgroundColor = _selectedTab != EOATrackMenuHudActionsTab
-    ? [UIColor colorNamed:ACColorNameGroupBg] : [UIColor colorNamed:ACColorNameViewBg];
+    self.backgroundColor = [UIColor colorNamed:_selectedTab != EOATrackMenuHudActionsTab ? ACColorNameGroupBg : ACColorNameViewBg];
 
     self.bottomDividerView.hidden = _selectedTab == EOATrackMenuHudSegmentsTab || _selectedTab == EOATrackMenuHudPointsTab;
 

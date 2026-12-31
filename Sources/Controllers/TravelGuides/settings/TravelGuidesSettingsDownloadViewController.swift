@@ -12,6 +12,11 @@ final class TravelGuidesSettingsDownloadViewController: OABaseNavbarViewControll
     
     weak var delegate: Updatable?
     
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        tableView.separatorColor = SeparatorAppearance.elevatedTableSeparatorColor
+    }
+
     override func getTitle() -> String {
         return localizedString("wikivoyage_download_pics")
     }

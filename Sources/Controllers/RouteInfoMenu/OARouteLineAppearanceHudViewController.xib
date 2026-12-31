@@ -118,7 +118,7 @@
                                             <color key="textColor" red="0.59215686274509804" green="0.5607843137254902" blue="0.63921568627450975" alpha="1" colorSpace="calibratedRGB"/>
                                             <nil key="highlightedColor"/>
                                         </label>
-                                        <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="IjP-Ok-skA" userLabel="Separator" customClass="SeparatorView" customModule="OsmAnd_Maps" customModuleProvider="target">
+                                        <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="IjP-Ok-skA" userLabel="Separator" customClass="MapOverlaySeparatorView" customModule="OsmAnd_Maps" customModuleProvider="target">
                                             <rect key="frame" x="0.0" y="40.5" width="414" height="0.5"/>
                                             <color key="backgroundColor" name="customSeparator"/>
                                             <constraints>
@@ -195,7 +195,7 @@
                                 <action selector="onApplyButtonPressed:" destination="-1" eventType="touchUpInside" id="GAP-EA-nsT"/>
                             </connections>
                         </button>
-                        <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="Plt-VQ-IPp" userLabel="Divider" customClass="SeparatorView" customModule="OsmAnd_Maps" customModuleProvider="target">
+                        <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="Plt-VQ-IPp" userLabel="Divider" customClass="MapOverlaySeparatorView" customModule="OsmAnd_Maps" customModuleProvider="target">
                             <rect key="frame" x="0.0" y="99" width="414" height="1"/>
                             <color key="backgroundColor" name="customSeparator"/>
                             <constraints>

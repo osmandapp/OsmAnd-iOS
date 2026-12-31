@@ -229,7 +229,7 @@
     [self generateData];
     _tableView.delegate = self;
     _tableView.dataSource = self;
-    _tableView.backgroundColor = [UIColor colorNamed:ACColorNameGroupBg];
+    _tableView.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
     _tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
     [_tableView setScrollEnabled:NO];
     _tableView.rowHeight = UITableViewAutomaticDimension;
@@ -391,7 +391,7 @@
     
     StatisticsSelectionBottomSheetViewController *statsModeBottomSheet = [[StatisticsSelectionBottomSheetViewController alloc] initWithTypes:_types selectedXAxisMode:_selectedXAxisMode analysis:self.analysis isYAxisMode:isYAxisMode];
     statsModeBottomSheet.delegate = self;
-    UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:statsModeBottomSheet];
+    UINavigationController *nav = [[GroupedSheetNavigationController alloc] initWithRootViewController:statsModeBottomSheet];
     nav.modalPresentationStyle = UIModalPresentationPageSheet;
     UISheetPresentationController *sheet = nav.sheetPresentationController;
     sheet.detents = @[

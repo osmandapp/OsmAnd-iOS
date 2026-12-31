@@ -897,7 +897,7 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
         [weakSelf updateStateWeatherLayersButton];
     };
 
-    UINavigationController *navigationController = [[UINavigationController alloc] initWithRootViewController:weatherLayerSettingsViewController];
+    UINavigationController *navigationController = [[GroupedSheetNavigationController alloc] initWithRootViewController:weatherLayerSettingsViewController];
     navigationController.modalPresentationStyle = UIModalPresentationPageSheet;
 
     UISheetPresentationController *sheet = navigationController.sheetPresentationController;
@@ -980,7 +980,7 @@ static const NSTimeInterval kWidgetsUpdateFrameInterval = 1.0 / 30.0;
 - (void)handleLongPressCompass
 {
     OAProfileGeneralSettingsParametersViewController *settingsViewController = [[OAProfileGeneralSettingsParametersViewController alloc] initMapOrientationFromMap];
-    UINavigationController *navigationController = [[UINavigationController alloc] initWithRootViewController:settingsViewController];
+    UINavigationController *navigationController = [[GroupedSheetNavigationController alloc] initWithRootViewController:settingsViewController];
     navigationController.modalPresentationStyle = UIModalPresentationPageSheet;
     UISheetPresentationController *sheet = navigationController.sheetPresentationController;
     if (sheet)

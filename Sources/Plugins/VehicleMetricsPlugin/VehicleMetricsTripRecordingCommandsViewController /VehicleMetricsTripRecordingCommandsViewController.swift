@@ -41,6 +41,7 @@ final class VehicleMetricsTripRecordingCommandsViewController: OABaseNavbarViewC
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        tableView.separatorColor = SeparatorAppearance.elevatedTableSeparatorColor
         navigationController?.isToolbarHidden = false
         navigationController?.presentationController?.delegate = self
         tableView.allowsMultipleSelectionDuringEditing = true
@@ -134,7 +135,7 @@ extension VehicleMetricsTripRecordingCommandsViewController {
         let attrStr = NSMutableAttributedString(string: localizedString("vehicle_metrics_recording_description"))
         let font = UIFont.systemFont(ofSize: 17)
         attrStr.addAttribute(.font, value: font, range: NSRange(location: 0, length: attrStr.length))
-        attrStr.addAttribute(.foregroundColor, value: UIColor.textColorSecondary, range: NSRange(location: 0, length: attrStr.length))
+        attrStr.addAttribute(.foregroundColor, value: UIColor.secondaryLabel, range: NSRange(location: 0, length: attrStr.length))
         return attrStr
     }
     
@@ -168,7 +169,7 @@ extension VehicleMetricsTripRecordingCommandsViewController {
             tableView.selectRow(at: indexPath, animated: false, scrollPosition: .none)
         } else {
             tableView.deselectRow(at: indexPath, animated: false)
-            cell.leftIconView.tintColor = .iconColorDisabled
+            cell.leftIconView.tintColor = .tertiaryLabel
         }
         
         return cell

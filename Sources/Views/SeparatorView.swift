@@ -12,9 +12,25 @@ import UIKit
 final class SeparatorAppearance: NSObject {
     static var color: UIColor {
         if #available(iOS 26.0, *) {
+            return .opaqueSeparator
+        }
+        return .separator
+    }
+
+    static var mapOverlaySeparatorColor: UIColor {
+        if #available(iOS 26.0, *) {
             return .customSeparatorSolid
         }
         return .customSeparator
+    }
+
+    static let elevatedTableSeparatorColor = UIColor { traits in
+        let separator = UIColor.separator.resolvedColor(with: traits)
+        if #available(iOS 26.0, *), traits.userInterfaceStyle == .dark, traits.userInterfaceLevel == .elevated {
+            // The default separator is faint against elevated grouped rows.
+            return separator.withAlphaComponent(1)
+        }
+        return separator
     }
 
     static var thickness: CGFloat {
@@ -36,6 +52,8 @@ final class SeparatorAppearance: NSObject {
 }
 
 class SeparatorView: UIView {
+    var separatorColor: UIColor { SeparatorAppearance.color }
+
     @IBOutlet private weak var thicknessConstraint: NSLayoutConstraint? {
         didSet {
             updateThicknessConstraint()
@@ -72,7 +90,7 @@ class SeparatorView: UIView {
 #endif
 
     private func configureAppearance() {
-        backgroundColor = SeparatorAppearance.color
+        backgroundColor = separatorColor
         setContentHuggingPriority(.required, for: .vertical)
         setContentCompressionResistancePriority(.required, for: .vertical)
     }
@@ -80,6 +98,10 @@ class SeparatorView: UIView {
     private func updateThicknessConstraint() {
         thicknessConstraint?.constant = SeparatorAppearance.thickness(forView: self)
     }
+}
+
+final class MapOverlaySeparatorView: SeparatorView {
+    override var separatorColor: UIColor { SeparatorAppearance.mapOverlaySeparatorColor }
 }
 
 final class VerticalSeparatorView: SeparatorView {

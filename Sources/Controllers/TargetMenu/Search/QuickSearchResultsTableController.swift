@@ -27,11 +27,18 @@ final class QuickSearchResultsTableController: OAQuickSearchTableController {
     private static let pointObjectTypes: [EOAObjectType] = [.favorite, .wpt, .recentObj, .partialLocation]
     private static let alternativeNameTags = ["loc_name", "alt_name", "old_name"]
 
+    private let usesMapColors: Bool
+
     private var locationReference: SearchLocationReference {
         SearchLocationReference(searchNearMapCenter: searchNearMapCenter, searchLocation: mapCenterCoordinate)
     }
 
-    override init(tableView: UITableView) {
+    override convenience init(tableView: UITableView) {
+        self.init(tableView: tableView, usesMapColors: false)
+    }
+
+    init(tableView: UITableView, usesMapColors: Bool) {
+        self.usesMapColors = usesMapColors
         super.init(tableView: tableView)
         tableView.register(PoiContentTableViewCell.self, forCellReuseIdentifier: PoiContentTableViewCell.reuseIdentifier)
         tableView.register(PointContentTableViewCell.self, forCellReuseIdentifier: PointContentTableViewCell.reuseIdentifier)
@@ -177,14 +184,17 @@ final class QuickSearchResultsTableController: OAQuickSearchTableController {
         cell.contentConfiguration = configuration
         cell.accessoryType = result.objectType == .poiType ? .disclosureIndicator : .none
         (cell as? PointContentTableViewCell)?.alignsSeparatorWithTrailingMargin = true
-        PointContentConfiguration.applyHighlightableBackground(to: cell)
+        let backgroundColor: UIColor = usesMapColors ? .groupBg : .secondarySystemGroupedBackground
+        PointContentConfiguration.applyHighlightableBackground(to: cell, color: backgroundColor)
         return cell
     }
 
     private func contentConfiguration(for item: OAQuickSearchListItem, result: OASearchResult) -> UIContentConfiguration? {
         let objectType = result.objectType
         if objectType == .poi, let poi = result.object as? OAPOI {
-            return poi.isRouteTrack() ? routeConfiguration(for: item, result: result, poi: poi) : poiConfiguration(for: item, result: result, poi: poi)
+            var configuration = poi.isRouteTrack() ? routeConfiguration(for: item, result: result, poi: poi) : poiConfiguration(for: item, result: result, poi: poi)
+            configuration.usesMapColors = usesMapColors
+            return configuration
         }
         if objectType == .gpxTrack || objectType == .location, let dataItem = result.relatedObject as? GpxDataItem {
             return trackConfiguration(for: item, result: result, dataItem: dataItem)
@@ -240,7 +250,8 @@ final class QuickSearchResultsTableController: OAQuickSearchTableController {
                                                                                        trailingText: OAQuickSearchTableController.addressDescription(for: result)),
                                                     address: OAQuickSearchTableController.distanceToCity(for: result),
                                                     alternateTitle: Self.alternateTitle(for: result, title: title),
-                                                    iconTintColor: .iconColorSecondary)
+                                                    iconTintColor: usesMapColors ? .iconColorSecondary : .secondaryLabel)
+        configuration.usesMapColors = usesMapColors
         configuration.secondaryNumberOfLines = 2
         return configuration
     }
@@ -279,7 +290,7 @@ final class QuickSearchResultsTableController: OAQuickSearchTableController {
                                        icon: .icCustomTrip,
                                        secondaryContent: secondaryContent,
                                        address: dataItem.nearestCity,
-                                       iconTintColor: isVisible ? .iconColorActive : .iconColorDefault,
+                                       iconTintColor: isVisible ? .iconColorActive : .secondaryLabel,
                                        routeStatistics: Self.trackStatistics(for: dataItem))
     }
 
@@ -314,7 +325,7 @@ final class QuickSearchResultsTableController: OAQuickSearchTableController {
         } else {
             secondaryContent = PointSecondaryContent(formattedDistance: nil, direction: 0, address: region?.superregion?.localizedName, date: nil, trailingText: size)
         }
-        let description = secondaryContent.attributedText(separatorColor: .textColorTertiary)
+        let description = secondaryContent.attributedText(separatorColor: .tertiaryLabel)
         cell.titleLabel.font = .preferredFont(forTextStyle: .headline)
         cell.titleLabel.numberOfLines = 2
         cell.descriptionLabel.numberOfLines = 1

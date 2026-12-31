@@ -67,7 +67,7 @@ final class WidgetsAppearanceViewController: OABaseNavbarSubviewViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         configurePreviewHeader()
-        tableView.backgroundColor = .viewBg
+        tableView.backgroundColor = .systemGroupedBackground
         tableView.separatorColor = SeparatorAppearance.color
         tableView.sectionHeaderTopPadding = 8
         tableView.estimatedRowHeight = Constants.rowHeight
@@ -1623,7 +1623,7 @@ private final class WidgetsAppearanceOptionCell: UITableViewCell {
         super.prepareForReuse()
         previewContainer.isHidden = false
         valueButton.isHidden = false
-        titleLabel.textColor = .textColorPrimary
+        titleLabel.textColor = .label
         selectionStyle = .none
         accessibilityLabel = nil
         accessibilityValue = nil
@@ -1633,12 +1633,16 @@ private final class WidgetsAppearanceOptionCell: UITableViewCell {
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
         updateLayoutForContentSizeCategory()
+        if previewContainer.layer.borderWidth > 0,
+           traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
+            updatePreviewBorderColor()
+        }
     }
 
     func configure(title: String, preview: Preview, value: String, menu: UIMenu) {
         selectionStyle = .none
         titleLabel.text = title
-        titleLabel.textColor = .textColorPrimary
+        titleLabel.textColor = .label
         titleLeadingToContentConstraint.isActive = false
         titleLeadingToPreviewConstraint.isActive = true
         configurePreview(preview)
@@ -1683,7 +1687,7 @@ private final class WidgetsAppearanceOptionCell: UITableViewCell {
     }
 
     private func setupViews() {
-        backgroundColor = .groupBg
+        backgroundColor = .secondarySystemGroupedBackground
         preservesSuperviewLayoutMargins = false
         separatorInset = .init(top: 0, left: 62, bottom: 0, right: 16)
 
@@ -1704,7 +1708,7 @@ private final class WidgetsAppearanceOptionCell: UITableViewCell {
         titleLabel.font = .preferredFont(forTextStyle: .body)
         titleLabel.adjustsFontForContentSizeCategory = true
         titleLabel.numberOfLines = 0
-        titleLabel.textColor = .textColorPrimary
+        titleLabel.textColor = .label
         titleLabel.isAccessibilityElement = false
 
         valueButton.translatesAutoresizingMaskIntoConstraints = false
@@ -1783,22 +1787,24 @@ private final class WidgetsAppearanceOptionCell: UITableViewCell {
             previewImageView.tintColor = tintColor
         case let .text(textColor, backgroundColor):
             configureColorPreview(backgroundColor)
-            previewContainer.layer.borderWidth = 1
-            previewContainer.layer.borderColor = UIColor.customSeparator.cgColor
             previewImageView.isHidden = false
             previewImageView.image = .icCustomTextPreview
             previewImageView.tintColor = textColor
         case let .color(color):
             configureColorPreview(color)
-            previewContainer.layer.borderWidth = 1
-            previewContainer.layer.borderColor = UIColor.customSeparator.cgColor
         }
     }
 
     private func configureColorPreview(_ color: UIColor) {
         previewContainer.backgroundColor = .clear
+        previewContainer.layer.borderWidth = 1
+        updatePreviewBorderColor()
         previewCheckerboardImageView.isHidden = color.cgColor.alpha >= 0.999
         previewColorView.isHidden = false
         previewColorView.backgroundColor = color
+    }
+
+    private func updatePreviewBorderColor() {
+        previewContainer.layer.borderColor = UIColor.separator.resolvedColor(with: traitCollection).cgColor
     }
 }

@@ -24,6 +24,7 @@ final class PlanRouteTopPartView: UIView {
     private let secondLineLabel = UILabel()
     private let textStackView = UIStackView()
     private var isCalculatingRoute = false
+    private var routeInfo: PlanRouteInfo?
     private var lastRenderSignature: String?
     private var progressDisplayGeneration = 0
     private var progressDisplayWorkItem: DispatchWorkItem?
@@ -39,6 +40,18 @@ final class PlanRouteTopPartView: UIView {
 
     func configure(with info: PlanRouteInfo, isCalculatingRoute: Bool) {
         updateCalculationState(isCalculatingRoute)
+        routeInfo = info
+        renderRouteInfo(info)
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        guard traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection), let routeInfo else { return }
+        lastRenderSignature = nil
+        renderRouteInfo(routeInfo)
+    }
+
+    private func renderRouteInfo(_ info: PlanRouteInfo) {
         let totalDistance = formattedDistance(info.totalDistance)
         let uphill = formattedDistance(info.uphill)
         let downhill = formattedDistance(info.downhill)
@@ -77,7 +90,7 @@ final class PlanRouteTopPartView: UIView {
         statusIconView.translatesAutoresizingMaskIntoConstraints = false
         addSubview(statusIconView)
 
-        progressIndicator.color = .iconColorSecondary
+        progressIndicator.color = .secondaryLabel
         progressIndicator.hidesWhenStopped = true
         progressIndicator.translatesAutoresizingMaskIntoConstraints = false
         addSubview(progressIndicator)
@@ -147,8 +160,8 @@ final class PlanRouteTopPartView: UIView {
                                arrivalTime: String) -> NSAttributedString {
         let bodyFont = UIFont.preferredFont(forTextStyle: .body)
         let monospacedDigitFont = UIFont.monospacedDigitSystemFont(ofSize: bodyFont.pointSize, weight: .regular)
-        let primary: [NSAttributedString.Key: Any] = [.font: monospacedDigitFont, .foregroundColor: UIColor.textColorPrimary]
-        let secondary: [NSAttributedString.Key: Any] = [.font: monospacedDigitFont, .foregroundColor: UIColor.textColorSecondary]
+        let primary: [NSAttributedString.Key: Any] = [.font: monospacedDigitFont, .foregroundColor: UIColor.label]
+        let secondary: [NSAttributedString.Key: Any] = [.font: monospacedDigitFont, .foregroundColor: UIColor.secondaryLabel]
 
         let result = NSMutableAttributedString()
         let distanceParts = totalDistance.components(separatedBy: " ")
@@ -173,7 +186,7 @@ final class PlanRouteTopPartView: UIView {
                                 bearing: String) -> NSAttributedString {
         let subheadFont = UIFont.preferredFont(forTextStyle: .subheadline)
         let monospacedDigitFont = UIFont.monospacedDigitSystemFont(ofSize: subheadFont.pointSize, weight: .regular)
-        let attributes: [NSAttributedString.Key: Any] = [.font: monospacedDigitFont, .foregroundColor: UIColor.textColorSecondary]
+        let attributes: [NSAttributedString.Key: Any] = [.font: monospacedDigitFont, .foregroundColor: UIColor.secondaryLabel]
 
         let result = NSMutableAttributedString()
         result.append(symbolAttachment("arrow.up.right", font: subheadFont))
@@ -188,7 +201,8 @@ final class PlanRouteTopPartView: UIView {
     private func symbolAttachment(_ name: String, font: UIFont) -> NSAttributedString {
         let attachment = NSTextAttachment()
         let configuration = UIImage.SymbolConfiguration(font: font)
-        attachment.image = UIImage(systemName: name, withConfiguration: configuration)?.withTintColor(.textColorSecondary, renderingMode: .alwaysOriginal)
+        let tintColor = UIColor.secondaryLabel.resolvedColor(with: traitCollection)
+        attachment.image = UIImage(systemName: name, withConfiguration: configuration)?.withTintColor(tintColor, renderingMode: .alwaysOriginal)
         return NSAttributedString(attachment: attachment)
     }
 
@@ -199,8 +213,8 @@ final class PlanRouteTopPartView: UIView {
     private func formattedDuration(_ duration: TimeInterval) -> NSAttributedString {
         let bodyFont = UIFont.preferredFont(forTextStyle: .body)
         let monospacedDigitFont = UIFont.monospacedDigitSystemFont(ofSize: bodyFont.pointSize, weight: .regular)
-        let primary: [NSAttributedString.Key: Any] = [.font: monospacedDigitFont, .foregroundColor: UIColor.textColorPrimary]
-        let secondary: [NSAttributedString.Key: Any] = [.font: monospacedDigitFont, .foregroundColor: UIColor.textColorSecondary]
+        let primary: [NSAttributedString.Key: Any] = [.font: monospacedDigitFont, .foregroundColor: UIColor.label]
+        let secondary: [NSAttributedString.Key: Any] = [.font: monospacedDigitFont, .foregroundColor: UIColor.secondaryLabel]
         let durationText = OAOsmAndFormatter.getFormattedDuration(duration) ?? ""
         let result = NSMutableAttributedString(string: durationText, attributes: secondary)
         guard let durationNumberRegex = Constants.durationNumberRegex else { return result }

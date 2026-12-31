@@ -326,7 +326,8 @@ typedef NS_ENUM(NSInteger, ERoutesSettingType)
             }
             
             cell.leftIconView.image = [UIImage templateImageNamed:imgName];
-            cell.leftIconView.tintColor = enabled ? isMountain || isDifficultyClassification ? [UIColor colorNamed:ACColorNameIconColorActive] : [UIColor colorNamed:ACColorNameIconColorSelected] : [UIColor colorNamed:ACColorNameIconColorDisabled];
+            NSString *enabledColorName = isMountain || isDifficultyClassification ? ACColorNameIconColorActive : ACColorNameIconColorSelected;
+            cell.leftIconView.tintColor = [UIColor colorNamed:enabled ? enabledColorName : ACColorNameIconColorDisabled];
 
             [cell.switchView setOn:enabled];
             cell.switchView.tag = indexPath.section << 10 | indexPath.row;

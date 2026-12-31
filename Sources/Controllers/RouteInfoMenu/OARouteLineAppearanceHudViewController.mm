@@ -885,10 +885,10 @@ static NSArray<OARouteWidthMode *> * WIDTH_MODES = @[OARouteWidthMode.THIN, OARo
     if (!isAvailable)
         [OAPluginPopupViewController askForPlugin:kInAppId_Addon_Advanced_Widgets];
     self.applyButton.userInteractionEnabled = isAvailable;
-    [self.applyButton setTitleColor:isAvailable ? [UIColor colorNamed:ACColorNameIconColorActive] : [UIColor colorNamed:ACColorNameTextColorSecondary]
+    [self.applyButton setTitleColor:[UIColor colorNamed:isAvailable ? ACColorNameIconColorActive : ACColorNameTextColorSecondary]
                            forState:UIControlStateNormal];
     self.applyNavBarButton.userInteractionEnabled = isAvailable;
-    [self.applyNavBarButton setTitleColor:isAvailable ? [UIColor colorNamed:ACColorNameIconColorActive] : [UIColor colorNamed:ACColorNameTextColorSecondary]
+    [self.applyNavBarButton setTitleColor:[UIColor colorNamed:isAvailable ? ACColorNameIconColorActive : ACColorNameTextColorSecondary]
                            forState:UIControlStateNormal];
 }
 

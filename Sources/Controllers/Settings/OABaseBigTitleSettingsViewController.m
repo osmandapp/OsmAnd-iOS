@@ -48,7 +48,10 @@
     [super traitCollectionDidChange:previousTraitCollection];
     
     if ([self.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previousTraitCollection] && _isHeaderBlurred)
-        [self.navBarView addBlurEffect:[ThemeManager shared].isLightTheme cornerRadius:0. padding:0.];
+        [self.navBarView addBlurEffect:[ThemeManager shared].isLightTheme
+                          cornerRadius:0.
+                               padding:0.
+               fallbackBackgroundColor:UIColor.tertiarySystemGroupedBackgroundColor];
 }
 
 - (void) setTableHeaderView:(NSString *)label
@@ -57,7 +60,7 @@
     {
         _tableView.tableHeaderView = [OAUtilities setupTableHeaderViewWithText:label
                                                                           font:kHeaderBigTitleFont
-                                                                     textColor:[UIColor colorNamed:ACColorNameTextColorSecondary]
+                                                                     textColor:UIColor.secondaryLabelColor
                                                                     isBigTitle:YES
                                                                parentViewWidth:self.view.frame.size.width];
     }
@@ -119,7 +122,7 @@
 
 - (UIColor *)navBarBackgroundColor
 {
-    return [UIColor colorNamed:ACColorNameViewBg];
+    return UIColor.systemGroupedBackgroundColor;
 }
 
 - (void)onScrollViewDidScroll:(UIScrollView *)scrollView
@@ -138,7 +141,10 @@
         if (!_isHeaderBlurred)
         {
             [UIView animateWithDuration:.2 animations:^{
-                [self.navBarView addBlurEffect:[ThemeManager shared].isLightTheme cornerRadius:0. padding:0.];
+                [self.navBarView addBlurEffect:[ThemeManager shared].isLightTheme
+                                  cornerRadius:0.
+                                       padding:0.
+                       fallbackBackgroundColor:UIColor.tertiarySystemGroupedBackgroundColor];
                 _isHeaderBlurred = YES;
             }];
         }

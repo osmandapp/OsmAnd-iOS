@@ -78,6 +78,7 @@
 {
     [super viewDidLoad];
 
+    self.tableView.separatorColor = SeparatorAppearance.elevatedTableSeparatorColor;
     self.tableView.separatorInset = UIEdgeInsetsMake(0., 20., 0., 0.);
 
     _progressHUD = [[MBProgressHUD alloc] initWithView:self.view];
@@ -260,7 +261,7 @@
             BOOL isClear = [item[@"key"] isEqualToString:@"clear"];
             cell.selectionStyle = isClear && _clearButtonActive ? UITableViewCellSelectionStyleDefault : UITableViewCellSelectionStyleNone;
             cell.titleLabel.text = item[@"title"];
-            cell.titleLabel.textColor = isClear ? _clearButtonActive ? [UIColor colorNamed:ACColorNameButtonBgColorDisruptive] : [UIColor colorNamed:ACColorNameTextColorSecondary] : [UIColor colorNamed:ACColorNameTextColorPrimary];
+            cell.titleLabel.textColor = isClear ? _clearButtonActive ? [UIColor colorNamed:ACColorNameButtonBgColorDisruptive] : UIColor.secondaryLabelColor : UIColor.labelColor;
             cell.textStackView.alignment = isClear && _type == EOAWeatherOnlineData ? UIStackViewAlignmentCenter : UIStackViewAlignmentLeading;
         }
         return cell;

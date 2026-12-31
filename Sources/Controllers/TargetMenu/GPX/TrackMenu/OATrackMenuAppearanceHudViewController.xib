@@ -76,7 +76,7 @@
                                                 <constraint firstAttribute="width" constant="30" id="jjw-xd-9KV"/>
                                             </constraints>
                                         </imageView>
-                                        <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="WZz-Dd-qQQ" userLabel="Separator" customClass="SeparatorView" customModule="OsmAnd_Maps" customModuleProvider="target">
+                                        <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="WZz-Dd-qQQ" userLabel="Separator" customClass="MapOverlaySeparatorView" customModule="OsmAnd_Maps" customModuleProvider="target">
                                             <rect key="frame" x="0.0" y="40.5" width="414" height="0.5"/>
                                             <color key="backgroundColor" name="customSeparator"/>
                                             <constraints>

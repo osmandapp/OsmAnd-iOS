@@ -72,8 +72,8 @@ static const CGFloat kTextFieldBottomInset = 0.0;
         [resultCell leftIconVisibility:NO];
         resultCell.userInteractionEnabled = NO;
         resultCell.titleLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
-        resultCell.titleLabel.textColor = [UIColor colorNamed:ACColorNameTextColorSecondary];
-        resultCell.descriptionLabel.textColor = [UIColor colorNamed:ACColorNameTextColorPrimary];
+        resultCell.titleLabel.textColor = UIColor.secondaryLabelColor;
+        resultCell.descriptionLabel.textColor = UIColor.labelColor;
         resultCell.descriptionLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody];
     }
     if (resultCell)
@@ -114,7 +114,7 @@ static const CGFloat kTextFieldBottomInset = 0.0;
     MDCMultilineTextField *textField = resultCell.textField;
     // Let the table measure the configured cell at its actual width without forcing nested layout.
     textField.useConstraintsForIntrinsicContentSize = YES;
-    textField.textColor = [UIColor colorNamed:ACColorNameTextColorPrimary];
+    textField.textColor = UIColor.labelColor;
     textField.underline.hidden = YES;
     textField.textView.autocapitalizationType = UITextAutocapitalizationTypeNone;
     textField.placeholder = @"";
@@ -125,7 +125,7 @@ static const CGFloat kTextFieldBottomInset = 0.0;
     [textField.clearButton removeTarget:nil action:NULL forControlEvents:UIControlEventTouchUpInside];
     [textField.clearButton addTarget:self action:@selector(clearButtonPressed:) forControlEvents:UIControlEventTouchUpInside];
     textField.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody];
-    textField.clearButton.imageView.tintColor =  [UIColor colorNamed:ACColorNameIconColorDefault];
+    textField.clearButton.imageView.tintColor =  UIColor.secondaryLabelColor;
     [textField.clearButton setImage:[UIImage templateImageNamed:ACImageNameIcCustomClearField] forState:UIControlStateNormal];
     [textField.clearButton setImage:[UIImage templateImageNamed:ACImageNameIcCustomClearField] forState:UIControlStateHighlighted];
     

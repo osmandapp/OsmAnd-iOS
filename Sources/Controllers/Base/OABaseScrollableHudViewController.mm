@@ -64,7 +64,7 @@
 - (void)viewDidLoad
 {
     [super viewDidLoad];
-    _tableView.separatorColor = [SeparatorAppearance color];
+    _tableView.separatorColor = [SeparatorAppearance mapOverlaySeparatorColor];
     // drop shadow
     [_scrollableView.layer setShadowColor:[UIColor blackColor].CGColor];
     [_scrollableView.layer setShadowOpacity:0.3];

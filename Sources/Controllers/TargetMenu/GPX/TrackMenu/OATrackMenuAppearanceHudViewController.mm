@@ -1730,7 +1730,7 @@ static NSString * const kSpeedRangeKey = @"speed_range";
     if (!isAvailable)
         [OAPluginPopupViewController askForPlugin:kInAppId_Addon_Advanced_Widgets];
     self.doneButton.userInteractionEnabled = isAvailable;
-    [self.doneButton setTitleColor:isAvailable ? [UIColor colorNamed:ACColorNameIconColorActive] : [UIColor colorNamed:ACColorNameIconColorDisabled]
+    [self.doneButton setTitleColor:[UIColor colorNamed:isAvailable ? ACColorNameIconColorActive : ACColorNameIconColorDisabled]
                            forState:UIControlStateNormal];
 }
 

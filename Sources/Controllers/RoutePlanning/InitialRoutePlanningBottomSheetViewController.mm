@@ -43,6 +43,8 @@ static const NSUInteger kRecentTracksLimit = 5;
     self.tableView.delegate = self;
     self.tableView.dataSource = self;
     self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
+    self.headerDividerView.backgroundColor = UIColor.separatorColor;
+    self.buttonsSectionDividerView.backgroundColor = UIColor.separatorColor;
     
     [self.rightButton removeFromSuperview];
     self.leftIconView.image = [UIImage imageNamed:ACImageNameIcCustomRoutes];
@@ -146,8 +148,9 @@ static const NSUInteger kRecentTracksLimit = 5;
             NSArray *nib = [[NSBundle mainBundle] loadNibNamed:[OATitleIconRoundCell getCellIdentifier] owner:self options:nil];
             cell = (OATitleIconRoundCell *)[nib objectAtIndex:0];
             cell.backgroundColor = UIColor.clearColor;
-            cell.textColorNormal = [UIColor colorNamed:ACColorNameTextColorPrimary];
+            cell.textColorNormal = UIColor.labelColor;
             cell.selectionStyle = UITableViewCellSelectionStyleNone;
+            cell.separatorView.backgroundColor = SeparatorAppearance.elevatedTableSeparatorColor;
         }
         if (cell)
         {
@@ -194,6 +197,7 @@ static const NSUInteger kRecentTracksLimit = 5;
             cell = (OAGPXRouteRoundCell *)[nib objectAtIndex:0];
             cell.backgroundColor = UIColor.clearColor;
             cell.selectionStyle = UITableViewCellSelectionStyleNone;
+            cell.separatorView.backgroundColor = SeparatorAppearance.elevatedTableSeparatorColor;
         }
         if (cell)
         {

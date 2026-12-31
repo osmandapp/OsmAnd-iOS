@@ -23,10 +23,24 @@ final class GpxTravelCell: UITableViewCell, UICollectionViewDelegate, UICollecti
     
     override func awakeFromNib() {
         super.awakeFromNib()
+        updateUsernameBorderColor()
+
         collectionView.delegate = self
         collectionView.dataSource = self
         collectionView.contentInset = UIEdgeInsets(top: 0, left: 20, bottom: 0, right: 0)
         collectionView.register(UINib(nibName: OAGpxStatBlockCollectionViewCell.getIdentifier(), bundle: nil), forCellWithReuseIdentifier: OAGpxStatBlockCollectionViewCell.getIdentifier())
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        if traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
+            updateUsernameBorderColor()
+        }
+    }
+
+    private func updateUsernameBorderColor() {
+        guard let usernameView else { return }
+        usernameView.layer.borderColor = UIColor.separator.resolvedColor(with: usernameView.traitCollection).cgColor
     }
     
  
@@ -54,7 +68,7 @@ final class GpxTravelCell: UITableViewCell, UICollectionViewDelegate, UICollecti
         if let cell {
             cell.valueView.text = cellData.values["string_value"] as? String
             cell.iconView.image = UIImage.templateImageNamed(cellData.rightIconName)
-            cell.iconView.tintColor = UIColor.iconColorDefault
+            cell.iconView.tintColor = UIColor.secondaryLabel
             cell.titleView.text = cellData.title
             
             cell.separatorView.isHidden = cell.isDirectionRTL() ? (indexPath.row == 0) : (indexPath.row == statisticsCells.count - 1)

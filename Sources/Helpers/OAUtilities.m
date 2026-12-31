@@ -719,7 +719,12 @@ static NSInteger const kMap3DModeButtonTag = -990;
     self.layer.cornerRadius = value;
 }
 
-- (void) addBlurEffect:(BOOL)light cornerRadius:(CGFloat)cornerRadius padding:(CGFloat)padding
+- (void)addBlurEffect:(BOOL)light cornerRadius:(CGFloat)cornerRadius padding:(CGFloat)padding
+{
+    [self addBlurEffect:light cornerRadius:cornerRadius padding:padding fallbackBackgroundColor:nil];
+}
+
+- (void)addBlurEffect:(BOOL)light cornerRadius:(CGFloat)cornerRadius padding:(CGFloat)padding fallbackBackgroundColor:(nullable UIColor *)fallbackBackgroundColor
 {
     self.backgroundColor = [UIColor clearColor];
     
@@ -741,8 +746,13 @@ static NSInteger const kMap3DModeButtonTag = -990;
     else
     {
         blurView = [[UIView alloc] init];
-        UIColor *color = [UIColor colorNamed:ACColorNameGroupBgColorSecondary];
-        blurView.backgroundColor = light ? color.light : color.dark;
+        UIColor *color = fallbackBackgroundColor;
+        if (!color)
+        {
+            UIColor *mapOverlayColor = [UIColor colorNamed:ACColorNameGroupBgColorSecondary];
+            color = light ? mapOverlayColor.light : mapOverlayColor.dark;
+        }
+        blurView.backgroundColor = color;
     }
     blurView.tag = kBlurViewTag;
     blurView.userInteractionEnabled = NO;
@@ -876,9 +886,9 @@ static NSInteger const kMap3DModeButtonTag = -990;
 
 @implementation UIButton (utils)
 
-- (void) addBlurEffect:(BOOL)light cornerRadius:(CGFloat)cornerRadius padding:(CGFloat)padding
+- (void)addBlurEffect:(BOOL)light cornerRadius:(CGFloat)cornerRadius padding:(CGFloat)padding fallbackBackgroundColor:(nullable UIColor *)fallbackBackgroundColor
 {
-    [super addBlurEffect:light cornerRadius:cornerRadius padding:padding];
+    [super addBlurEffect:light cornerRadius:cornerRadius padding:padding fallbackBackgroundColor:fallbackBackgroundColor];
 
     UIImageView *imageView = self.imageView;
     if (imageView)
@@ -902,9 +912,9 @@ static NSInteger const kMap3DModeButtonTag = -990;
     self.layer.backgroundColor = UIColor.clearColor.CGColor;
 }
 
-- (void) addBlurEffect:(BOOL)light cornerRadius:(CGFloat)cornerRadius padding:(CGFloat)padding
+- (void)addBlurEffect:(BOOL)light cornerRadius:(CGFloat)cornerRadius padding:(CGFloat)padding fallbackBackgroundColor:(nullable UIColor *)fallbackBackgroundColor
 {
-    [super addBlurEffect:light cornerRadius:cornerRadius padding:padding];
+    [super addBlurEffect:light cornerRadius:cornerRadius padding:padding fallbackBackgroundColor:fallbackBackgroundColor];
     [self makeTranslucent:YES];
 }
 
@@ -2733,7 +2743,7 @@ static const double d180PI = 180.0 / M_PI_2;
 + (NSAttributedString *) attributedStringFromHtmlString:(NSString *)html fontSize:(NSInteger)fontSize textColor:(UIColor *)textColor
 {
     if (!textColor)
-        textColor = [UIColor colorNamed:ACColorNameTextColorPrimary];
+        textColor = UIColor.labelColor;
 
     CGFloat red, green, blue, alpha;
     [textColor.currentThemeColor getRed:&red green:&green blue:&blue alpha:&alpha];

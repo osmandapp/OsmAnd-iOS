@@ -143,6 +143,7 @@
     [super viewDidLoad];
     self.tableView.delegate = self;
     self.tableView.dataSource = self;
+    self.tableView.separatorColor = UIColor.separatorColor;
     self.tableView.separatorStyle = _selectableItemsDescriptions ? UITableViewCellSeparatorStyleSingleLine : UITableViewCellSeparatorStyleNone;
     if (_selectableItemsDescriptions)
     {
@@ -313,10 +314,10 @@
         cell.descriptionLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
         cell.titleLabel.adjustsFontForContentSizeCategory = YES;
         cell.descriptionLabel.adjustsFontForContentSizeCategory = YES;
-        cell.titleLabel.textColor = [UIColor colorNamed:ACColorNameTextColorPrimary];
-        cell.descriptionLabel.textColor = [UIColor colorNamed:ACColorNameTextColorSecondary];
+        cell.titleLabel.textColor = UIColor.labelColor;
+        cell.descriptionLabel.textColor = UIColor.secondaryLabelColor;
         cell.leftIconView.image = [UIImage templateImageNamed:item[@"img"]];
-        cell.leftIconView.tintColor = [UIColor colorNamed:ACColorNameIconColorDefault];
+        cell.leftIconView.tintColor = UIColor.secondaryLabelColor;
         cell.backgroundColor = UIColor.clearColor;
         cell.isAccessibilityElement = YES;
         cell.accessibilityLabel = cell.descriptionLabel.text.length > 0
@@ -334,8 +335,9 @@
             NSArray *nib = [[NSBundle mainBundle] loadNibNamed:[OATitleIconRoundCell getCellIdentifier] owner:self options:nil];
             cell = (OATitleIconRoundCell *)[nib objectAtIndex:0];
             cell.backgroundColor = UIColor.clearColor;
-            cell.textColorNormal = [UIColor colorNamed:ACColorNameTextColorPrimary];
+            cell.textColorNormal = UIColor.labelColor;
             cell.selectionStyle = UITableViewCellSelectionStyleNone;
+            cell.separatorView.backgroundColor = UIColor.separatorColor;
         }
         if (cell)
         {
@@ -373,7 +375,7 @@
         if (cell)
         {
             cell.backgroundColor = UIColor.clearColor;
-            [cell.textView setTextColor:[UIColor colorNamed:ACColorNameTextColorPrimary]];
+            [cell.textView setTextColor:UIColor.labelColor];
             [cell.textView setText:item[@"title"]];
         }
         return cell;

@@ -234,7 +234,7 @@ final class WidgetPanelColorViewController: OABaseScrollableHudViewController {
         tableView.delegate = self
         tableView.dataSource = self
         tableView.backgroundColor = .viewBg
-        tableView.separatorColor = SeparatorAppearance.color
+        tableView.separatorColor = SeparatorAppearance.mapOverlaySeparatorColor
         tableView.sectionHeaderHeight = .leastNormalMagnitude
         tableView.sectionHeaderTopPadding = 0
         tableView.sectionFooterHeight = 0
@@ -852,7 +852,7 @@ private final class WidgetPanelColorUnavailableCell: UITableViewCell {
         backgroundColor = .groupBg
 
         topSeparatorView.translatesAutoresizingMaskIntoConstraints = false
-        topSeparatorView.backgroundColor = SeparatorAppearance.color
+        topSeparatorView.backgroundColor = SeparatorAppearance.mapOverlaySeparatorColor
 
         iconView.translatesAutoresizingMaskIntoConstraints = false
         iconView.contentMode = .scaleAspectFit
@@ -876,7 +876,7 @@ private final class WidgetPanelColorUnavailableCell: UITableViewCell {
         descriptionLabel.textAlignment = .natural
 
         actionSeparatorView.translatesAutoresizingMaskIntoConstraints = false
-        actionSeparatorView.backgroundColor = SeparatorAppearance.color
+        actionSeparatorView.backgroundColor = SeparatorAppearance.mapOverlaySeparatorColor
 
         actionButton.translatesAutoresizingMaskIntoConstraints = false
         actionButton.setTitle(localizedString("unlock_custom_colors"), for: .normal)

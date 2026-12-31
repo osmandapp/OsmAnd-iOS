@@ -235,7 +235,7 @@ static const NSInteger _buttonsCount = 4;
     self.buttonShadow.hidden = YES;
 
     _horizontalRouteLine = [CALayer layer];
-    _horizontalRouteLine.backgroundColor = [[SeparatorAppearance color] CGColor];
+    _horizontalRouteLine.backgroundColor = [[SeparatorAppearance mapOverlaySeparatorColor] CGColor];
     [_backViewRoute.layer addSublayer:_horizontalRouteLine];
 
     _nearbyLabel.textColor = [UIColor colorNamed:ACColorNameTextColorPrimary];
@@ -258,7 +258,7 @@ static const NSInteger _buttonsCount = 4;
     
     if ([self.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previousTraitCollection])
     {
-        _horizontalRouteLine.backgroundColor = [[SeparatorAppearance color] CGColor];
+        _horizontalRouteLine.backgroundColor = [[SeparatorAppearance mapOverlaySeparatorColor] CGColor];
         [self setupControlButton:self.controlButtonLeft];
         [self setupControlButton:self.controlButtonRight];
         [self setupControlButton:self.controlButtonDownload];

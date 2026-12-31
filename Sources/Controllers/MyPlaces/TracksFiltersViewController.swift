@@ -101,6 +101,8 @@ final class TracksFiltersViewController: OABaseButtonsViewController {
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        tableView.separatorColor = .separator
+        separatorBottomView.backgroundColor = .separator
         
         let tapGesture = UITapGestureRecognizer(target: self, action: #selector(onOutsideCellsTapped))
         tapGesture.cancelsTouchesInView = false
@@ -279,10 +281,10 @@ final class TracksFiltersViewController: OABaseButtonsViewController {
             cell.descriptionVisibility(false)
             if let isValid = item.obj(forKey: Self.isValidFilterKey) as? Bool, isValid {
                 cell.selectionStyle = .default
-                cell.titleLabel.textColor = .textColorPrimary
+                cell.titleLabel.textColor = .label
             } else {
                 cell.selectionStyle = .none
-                cell.titleLabel.textColor = .textColorSecondary
+                cell.titleLabel.textColor = .secondaryLabel
             }
             cell.accessoryType = .disclosureIndicator
             cell.titleLabel.text = item.title

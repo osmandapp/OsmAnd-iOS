@@ -256,8 +256,8 @@ final class PlanRouteAnalyzeViewController: UIViewController, PlanRouteTabConten
     }
 
     private func setupTableView() {
-        view.backgroundColor = .viewBg
-        tableView.backgroundColor = .viewBg
+        view.backgroundColor = .systemGroupedBackground
+        tableView.backgroundColor = .systemGroupedBackground
         tableView.separatorStyle = .none
         tableView.canCancelContentTouches = true
         tableView.sectionHeaderTopPadding = 0
@@ -711,6 +711,7 @@ extension PlanRouteAnalyzeViewController: UITableViewDataSource {
         bindChartDelegate(chart)
 
         let recalcSeparator = SeparatorView()
+        recalcSeparator.backgroundColor = .separator
         recalcSeparator.translatesAutoresizingMaskIntoConstraints = false
 
         let recalcBtn = UIButton(type: .system)
@@ -832,6 +833,7 @@ extension PlanRouteAnalyzeViewController: UITableViewDataSource {
         topRow.translatesAutoresizingMaskIntoConstraints = false
 
         let hDivider = SeparatorView()
+        hDivider.backgroundColor = .separator
         hDivider.translatesAutoresizingMaskIntoConstraints = false
 
         let bottomRow = makeGridRow(items: Array(items[3...5]))
@@ -881,6 +883,7 @@ extension PlanRouteAnalyzeViewController: UITableViewDataSource {
         wrapper.translatesAutoresizingMaskIntoConstraints = false
 
         let line = VerticalSeparatorView()
+        line.backgroundColor = .separator
         line.translatesAutoresizingMaskIntoConstraints = false
         wrapper.addSubview(line)
         NSLayoutConstraint.activate([
@@ -1097,8 +1100,9 @@ extension PlanRouteAnalyzeViewController: UITableViewDataSource {
             title: localizedString("no_elevation_data"),
             description: localizedString("no_elevation_data_description"),
             icon: .icCustomDesert,
-            iconTint: .iconColorDefault,
+            iconTint: .secondaryLabel,
             actionTitle: localizedString("get_elevation_data"),
+            separatorColor: .separator,
             isSpinner: false,
             containerStyle: .card,
             action: { [weak self] in
@@ -1116,6 +1120,7 @@ extension PlanRouteAnalyzeViewController: UITableViewDataSource {
             icon: nil,
             iconTint: .clear,
             actionTitle: localizedString("shared_string_cancel"),
+            separatorColor: .separator,
             isSpinner: true,
             containerStyle: .card,
             action: { [weak self] in self?.dataSource?.cancelElevationCalculation() }

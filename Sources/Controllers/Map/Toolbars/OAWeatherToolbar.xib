@@ -28,7 +28,7 @@
                         <inset key="sectionInset" minX="0.0" minY="0.0" maxX="0.0" maxY="0.0"/>
                     </collectionViewFlowLayout>
                 </collectionView>
-                <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="cAi-yw-VnC" userLabel="Weather Top Separator" customClass="SeparatorView" customModule="OsmAnd_Maps" customModuleProvider="target">
+                <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="cAi-yw-VnC" userLabel="Weather Top Separator" customClass="MapOverlaySeparatorView" customModule="OsmAnd_Maps" customModuleProvider="target">
                     <rect key="frame" x="0.0" y="72" width="405" height="1"/>
                     <color key="backgroundColor" name="customSeparator"/>
                     <constraints>
@@ -44,7 +44,7 @@
                         <constraint firstAttribute="height" constant="95" id="hIY-uT-yRA"/>
                     </constraints>
                 </stackView>
-                <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="iIX-79-Rqj" userLabel="Weather Bottom Separator" customClass="SeparatorView" customModule="OsmAnd_Maps" customModuleProvider="target">
+                <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="iIX-79-Rqj" userLabel="Weather Bottom Separator" customClass="MapOverlaySeparatorView" customModule="OsmAnd_Maps" customModuleProvider="target">
                     <rect key="frame" x="0.0" y="168" width="405" height="1"/>
                     <color key="backgroundColor" name="customSeparator"/>
                     <constraints>

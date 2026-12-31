@@ -74,7 +74,12 @@ final class WeatherSourceObjWrapper: NSObject {
 
 @objcMembers
 final class WeatherDataSourceViewController: OABaseNavbarViewController {
-    
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        tableView.separatorColor = SeparatorAppearance.elevatedTableSeparatorColor
+    }
+
     override func getTitle() -> String {
         localizedString("data_source")
     }

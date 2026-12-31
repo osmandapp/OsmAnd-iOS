@@ -250,7 +250,7 @@
 
             NSString *imgName = enabled ? @"ic_custom_umbrella" : ACImageNameIcCustomHide;
             cell.leftIconView.image = [UIImage templateImageNamed:imgName];
-            cell.leftIconView.tintColor = enabled ? [UIColor colorNamed:ACColorNameIconColorSelected] : [UIColor colorNamed:ACColorNameIconColorDisabled];
+            cell.leftIconView.tintColor = [UIColor colorNamed:enabled ? ACColorNameIconColorSelected : ACColorNameIconColorDisabled];
 
             [cell.switchView removeTarget:self action:NULL forControlEvents:UIControlEventValueChanged];
             [cell.switchView setOn:enabled];
@@ -287,7 +287,7 @@
             }
             cell.valueLabel.text = valueText;
             cell.leftIconView.image = [UIImage templateImageNamed:item[@"image"]];
-            cell.leftIconView.tintColor = iconEnabled ? [UIColor colorNamed:ACColorNameIconColorSelected]: [UIColor colorNamed:ACColorNameIconColorDisabled];
+            cell.leftIconView.tintColor = [UIColor colorNamed:iconEnabled ? ACColorNameIconColorSelected : ACColorNameIconColorDisabled];
         }
         return cell;
     }

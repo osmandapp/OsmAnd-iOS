@@ -10,11 +10,11 @@ import UIKit
 extension SunSkyPhase {
     var color: UIColor {
         switch self {
-        case .night: UIColor(rgbValue: 0x0B1026)
-        case .astronomicalTwilight: UIColor(rgbValue: 0x1D2B55)
-        case .nauticalTwilight: UIColor(rgbValue: 0x34528F)
-        case .civilTwilight: UIColor(rgbValue: 0x7FA4D8)
-        case .day: UIColor(rgbValue: 0xF4C752)
+        case .night: .skyNight
+        case .astronomicalTwilight: .skyAstronomicalTwilight
+        case .nauticalTwilight: .skyNauticalTwilight
+        case .civilTwilight: .skyCivilTwilight
+        case .day: .skyDay
         }
     }
 }

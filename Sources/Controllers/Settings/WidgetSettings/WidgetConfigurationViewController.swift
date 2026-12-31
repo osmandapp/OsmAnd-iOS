@@ -9,6 +9,7 @@
 final class WidgetConfigurationViewController: OABaseButtonsViewController, WidgetStateDelegate {
     
     private static let excludedUISettingsWidgetKeys: Set<String> = [WidgetType.nextTurn.id, WidgetType.secondNextTurn.id, WidgetType.smallNextTurn.id]
+    private static let sunWidgetTypes: [WidgetType] = [.sunrise, .sunset, .sunPosition]
     
     var widgetInfo: MapWidgetInfo!
     var widgetPanel: WidgetsPanel!
@@ -46,8 +47,10 @@ final class WidgetConfigurationViewController: OABaseButtonsViewController, Widg
             widgetConfigurationParams = [:]
         }
         configureNavigationButtons()
-        for name in [UIApplication.significantTimeChangeNotification, .NSSystemTimeZoneDidChange] {
-            NotificationCenter.default.addObserver(self, selector: #selector(onDayOrTimeZoneChange), name: name, object: nil)
+        if let widgetType = widgetInfo.widgetType(), Self.sunWidgetTypes.contains(widgetType) {
+            for name in [UIApplication.significantTimeChangeNotification, .NSSystemTimeZoneDidChange] {
+                NotificationCenter.default.addObserver(self, selector: #selector(onDayOrTimeZoneChange), name: name, object: nil)
+            }
         }
     }
     

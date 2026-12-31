@@ -710,7 +710,11 @@
 
 + (NSString *)addressTitleForSearchResult:(OASearchResult *)searchResult
 {
-    NSString *title = [OAQuickSearchListItem getName:searchResult];
+    return [self addressTitleForSearchResult:searchResult title:[OAQuickSearchListItem getName:searchResult]];
+}
+
++ (NSString *)addressTitleForSearchResult:(OASearchResult *)searchResult title:(NSString *)title
+{
     if (![searchResult.object isKindOfClass:OABuilding.class] || ![searchResult.relatedObject isKindOfClass:OAStreet.class])
         return title;
     NSString *streetName = [self nameWithoutCityPart:[self localizedNameOfAddress:(OAStreet *)searchResult.relatedObject searchResult:searchResult]];

@@ -734,6 +734,9 @@ static NSMapTable<OAPOICategory *, NSMutableSet<NSString *> *> *OACopyAcceptedTy
                                                   open:(BOOL)open
                                         poiAdditionals:(NSArray<OAPOIType *> *)selectedFilters
 {
+    OAAppSettings *settings = [OAAppSettings sharedManager];
+    const QString lang = QString::fromNSString([settings.settingPrefMapLanguage get]);
+    BOOL transliterate = [settings.settingMapLanguageTranslit get];
     return [[OAAmenityExtendedNameFilter alloc] initWithAcceptAmenityFunc:^BOOL(std::shared_ptr<const OsmAnd::Amenity> amenity, QHash<QString, QString> values, OAPOIType *type) {
         
         auto openingHours = values[QString::fromNSString(OPENING_HOURS_TAG)];
@@ -758,7 +761,7 @@ static NSMapTable<OAPOICategory *, NSMutableSet<NSString *> *> *OACopyAcceptedTy
         }
         
         NSString *nameFilter = [self extractNameFilter:amenity unknownFilters:unknownFilters];
-        if (![self matchesAnyAmenityName:amenity type:type nameFilter:nameFilter])
+        if (![self matchesAnyAmenityName:amenity type:type nameFilter:nameFilter lang:lang transliterate:transliterate])
             return NO;
         
         return [self acceptedAmeintyAnyFilterOfEachCategory:amenity values:values selectedFilters:selectedFilters];
@@ -773,10 +776,10 @@ static NSMapTable<OAPOICategory *, NSMutableSet<NSString *> *> *OACopyAcceptedTy
     OANameStringMatcher *sm = [[OANameStringMatcher alloc] initWithNamePart:[nameFilter trim] mode:CHECK_CONTAINS];
     
     NSString *lower = [poiHelper getPoiStringWithoutType:amenity];
-    return [sm matches:lower] || [sm matchesMap:amenity.localizedNames.allValues];
+    return [sm matches:lower] || [sm matchesMap:[OAPOIUIFilter otherNames:amenity]];
 }
 
-- (BOOL) matchesAnyAmenityName:(const std::shared_ptr<const OsmAnd::Amenity> &)amenity type:(OAPOIType *)type nameFilter:(NSString *)nameFilter
+- (BOOL) matchesAnyAmenityName:(const std::shared_ptr<const OsmAnd::Amenity> &)amenity type:(OAPOIType *)type nameFilter:(NSString *)nameFilter lang:(const QString &)lang transliterate:(BOOL)transliterate
 {
     if (nameFilter.length == 0)
         return YES;
@@ -798,6 +801,7 @@ static NSMapTable<OAPOICategory *, NSMutableSet<NSString *> *> *OACopyAcceptedTy
     
     QHash<QString, QString> decodedValues = amenity->getDecodedValuesHash();
     NSMutableArray *names = [NSMutableArray array];
+    [names addObject:[OAPOIHelper localizedName:amenity->localizedNames nativeName:amenity->nativeName region:amenity->regionName lang:lang transliterate:transliterate].toNSString()];
     [names addObject:OsmAnd::ICU::transliterateToLatin(amenity->nativeName).toNSString()];
     for (auto i = decodedValues.cbegin(), end = decodedValues.cend(); i != end; ++i)
     {

@@ -292,6 +292,10 @@ final class BaseDetailsObject: NSObject {
             mergeObject(object, contentLocales: &contentLocales, isSingleObject: objects.count == 1)
         }
 
+        if syntheticAmenity.name?.isEmpty ?? true, let unnamedAmenity = getAmenities().first(where: { $0.nameFromType }) {
+            syntheticAmenity.copyNames(unnamedAmenity)
+        }
+
         if contentLocales.count > 0 {
             syntheticAmenity.updateContentLocales(contentLocales)
         }
@@ -408,7 +412,9 @@ final class BaseDetailsObject: NSObject {
             syntheticAmenity.setTravelEloNumber(travelElo)
         }
 
-        syntheticAmenity.copyNames(amenity)
+        if !amenity.nameFromType {
+            syntheticAmenity.copyNames(amenity)
+        }
         let shouldCopyAdditionalInfo = BaseDetailsObject.getResourceType(amenity) != EOASearchResultResource.travel || BaseDetailsObject.getLangForTravel(amenity) == self.lang
         if isSingleObject || shouldCopyAdditionalInfo {
             syntheticAmenity.copyAdditionalInfo(amenity, overwrite: false)

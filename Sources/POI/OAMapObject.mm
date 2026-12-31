@@ -85,10 +85,13 @@
     }
     if (!NSDictionaryIsEmpty(otherNames))
     {
-        if ([otherNames.allKeys containsObject:@"name:en"])
-            self.enName = otherNames[@"name:en"];
-        else if ([otherNames.allKeys containsObject:@"en"])
-            self.enName = otherNames[@"en"];
+        if (overwrite || NSStringIsEmpty(self.enName))
+        {
+            if ([otherNames.allKeys containsObject:@"name:en"])
+                self.enName = otherNames[@"name:en"];
+            else if ([otherNames.allKeys containsObject:@"en"])
+                self.enName = otherNames[@"en"];
+        }
         
         for (NSString *originalKey in otherNames.allKeys)
         {
@@ -227,6 +230,12 @@
                 NSString *nm = self.localizedNames[lang];
                 if (nm.length > 0)
                     return nm;
+                for (const auto& fallbackLang : OsmAnd::ICU::getFallbackLanguages(QString::fromNSString(lang)))
+                {
+                    nm = self.localizedNames[fallbackLang.toNSString()];
+                    if (nm.length > 0)
+                        return nm;
+                }
             }
             if (transliterate)
             {

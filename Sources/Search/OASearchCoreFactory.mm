@@ -69,6 +69,28 @@
 
 #define STD_POI_FILTER_PREFIX  @"std_"
 
+static NSString *OAAmenityLocaleName(const std::shared_ptr<const OsmAnd::Amenity> &amenity, const QString &lang, BOOL transliterate)
+{
+    return [OAPOIHelper localizedName:amenity->localizedNames nativeName:amenity->nativeName region:amenity->regionName lang:lang transliterate:transliterate].toNSString();
+}
+
+static NSMutableArray<NSString *> *OAAmenityOtherNames(const std::shared_ptr<const OsmAnd::Amenity> &amenity, NSString *localeName, BOOL transliterate)
+{
+    const QString currentName = QString::fromNSString(localeName);
+    QStringList otherNames = amenity->getOtherNames(true, currentName);
+    const QString enName = transliterate
+        ? QString::fromNSString(OAAmenityLocaleName(amenity, QStringLiteral("en"), YES))
+        : amenity->localizedNames.value(QStringLiteral("name:en"));
+    if (!enName.isEmpty() && enName != currentName)
+    {
+        otherNames.removeOne(enName);
+        otherNames.prepend(enName);
+    }
+    if (transliterate && !amenity->nativeName.isEmpty())
+        otherNames.append(OsmAnd::ICU::transliterateToLatin(amenity->nativeName));
+    return [OANativeUtilities QListOfStringsToNSArray:otherNames];
+}
+
 @interface OAPoiAdditionalCustomFilter : OAPOIBaseType
 
 @property (nonatomic) NSMutableArray<OAPOIType *> *additionalPoiTypes;
@@ -1057,12 +1079,12 @@
                                   OASearchResult *sr = [[OASearchResult alloc] initWithPhrase:phrase];
                                   OAPOI *object = [OAAmenitySearcher parsePOIByAmenity:amenity];
                                   sr.object = object;
-                                  sr.localeName = amenity->getName(lang, false).toNSString();
-                                  sr.otherNames = [OANativeUtilities QListOfStringsToNSArray:amenity->getOtherNames(TRUE, QString::fromNSString(sr.localeName))];
+                                  sr.localeName = OAAmenityLocaleName(amenity, lang, NO);
+                                  sr.otherNames = OAAmenityOtherNames(amenity, sr.localeName, transliterate);
                                   BOOL matchLocalName = [nm matches:sr.localeName];
                                   if (!matchLocalName)
                                   {
-                                      sr.localeName = amenity->getName(lang, transliterate).toNSString();
+                                      sr.localeName = OAAmenityLocaleName(amenity, lang, transliterate);
                                       matchLocalName = [nm matches:sr.localeName];
                                   }
                                   if (!matchLocalName && ![nm matchesMap:sr.otherNames]) {
@@ -1962,8 +1984,8 @@
                 return NO;
         }
         
-        res.localeName = _currentAmenity->getName(_lang, _transliterate).toNSString();
-        res.otherNames = [OANativeUtilities QListOfStringsToNSArray:_currentAmenity->getOtherNames(TRUE, QString::fromNSString(res.localeName))];
+        res.localeName = OAAmenityLocaleName(_currentAmenity, _lang, _transliterate);
+        res.otherNames = OAAmenityOtherNames(_currentAmenity, res.localeName, _transliterate);
         if (res.localeName.length == 0)
         {
             OAPOIBaseType *st = [_types getAnyPoiTypeByName:_currentAmenity->subType.toNSString()];
@@ -2547,7 +2569,7 @@
             return NO;
 
         NSString *subType = amenity->subType.toNSString();
-        NSString *localeName = amenity->getName(lang, transliterate).toNSString();
+        NSString *localeName = OAAmenityLocaleName(amenity, lang, transliterate);
         NSArray<NSString *> *otherNames = searchResult.otherNames;
 
         if (![allowedTypes containsObject:subType] || (![nm matches:localeName] && ![nm matchesMap:otherNames]))

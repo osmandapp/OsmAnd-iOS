@@ -22,6 +22,7 @@
 #import "OAPOIHelper.h"
 #import "OAPOIType.h"
 #import "OAPOI.h"
+#import "OAPOIHelper+cpp.h"
 #import "OAUtilities.h"
 #import "OANativeUtilities.h"
 #import "OAColors.h"
@@ -147,5 +148,8 @@ QString OACoreResourcesAmenityIconProvider::getCaption(
     const std::shared_ptr<const OsmAnd::Amenity>& amenity,
     const OsmAnd::ZoomLevel zoomLevel) const
 {
-    return showCaptions && zoomLevel > OsmAnd::ZoomLevel10 ? amenity->getName(lang, transliterate) : QString();
+    if (!showCaptions || zoomLevel <= OsmAnd::ZoomLevel10)
+        return QString();
+
+    return [OAPOIHelper localizedName:amenity->localizedNames nativeName:amenity->nativeName region:amenity->regionName lang:lang transliterate:transliterate];
 }

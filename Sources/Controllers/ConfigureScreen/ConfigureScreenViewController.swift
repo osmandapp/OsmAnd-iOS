@@ -218,18 +218,6 @@ class ConfigureScreenViewController: OABaseNavbarSubviewViewController, AppModeS
             panelsLayoutRow.setObj(NSNumber(true), forKey: "isCustomLeftSeparatorInset")
         }
 
-        if OAUtilities.isPhoneDuo() {
-            let unfoldedScreenRow = widgetsSection.createNewRow()
-            unfoldedScreenRow.key = RawKey.unfoldedScreen.rawValue
-            unfoldedScreenRow.title = localizedString("unfolded_screen")
-            unfoldedScreenRow.descr = (UnfoldedScreenMode(rawValue: settings.unfoldedScreenMode.get(appMode)) ?? .defaultMode).title
-            unfoldedScreenRow.icon = .icCustomUnfoldedScreen
-            unfoldedScreenRow.iconTintColor = appMode.getProfileColor()
-            unfoldedScreenRow.cellType = OAValueTableViewCell.reuseIdentifier
-            unfoldedScreenRow.accessibilityLabel = unfoldedScreenRow.title
-            unfoldedScreenRow.accessibilityValue = unfoldedScreenRow.descr
-        }
-
         let appearanceRow = widgetsSection.createNewRow()
         appearanceRow.key = RawKey.appearance.rawValue
         appearanceRow.title = localizedString("shared_string_appearance")
@@ -305,6 +293,18 @@ class ConfigureScreenViewController: OABaseNavbarSubviewViewController, AppModeS
         } else {
             speedomenterRow.icon = .icCustomSpeedometerOutlined
             speedomenterRow.iconTintColor = .iconColorDefault
+        }
+
+        if OAUtilities.isPhoneDuo() {
+            let unfoldedScreenRow = otherSection.createNewRow()
+            unfoldedScreenRow.key = RawKey.unfoldedScreen.rawValue
+            unfoldedScreenRow.title = localizedString("unfolded_screen")
+            unfoldedScreenRow.descr = (UnfoldedScreenMode(rawValue: settings.unfoldedScreenMode.get(appMode)) ?? .defaultMode).title
+            unfoldedScreenRow.icon = .icCustomUnfoldedScreen
+            unfoldedScreenRow.iconTintColor = appMode.getProfileColor()
+            unfoldedScreenRow.cellType = OAValueTableViewCell.reuseIdentifier
+            unfoldedScreenRow.accessibilityLabel = unfoldedScreenRow.title
+            unfoldedScreenRow.accessibilityValue = unfoldedScreenRow.descr
         }
     }
 

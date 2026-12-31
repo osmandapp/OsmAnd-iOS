@@ -7,6 +7,8 @@
 //
 
 #import "OAGPXImportUIHelper.h"
+#import "OAGPXImportDestinationViewController.h"
+#import "OAFavoriteImportViewController.h"
 #import "OsmAndApp.h"
 #import "OAGPXDatabase.h"
 #import "OARootViewController.h"
@@ -43,6 +45,8 @@ NSNotificationName const OAGPXImportUIHelperDidFinishImportNotification = @"OAGP
     NSString *_importGpxPath;
     OASGpxFile *_doc;
     NSString *_newGpxName;
+    __weak OAGPXImportDestinationViewController *_destinationController;
+    BOOL _destinationCancelled;
 }
 
 static UIViewController *parentController;
@@ -277,11 +281,78 @@ static UIViewController *parentController;
     return [[OAUtilities importTempPath] stringByAppendingPathComponent:name];
 }
 
-- (void) processUrl:(NSURL *)url showAlerts:(BOOL)showAlerts openGpxView:(BOOL)openGpxView
+- (void)importIncomingGpxAtURL:(NSURL *)url
+{
+    [self prepareProcessUrl:^{
+        [self loadFileAtURL:url];
+        if (!_doc || _doc.error || _doc.isEmpty)
+        {
+            [OAUtilities denyAccessToFile:url.path removeFromInbox:YES];
+            _doc = nil;
+        }
+        else if (!_doc.isPointsEmpty && _doc.tracks.count == 0)
+        {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                [self showImportDestination];
+            });
+            return;
+        }
+        [self importLoadedFileWithAlerts:YES openGpxView:YES];
+    }];
+}
+
+- (void)cancelPendingDestination
+{
+    _destinationCancelled = YES;
+    [_destinationController.navigationController dismissViewControllerAnimated:NO completion:nil];
+}
+
+- (void)showImportDestination
+{
+    if (_destinationCancelled)
+    {
+        [self handleImportDestination:EOAGPXImportDestinationCancel];
+        return;
+    }
+
+    OAGPXImportDestinationViewController *controller = [[OAGPXImportDestinationViewController alloc]
+        initWithFileName:_importUrl.lastPathComponent
+        pointsCount:_doc.getPointsSize
+        completion:^(EOAGPXImportDestination destination) {
+            [self handleImportDestination:destination];
+        }];
+    _destinationController = controller;
+    [_hostVC showMediumToLargeSheetViewController:controller];
+}
+
+- (void)handleImportDestination:(EOAGPXImportDestination)destination
+{
+    switch (destination)
+    {
+        case EOAGPXImportDestinationFavorites:
+        {
+            OAFavoriteImportViewController *favorites = [[OAFavoriteImportViewController alloc] initWithURL:_importUrl gpxFile:_doc];
+            UINavigationController *navigation = [[UINavigationController alloc] initWithRootViewController:favorites];
+            [_hostVC.navigationController presentViewController:navigation animated:YES completion:nil];
+            break;
+        }
+        case EOAGPXImportDestinationTrack:
+        {
+            [self prepareProcessUrl:^{
+                [self importLoadedFileWithAlerts:YES openGpxView:YES];
+            }];
+            break;
+        }
+        case EOAGPXImportDestinationCancel:
+            [OAUtilities denyAccessToFile:_importUrl.path removeFromInbox:YES];
+            break;
+    }
+}
+
+- (void)loadFileAtURL:(NSURL *)url
 {
     _importUrl = [url copy];
     _doc = nil;
-    OASGpxDataItem *item;
 
     NSString *ext = _importUrl.pathExtension.lowerCase;
     if ([ext isEqualToString:KML_EXT])
@@ -292,6 +363,11 @@ static UIViewController *parentController;
     // Try to import gpx
     if (_importUrl && !_doc)
         _doc = [OASGpxUtilities.shared loadGpxFileFile:[[OASKFile alloc] initWithFilePath:_importUrl.path]];
+}
+
+- (void)importLoadedFileWithAlerts:(BOOL)showAlerts openGpxView:(BOOL)openGpxView
+{
+    OASGpxDataItem *item;
     if (_doc)
     {
         // _2024-07-30_.gpx
@@ -364,7 +440,8 @@ static UIViewController *parentController;
     if ([url isFileURL])
     {
         [self prepareProcessUrl:^{
-            [self processUrl:url showAlerts:showAlerts openGpxView:openGpxView];
+            [self loadFileAtURL:url];
+            [self importLoadedFileWithAlerts:showAlerts openGpxView:openGpxView];
             if (completion)
                 completion(YES);
         }];

@@ -56,6 +56,8 @@ typedef enum : NSUInteger {
     UIViewController* __weak _lastMenuViewController;
     
     OAIAPHelper *_iapHelper;
+    __weak OAGPXImportUIHelper *_pendingGpxImport;
+    NSURL *_deferredGpxURL;
     MBProgressHUD *_requestProgressHUD;
     MBProgressHUD *_purchaseProgressHUD;
     MBProgressHUD *_restoreProgressHUD;
@@ -152,6 +154,7 @@ typedef enum : NSUInteger {
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(productsRestored:) name:OAIAPProductsRestoredNotification object:nil];
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(requestPurchase:) name:OAIAPRequestPurchaseProductNotification object:nil];
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(reachabilityChanged:) name:kReachabilityChangedNotification object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(onFavoritesImportDismissed:) name:OAFavoriteImportViewControllerDidDismissNotification object:nil];
 }
 
 - (void) viewDidAppear:(BOOL)animated
@@ -405,9 +408,44 @@ typedef enum : NSUInteger {
     }
 }
 
-- (void)importAsGPX:(NSURL *)url
+- (void)setMovingBetweenWindowScenes:(BOOL)movingBetweenWindowScenes
 {
-    [self importAsGPX:url showAlerts:YES openGpxView:YES];
+    _movingBetweenWindowScenes = movingBetweenWindowScenes;
+    if (!movingBetweenWindowScenes)
+        [self resumeDeferredGpxImport];
+}
+
+- (void)onFavoritesImportDismissed:(NSNotification *)notification
+{
+    [self resumeDeferredGpxImport];
+}
+
+- (void)resumeDeferredGpxImport
+{
+    if (_deferredGpxURL)
+        [self importIncomingGpxAtURL:_deferredGpxURL];
+}
+
+- (void)importIncomingGpxAtURL:(NSURL *)url
+{
+    if (_deferredGpxURL && ![_deferredGpxURL isEqual:url])
+        [OAUtilities denyAccessToFile:_deferredGpxURL.path removeFromInbox:YES];
+
+    UIViewController *presented = self.navigationController.presentedViewController;
+    BOOL showingFavorites = [presented isKindOfClass:UINavigationController.class]
+        && [((UINavigationController *)presented).viewControllers.firstObject isKindOfClass:OAFavoriteImportViewController.class];
+    if (self.movingBetweenWindowScenes || showingFavorites)
+    {
+        _deferredGpxURL = url;
+        return;
+    }
+
+    _deferredGpxURL = nil;
+    [_pendingGpxImport cancelPendingDestination];
+    OAGPXImportUIHelper *importHelper = [[OAGPXImportUIHelper alloc] initWithHostViewController:self];
+    _pendingGpxImport = importHelper;
+    [importHelper importIncomingGpxAtURL:url];
+    [self closeMenuAndPanelsAnimated:NO];
 }
 
 - (void)importAsGPX:(NSURL *)url showAlerts:(BOOL)showAlerts openGpxView:(BOOL)openGpxView
@@ -442,7 +480,8 @@ typedef enum : NSUInteger {
     NSString *path = url.path;
     NSString *fileName = [url.path lastPathComponent];
 
-    if ([fileName hasSuffix:@".wpt.chart"] || [fileName hasSuffix:@".3d.chart"])
+    BOOL isWaypointChart = [fileName hasSuffix:@".wpt.chart"];
+    if (isWaypointChart || [fileName hasSuffix:@".3d.chart"])
     {
         NSString *newFileName = [fileName stringByReplacingOccurrencesOfString:@".wpt.chart" withString:@".gpx"];
         newFileName = [newFileName stringByReplacingOccurrencesOfString:@".3d.chart" withString:@".sqlitedb"];
@@ -551,16 +590,13 @@ typedef enum : NSUInteger {
         OAXmlImportHandler *xmlHandler = [[OAXmlImportHandler alloc] initWithUrl:url];
         [xmlHandler handleImport];
     }
-    else if ([ext caseInsensitiveCompare:@"gpx"] == NSOrderedSame)
+    else if ([ext isEqualToString:@"gpx"] && !isWaypointChart)
     {
-        if (([fileName.lowerCase hasPrefix:@"favourites"] || [fileName.lowerCase hasPrefix:@"favorites"]) && [fileName.pathExtension.lowerCase isEqualToString:@"gpx"])
-            [self importAsFavorites:url];
-        else
-            [self importAsGPX:url];
+        [self importIncomingGpxAtURL:url];
     }
-    else if ([ext caseInsensitiveCompare:@"kml"] == NSOrderedSame || [ext caseInsensitiveCompare:@"kmz"] == NSOrderedSame)
+    else if (isWaypointChart || [ext isEqualToString:@"kml"] || [ext isEqualToString:@"kmz"])
     {
-        [self importAsGPX:url];
+        [self importAsGPX:url showAlerts:YES openGpxView:YES];
     }
     else if ([ext caseInsensitiveCompare:@"osf"] == NSOrderedSame)
     {

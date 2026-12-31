@@ -2,6 +2,24 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>import_gpx_file_description</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@points@</string>
+		<key>points</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>ld</string>
+			<key>one</key>
+			<string>%2$@ contains %1$ld point.
+Import it as a Favorite, or keep it in Tracks.</string>
+			<key>other</key>
+			<string>%2$@ contains %1$ld points.
+Import them as Favorites, or keep them together in Tracks.</string>
+		</dict>
+	</dict>
 	<key>items_delete_confirmation_title</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

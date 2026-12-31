@@ -339,15 +339,17 @@ final class DeepLinkAppRouter: NSObject {
     
     @discardableResult private func dismissAndPopToRoot(completion: ((UINavigationController) -> Void)? = nil) -> UINavigationController? {
         guard let nav = prepareRootNavigationTransition() else { return nil }
-        SceneWindowStateRestorer.cancelModalRestoration(for: root)
+        let finishCancelledModals = SceneWindowStateRestorer.cancelModalRestoration(for: root)
         if let completion {
             nav.dismiss(animated: false) {
                 nav.popToRootViewController(animated: false)
+                finishCancelledModals?()
                 completion(nav)
             }
         } else {
             nav.dismiss(animated: false)
             nav.popToRootViewController(animated: false)
+            finishCancelledModals?()
         }
         
         return nav

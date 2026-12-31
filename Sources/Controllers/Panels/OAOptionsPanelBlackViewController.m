@@ -77,6 +77,8 @@
     NSArray<UIButton *> *_menuButtonsArray;
 
     OAAutoObserverProxy *_weatherChangeObserver;
+    __weak UIWindow *_navigationWindow;
+    __weak UIViewController *_shownViewController;
 }
 
 - (void) viewWillLayoutSubviews
@@ -579,7 +581,16 @@
 
 - (void) navigationController:(UINavigationController *)navigationController didShowViewController:(UIViewController *)viewController animated:(BOOL)animated
 {
-    [[OARootViewController instance] closeMenuAndPanelsAnimated:NO];
+    UIWindow *window = navigationController.view.window;
+    if (!window)
+        return;
+
+    BOOL movedToAnotherWindow = [OARootViewController instance].movingBetweenWindowScenes
+        || (_navigationWindow && window != _navigationWindow && viewController == _shownViewController);
+    _navigationWindow = window;
+    _shownViewController = viewController;
+    if (!movedToAnotherWindow)
+        [[OARootViewController instance] closeMenuAndPanelsAnimated:NO];
 }
 
 @end

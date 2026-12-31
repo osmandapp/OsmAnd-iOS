@@ -145,8 +145,10 @@ final class FavoriteListViewController: UIViewController, MyPlacesScrollResettab
         super.viewWillAppear(animated)
         definesPresentationContext = true
         configureNavigation()
-        navigationController?.setToolbarHidden(true, animated: false)
-        configureToolbar()
+        if !OARootViewController.instance().movingBetweenWindowScenes {
+            navigationController?.setToolbarHidden(true, animated: false)
+            configureToolbar()
+        }
         applySnapshot()
         registerDistanceAndDirectionObservers()
         updateDistanceAndDirection(true)

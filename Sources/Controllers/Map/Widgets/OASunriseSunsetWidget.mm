@@ -189,6 +189,7 @@ static const double locationChangeAccuracy = 0.0001;
                                   appMode:appMode
                                    params:widgetConfigurationParams
                                  isCreate:isCreate];
+    BOOL nextSunrise = [self isNextEventSunrise:currentValue twilight:twilight date:now];
 
     if (type == OAWidgetType.sunPosition)
     {
@@ -218,8 +219,8 @@ static const double locationChangeAccuracy = 0.0001;
                                                                                       params:widgetConfigurationParams
                                                                                     isCreate:isCreate];
     
-    [row setObj:[self getTitle:currentSunriseSunsetMode sunPositionMode:currentValue twilight:twilight] forKey:@"value"];
-    [row setObj:[self getPossibleValuesWithSunPositionMode:currentValue twilight:twilight] forKey:@"possible_values"];
+    [row setObj:[self titleForMode:currentSunriseSunsetMode nextSunrise:nextSunrise twilight:twilight] forKey:@"value"];
+    [row setObj:[self possibleValuesWithNextSunrise:nextSunrise twilight:twilight date:now] forKey:@"possible_values"];
     
     OATableRowData *twilightRow = section.createNewRow;
     twilightRow.cellType = OAValueTableViewCell.getCellIdentifier;
@@ -313,22 +314,22 @@ static const double locationChangeAccuracy = 0.0001;
     return res;
 }
 
-- (NSArray<OATableRowData *> *) getPossibleValuesWithSunPositionMode:(EOASunPositionMode)sunPositionMode twilight:(int)twilight
+- (NSArray<OATableRowData *> *)possibleValuesWithNextSunrise:(BOOL)nextSunrise twilight:(int)twilight date:(NSDate *)date
 {
     NSMutableArray<OATableRowData *> *res = [NSMutableArray array];
-    NSDate *nextEventDate = [self previewEventDate:sunPositionMode twilight:twilight];
+    NSDate *nextEventDate = [self nextEventDate:nextSunrise twilight:twilight after:date];
     
     OATableRowData *row = [[OATableRowData alloc] init];
     row.cellType = OASimpleTableViewCell.getCellIdentifier;
     [row setObj:@(EOASunriseSunsetTimeLeft) forKey:@"value"];
-    row.title = [self getTitle:EOASunriseSunsetTimeLeft sunPositionMode:sunPositionMode twilight:twilight];
-    row.descr = nextEventDate ? [self formatTimeLeft:[nextEventDate timeIntervalSinceDate:[NSDate date]]] : nil;
+    row.title = [self titleForMode:EOASunriseSunsetTimeLeft nextSunrise:nextSunrise twilight:twilight];
+    row.descr = nextEventDate ? [self formatTimeLeft:[nextEventDate timeIntervalSinceDate:date]] : nil;
     [res addObject:row];
 
     row = [[OATableRowData alloc] init];
     row.cellType = OASimpleTableViewCell.getCellIdentifier;
     [row setObj:@(EOASunriseSunsetNext) forKey:@"value"];
-    row.title = [self getTitle:EOASunriseSunsetNext sunPositionMode:sunPositionMode twilight:twilight];
+    row.title = [self titleForMode:EOASunriseSunsetNext nextSunrise:nextSunrise twilight:twilight];
     row.descr = [self formatNextTime:nextEventDate ? nextEventDate.timeIntervalSince1970 : 0];
     [res addObject:row];
 
@@ -375,37 +376,19 @@ static const double locationChangeAccuracy = 0.0001;
     }
 }
 
-- (NSString *)getTitle:(EOASunriseSunsetMode)ssm sunPositionMode:(EOASunPositionMode)sunPositionMode twilight:(int)twilight
+- (NSString *)titleForMode:(EOASunriseSunsetMode)mode nextSunrise:(BOOL)nextSunrise twilight:(int)twilight
 {
-    switch (ssm)
+    switch (mode)
     {
         case EOASunriseSunsetTimeLeft:
             return OALocalizedString(@"map_widget_sunrise_sunset_time_left");
         case EOASunriseSunsetNext:
-            return [self getNextEventString:sunPositionMode twilight:twilight];
+            return nextSunrise
+                ? [TwilightModeWrapper nextDawnTitleForValue:twilight]
+                : [TwilightModeWrapper nextDuskTitleForValue:twilight];
         default:
             return @"";
     }
-}
-
-- (NSString *)getNextEventString:(EOASunPositionMode)sunPositionMode twilight:(int)twilight {
-    OAWidgetType *type = [_state widgetType];
-    
-    if (OAWidgetType.sunPosition == type)
-    {
-        switch (sunPositionMode)
-        {
-            case EOASunPositionModeSunriseMode:
-                return [TwilightModeWrapper nextDawnTitleForValue:twilight];
-            case EOASunPositionModeSunsetMode:
-                return [TwilightModeWrapper nextDuskTitleForValue:twilight];
-            default:
-                return OALocalizedString(@"shared_string_next_event");
-        }
-    }
-    return OAWidgetType.sunrise == type
-        ? [TwilightModeWrapper nextDawnTitleForValue:twilight]
-        : [TwilightModeWrapper nextDuskTitleForValue:twilight];
 }
 
 - (NSTimeInterval)getTimeLeft
@@ -426,13 +409,6 @@ static const double locationChangeAccuracy = 0.0001;
     NSDate *nextTimeDate = [self nextEventDate:nextSunrise twilight:twilight after:now];
     _cachedNextTime = nextTimeDate ? nextTimeDate.timeIntervalSince1970 : 0;
     return _cachedNextTime;
-}
-
-- (nullable NSDate *)previewEventDate:(EOASunPositionMode)sunPositionMode twilight:(int)twilight
-{
-    [self updateCachedLocation];
-    NSDate *now = [NSDate date];
-    return [self nextEventDate:[self isNextEventSunrise:sunPositionMode twilight:twilight date:now] twilight:twilight after:now];
 }
 
 - (BOOL)isNextEventSunrise:(EOASunPositionMode)sunPositionMode twilight:(int)twilight date:(NSDate *)date

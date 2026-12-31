@@ -197,6 +197,59 @@ final class SunriseSunsetTwilightPreferenceTests: XCTestCase {
         XCTAssertEqual(showTitles?.last, TwilightMode.astronomical.nextDuskTitle)
     }
 
+    func testNextEventPreviewNamesResolvedEvent() throws {
+        let mode = makeProfile()
+        let state = makeState(.sunPosition, customId: uniqueCustomId(), appMode: mode, cleaning: [mode])
+        state.getPreference().set(Int32(EOASunriseSunsetMode.next.rawValue), mode: mode)
+        let widget = OASunriseSunsetWidget(state: state, appMode: mode, widgetParams: nil)
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HH:mm EE"
+
+        for twilight in TwilightMode.allCases {
+            state.twilightPreference().set(twilight.rawValue, mode: mode)
+
+            let now = Date()
+            let rows = try settingsRows(widget, mode: mode, params: [:], isCreate: false)
+            let todayRows = try settingsRows(widget, mode: mode, params: [:], isCreate: false, section: 1)
+            let events = try XCTUnwrap(todayRows.first?.obj(forKey: SunDayTodaySection.eventsKey) as? SunDayEvents)
+            let phase = try XCTUnwrap(events.skySegments().first { $0.start <= now && now < $0.end }?.phase)
+            let isLight = phase.rawValue >= twilight.skyPhase.rawValue
+            let expectedTitle = isLight ? twilight.nextDuskTitle : twilight.nextDawnTitle
+            let showRow = try XCTUnwrap(row(rows, state.getPreference()))
+            let option = try XCTUnwrap((showRow.obj(forKey: "possible_values") as? [OATableRowData])?.last)
+
+            XCTAssertEqual(row(rows, state.getSunPositionPreference())?.obj(forKey: "value") as? String, localizedString("shared_string_next_event"))
+            XCTAssertEqual(showRow.obj(forKey: "value") as? String, expectedTitle)
+            XCTAssertEqual(option.title, expectedTitle)
+            if let eventDate = (isLight ? events.dusks(twilight) : events.dawns(twilight)).first(where: { $0 > now }) {
+                XCTAssertEqual(option.descr, formatter.string(from: eventDate))
+            }
+        }
+    }
+
+    func testOpenParameterScreenShowsUpdatedRowsAndKeepsSelection() throws {
+        let mode = makeProfile()
+        let state = makeState(.sunrise, customId: uniqueCustomId(), appMode: mode, cleaning: [mode])
+        let preference = state.twilightPreference()
+        preference.set(TwilightMode.civil.rawValue, mode: mode)
+        let controller = WidgetParameterViewController()
+        controller.screenTitle = localizedString("map_widget_twilight")
+        controller.appMode = mode
+        controller.pref = preference
+        controller.tableData.createNewSection().addRows(parameterRows(preference, descr: "05:00 – 19:00"))
+        controller.loadViewIfNeeded()
+
+        controller.updateRows(parameterRows(preference, descr: "05:01 – 18:59"))
+
+        let cells = try TwilightMode.allCases.indices.map {
+            try XCTUnwrap(controller.getRow(IndexPath(row: $0, section: 0)) as? OASimpleTableViewCell)
+        }
+        XCTAssertEqual(controller.tableData.sectionCount(), 1)
+        XCTAssertEqual(controller.tableData.rowCount(0), UInt(TwilightMode.allCases.count))
+        XCTAssertEqual(cells.map { $0.descriptionLabel.text }, Array(repeating: "05:01 – 18:59", count: TwilightMode.allCases.count))
+        XCTAssertEqual(cells.map { $0.accessoryType == .checkmark }, TwilightMode.allCases.map { $0 == .civil })
+    }
+
     func testTwilightRowListsOptionsWithTodayTimes() throws {
         let mode = makeProfile()
         let state = makeState(.sunrise, customId: uniqueCustomId(), appMode: mode, cleaning: [mode])
@@ -297,6 +350,17 @@ final class SunriseSunsetTwilightPreferenceTests: XCTestCase {
         let data = try XCTUnwrap(widget.getSettingsData(mode, widgetConfigurationParams: params, isCreate: isCreate))
         let section = data.sectionData(for: UInt(index))
         return (0..<section.rowCount()).map { section.getRow($0) }
+    }
+
+    private func parameterRows(_ preference: OACommonTwilightMode, descr: String) -> [OATableRowData] {
+        TwilightMode.allCases.map { twilight in
+            let row = OATableRowData()
+            row.cellType = OASimpleTableViewCell.reuseIdentifier
+            row.title = twilight.title
+            row.descr = descr
+            row.setObj(preference.toString(fromValue: NSNumber(value: twilight.rawValue)), forKey: "value")
+            return row
+        }
     }
 
     private func row(_ rows: [OATableRowData], _ preference: OACommonPreference) -> OATableRowData? {

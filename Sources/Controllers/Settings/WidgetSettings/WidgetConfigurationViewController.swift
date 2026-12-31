@@ -26,6 +26,8 @@ final class WidgetConfigurationViewController: OABaseButtonsViewController, Widg
         createNew && similarAlreadyExist
     }
     
+    private weak var parameterViewController: WidgetParameterViewController?
+    
     private lazy var widgetRegistry = OARootViewController.instance().mapPanel.mapWidgetRegistry
     
     private var appearanceLayoutMode: ScreenLayoutMode? {
@@ -44,10 +46,9 @@ final class WidgetConfigurationViewController: OABaseButtonsViewController, Widg
             widgetConfigurationParams = [:]
         }
         configureNavigationButtons()
-        NotificationCenter.default.addObserver(self,
-                                               selector: #selector(onSignificantTimeChange),
-                                               name: UIApplication.significantTimeChangeNotification,
-                                               object: nil)
+        for name in [UIApplication.significantTimeChangeNotification, .NSSystemTimeZoneDidChange] {
+            NotificationCenter.default.addObserver(self, selector: #selector(onDayOrTimeZoneChange), name: name, object: nil)
+        }
     }
     
     override func viewDidDisappear(_ animated: Bool) {
@@ -397,6 +398,7 @@ final class WidgetConfigurationViewController: OABaseButtonsViewController, Widg
                           let result = params.first else { return }
                     widgetConfigurationParams?[result.key] = result.value
                 }
+                parameterViewController = vc
                 showMediumSheetViewController(vc, isLargeAvailable: false)
             }
         } else if item.key == "external_sensor_key" {
@@ -487,9 +489,29 @@ final class WidgetConfigurationViewController: OABaseButtonsViewController, Widg
             .forEach { $0.updateWith(style: rowStyle, appMode: selectedAppMode) }
     }
     
-    @objc private func onSignificantTimeChange() {
-        generateData()
-        tableView.reloadData()
+    private func updateParameterViewController() {
+        guard let parameterViewController, let prefKey = parameterViewController.pref?.key else { return }
+        for section in 0 ..< tableData.sectionCount() {
+            let sectionData = tableData.sectionData(for: section)
+            for row in 0 ..< sectionData.rowCount() {
+                let item = sectionData.getRow(row)
+                if item.key == "value_pref",
+                   (item.obj(forKey: "pref") as? OACommonPreference)?.key == prefKey,
+                   let possibleValues = item.obj(forKey: "possible_values") as? [OATableRowData] {
+                    parameterViewController.updateRows(possibleValues)
+                    return
+                }
+            }
+        }
+    }
+    
+    @objc private func onDayOrTimeZoneChange() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            generateData()
+            tableView.reloadData()
+            updateParameterViewController()
+        }
     }
 
     @objc private func onSwitchClick(_ sender: Any) -> Bool {

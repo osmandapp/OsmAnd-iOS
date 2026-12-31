@@ -851,6 +851,9 @@
             }
         }
     }
+    if (subnodes.isEmpty())
+        return res;
+
     OAMapPresentationEnvironment *env = self.mapViewController.mapPresentationEnv;
     std::shared_ptr<OsmAnd::MapPresentationEnvironment> mapEnv;
     if (env)

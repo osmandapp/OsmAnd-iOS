@@ -2592,6 +2592,18 @@ static char kMapSourceUpdateQueueKey;
     return langPreferences;
 }
 
+static void applyRenderingClasses(NSDictionary<NSString *, NSArray<OAMapStyleRenderingClass *> *> *children,
+                                  NSString *parent, BOOL parentEnabled, OAApplicationMode *mode,
+                                  QHash<QString, QString>& values)
+{
+    for (OAMapStyleRenderingClass *item in children[parent])
+    {
+        const BOOL enabled = parentEnabled && [item isEnabledForMode:mode];
+        values.insert(QString::fromNSString(item.name), enabled ? QStringLiteral("true") : QStringLiteral("false"));
+        applyRenderingClasses(children, item.name, enabled, mode, values);
+    }
+}
+
 - (void) updateCurrentMapSource
 {
     if (!self.mapViewLoaded)
@@ -2657,7 +2669,8 @@ static char kMapSourceUpdateQueueKey;
     BOOL shouldApplyWeatherBandSettings = NO;
 
     OAIAPHelper *iapHelper = [OAIAPHelper sharedInstance];
-    NSDictionary<NSString *, NSString *> *buildings3DRenderSettings = [[OAMapStyleSettings sharedInstance] get3DBuildingsRendererSettings];
+    OAMapStyleSettings *styleSettings = [OAMapStyleSettings sharedInstance];
+    NSDictionary<NSString *, NSString *> *buildings3DRenderSettings = [styleSettings get3DBuildingsRendererSettings];
     if (resourceType == OsmAndResourceType::MapStyle)
     {
         const auto mapStyleMetadata = std::dynamic_pointer_cast<const OsmAnd::ResourcesManager::MapStyleMetadata>(mapSourceResource->metadata);
@@ -2692,10 +2705,11 @@ static char kMapSourceUpdateQueueKey;
         {
             disabledPoiTypes.insert(QString::fromNSString(disabledPoiType));
         }
+        OAApplicationMode *am = settings.applicationMode.get;
         mapPresentationEnvironment.reset(new OsmAnd::MapPresentationEnvironment(resolvedMapStyle,
                                                                                  displayDensityFactor,
                                                                                  mapDensity,
-                                                                                 [settings.textSize get:settings.applicationMode.get],
+                                                                                 [settings.textSize get:am],
                                                                                  nullptr,
                                                                                  disabledPoiTypes));
         [self updateMapLocaleLanguageForEnvironment:mapPresentationEnvironment zoom:zoomLevel];
@@ -2710,7 +2724,6 @@ static char kMapSourceUpdateQueueKey;
         if (lastMapSource.variant != nil)
         {
             OALog(@"Using '%@' variant of style '%@'", lastMapSource.variant, unresolvedMapStyle->name.toNSString());
-            OAApplicationMode *am = settings.applicationMode.get;
             NSString *appMode = am.stringKey;
             newSettings[@"appMode"] = appMode;
             NSString *baseMode = am.parent && am.parent.stringKey.length > 0 ? am.parent.stringKey : am.stringKey;
@@ -2720,7 +2733,6 @@ static char kMapSourceUpdateQueueKey;
                 newSettings[@"nightMode"] = @"true";
             shouldSetSkyFog = YES;
 
-            OAMapStyleSettings *styleSettings = [OAMapStyleSettings sharedInstance];
             NSArray *params = styleSettings.getAllParameters;
             BOOL useContours = [iapHelper.srtm isActive];
             BOOL useDepthContours = [iapHelper.nautical isActive] && ([OAIAPHelper isPaidVersion] || [OAIAPHelper isDepthContoursPurchased]);
@@ -2753,8 +2765,11 @@ static char kMapSourceUpdateQueueKey;
         }
 
         [newSettings addEntriesFromDictionary:buildings3DRenderSettings];
-        if (newSettings.count > 0)
-            mapPresentationEnvironment->setSettings([OANativeUtilities dictionaryToQHash:newSettings]);
+        auto values = [OANativeUtilities dictionaryToQHash:newSettings];
+        if (lastMapSource.variant != nil)
+            applyRenderingClasses(styleSettings.renderingClassChildren, @"", YES, am, values);
+        if (!values.isEmpty())
+            mapPresentationEnvironment->setSettings(values);
 
         if ([settings.showPrimitivesDebugInfo get])
             obfMapRasterLayerProvider.reset(new OsmAnd::MapPrimitivesMetricsLayerProvider(mapPrimitivesProvider));

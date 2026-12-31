@@ -114,12 +114,15 @@ final class TravelObfHelper: NSObject {
 
     /// The tracks drawn under `location` that carry one of `osmRouteTypeNames`, read out of the map
     /// section. Used when a route is tapped on the map and the tap carries no route id: what is
-    /// known is which route types the style is drawing.
-    func searchTravelGpx(location: CLLocation, osmRouteTypeNames: Set<String>) -> [TravelGpx] {
+    /// known is which route types the style is drawing. `objectFilter` keeps only the map objects it
+    /// accepts, nil - all.
+    func searchTravelGpx(location: CLLocation, osmRouteTypeNames: Set<String>,
+                         objectFilter: ((BinaryMapDataObject) -> Bool)?) -> [TravelGpx] {
         guard !osmRouteTypeNames.isEmpty else { return [] }
 
         let latLon = KLatLon(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude)
-        return SharedTravel.helper.searchTravelGpxByRouteTypes(location: latLon, osmRouteTypeTags: osmRouteTypeNames)
+        let sharedObjectFilter: ((BinaryMapDataObject) -> KotlinBoolean)? = objectFilter.map { filter in { KotlinBoolean(bool: filter($0)) } }
+        return SharedTravel.helper.searchTravelGpxByRouteTypes(location: latLon, osmRouteTypeTags: osmRouteTypeNames, objectFilter: sharedObjectFilter)
             .compactMap { SharedTravelArticles.toApp($0) as? TravelGpx }
     }
 

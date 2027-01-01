@@ -9,6 +9,7 @@
 #import "OARouteCalculationResult.h"
 #import "OAAlarmInfo.h"
 #import "OARouteDirectionInfo.h"
+#import "OALanesDrawable.h"
 #import "OARouteCalculationParams.h"
 #import "Localization.h"
 #import "OALocationServices.h"
@@ -415,6 +416,8 @@
                     p.routeDataObject = i.routeDataObject;
                     p.ref = i.ref;
                     p.streetName = i.streetName;
+                    p.turnLanesTag = i.turnLanesTag;
+                    p.busLanes = i.busLanes;
                     [p setDescriptionRoute:[i getDescriptionRoutePart]];
                     [_cacheAgreggatedDirections addObject:p];
                 }
@@ -1404,6 +1407,18 @@
     return @"";
 }
 
++ (void) setLaneTags:(OARouteDirectionInfo *)info segment:(OASRouteSegmentResult *)segment
+{
+    OASRouteDataObject *road = [segment getObject];
+    NSString *direction = @"";
+    if ([road getOneway] == 0)
+        direction = [segment isForwardDirection] ? @":forward" : @":backward";
+    info.turnLanesTag = [road getValueTag:[@"turn:lanes" stringByAppendingString:direction]];
+    info.busLanes = [OALanesDrawable busLanesForDirection:direction roadValue:^(NSString *tag) {
+        return [road getValueTag:tag];
+    }];
+}
+
 /**
  * PREPARATION
  */
@@ -1496,6 +1511,8 @@
             NSString *currentExitRef = nil;
             NSString *currentExitName = nil;
             OARouteDirectionInfo *info = [[OARouteDirectionInfo alloc] initWithAverageSpeed:[s getSegmentSpeed] turnType:turn];
+            if (routeInd > 0)
+                [self.class setLaneTags:info segment:list[routeInd - 1]];
             if (routeInd < (int) list.count)
             {
                 int lind = routeInd;

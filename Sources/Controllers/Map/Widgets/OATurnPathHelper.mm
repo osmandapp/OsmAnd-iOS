@@ -595,6 +595,41 @@
     return path;
 }
 
++ (UIBezierPath *)getMergePath:(BOOL)left centered:(BOOL)centered size:(CGFloat)size smallArrow:(BOOL)smallArrow boldStroke:(BOOL)boldStroke
+{
+    int ha = 72;
+    int wa = 72;
+    int lowMargin = 6;
+    int b = left ? -1 : 1;
+    float bendAngle = 32;
+    float bendY = 52;
+    float radius = 16;
+    float lineLength = 16;
+    double angle = bendAngle / 180 * M_PI;
+    OATurnVariables *tv = [[OATurnVariables alloc] initWithLeftSide:NO turnAngle:0 out:0 wa:wa ha:ha scaleTriangle:smallArrow ? 1.f : 1.5f];
+    float half = tv.widthStepIn / 2;
+    float stemX = wa / 2.f - (centered ? 0 : b * half);
+    float centerX = stemX + b * radius;
+    tv.rot = M_PI + b * angle;
+    tv.cx = centerX - b * radius * cos(angle) + b * (lineLength - tv.radArrowTriangle1) * sin(angle);
+    tv.cy = bendY - radius * sin(angle) - (lineLength - tv.radArrowTriangle1) * cos(angle);
+    float rightRadius = radius - b * half;
+    float leftRadius = radius + b * half;
+    float startAngle = left ? 0 : 180;
+    float sweepAngle = b * bendAngle;
+
+    UIBezierPath *path = [UIBezierPath bezierPath];
+    path.lineWidth = boldStroke ? 2.f : 1.f;
+    [path moveToX:stemX + half y:ha - lowMargin];
+    [path arcTo:CGRectMake(centerX - rightRadius, bendY - rightRadius, rightRadius * 2, rightRadius * 2) startAngle:startAngle sweepAngle:sweepAngle];
+    [tv drawTriangle:path];
+    [path arcTo:CGRectMake(centerX - leftRadius, bendY - leftRadius, leftRadius * 2, leftRadius * 2) startAngle:startAngle + sweepAngle sweepAngle:-sweepAngle];
+    [path lineToX:stemX - half y:ha - lowMargin];
+    [path closePath];
+    [path applyTransform:CGAffineTransformMakeScale(size / wa, size / ha)];
+    return path;
+}
+
 + (UIBezierPath *)getPathFromTurnResource:(OATurnResource *)turnResource withSize:(CGSize)size smallArrow:(BOOL)smallArrow boldStroke:(BOOL)boldStroke
 {
     CGFloat coef = size.width / 72.0;
